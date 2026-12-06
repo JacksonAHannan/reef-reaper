@@ -4,9 +4,11 @@
 -- to uiwalk.lua, which plays whole runs through the screens. The exit code is
 -- 1 when any run fails.
 
--- The game's main.lua, with its handles returned (its game, ui and shop).
+-- The game's main.lua, run; its handles (its game, ui and shop) from app.lua.
 local src = assert(love.filesystem.read("gamemain.lua"), "Walk.cmd puts the game's main.lua here as gamemain.lua")
-local H = assert(loadstring(src .. "\nreturn { game = function() return game end, ui = ui, SH = SH }\n", "=gamemain.lua"))()
+assert(loadstring(src, "=gamemain.lua"))()
+local app = require("app")
+local H = { game = function() return app.game end, ui = app.ui, SH = app.SH }
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
 -- An error anywhere outside a run's own guard: printed, and the walk fails.

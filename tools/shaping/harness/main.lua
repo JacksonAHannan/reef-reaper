@@ -42,7 +42,9 @@ end
 
 local samples = love.filesystem.load("samples.lua")()
 local src = assert(love.filesystem.read("gamemain.lua"), "run.ps1 puts the game's main.lua here as gamemain.lua")
-local H = assert(loadstring(src .. "\nreturn { game = function() return game end, ui = ui, SH = SH }\n", "=gamemain.lua"))()
+assert(loadstring(src, "=gamemain.lua"))()
+local app = require("app")
+local H = { game = function() return app.game end, ui = app.ui, SH = app.SH }
 local gameLoad, gameUpdate, gameDraw = love.load, love.update, love.draw
 
 local function frames(n, over)

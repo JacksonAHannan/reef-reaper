@@ -35,79 +35,29 @@ local Background = require("background")
 local Effects = require("effects")
 local Clarity = require("clarity")   -- the creature's readability and growth (fx.drawCreatureMarker)
 
-local VIEW_W = Game.WIDTH
-local VIEW_H = Game.HEIGHT
+-- The presentation's shared state (app.lua): the palette and the view, the
+-- run (app.game), the art (app.sprites), fonts, settings and the namespaces
+-- fx, ui and SH.
+local app = require("app")
+local VIEW_W, VIEW_H, HUD_H, FOOT_H = app.VIEW_W, app.VIEW_H, app.HUD_H, app.FOOT_H
+local BG, VOID, IVORY, MINT, CORAL, AMBER = app.BG, app.VOID, app.IVORY, app.MINT, app.CORAL, app.AMBER
+local PANEL, RULE, VIOLET = app.PANEL, app.RULE, app.VIOLET
+local tint, now, ROMAN = app.tint, app.now, app.ROMAN
+local ART_SCALE, ART_W, ART_H = app.ART_SCALE, app.ART_W, app.ART_H
+local fx, ui = app.fx, app.ui
+local fonts = app.fonts
+local prompts, useGamepad, rumble = app.prompts, app.useGamepad, app.rumble
 
 local FIXED_DT     = 1 / 120   -- simulation tick
 local MAX_FRAME_DT = 0.1       -- frame time clamp (seconds)
 local MAX_STEPS    = 24        -- steps per frame ceiling (0.1s needs 12)
-local HUD_H        = 44
-local FOOT_H       = 34
 local RESCUE_FX_SPEED = 0.2    -- effects crawl during the rescue window
 
--- Palette ------------------------------------------------------------------
-local BG    = { 0.063, 0.086, 0.161 }  -- #101629 midnight navy
-local VOID  = { 0.024, 0.035, 0.063 }  -- letterbox bars
-local IVORY = { 0.929, 0.941, 0.875 }  -- #EDF0DF
-local MINT  = { 0.502, 0.878, 0.635 }  -- #80E0A2
-local CORAL = { 1.000, 0.518, 0.486 }  -- #FF847C
-local AMBER = { 0.945, 0.776, 0.416 }  -- #F1C66A
-local PANEL = { 0.055, 0.075, 0.141 }
-local RULE  = { 0.145, 0.184, 0.290 }
-local VIOLET = { 0.616, 0.498, 0.949 } -- #9D7FF2
-
-local function tint(c, a)
-    return c[1], c[2], c[3], a or 1
-end
-
 -- Module state -------------------------------------------------------------
-local game          -- simulation handle (Game.new())
 -- An error saves a report and shows it (crash.lua), in place of LOVE's screen.
-love.errorhandler = require("crash").handler(function() return game end)
-local sprites       -- Sprites set, or nil when the art is unavailable
+love.errorhandler = require("crash").handler(function() return app.game end)
 local acc = 0        -- fractional leftover of a fixed step
 local prevMode       -- mode observed by the driver, for accumulator resets
-local flash = 0      -- full-screen flash alpha after a bomb
-local dashFx         -- { start, dirX } of the latest dash, for the smear frames
-local playerPose     -- (t, art) -> anim, frame, flip of the creature's body; set below
-local playerArt      -- (state) -> the creature's sprite entity; set below
-local toast          -- { text, color, t0 }: a short line after a pick or a molt
-local comboPop = 0   -- 1 -> 0 after the combo multiplier rises, for a HUD pop
--- Presentation-only feel and camera state, kept in one table (Lua allows at
--- most 200 locals in this file's main chunk).
---   Feel (research/ui-feel.md): freeze frames (hitstop, with a
---   cooldown so freezes never chain), screen shake (trauma; the offset grows
---   with its square, up to SHAKE_MAX px; the HUD never shakes), hit flashes,
---   eaten meat flying into the growth bar (morsels), the feeding-streak
---   slurp ladder and HUD pops.
---   Dash afterimages (ghosts) and the bubble trail.
---   The camera pull-back: viewScale glides toward the world's scale; the
---   world canvas; adult and elder tints until their art exists.
-local fx = {
-    hitstop = 0, hitstopCool = 0,
-    trauma = 0, SHAKE_MAX = 8,
-    hitFlash = setmetatable({}, { __mode = "k" }),   -- [enemy] = seconds of white flash left
-    morsels = {}, MORSEL_TIME = 0.38,                -- { wx, wy, t }
-    eatStreak = 0, lastEat = -10,
-    barPop = 0, lvPop = 0, barShown = 0,
-    hudBarX = 0, hudBarY = 0,                        -- where morsels land (set by drawHUD)
-    drawMorsels = nil,                               -- (state); set with the camera helpers
-    ghosts = {}, GHOST_LIFE = 0.18, GHOST_ALPHA = 0.45, trailTimer = 0,
-    viewScale = 1, worldCanvas = nil,
-    scoreShown = 0,                  -- the HUD score, rolling up to the real one
-    -- Swimming in water: each swimmer's smoothed velocity, lean and bob phase
-    -- ([entity] = state); the parallax offset (the camera seems to follow the
-    -- creature a little); near-camera motes; seabed shadows.
-    swim = setmetatable({}, { __mode = "k" }),
-    parX = 0, parY = 0,
-    motes = {},
-    SHADOW_DX = 8, SHADOW_DY = 16,   -- the seabed shadow's offset (light from the upper left)
-    FORM_TINT = { nil, { 1, 0.8, 0.8 }, { 0.85, 0.62, 0.7 } },
-}
-
-local bankDir, bankTime = 0, 0
-local fonts = {}
-local settings = Settings.defaults()   -- player options (settings.lua); loaded in love.load
 
 -- Input: one slot per physical key, so releasing one of two keys bound to the
 -- same direction never cancels the other one, which may still be held.
@@ -123,10 +73,6 @@ local input = { moveX = 0, moveY = 0, dash = false, bomb = false }
 -- simulation tick consumes it.
 local pending = { dash = false, bomb = false }
 
--- On-screen prompts follow the device used most recently.
-local lastDevice = "keyboard"   -- "keyboard" or "gamepad"
-local padFamily = "xbox"        -- prompt family of the last gamepad used
-local lastPad                   -- the last gamepad used (for rumble)
 local triggerHeld = {}          -- [joystick id] = { rt = bool, lt = bool }
 
 local function releaseAllKeys()
@@ -138,25 +84,6 @@ local function axis(neg, pos)
     if neg and not pos then return -1 end
     if pos and not neg then return 1 end
     return 0
-end
-
-local function prompts()
-    return Controls.PROMPTS[lastDevice == "gamepad" and padFamily or "keyboard"]
-end
-
-local function useGamepad(joystick)
-    lastDevice = "gamepad"
-    padFamily = Controls.family(joystick:getName())
-    lastPad = joystick
-end
-
--- A short rumble on the pad in use, where the pad and driver support it
--- and the settings' RUMBLE is on.
-local function rumble(left, right, seconds)
-    if settings.rumble == false then return end
-    if lastDevice ~= "gamepad" or not lastPad or not lastPad:isConnected() then return end
-    local okSupported, supported = pcall(lastPad.isVibrationSupported, lastPad)
-    if okSupported and supported then pcall(lastPad.setVibration, lastPad, left, right, seconds) end
 end
 
 -- Reads every connected gamepad: returns the strongest movement (D-pad
@@ -190,16 +117,8 @@ local function pollGamepads()
     return bx, by
 end
 
-local function now() return love.timer.getTime() end
-
 local lcg = Util.lcg
-
--- The art grid: 320x240 art pixels drawn 3x, shared by the water, the menu
--- backdrop and every sprite. Helpers from util.lua.
-local ART_SCALE = 3
-local ART_W, ART_H = VIEW_W / ART_SCALE, VIEW_H / ART_SCALE
 local hex = Util.hex
-local background         -- Background (background.lua), made in love.load
 
 -- The camera pull-back (Stage B). The simulation's world grows at each molt
 -- (game.world.scale); the world is drawn into a canvas at its full size and
@@ -275,8 +194,8 @@ fx.SHOCK = { bossdead = 1, bosspart = 0.7, gameover = 0.9, jaw = 0.5, shieldbrea
     gape = 1, mineburst = 0.25, riftstrike = 0.35, moltpick = 0.8 }
 fx.SHOCK_LIFE = 0.65
 function fx.shock(x, y, k)
-    if settings.reducedMotion or not (x and y) then return end
-    if fx.toView and game then x, y = fx.toView(x, y) end
+    if app.settings.reducedMotion or not (x and y) then return end
+    if fx.toView and app.game then x, y = fx.toView(x, y) end
     fx.shocks[#fx.shocks + 1] = { x = x, y = y, t0 = now(), k = k }
     while #fx.shocks > 6 do table.remove(fx.shocks, 1) end
 end
@@ -290,13 +209,13 @@ end
 -- shape, letterboxed.
 function fx.letterbox(w, h)
     w, h = w or love.graphics.getWidth(), h or love.graphics.getHeight()
-    if settings.fullscreen then return w / VIEW_W, 0, 0, h / VIEW_H end
+    if app.settings.fullscreen then return w / VIEW_W, 0, 0, h / VIEW_H end
     local scale = math.min(w / VIEW_W, h / VIEW_H)
     return scale, math.floor((w - VIEW_W * scale) / 2), math.floor((h - VIEW_H * scale) / 2), scale
 end
 
 function fx.screenBegin()
-    if settings.reducedMotion or not fx.screenShader() then return false end
+    if app.settings.reducedMotion or not fx.screenShader() then return false end
     local w, h = love.graphics.getDimensions()
     if not fx.screenCanvas or fx.screenCanvas:getWidth() ~= w or fx.screenCanvas:getHeight() ~= h then
         fx.screenCanvas = love.graphics.newCanvas(w, h)
@@ -355,15 +274,11 @@ local function freeze(d)
 end
 
 local function shake(v)
-    if settings.reducedMotion then return end
-    fx.trauma = math.min(1, fx.trauma + v * (settings.motion or 1))     -- the motion scale (settings.lua)
+    if app.settings.reducedMotion then return end
+    fx.trauma = math.min(1, fx.trauma + v * (app.settings.motion or 1))     -- the motion scale (settings.lua)
 end
 
 -- Simulation events --------------------------------------------------------
--- (Declared before the event handler, which reads both: ui is filled in
--- below, at "Kept in one table".)
-local ROMAN = { "I", "II", "III", "IV", "V" }
-local ui
 
 local function handleEvent(e)
     local kind = e.kind
@@ -386,7 +301,7 @@ local function handleEvent(e)
         -- what it costs and what it pays under it.
         local def = ui.TIDES.DEFS[e.tide]
         if e.tide ~= "calm" then
-            toast = { text = def.name, color = ui.LUMEN[def.lamp][2], t0 = now(), life = 3.4,
+            app.toast = { text = def.name, color = ui.LUMEN[def.lamp][2], t0 = now(), life = 3.4,
                 danger = "DANGER: " .. (def.dangerShort or def.danger:upper()),
                 reward = "REWARD: " .. select(2, ui.tideReward(e.tide)) }
             Sound.play("bombready")
@@ -394,7 +309,7 @@ local function handleEvent(e)
             Sound.play("pickup")
         end
     elseif kind == "currentwarn" then
-        toast = { text = (e.dir > 0) and "THE CURRENT TURNS  >>>" or "<<<  THE CURRENT TURNS", color = AMBER, t0 = now() }
+        app.toast = { text = (e.dir > 0) and "THE CURRENT TURNS  >>>" or "<<<  THE CURRENT TURNS", color = AMBER, t0 = now() }
         Sound.play("wave", 0.6)
     elseif kind == "currentflow" then
         Sound.play("dash", 0.55)
@@ -407,18 +322,18 @@ local function handleEvent(e)
         Sound.play("hit", 0.7)
     elseif kind == "swap" then
         -- An organ swapped (body.lua): the new card took the old one's slot and tier.
-        toast = { text = Pool.def(e.to).name:upper() .. " " .. ROMAN[e.tier] .. " REPLACES " .. Pool.def(e.from).name:upper(),
+        app.toast = { text = Pool.def(e.to).name:upper() .. " " .. ROMAN[e.tier] .. " REPLACES " .. Pool.def(e.from).name:upper(),
             color = AMBER, t0 = now() }
     elseif kind == "rank" then
         ui.tip("families")
         -- A family rank reached (the item overhaul: families.lua).
-        toast = { text = e.family .. " " .. e.rank .. ": " .. e.name:upper(), color = AMBER, t0 = now() }
+        app.toast = { text = e.family .. " " .. e.rank .. ": " .. e.name:upper(), color = AMBER, t0 = now() }
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
     elseif kind == "graft" then                      -- a boss's part grafted on (grafts.lua)
         local d = Pool.def(e.id)
-        toast = { text = "GRAFTED: " .. (d and d.name:upper() or "?"), color = AMBER, t0 = now() }
+        app.toast = { text = "GRAFTED: " .. (d and d.name:upper() or "?"), color = AMBER, t0 = now() }
         Sound.play("bombready", 0.8)
         Effects.spawn(x, y, 40, AMBER, 280, 3)
     elseif kind == "bellhit" then                    -- the bell took a hit (graftfx.lua)
@@ -432,7 +347,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 10, AMBER, 90, 2)
         Sound.play("shieldup", 1.5)
     elseif kind == "overcharge" then                 -- three dash bites: overcharged
-        toast = { text = "OVERCHARGED", color = AMBER, t0 = now() }
+        app.toast = { text = "OVERCHARGED", color = AMBER, t0 = now() }
         Effects.addRing(x, y, 90, 0.3)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
         Sound.play("bombready", 1.3)
@@ -489,7 +404,7 @@ local function handleEvent(e)
         Sound.play("kill", e.burst == "bloom" and 0.6 or 0.85)
         if e.burst == "bloom" then shake(0.2) end
     elseif kind == "flare" then                      -- Flare Gland: kept faint (photosensitivity)
-        flash = math.max(flash, 0.06)
+        app.flash = math.max(app.flash, 0.06)
         Sound.play("shieldup", 0.7)
     elseif kind == "reefheart" then
         Effects.addRing(x, y, e.radius or 160, 0.3)
@@ -554,7 +469,7 @@ local function handleEvent(e)
     elseif kind == "kill" then
         fx.dissolveFrom(e.enemy)                        -- its body burns away (fx.drawDying)
         -- The chain climbs the kill sound up to an octave.
-        Sound.play("kill", 1 + math.min(game and game.chain or 0, 30) / 30)
+        Sound.play("kill", 1 + math.min(app.game and app.game.chain or 0, 30) / 30)
         if e.type == "drone" or e.type == "diver" then
             Effects.addSprite("explosion_small", "burst", x, y)
             Effects.gore(x, y, 1)
@@ -596,7 +511,7 @@ local function handleEvent(e)
         fx.lastEat = t
         Sound.play("pickup", 2 ^ (fx.eatStreak / 12))
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
-        if settings.reducedMotion then
+        if app.settings.reducedMotion then
             fx.barPop = math.min(1, fx.barPop + 0.35)    -- straight into the bar
         elseif e.kind ~= "shield" and #fx.morsels < 40 then
             fx.morsels[#fx.morsels + 1] = { wx = x, wy = y, t = 0 }
@@ -605,7 +520,7 @@ local function handleEvent(e)
         fx.auraAt = now()                              -- the Anglerfish's aura swells (fx.drawAnglerAura)
     elseif kind == "skippearls" then
         -- A skip, or Calm Waters, at full chitin pays Pearls.
-        toast = { text = "+" .. (e.pearls or 0) .. " PEARLS", color = AMBER, t0 = now() }
+        app.toast = { text = "+" .. (e.pearls or 0) .. " PEARLS", color = AMBER, t0 = now() }
         Sound.play("pickup", 1.3)
     elseif kind == "moltpick" then
         -- The molt (the design review, 2026-11-30): the creature grows into the
@@ -615,7 +530,7 @@ local function handleEvent(e)
         Sound.play("levelup", 0.6)
         Sound.play("bombready", 0.8)
         shake(0.3)
-        flash = math.max(flash, 0.3)
+        app.flash = math.max(app.flash, 0.3)
         fx.moltAt = now()
     elseif kind == "levelup" then
         -- A bell, a "+1 LVL" that glows and drifts off, and a wave of light
@@ -648,7 +563,7 @@ local function handleEvent(e)
             -- big amber morsels fly into the bar.
             fx.addFeast(m)
             fx.barPop = 1
-            if not settings.reducedMotion then
+            if not app.settings.reducedMotion then
                 for k = 1, math.min(m, 8) do
                     if #fx.morsels >= 40 then break end
                     fx.morsels[#fx.morsels + 1] = { wx = x + (k - 4) * 5, wy = y + ((k % 2) * 2 - 1) * 4,
@@ -667,7 +582,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 14, MINT, 160, 3)
     elseif kind == "bossenter" then
         ui.tip("boss")
-        toast = { text = (e.name or "BOSS"):upper(), color = CORAL, t0 = now() }
+        app.toast = { text = (e.name or "BOSS"):upper(), color = CORAL, t0 = now() }
         Sound.play("wave", 0.6)
         shake(0.45)
         rumble(0.6, 0.8, 0.5)
@@ -703,7 +618,7 @@ local function handleEvent(e)
         Sound.play("zap", 1.3)
     elseif kind == "jellyzap" then                       -- the overcharge spent: the discharge
         Sound.play("zap", 0.8)
-        flash = math.max(flash, 0.08)
+        app.flash = math.max(app.flash, 0.08)
     elseif kind == "bossfire" then
         Sound.play("enemyshoot", 0.8)
     elseif kind == "bosshit" then
@@ -715,9 +630,9 @@ local function handleEvent(e)
             Effects.addRing(x, y, 120, 0.35)
             Effects.spawn(x, y, 22, IVORY, 320, 3)
             Effects.spawn(x, y, 10, fx.EMBER, 220, 2)
-            toast = { text = "PARRIED", color = AMBER, t0 = now() }
+            app.toast = { text = "PARRIED", color = AMBER, t0 = now() }
             Sound.play("parry"); Sound.duck(0.6, 0.08)
-            flash = math.max(flash, 0.12)
+            app.flash = math.max(app.flash, 0.12)
             freeze(0.08)
             shake(0.35)
         else
@@ -727,7 +642,7 @@ local function handleEvent(e)
     elseif kind == "closedodge" then                     -- a dash through a strike as it lands
         Effects.addRing(x, y, 90, 0.3)
         Effects.spawn(x, y, 14, MINT, 260, 2)
-        toast = { text = "CLOSE DODGE", color = MINT, t0 = now() }
+        app.toast = { text = "CLOSE DODGE", color = MINT, t0 = now() }
         Sound.play("closedodge")
         freeze(0.05)
     elseif kind == "bosspart" then
@@ -751,27 +666,27 @@ local function handleEvent(e)
     elseif kind == "swallowed" then                    -- the gulper's snap caught the creature (gulper.lua)
         Sound.play("eel_gulp", 0.8); Sound.duck(0.5, 0.3)
         Effects.addRing(x, y, 120, 0.3)
-        toast = { text = "SWALLOWED: DASH TO BITE OUT", color = CORAL, t0 = now() }
+        app.toast = { text = "SWALLOWED: DASH TO BITE OUT", color = CORAL, t0 = now() }
         shake(0.5)
         rumble(0.7, 0.9, 0.4)
     elseif kind == "swallowburst" then                 -- it bit its way out
         Effects.gore(x, y, 3, Effects.world)
         Effects.addRing(x, y, 200, 0.45)
-        toast = { text = "BURST OUT", color = MINT, t0 = now() }
+        app.toast = { text = "BURST OUT", color = MINT, t0 = now() }
         Sound.play("parry"); Sound.duck(0.6, 0.08)
-        flash = math.max(flash, 0.16)
+        app.flash = math.max(app.flash, 0.16)
         freeze(0.1)
         shake(0.5)
     elseif kind == "channelbreak" then                 -- three: the channel broken, the boss stunned and open
         Effects.addRing(x, y, 160, 0.4)
         Effects.spawn(x, y, 28, MINT, 340, 3)
-        toast = { text = "BROKEN", color = MINT, t0 = now() }
+        app.toast = { text = "BROKEN", color = MINT, t0 = now() }
         Sound.play("parry"); Sound.duck(0.6, 0.08)
-        flash = math.max(flash, 0.14)
+        app.flash = math.max(app.flash, 0.14)
         freeze(0.1)
         shake(0.4)
     elseif kind == "bossenrage" then                   -- the channel completed: it enrages
-        toast = { text = "ENRAGED", color = CORAL, t0 = now() }
+        app.toast = { text = "ENRAGED", color = CORAL, t0 = now() }
         Sound.play("bossdeath", 1.6)
         shake(0.3)
     elseif kind == "bossmarks" then                    -- a salvo of marks is coming
@@ -791,7 +706,7 @@ local function handleEvent(e)
         Sound.play("warp", 0.7)
     elseif kind == "bossphase" then
         Sound.play("bombready", 0.7)
-        flash = math.max(flash, 0.12)
+        app.flash = math.max(app.flash, 0.12)
         shake(0.3)
     elseif kind == "bosscharge" then
         Sound.play("pounce", 0.8)
@@ -844,7 +759,7 @@ local function handleEvent(e)
     elseif kind == "gape" then
         Sound.play("bossdeath", 0.8)
         shake(0.7)
-        flash = math.max(flash, 0.25)
+        app.flash = math.max(app.flash, 0.25)
     elseif kind == "bossslam" then
         Sound.play("bomb", 0.8)
         shake(0.45)
@@ -853,7 +768,7 @@ local function handleEvent(e)
         -- It breaks apart (playtest 2026-11-29): every part still on it
         -- (the core, any armour) shatters into chunks, under a white flash,
         -- two shockwaves and a rainbow burst, as its meat cloud bursts out.
-        toast = { text = (e.name or "BOSS"):upper() .. " FALLS", color = AMBER, t0 = now() }
+        app.toast = { text = (e.name or "BOSS"):upper() .. " FALLS", color = AMBER, t0 = now() }
         Sound.play("bossdeath")
         fx.bossFellAt = now()
         local b = e.boss
@@ -869,7 +784,7 @@ local function handleEvent(e)
         for k = 0, 11 do Effects.spawn(x, y, 5, { fx.rainbow(k / 12) }, 460, 3, 40) end
         Effects.addRing(x, y, 300, 0.55)
         Effects.addRing(x, y, 160, 0.3)
-        flash = math.max(flash, 0.45)
+        app.flash = math.max(app.flash, 0.45)
         freeze(0.2)
         shake(1.0)
         rumble(1, 1, 0.8)
@@ -886,7 +801,7 @@ local function handleEvent(e)
         Effects.addRing(x, y, e.radius or 150, 0.3)
         Effects.spawn(x, y, 24, { 1, 0.45, 0.8 }, 260, 3)
         Sound.play("bomb", 1.3)
-        flash = math.max(flash, 0.1)
+        app.flash = math.max(app.flash, 0.1)
         shake(0.3)
     elseif kind == "beat" then                       -- Pounding Heart: the beat (a stand-in cue)
         Effects.addRing(x, y, 44, 0.2)
@@ -917,13 +832,13 @@ local function handleEvent(e)
         shake(0.15)
     elseif kind == "convoy" then                        -- (a Convoy's carrier sets out: attackers.lua)
         ui.tip("convoy")
-        toast = { text = "A CARRIER CROSSES", color = AMBER, t0 = now() }
+        app.toast = { text = "A CARRIER CROSSES", color = AMBER, t0 = now() }
         Sound.play("convoy_horn", nil, fx.panX(x))
     elseif kind == "convoyescape" then
-        toast = { text = "THE CARRIER GOT AWAY", color = CORAL, t0 = now() }
+        app.toast = { text = "THE CARRIER GOT AWAY", color = CORAL, t0 = now() }
         Sound.play("warp", 0.6, fx.panX(x))
     elseif kind == "convoyloot" then
-        toast = { text = "ITS HOLD: A FREE UPGRADE", color = MINT, t0 = now() }
+        app.toast = { text = "ITS HOLD: A FREE UPGRADE", color = MINT, t0 = now() }
         Sound.play("levelup", 0.8)
         Effects.gore(x, y, 2)
     elseif kind == "latch" then                         -- (a Latcher clinging: attackers.lua)
@@ -933,7 +848,7 @@ local function handleEvent(e)
         Sound.play("latch_off", nil, fx.panX(x))
         Effects.spawn(x, y, 4, IVORY, 140, 2)
     elseif kind == "descent" then                       -- (an event taken between depths: descent.lua)
-        toast = { text = Descent.DEFS[e.id].name, color = AMBER, t0 = now() }
+        app.toast = { text = Descent.DEFS[e.id].name, color = AMBER, t0 = now() }
         Sound.play("pickup")
     elseif kind == "biome" then                         -- (a new depth's first wave: waves.lua Waves.BIOMES)
         fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
@@ -970,7 +885,7 @@ local function handleEvent(e)
         shake(0.35)
         ui.tip("champion")
     elseif kind == "championdown" then
-        toast = { text = "CHAMPION EATEN", color = MINT, t0 = now() }
+        app.toast = { text = "CHAMPION EATEN", color = MINT, t0 = now() }
         Sound.play("bossdeath", 0.7)
         Effects.gore(x, y, 2.5)
         shake(0.5)
@@ -1009,7 +924,7 @@ local function handleEvent(e)
         ui.tip("shell")
         Sound.play("shell_glance", nil, fx.panX(x))
         Effects.spawn(x, y, 4, IVORY, 120, 2)
-        for _, a in ipairs(game and game.aliens or {}) do
+        for _, a in ipairs(app.game and app.game.aliens or {}) do
             if a.type == "shieldback" and math.abs(a.cx - x) < a.w and math.abs(a.cy - y) < a.h then fx.shellFlash[a] = now() end
         end
     elseif kind == "absorb" then
@@ -1033,7 +948,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 8, IVORY, 90, 2, -20)
         Sound.play("shieldup", 1.6)
     elseif kind == "combo" then
-        comboPop = 1
+        app.comboPop = 1
         shake(0.1)
     elseif kind == "hit" then
         Sound.play("hit")
@@ -1058,7 +973,7 @@ local function handleEvent(e)
         -- Kept gentle and brief: big full-screen flashes are harsh and can
         -- affect photosensitive players. Living Carapace's free blasts can
         -- come often, so theirs is fainter still.
-        flash = e.rescue and 0.28 or (e.free and 0.08 or 0.18)
+        app.flash = e.rescue and 0.28 or (e.free and 0.08 or 0.18)
         Effects.gore(x, y, 3)
         shake(0.35)
     elseif kind == "jaw" then
@@ -1070,7 +985,7 @@ local function handleEvent(e)
         Sound.play("bomb")
         Effects.addSprite("explosion_medium", "burst", x, y)
         Effects.addRing(x, y, e.radius or 120, 0.3)
-        flash = math.max(flash, 0.1)
+        app.flash = math.max(app.flash, 0.1)
         Effects.gore(x, y, 3.2)
         freeze(0.06)
         shake(0.35)
@@ -1078,7 +993,7 @@ local function handleEvent(e)
     elseif kind == "dashburst" then
         if e.gorge then
             Sound.play("bomb")
-            flash = math.max(flash, 0.12)
+            app.flash = math.max(app.flash, 0.12)
             Effects.gore(x, y, 3.5)
             freeze(0.07)
             shake(0.4)
@@ -1099,9 +1014,9 @@ local function handleEvent(e)
         Effects.spawn(x, y, 16, GORE.blood, 140, 3, -40)
     elseif kind == "molt" then
         local name = (e.form == 3) and "LEVIATHAN" or "ADULT"
-        toast = { text = "MOLT: " .. name .. " FORM", color = AMBER, t0 = now() }
+        app.toast = { text = "MOLT: " .. name .. " FORM", color = AMBER, t0 = now() }
         Sound.play("wave")
-        flash = math.max(flash, 0.2)
+        app.flash = math.max(app.flash, 0.2)
         Effects.spawn(x, y, 40, MINT, 300, 3)
         Effects.spawn(x, y, 24, IVORY, 220, 2)
         freeze(0.1)
@@ -1116,19 +1031,19 @@ local function handleEvent(e)
             fx.rig.kickSide = (d < 0 and -1) or (d > 0 and 1) or -fx.rig.kickSide
             fx.rig.kick = 1
         end
-        dashFx = { start = now(), dirX = e.dirX or 0 }
+        app.dashFx = { start = now(), dirX = e.dirX or 0 }
         -- A burst of rising bubbles where the dash left from.
         Effects.spawn(x, y, 10, IVORY, 110, 2, -80)
         Effects.spawn(x, y, 5, MINT, 150, 3, -60)
         rumble(0.35, 0.55, 0.12)
     elseif kind == "dashghost" then
-        if sprites then
-            local art = playerArt(game)
-            local anim, frame, flip = playerPose(now(), art)
-            local st = game.player and fx.swim[game.player]
+        if app.sprites then
+            local art = app.playerArt(app.game)
+            local anim, frame, flip = app.playerPose(now(), art)
+            local st = app.game.player and fx.swim[app.game.player]
             local rot = st and st.lean or 0
             if fx.rig and fx.rig.art == art then
-                anim, frame, flip = "idle", sprites:frameAt(art, "idle", now()), false
+                anim, frame, flip = "idle", app.sprites:frameAt(art, "idle", now()), false
                 rot = fx.rig.heading - fx.UP
             end
             fx.ghosts[#fx.ghosts + 1] = { x = x, y = y, anim = anim, frame = frame, flip = flip, age = 0,
@@ -1158,7 +1073,7 @@ local function handleEvent(e)
         Sound.stopHum()
         Sound.play("gameover")
         Sound.play("shieldbreak", 0.7)
-        fx.shatterCreature(game, x, y)
+        fx.shatterCreature(app.game, x, y)
         Effects.addSprite("hurt_burst", "burst", x, y)
         Effects.addSprite("explosion_medium", "burst", x, y)
         Effects.gore(x, y, 3)
@@ -1173,9 +1088,9 @@ end
 -- for body copy and small print (body, small); the large font for headings
 -- (big). All at 3x. Vector fonts stand in when the art cannot load.
 local function buildFonts()
-    local caps = sprites and sprites:font("font_pixel")
-    local small = sprites and sprites:font("font_pixel_small")
-    local large = sprites and sprites:font("font_pixel_large")
+    local caps = app.sprites and app.sprites:font("font_pixel")
+    local small = app.sprites and app.sprites:font("font_pixel_small")
+    local large = app.sprites and app.sprites:font("font_pixel_large")
     if caps and small and large then
         fonts.hud, fonts.mid = caps, caps
         fonts.body, fonts.small = small, small
@@ -1193,21 +1108,18 @@ end
 
 -- The UI kit (art/STYLE.md, "UI standard"): bone panels and buttons, the jaw
 -- focus cursor, bars, pips and shadowed text. Each draws a plain shape when
--- the art is missing. Kept in one table (main.lua's chunk is near Lua's
--- 200-local limit).
-ui = { footerKey = nil, footerText = nil,
-    settingsOpen = false, settingsFocus = 1 }
+-- the art is missing. (ui itself: app.lua.)
 
 -- Motion gates for reduced motion: ui.wave is a -1..1 pulse that holds at 1
 -- (steady, fully lit) when motion is reduced; ui.t() is the animation clock,
 -- held at 0 (first frame) when motion is reduced.
 function ui.wave(speed, phase)
-    if settings.reducedMotion then return 1 end
+    if app.settings.reducedMotion then return 1 end
     return math.sin(now() * speed + (phase or 0))
 end
 
 function ui.t()
-    return settings.reducedMotion and 0 or now()
+    return app.settings.reducedMotion and 0 or now()
 end
 
 -- Menu motion (research/ui-feel.md). All of
@@ -1222,7 +1134,7 @@ end
 
 -- A panel's pop-in scale since t0: 0.86 -> 1 with a small overshoot.
 function ui.pop(t0)
-    if settings.reducedMotion then return 1 end
+    if app.settings.reducedMotion then return 1 end
     return 0.86 + 0.14 * ui.back((now() - (t0 or 0)) / 0.32)
 end
 
@@ -1285,7 +1197,7 @@ end
 -- gently, the focused one more. Eased; none with reduced motion. Radians.
 ui.tilts, ui.TILT_MAX = {}, 0.16
 function ui.cardTilt(key, cx, cy, w, h, focused, seed)
-    if settings.reducedMotion then return 0, 0 end
+    if app.settings.reducedMotion then return 0, 0 end
     local t = now()
     local tx, ty
     local mv = ui.mouseView
@@ -1412,7 +1324,7 @@ function ui.rainbowRim(cx, cy, w, h, rot, sc, power)
         s:send("size", { sw, sh })
         s:send("halfSize", { w / 2, h / 2 })
         s:send("radius", 9)
-        s:send("time", settings.reducedMotion and 0 or now())
+        s:send("time", app.settings.reducedMotion and 0 or now())
         s:send("power", power)
         love.graphics.setShader(s)
         -- Added on screen; inside a layer canvas, plain (premultiplied) alpha,
@@ -1425,7 +1337,7 @@ function ui.rainbowRim(cx, cy, w, h, rot, sc, power)
         return
     end
     -- Without shaders: an outline whose colour cycles.
-    local k = settings.reducedMotion and 0 or (now() * 0.5) % 1
+    local k = app.settings.reducedMotion and 0 or (now() * 0.5) % 1
     local c = (k < 0.33) and MINT or ((k < 0.66) and AMBER or VIOLET)
     love.graphics.push()
     love.graphics.translate(cx, cy)
@@ -1454,9 +1366,9 @@ function ui.backdrop(kind, alpha)
     end
     local pal = ui.BACKDROPS[kind] or ui.BACKDROPS.pause
     local sh = ui.backdropShader
-    sh:send("time", settings.reducedMotion and 7 or now())
+    sh:send("time", app.settings.reducedMotion and 7 or now())
     sh:send("res", { ART_W, ART_H })
-    sh:send("swirl", settings.reducedMotion and 0.4 or ui.spin)
+    sh:send("swirl", app.settings.reducedMotion and 0.4 or ui.spin)
     sh:send("c1", pal.c1); sh:send("c2", pal.c2); sh:send("c3", pal.c3); sh:send("glow", pal.glow)
     local previous = love.graphics.getCanvas()
     love.graphics.push("all")
@@ -1491,7 +1403,7 @@ ui.SPLIT_A = { 1, 0.25, 0.7 }
 ui.SPLIT_B = { 0.25, 0.95, 1 }
 function ui.heading(text, x, y, w, c, c2, amp)
     local font = love.graphics.getFont()
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local t = now()
     local mix = motion and (0.5 + 0.5 * math.sin(t * 2.2)) or 0
     c2 = c2 or c
@@ -1531,24 +1443,24 @@ end
 -- so it fills the monitor above the taskbar on any screen (the user,
 -- 2026-11-29: "scale the window so that it fits the full monitor").
 function ui.applyFullscreen()
-    pcall(love.window.setFullscreen, settings.fullscreen, "desktop")
-    if not settings.fullscreen then pcall(love.window.maximize) end
+    pcall(love.window.setFullscreen, app.settings.fullscreen, "desktop")
+    if not app.settings.fullscreen then pcall(love.window.maximize) end
 end
 
 function ui.loadSettings()
     local ok, text = pcall(love.filesystem.read, Settings.FILE)
-    settings = Settings.parse(ok and text or nil)
-    Controls.applyKeys(Settings.keys(settings))
-    Controls.setPadMap(Controls.parsePadMap(settings.padMap))
+    app.settings = Settings.parse(ok and text or nil)
+    Controls.applyKeys(Settings.keys(app.settings))
+    Controls.setPadMap(Controls.parsePadMap(app.settings.padMap))
     ui.applyFamilyColours()
     if love.keyboard and love.keyboard.getKeyFromScancode then Controls.applyLayout(love.keyboard.getKeyFromScancode) end
     ui.applyFullscreen()
-    Sound.setCombatSong(settings.music)
-    Sound.setVolumes(settings.musicVol, settings.sfxVol)
+    Sound.setCombatSong(app.settings.music)
+    Sound.setVolumes(app.settings.musicVol, app.settings.sfxVol)
 end
 
 function ui.saveSettings()
-    pcall(love.filesystem.write, Settings.FILE, Settings.serialize(settings))
+    pcall(love.filesystem.write, Settings.FILE, Settings.serialize(app.settings))
 end
 
 -- The profile (save.lua): Cores and records, kept between runs.
@@ -1583,7 +1495,7 @@ end
 
 -- Queue tip id if this profile has yet to see it.
 function ui.tip(id)
-    if not Tips.due(ui.profile, settings.tips ~= false, id) then return end
+    if not Tips.due(ui.profile, app.settings.tips ~= false, id) then return end
     if ui.tipNow and ui.tipNow.id == id then return end
     for _, q in ipairs(ui.tipQueue) do if q == id then return end end
     ui.tipQueue[#ui.tipQueue + 1] = id
@@ -1602,7 +1514,7 @@ function ui.tipsForScreen(g)
         if kind ~= "shop" and Tips.applies("variants", g) then ui.tip("variants") end   -- (a boss's shops too)
         if kind == "shop" then
             for _, id in ipairs(Tips.SHOP_ORDER) do                -- (one a visit)
-                if Tips.applies(id, g) and Tips.due(ui.profile, settings.tips ~= false, id) then ui.tip(id); break end
+                if Tips.applies(id, g) and Tips.due(ui.profile, app.settings.tips ~= false, id) then ui.tip(id); break end
             end
         elseif kind == "molt" then
             ui.tip("molt")
@@ -1613,35 +1525,35 @@ function ui.tipsForScreen(g)
 end
 
 function ui.updateTips(dt)
-    if not game then return end
+    if not app.game then return end
     local cur = ui.tipNow
-    local kind = ui.tipKind(game)
+    local kind = ui.tipKind(app.game)
     if cur then
-        if not Tips.fits(cur.id, game.mode, kind) then
+        if not Tips.fits(cur.id, app.game.mode, kind) then
             -- Its screen has gone (a pause keeps it, hidden).
-            if game.mode ~= "paused" then ui.tipNow = nil end
+            if app.game.mode ~= "paused" then ui.tipNow = nil end
         else
-            if not (ui.tipHidden and game.mode == "shop") then cur.t = cur.t + dt end
+            if not (ui.tipHidden and app.game.mode == "shop") then cur.t = cur.t + dt end
             local waiting = false
-            for _, q in ipairs(ui.tipQueue) do if Tips.fits(q, game.mode, kind) then waiting = true end end
-            if (game.mode == "playing" and cur.t >= Tips.PLAY_TIME + Tips.FADE)
-                or (game.mode ~= "playing" and (cur.t >= Tips.MENU_TIME + Tips.FADE or (waiting and cur.t >= Tips.MENU_MIN))) then
+            for _, q in ipairs(ui.tipQueue) do if Tips.fits(q, app.game.mode, kind) then waiting = true end end
+            if (app.game.mode == "playing" and cur.t >= Tips.PLAY_TIME + Tips.FADE)
+                or (app.game.mode ~= "playing" and (cur.t >= Tips.MENU_TIME + Tips.FADE or (waiting and cur.t >= Tips.MENU_MIN))) then
                 ui.tipNow = nil
             end
         end
     end
     -- (In play a tip waits out a theme's or a champion's banner, which it
     -- would cover at a big HUD: fx.themeBanner.)
-    local banner = game.mode == "playing" and fx.themeBanner and (now() - fx.themeBanner.t0) < fx.THEME_TIME
-    if not ui.tipNow and settings.tips ~= false and not banner then
+    local banner = app.game.mode == "playing" and fx.themeBanner and (now() - fx.themeBanner.t0) < fx.THEME_TIME
+    if not ui.tipNow and app.settings.tips ~= false and not banner then
         for i, id in ipairs(ui.tipQueue) do
-            if Tips.fits(id, game.mode, kind) then
+            if Tips.fits(id, app.game.mode, kind) then
                 table.remove(ui.tipQueue, i)
                 if Tips.due(ui.profile, true, id) then
                     local first = not next(ui.profile and ui.profile.tips or {})
                     Tips.mark(ui.profile, id)
                     if ui.profile then pcall(Save.write, love.filesystem, ui.profile) end
-                    ui.tipNow = { id = id, t = 0, first = first, text = Tips.text(id, prompts(), game) }
+                    ui.tipNow = { id = id, t = 0, first = first, text = Tips.text(id, prompts(), app.game) }
                 end
                 break
             end
@@ -1655,7 +1567,7 @@ end
 -- title run into the text. The mint rule down its left marks a tip.
 function ui.drawTip(g)
     local cur = ui.tipNow
-    if not cur or g.mode == "paused" or ui.settingsOpen or ui.body.open or settings.tips == false
+    if not cur or g.mode == "paused" or ui.settingsOpen or ui.body.open or app.settings.tips == false
         or (ui.tipHidden and g.mode == "shop") then return end
     local d = Tips.DEFS[cur.id]
     local pad, fh = 12, fonts.small:getHeight()
@@ -1663,7 +1575,7 @@ function ui.drawTip(g)
     local a = math.min(1, cur.t / Tips.FADE)
     local life = (g.mode == "playing") and Tips.PLAY_TIME or Tips.MENU_TIME
     a = math.max(0, math.min(a, (life + Tips.FADE - cur.t) / Tips.FADE))
-    if settings.reducedMotion then a = (a > 0) and 1 or 0 end
+    if app.settings.reducedMotion then a = (a > 0) and 1 or 0 end
     local x, y, w, S, stacked = ui.tipPlace(g)
     love.graphics.push()
     love.graphics.translate(x, y)
@@ -1703,13 +1615,13 @@ ui.SWIM_FLY = 0.55                               -- s: the start screen's creatu
 -- ui.titleRegion (the window, in screen pixels) is set by drawTitle.
 function ui.updateTitleSwim(dt)
     local r = ui.titleRegion
-    if not (r and game and game.mode == "title" and game.player and game.player.w) then return end
+    if not (r and app.game and app.game.mode == "title" and app.game.player and app.game.player.w) then return end
     local s = ui.swim
     if not s then
         s = { x = r.x, y = r.y, vx = 0, vy = 0, retarget = 0 }
         ui.swim = s
     end
-    local locked = game.unlocked and not game.unlocked[game.creatureId]
+    local locked = app.game.unlocked and not app.game.unlocked[app.game.creatureId]
     local f = ui.swimFly
     if f and not r.roster then ui.swimFly, f = nil, nil end           -- (back to the start screen first)
     if f then                                                         -- (to its well: ui.drawRoster)
@@ -1718,10 +1630,10 @@ function ui.updateTitleSwim(dt)
         s.x, s.y = f.x0 + (r.x - f.x0) * e, f.y0 + (r.y - f.y0) * e
         s.vx, s.vy = 0, 0
         if k >= 1 then ui.swimFly = nil end
-        game:placePlayer(s.x, s.y)
+        app.game:placePlayer(s.x, s.y)
         return
     end
-    if settings.reducedMotion or locked then
+    if app.settings.reducedMotion or locked then
         s.x, s.y, s.vx, s.vy = r.x, r.y, 0, 0           -- still menus, or a locked silhouette: it holds
     else
         local rnd = love.math.random
@@ -1753,7 +1665,7 @@ function ui.updateTitleSwim(dt)
             s.y = math.max(r.y - r.hh, math.min(r.y + r.hh, s.y))
         end
     end
-    game:placePlayer(s.x, s.y)
+    app.game:placePlayer(s.x, s.y)
 end
 
 -- A run began from the title. The title slides away around the creature
@@ -1766,10 +1678,10 @@ ui.TITLE_OUT = 0.65
 function ui.titleToRun()
     local s = ui.swim
     ui.swim = nil
-    if settings.reducedMotion or not s then return end
-    local p = game.player
+    if app.settings.reducedMotion or not s then return end
+    local p = app.game.player
     local hx, hy = p.x + p.w / 2, p.y + p.h / 2
-    game:placePlayer(s.x, s.y)
+    app.game:placePlayer(s.x, s.y)
     ui.handoff = { x0 = s.x, y0 = s.y, x1 = hx, y1 = hy, t0 = now() }
     ui.titleOutT0 = now()
 end
@@ -1779,12 +1691,12 @@ function ui.steerHandoff(input)
     local h = ui.handoff
     if not h then return end
     local k = (now() - h.t0) / ui.TITLE_OUT
-    if k >= 1 or game.mode ~= "playing" then
+    if k >= 1 or app.game.mode ~= "playing" then
         ui.handoff = nil
         return
     end
     local e = k * k * (3 - 2 * k)
-    game:placePlayer(h.x0 + (h.x1 - h.x0) * e, h.y0 + (h.y1 - h.y0) * e)
+    app.game:placePlayer(h.x0 + (h.x1 - h.x0) * e, h.y0 + (h.y1 - h.y0) * e)
     input.moveX, input.moveY, input.dash, input.bomb = 0, 0, false, false
 end
 
@@ -1798,13 +1710,13 @@ end
 -- Hand the game the creatures the profile has unlocked (all of them while
 -- the dev cheat says so).
 function ui.syncUnlocks()
-    if game then game:setAimAssist(settings.aimAssist ~= false) end
-    if game then game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
-    if game then game:setLockedItems((not ui.devAllCreatures) and Milestones.locked(ui.profile) or nil) end
-    if game then game:setPerks(Milestones.perks(ui.profile, ui.devAllCreatures)) end
-    if game then game:setGates(ui.closedSystems()) end        -- (the next run's: a new profile's steps)
-    if game then game:setAspects(ui.aspects()) end
-    if game then game:setThreat(ui.threatLevel()) end
+    if app.game then app.game:setAimAssist(app.settings.aimAssist ~= false) end
+    if app.game then app.game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
+    if app.game then app.game:setLockedItems((not ui.devAllCreatures) and Milestones.locked(ui.profile) or nil) end
+    if app.game then app.game:setPerks(Milestones.perks(ui.profile, ui.devAllCreatures)) end
+    if app.game then app.game:setGates(ui.closedSystems()) end        -- (the next run's: a new profile's steps)
+    if app.game then app.game:setAspects(ui.aspects()) end
+    if app.game then app.game:setThreat(ui.threatLevel()) end
 end
 
 -- Aspects (the owner's pick, 2026-12-02): a creature's first prestige opens
@@ -1823,7 +1735,7 @@ function ui.aspects()
     return out
 end
 function ui.cycleAspect()
-    local id = game and game.creatureId
+    local id = app.game and app.game.creatureId
     if not (id and ui.aspectOpen(id)) then return false end
     local choices = Families.aspectChoices(id)
     ui.profile.aspect = ui.profile.aspect or {}
@@ -1855,7 +1767,7 @@ function ui.stepThreat(dir)
     if open <= 0 then return false end
     local before = ui.threatLevel()
     ui.threatChoice = math.max(0, math.min(open, before + dir))
-    if game then game:setThreat(ui.threatChoice) end
+    if app.game then app.game:setThreat(ui.threatChoice) end
     if ui.threatChoice ~= before then Sound.play("hit", 1.5 - 0.15 * ui.threatChoice) end   -- deeper, lower
     return true
 end
@@ -1919,11 +1831,11 @@ function ui.drawThreatPick(x, y, w)
     love.graphics.print("DEPTH", x, y)
     if open > 0 then
         love.graphics.setColor(tint(AMBER, 0.85))
-        love.graphics.printf((lastDevice == "keyboard") and "UP / DOWN" or "D-PAD UP / DOWN", x, y, w, "right")
+        love.graphics.printf((app.lastDevice == "keyboard") and "UP / DOWN" or "D-PAD UP / DOWN", x, y, w, "right")
     end
     y = y + smallH + G
     -- The water column: a band a zone, surface to trench.
-    local art = sprites and sprites.entities.depth_zones and sprites or nil
+    local art = app.sprites and app.sprites.entities.depth_zones and app.sprites or nil
     local zones = Threat.ZONES[Threat.MAX].zone
     local half = B.h / 2
     for z = 0, zones do
@@ -1982,7 +1894,7 @@ function ui.drawThreatPick(x, y, w)
     love.graphics.rectangle("fill", x - P, y + H, B.w + 2 * P, P)
     love.graphics.rectangle("fill", x + B.w, y, P, H)
     -- The chosen level: an amber bracket round its half band and a pointer at its side.
-    local pulse = settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(3))
+    local pulse = app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(3))
     local sy = y + level * half
     love.graphics.setLineWidth(3)
     love.graphics.setColor(tint(AMBER, pulse))
@@ -2062,7 +1974,7 @@ function ui.writeRunLog(state)
         release = require("build").release and "yes" or "no",
         time = math.floor((run.time or 0) * 10 + 0.5) / 10, kills = run.kills or 0,
         cause = (run.result == "dead") and Game.causeCode(run.cause) or "", cards = #ui.heldItems(state),
-        endless = state.endless and "yes" or "", speed = settings.gameSpeed or 1 }
+        endless = state.endless and "yes" or "", speed = app.settings.gameSpeed or 1 }
     pcall(function()
         love.filesystem.createDirectory("playtest")
         local function append(path, header, lines)
@@ -2085,21 +1997,21 @@ end
 -- defined above ui.
 function fx.bankRun()
     ui.discardSavedRun()                               -- (a run that ended is not continued)
-    if game and game.endless and ui.bankedRun == game.run and ui.bankedEndless ~= game.run then
+    if app.game and app.game.endless and ui.bankedRun == app.game.run and ui.bankedEndless ~= app.game.run then
         -- An endless dive ends: its win was banked when it was won; the
         -- deeper waves are their own record and pay their own Pearls.
-        ui.bankedEndless = game.run
-        ui.writeRunLog(game)
-        local earned, record = Save.recordEndless(ui.profile, game.run, game.wave, Threat.coreMul(game.run.threat or 0))
+        ui.bankedEndless = app.game.run
+        ui.writeRunLog(app.game)
+        local earned, record = Save.recordEndless(ui.profile, app.game.run, app.game.wave, Threat.coreMul(app.game.run.threat or 0))
         ui.payout = { earned = earned, beat = { endless = record }, unlocked = {}, milestones = {} }
         pcall(Save.write, love.filesystem, ui.profile)
         return
     end
-    if not (game and game.run) or ui.bankedRun == game.run then return end
-    ui.bankedRun = game.run
+    if not (app.game and app.game.run) or ui.bankedRun == app.game.run then return end
+    ui.bankedRun = app.game.run
     local before = Creatures.unlocked(ui.profile)
-    local earned, beat = Save.record(ui.profile, game.run, game.score, game.creatureId)
-    ui.writeRunLog(game)
+    local earned, beat = Save.record(ui.profile, app.game.run, app.game.score, app.game.creatureId)
+    ui.writeRunLog(app.game)
     local reached = Milestones.claim(ui.profile)
     local opened = {}
     for _, id in ipairs(Creatures.ORDER) do
@@ -2108,7 +2020,7 @@ function fx.bankRun()
     -- (The systems the run went without and the profile has opened since: this
     -- run's end, or a quit part way through it.)
     ui.payout = { earned = earned, beat = beat, unlocked = opened, milestones = reached,
-        systems = Milestones.namesOf(Milestones.newlyOpen(game.run.closed, Milestones.closed(ui.profile))) }
+        systems = Milestones.namesOf(Milestones.newlyOpen(app.game.run.closed, Milestones.closed(ui.profile))) }
     ui.syncUnlocks()
     pcall(Save.write, love.filesystem, ui.profile)
     ui.syncUnlocks()
@@ -2116,13 +2028,13 @@ function fx.bankRun()
 end
 
 function ui.has(name, anim)
-    return sprites ~= nil and sprites:has(name, anim)
+    return app.sprites ~= nil and app.sprites:has(name, anim)
 end
 
 -- An entity's "idle" animation, or its first by name (for art like bg_title
 -- whose animation name the code need not know).
 function ui.firstAnim(name)
-    local e = sprites and sprites.entities[name]
+    local e = app.sprites and app.sprites.entities[name]
     if not e then return nil end
     if e.anims.idle then return "idle" end
     local best
@@ -2135,7 +2047,7 @@ end
 -- A bone button: look is "normal", "focus" or "disabled".
 function ui.button(look, x, y, w, h, alpha)
     if ui.has("ui_button", look) then
-        sprites:drawNineSlice("ui_button", look, x, y, w, h, alpha or 1)
+        app.sprites:drawNineSlice("ui_button", look, x, y, w, h, alpha or 1)
         return
     end
     love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], alpha or 1)
@@ -2157,9 +2069,9 @@ function ui.bar(fill, x, cy, w, kind, flash)
         love.graphics.rectangle("fill", x, cy - 4, math.floor(w * fill), 8)
         return
     end
-    local h = sprites.entities.ui_bar.h * Sprites.SCALE
+    local h = app.sprites.entities.ui_bar.h * Sprites.SCALE
     local y = math.floor(cy - h / 2)
-    sprites:drawNineSlice("ui_bar", "frame", x, y, w, h, 1)
+    app.sprites:drawNineSlice("ui_bar", "frame", x, y, w, h, 1)
     if fill <= 0 then return end
     -- The scissor works in screen pixels, so clip through the transform.
     local sx, sy, sw, sh = love.graphics.getScissor()
@@ -2167,10 +2079,10 @@ function ui.bar(fill, x, cy, w, kind, flash)
     local x2, y2 = love.graphics.transformPoint(x + w * fill, y + h)
     love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
         math.max(0, math.floor(x2 - x1 + 0.5)), math.max(0, math.floor(y2 - y1 + 0.5)))
-    sprites:drawNineSlice("ui_bar", kind, x, y, w, h, 1)
+    app.sprites:drawNineSlice("ui_bar", kind, x, y, w, h, 1)
     if flash and flash > 0 then
         love.graphics.setBlendMode("add")
-        sprites:drawNineSlice("ui_bar", kind, x, y, w, h, 0.7 * flash)
+        app.sprites:drawNineSlice("ui_bar", kind, x, y, w, h, 0.7 * flash)
         love.graphics.setBlendMode("alpha")
     end
     love.graphics.setScissor(sx, sy, sw, sh)
@@ -2179,7 +2091,7 @@ end
 -- A level pip centred on (cx, cy): kind "empty", "filled" or "next".
 function ui.pip(kind, cx, cy)
     if ui.has("ui_pips", kind) then
-        sprites:draw("ui_pips", kind, sprites:frameAt("ui_pips", kind, ui.t()), cx, cy)
+        app.sprites:draw("ui_pips", kind, app.sprites:frameAt("ui_pips", kind, ui.t()), cx, cy)
         return
     end
     if kind == "filled" then
@@ -2258,34 +2170,34 @@ fx.levelTexts = {}        -- the "+1 LVL" texts drifting off: { wx, wy, t0, n }
 fx.LEVEL_TEXT_TIME = 1.3
 
 function fx.updateSwim(dt)
-    if not game or dt <= 0 then return end
-    local p = game.player
+    if not app.game or dt <= 0 then return end
+    local p = app.game.player
     if p and p.w then
         local x, y = p.x + p.w / 2, p.y + p.h / 2
         local st = fx.swimOf(p, x, y)
         fx.stepSwim(st, x, y, dt, 0.42, 520)
-        local rig = fx.rigFor(playerArt(game), x, y)
+        local rig = fx.rigFor(app.playerArt(app.game), x, y)
         if rig then
             fx.stepRig(rig, st, x, y, dt)
             -- The wake: bubbles shed from the tail tip while it swims (the
             -- art's wake specks, bent past the tail, read as a torn-off piece).
             fx.wakeT = (fx.wakeT or 0) + dt * math.min(1, (rig.speed or 0) / 300)
-            if (rig.speed or 0) > 60 and fx.wakeT > 0.05 and game.mode ~= "title" then
+            if (rig.speed or 0) > 60 and fx.wakeT > 0.05 and app.game.mode ~= "title" then
                 fx.wakeT = 0
-                local e = sprites.entities[rig.art]
+                local e = app.sprites.entities[rig.art]
                 local tx, ty = fx.rigPoint(rig, e.ax, e.h - 2, false)
                 Effects.spawn(tx, ty, 1, IVORY, 30, 2 + love.math.random(0, 2), -45, "bubble")
             end
         end
         -- Parallax follows the creature's place on screen, eased.
-        local sx, sy = fx.toScreen(game, x, y)
+        local sx, sy = fx.toScreen(app.game, x, y)
         local tx, ty = sx - VIEW_W / 2, sy - VIEW_H * 0.72
-        if settings.reducedMotion or game.mode == "title" then tx, ty = 0, 0 end
+        if app.settings.reducedMotion or app.game.mode == "title" then tx, ty = 0, 0 end
         local e = math.min(1, dt * 3)
         fx.parX = fx.parX + (tx - fx.parX) * e
         fx.parY = fx.parY + (ty - fx.parY) * e
     end
-    local aliens = game.aliens
+    local aliens = app.game.aliens
     for i = 1, #(aliens or {}) do
         local a = aliens[i]
         fx.stepSwim(fx.swimOf(a, a.cx, a.cy), a.cx, a.cy, dt, 0.3, 240)
@@ -2293,7 +2205,7 @@ function fx.updateSwim(dt)
             Effects.spawn(a.cx + (love.math.random() - 0.5) * 16, a.cy, 1, fx.ACID, 20, 2, 70, "speck")
         end
     end
-    local boss = game.boss
+    local boss = app.game.boss
     for _, part in ipairs((boss and boss.list) or {}) do
         if part.venom and not part.dead and love.math.random() < dt * 3 * (part.venomStacks or 1) then
             local px, py, pw, ph = Boss.box(boss, part)
@@ -2307,7 +2219,7 @@ end
 function fx.pose(e, t, bobAmp)
     local st = fx.swim[e]
     if not st then return 0, 0 end
-    if settings.reducedMotion then return 0, st.lean end
+    if app.settings.reducedMotion then return 0, st.lean end
     return (bobAmp or 2.5) * math.sin(t * 2.3 + st.phase), st.lean + 0.05 * math.sin(t * 1.7 + st.phase)
 end
 
@@ -2395,9 +2307,9 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 fx.dying = {}
 -- A fish died: its pose now, to dissolve (the kill event's enemy).
 function fx.dissolveFrom(a)
-    if not (sprites and a) or a.type == "mothership" or #fx.dying >= fx.DISSOLVE_MAX then return end
+    if not (app.sprites and a) or a.type == "mothership" or #fx.dying >= fx.DISSOLVE_MAX then return end
     local name, anim, frame, cx, cy, flip, rot, warp = fx.enemyPose(a, now())
-    if not name or warp or not sprites.entities[name] then return end
+    if not name or warp or not app.sprites.entities[name] then return end
     local c = fx.lightTint(cx)
     fx.dying[#fx.dying + 1] = { name = name, anim = anim, frame = frame, x = cx, y = cy, flip = flip, rot = rot,
         t0 = now(), edge = { 0.45 + 0.25 * c[1], 0.8 + 0.2 * c[2], 0.9 + 0.1 * c[3] } }   -- (bioluminescent, the light's tint on it)
@@ -2468,17 +2380,17 @@ function fx.drawDying()
     if not sh then return end
     local G = fx.groupInto(fx.dyingGroups, list, fx.dyingKey)
     love.graphics.setShader(sh)
-    local saved = sprites.tint
+    local saved = app.sprites.tint
     for _, name in ipairs(G.names) do
-        sh:send("texel", fx.texelOf(sprites.entities[name].image))
+        sh:send("texel", fx.texelOf(app.sprites.entities[name].image))
         local g = G.groups[name]
         for k = 1, g.n do
             local d = g[k]
-            sprites.tint = d.edge                      -- (the edge's light, and the progress as alpha)
-            sprites:draw(d.name, d.anim, d.frame, d.x, d.y, d.flip, (t - d.t0) / fx.DISSOLVE_TIME, d.rot)
+            app.sprites.tint = d.edge                      -- (the edge's light, and the progress as alpha)
+            app.sprites:draw(d.name, d.anim, d.frame, d.x, d.y, d.flip, (t - d.t0) / fx.DISSOLVE_TIME, d.rot)
         end
     end
-    sprites.tint = saved
+    app.sprites.tint = saved
     love.graphics.setShader()
 end
 
@@ -2486,17 +2398,17 @@ end
 -- body, the dissolve run backwards over the warp (1 at the start, 0 when
 -- it has arrived), under the warp's own ring.
 function fx.drawSpawnIn(a, t)
-    if not (sprites and a.state == "warping") then return end
+    if not (app.sprites and a.state == "warping") then return end
     local name = fx.formArt(a)
-    if not (sprites.entities[name] and sprites:has(name, "idle")) then return end
+    if not (app.sprites.entities[name] and app.sprites:has(name, "idle")) then return end
     local sh = ui.shader("dissolve", fx.DISSOLVE_SHADER)
     if not sh then return end
-    local img = sprites.entities[name].image
+    local img = app.sprites.entities[name].image
     sh:send("k", math.max(0, math.min(1, (a.warp or 0) / Game.WARP_TIME)))
     sh:send("texel", { 1 / img:getWidth(), 1 / img:getHeight() })
     sh:send("edge", { 0.45, 0.9, 1 })
     love.graphics.setShader(sh)
-    sprites:draw(name, "idle", sprites:frameAt(name, "idle", t), a.cx, a.cy, false, 1, 0)
+    app.sprites:draw(name, "idle", app.sprites:frameAt(name, "idle", t), a.cx, a.cy, false, 1, 0)
     love.graphics.setShader()
 end
 
@@ -2719,7 +2631,7 @@ function fx.drawCardLayer(L, look, x, y, w, h, m, k, cx, cy, rot, sc)
     local V, send, uv = fx.cardScratch, fx.cardSend, fx.cardUV
     local px, py = (m + w / 2) * k / cw, (m + h / 2) * k / ch
     send(sh, "mode", fx.VARIANT_MODE[look.variant] or 0)
-    send(sh, "time", settings.reducedMotion and 0 or now())
+    send(sh, "time", app.settings.reducedMotion and 0 or now())
     V.tilt[1], V.tilt[2] = look.tx or 0, look.ty or 0
     send(sh, "tilt", V.tilt)
     V.res[1], V.res[2] = cw, ch
@@ -2753,7 +2665,7 @@ function fx.useVariant(v)
     local sh = fx.variantShader
     if not sh then return false end
     sh:send("mode", fx.VARIANT_MODE[v] or 1)
-    sh:send("time", settings.reducedMotion and 0 or now())
+    sh:send("time", app.settings.reducedMotion and 0 or now())
     love.graphics.setShader(sh)
     return true
 end
@@ -2823,9 +2735,9 @@ end
 -- is full. It stays above the creature on screen whichever way it faces.
 fx.dashBarA, fx.dashBarPop, fx.lastDashCharges = 0, 0, 0
 function fx.updateDashBar(dt)
-    if not (game and game.stats) then return end
-    local have = game.dashCharges or 0
-    local recharging = have < (game.stats.dashCharges or 1)
+    if not (app.game and app.game.stats) then return end
+    local have = app.game.dashCharges or 0
+    local recharging = have < (app.game.stats.dashCharges or 1)
     fx.dashBarA = fx.dashBarA + ((recharging and 1 or 0) - fx.dashBarA) * math.min(1, dt * 10)
     if have > fx.lastDashCharges then fx.dashBarPop = 1 end
     fx.lastDashCharges = have
@@ -2844,7 +2756,7 @@ function fx.drawShots(state)
     local S = state.shots
     if not S then return end
     local t = now()
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     love.graphics.setBlendMode("add")
     -- Acid Jet: a flickering column with a bright core.
     local beam = S.beam
@@ -2927,10 +2839,10 @@ end
 fx.biteQuads = {}
 function fx.drawBiteSprite(s, age)
     local name, anim = s.gorge and "tiger_gorge" or "tiger_bite", s.gorge and "gorge" or "bite"
-    if not (sprites and sprites:has(name, anim)) then return false end
-    local e = sprites.entities[name]
+    if not (app.sprites and app.sprites:has(name, anim)) then return false end
+    local e = app.sprites.entities[name]
     local M = e.meta
-    local frame = sprites:frameAt(name, anim, age)
+    local frame = app.sprites:frameAt(name, anim, age)
     local S = Sprites.SCALE
     local k = s.r / (M.reach * S)
     local e1, ef = math.rad(M.edge[1]), math.rad(M.edge[frame] or 0)
@@ -3025,7 +2937,7 @@ function fx.drawArcs()
                 pts[#pts + 1] = a.y1 + (a.y2 - a.y1) * u + jy
             end
             pts[#pts + 1], pts[#pts + 2] = a.x2, a.y2
-            if sprites and sprites:has("bolt") then
+            if app.sprites and app.sprites:has("bolt") then
                 fx.drawBolt(a, pts, k, t)
             elseif a.shadow then
                 love.graphics.setLineWidth(9)
@@ -3173,17 +3085,17 @@ function fx.drawPoolBit(p, anim, frame, dx, dy, alpha, glow)
         if not anim then return end
     end
     local S = Sprites.SCALE
-    sprites:draw("pool_bits", anim, frame, p.x + S * math.floor(dx / S + 0.5),
+    app.sprites:draw("pool_bits", anim, frame, p.x + S * math.floor(dx / S + 0.5),
         p.y + S * math.floor(dy / S + 0.5), false, alpha)
 end
 
 -- A pool's bits, placed by its position hash as before.
 function fx.poolBits(p, kind, r, a, t, age, glow)
-    local anims = sprites.entities.pool_bits.anims
+    local anims = app.sprites.entities.pool_bits.anims
     if kind == "blood" then
         for k = 0, 3 do                                   -- motes sinking through it
             local u = (poolHash(p, k + 20) + t * 0.35) % 1
-            fx.drawPoolBit(p, "mote", sprites:frameAt("pool_bits", "mote", t + k * 0.13),
+            fx.drawPoolBit(p, "mote", app.sprites:frameAt("pool_bits", "mote", t + k * 0.13),
                 (poolHash(p, k + 30) - 0.5) * r * 1.4, -r * 0.6 + u * r * 1.2, 0.85 * a * (1 - u), glow)
         end
     elseif kind == "acid" then
@@ -3206,7 +3118,7 @@ function fx.poolBits(p, kind, r, a, t, age, glow)
             local ang = poolHash(p, k) * 6.283
             local d = r * (0.15 + 0.8 * poolHash(p, k + 20)) * spread
             local anim = (k % 3 == 2) and "chip" or "splinter"
-            fx.drawPoolBit(p, anim, sprites:frameAt("pool_bits", anim, t * (0.7 + 0.6 * poolHash(p, k + 60)) + k * 0.37),
+            fx.drawPoolBit(p, anim, app.sprites:frameAt("pool_bits", anim, t * (0.7 + 0.6 * poolHash(p, k + 60)) + k * 0.37),
                 math.cos(ang) * d, math.sin(ang) * d + age * 6 * (0.5 + poolHash(p, k + 40)), 0.9 * a, glow)
         end
     end
@@ -3215,9 +3127,9 @@ end
 function fx.drawBlood(state)
     local pools = state.trait and state.trait.pools
     if not pools or #pools == 0 then return end
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     local t = calm and 0 or now()
-    if not (sprites and sprites:has("pool_bits")) then
+    if not (app.sprites and app.sprites:has("pool_bits")) then
         for _, p in ipairs(pools) do
             local r = p.r or Traits.BLOOD_RADIUS
             local a = math.min(1, p.t / 0.6)
@@ -3244,13 +3156,13 @@ function fx.drawBlood(state)
                 -- Blood is lit from overhead, so it may turn; acid and the
                 -- wake keep their top-left light and only change phase.
                 local rot = (kind == "blood") and math.floor(poolHash(p, 2) * 4) * math.pi / 2 or nil
-                local f = sprites:frameAt(art, "pool", t + poolHash(p, 3) * sprites:duration(art, "pool"))
+                local f = app.sprites:frameAt(art, "pool", t + poolHash(p, 3) * app.sprites:duration(art, "pool"))
                 if pass == 1 then
-                    sprites:draw(art, "pool", f, p.x, p.y, false, fx.POOL_BODY[kind] * a, rot)
+                    app.sprites:draw(art, "pool", f, p.x, p.y, false, fx.POOL_BODY[kind] * a, rot)
                 else
                     local la = fx.POOL_LIGHT[kind] * a
-                    if kind ~= "blood" then sprites:drawHalo(art, "pool_glow", f, p.x, p.y, false, 0.35 * la, rot) end
-                    sprites:draw(art, "pool_glow", f, p.x, p.y, false, la, rot)
+                    if kind ~= "blood" then app.sprites:drawHalo(art, "pool_glow", f, p.x, p.y, false, 0.35 * la, rot) end
+                    app.sprites:draw(art, "pool_glow", f, p.x, p.y, false, la, rot)
                 end
             end
             if pass >= 2 then fx.poolBits(p, kind, r, a, t, age, pass == 3) end
@@ -3265,12 +3177,12 @@ end
 -- 7: an Acid Bubble, Roe Drop's sac), lit with its glow. False when the art
 -- is missing, so the caller draws its old shapes.
 local function drawBit(anim, x, y)
-    if not (sprites and sprites:has("cardfx_bits", anim)) then return false end
-    local f = sprites:frameAt("cardfx_bits", anim, settings.reducedMotion and 0 or now())
-    sprites:draw("cardfx_bits", anim, f, x, y, false, 1, 0)
-    if sprites:has("cardfx_bits", anim .. "_glow") then
+    if not (app.sprites and app.sprites:has("cardfx_bits", anim)) then return false end
+    local f = app.sprites:frameAt("cardfx_bits", anim, app.settings.reducedMotion and 0 or now())
+    app.sprites:draw("cardfx_bits", anim, f, x, y, false, 1, 0)
+    if app.sprites:has("cardfx_bits", anim .. "_glow") then
         love.graphics.setBlendMode(ui.splitBlend())
-        sprites:draw("cardfx_bits", anim .. "_glow", f, x, y, false, 0.9 * fx.light.glow, 0)
+        app.sprites:draw("cardfx_bits", anim .. "_glow", f, x, y, false, 0.9 * fx.light.glow, 0)
         love.graphics.setBlendMode("alpha")
     end
     return true
@@ -3278,30 +3190,30 @@ end
 
 local function drawFamiliar(name, x, y, heading, small)
     local t = now()
-    local art = (sprites and sprites:has(name, "idle")) and name or nil
+    local art = (app.sprites and app.sprites:has(name, "idle")) and name or nil
     if art then
-        local f = sprites:frameAt(art, "idle", t)
-        sprites:draw(art, "idle", f, x, y, false, 1, heading)
-        if sprites:has(art, "idle_glow") then
+        local f = app.sprites:frameAt(art, "idle", t)
+        app.sprites:draw(art, "idle", f, x, y, false, 1, heading)
+        if app.sprites:has(art, "idle_glow") then
             love.graphics.setBlendMode(ui.splitBlend())
-            sprites:draw(art, "idle_glow", f, x, y, false, 0.9, heading)
+            app.sprites:draw(art, "idle_glow", f, x, y, false, 0.9, heading)
             love.graphics.setBlendMode("alpha")
         end
-    elseif sprites and sprites:has("fry", "idle") then
-        sprites.tint = MINT
-        local f = sprites:frameAt("fry", "idle", t)
+    elseif app.sprites and app.sprites:has("fry", "idle") then
+        app.sprites.tint = MINT
+        local f = app.sprites:frameAt("fry", "idle", t)
         love.graphics.push()
         love.graphics.translate(x, y)
         love.graphics.scale(small and 0.8 or 1.2)
-        sprites:draw("fry", "idle", f, 0, 0, false, 1, heading)
-        if sprites:has("fry", "idle_glow") then            -- lit, so it reads as a friend, not a shadow
+        app.sprites:draw("fry", "idle", f, 0, 0, false, 1, heading)
+        if app.sprites:has("fry", "idle_glow") then            -- lit, so it reads as a friend, not a shadow
             love.graphics.setBlendMode(ui.splitBlend())
-            sprites.tint = IVORY
-            sprites:draw("fry", "idle_glow", f, 0, 0, false, 1, heading)
+            app.sprites.tint = IVORY
+            app.sprites:draw("fry", "idle_glow", f, 0, 0, false, 1, heading)
             love.graphics.setBlendMode("alpha")
         end
         love.graphics.pop()
-        sprites.tint = nil
+        app.sprites.tint = nil
     else
         love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
         love.graphics.circle("fill", x, y, small and 5 or 8, 12)
@@ -3336,7 +3248,7 @@ fx.BURST_COLOR = { roe = { 1, 0.6, 0.25 }, decoy = { 0.42, 0.3, 0.6 }, mine = VI
 -- of itself, facing its prey, fading as its time runs out.
 function fx.drawThralls(state)
     local S = state.keystone
-    if not (S and sprites and #S.thralls > 0) then return end
+    if not (S and app.sprites and #S.thralls > 0) then return end
     -- Additive, so the dark bodies turn to light: a soft mint glow, then the
     -- fish itself lit mint (a multiplied tint left them nearly black).
     local tex = fx.glowTex()
@@ -3346,23 +3258,23 @@ function fx.drawThralls(state)
         love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.35 * fade)
         love.graphics.draw(tex, h.x, h.y, 0, 64 / 32, 64 / 32, 16, 16)
     end
-    sprites.tint = MINT
+    app.sprites.tint = MINT
     for _, h in ipairs(S.thralls) do
         local name = fx.formArt({ type = h.type, form = h.form })
         -- Its swimming art; an armoured fish has only its plated idles, the
         -- mothership its "fly" (a risen fish of any kind must draw).
         local anim
-        if sprites.entities[name] then
+        if app.sprites.entities[name] then
             for _, try in ipairs({ "flight", "idle", "idle_intact", "fly" }) do
-                if sprites:has(name, try) then anim = try; break end
+                if app.sprites:has(name, try) then anim = try; break end
             end
         end
         if anim then
-            sprites:draw(name, anim, sprites:frameAt(name, anim, now()), h.x, h.y, false,
+            app.sprites:draw(name, anim, app.sprites:frameAt(name, anim, now()), h.x, h.y, false,
                 0.9 * math.min(1, h.life / 1.0), h.heading or 0)
         end
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
     love.graphics.setBlendMode("alpha")
 end
 
@@ -3421,7 +3333,7 @@ function fx.drawExpansion(state, layer)
         end
         local t = now()
         for _, sp in ipairs(s.sparks or {}) do               -- Spark Trail: a flickering spark
-            local f = settings.reducedMotion and 0.8 or (0.6 + 0.4 * math.sin(t * 20 + sp.x))
+            local f = app.settings.reducedMotion and 0.8 or (0.6 + 0.4 * math.sin(t * 20 + sp.x))
             love.graphics.setColor(0.55, 0.85, 1, f)
             love.graphics.polygon("fill", sp.x, sp.y - 6, sp.x + 4, sp.y, sp.x, sp.y + 6, sp.x - 4, sp.y)
         end
@@ -3561,7 +3473,7 @@ function fx.drawArsenal(state, layer)
     local S = state.arsenal
     if not (S and state.player) then return end
     local t = now()
-    local spin = settings.reducedMotion and 0 or t
+    local spin = app.settings.reducedMotion and 0 or t
     local p = state.player
     local px, py = p.x + p.w / 2, p.y + p.h / 2
     if layer == "ground" then
@@ -3673,11 +3585,11 @@ function fx.drawArsenal(state, layer)
     -- Ink Veil's ring, the Shadow Twin (your creature in ink).
     local cf = state.cardfx
     if cf and cf.veil then
-        if sprites and sprites:has("cardfx_bits", "veil_n") then
+        if app.sprites and app.sprites:has("cardfx_bits", "veil_n") then
             -- The veil's ring of ink laid from its pieces (art job 7), as the
             -- Anglerfish's glow lays aura_rim's: translucent, the crest on the radius.
             local n = Effects.ringPieces(0, "veil", cf.veil / Sprites.SCALE, 8, 0, 3)
-            Effects.drawPieces("cardfx_bits", n, px, py, settings.reducedMotion and 0 or now(), 0.45,
+            Effects.drawPieces("cardfx_bits", n, px, py, app.settings.reducedMotion and 0 or now(), 0.45,
                 0.6 * fx.light.glow, 0.25 * fx.light.halo)
         else
             love.graphics.setLineWidth(3)
@@ -3686,27 +3598,27 @@ function fx.drawArsenal(state, layer)
             love.graphics.setLineWidth(1)
         end
     end
-    if cf and cf.twin and not cf.twin.gone and sprites then
-        local art = playerArt(state)
-        if art and sprites.entities[art] and sprites:has(art, "idle") then
-            sprites.tint = fx.INK
-            sprites:draw(art, "idle", sprites:frameAt(art, "idle", t), cf.twin.x, cf.twin.y, false, 0.7, 0)
-            sprites.tint = nil
+    if cf and cf.twin and not cf.twin.gone and app.sprites then
+        local art = app.playerArt(state)
+        if art and app.sprites.entities[art] and app.sprites:has(art, "idle") then
+            app.sprites.tint = fx.INK
+            app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", t), cf.twin.x, cf.twin.y, false, 0.7, 0)
+            app.sprites.tint = nil
         end
     end
     -- The Hide's (cardfx.lua): Cuttle Ghost's double (your creature in ink,
     -- as the twin), Husk Pod's husks (your creature, pale and still).
-    if cf and (cf.ghost or (cf.husks and #cf.husks > 0)) and sprites then
-        local art = playerArt(state)
-        if art and sprites.entities[art] and sprites:has(art, "idle") then
+    if cf and (cf.ghost or (cf.husks and #cf.husks > 0)) and app.sprites then
+        local art = app.playerArt(state)
+        if art and app.sprites.entities[art] and app.sprites:has(art, "idle") then
             if cf.ghost then
-                sprites.tint = fx.INK
-                sprites:draw(art, "idle", sprites:frameAt(art, "idle", t), cf.ghost.x, cf.ghost.y, false,
+                app.sprites.tint = fx.INK
+                app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", t), cf.ghost.x, cf.ghost.y, false,
                     0.7 * math.min(1, cf.ghost.t / 0.4), 0)
             end
-            sprites.tint = IVORY
-            for _, h in ipairs(cf.husks or {}) do sprites:draw(art, "idle", 1, h.x, h.y, false, 0.45, 0) end
-            sprites.tint = nil
+            app.sprites.tint = IVORY
+            for _, h in ipairs(cf.husks or {}) do app.sprites:draw(art, "idle", 1, h.x, h.y, false, 0.45, 0) end
+            app.sprites.tint = nil
         end
     end
     for _, h in ipairs(S.hatch) do drawFamiliar("hatchling", h.x, h.y, h.heading or 0, true) end
@@ -3788,12 +3700,12 @@ function fx.drawLures(state)
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], L.cast and 0.55 or 0.22)
             love.graphics.line(ex, ey, L.x, L.y)
         end
-        local flick = settings.reducedMotion and 1
+        local flick = app.settings.reducedMotion and 1
             or (0.75 + 0.15 * math.sin(t * 11 + i) + 0.1 * math.sin(t * 23.7 + i * 2))
         love.graphics.setBlendMode("add")
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.16 * flick)
         local g = (state.lureGrow or 1) * (L.size or 1)  -- grown at a boss; Kingly Esca's great orb
-        if L.storm and not settings.reducedMotion and (math.floor(t * 9 + i) % 3 == 0) then
+        if L.storm and not app.settings.reducedMotion and (math.floor(t * 9 + i) % 3 == 0) then
             love.graphics.setColor(0.6, 0.95, 1.0, 0.5 * flick)  -- the Storm Lure crackles
             love.graphics.circle("line", L.x, L.y, 14 * g, 12)
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.16 * flick)
@@ -3815,15 +3727,15 @@ function fx.bossPose(b, part, t, slot)
     local name, base = b.def.art, part.art
     if part.dead then
         local stub = base .. "_stub"
-        if sprites:has(name, stub) then return stub, 1 end
+        if app.sprites:has(name, stub) then return stub, 1 end
         return nil
     end
-    if part.tell and sprites:has(name, base .. "_tell") then
-        return base .. "_tell", (sprites:frameAt(name, base .. "_tell", part.tellT))
+    if part.tell and app.sprites:has(name, base .. "_tell") then
+        return base .. "_tell", (app.sprites:frameAt(name, base .. "_tell", part.tellT))
     end
-    local anim = (part.hp < part.max * 0.5 and sprites:has(name, base .. "_damaged")) and (base .. "_damaged")
+    local anim = (part.hp < part.max * 0.5 and app.sprites:has(name, base .. "_damaged")) and (base .. "_damaged")
         or (base .. "_idle")
-    return anim, (sprites:frameAt(name, anim, t + slot * 0.37))
+    return anim, (app.sprites:frameAt(name, anim, t + slot * 0.37))
 end
 
 fx.bossAnims, fx.bossFrames = {}, {}          -- per draw slot, reused each frame
@@ -3840,14 +3752,14 @@ function fx.drawBossLane(b, t)
     local lu = b.lunge or b.move
     local k = (lu and lu.stage == "tell" and lu.tell) and math.min(1, lu.t / math.max(lu.tell, 0.01)) or 1
     if L.locked then k = 1 end
-    local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 14))
+    local pulse = app.settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 14))
     love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], (0.08 + 0.1 * k) * (0.7 + 0.3 * pulse))
     love.graphics.polygon("fill", L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny, L.x1 - nx, L.y1 - ny, L.x0 - nx, L.y0 - ny)
     love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 + 0.4 * k)
     love.graphics.setLineWidth(2)
     love.graphics.line(L.x0 + nx, L.y0 + ny, L.x1 + nx, L.y1 + ny)
     love.graphics.line(L.x0 - nx, L.y0 - ny, L.x1 - nx, L.y1 - ny)
-    local step, run = 46, settings.reducedMotion and 0 or (t * 120) % 46
+    local step, run = 46, app.settings.reducedMotion and 0 or (t * 120) % 46
     for d = run, len - 10, step do
         local px, py = L.x0 + ux * d, L.y0 + uy * d
         local cw = L.w * 0.22
@@ -3946,8 +3858,8 @@ function fx.drawBossCrackle(b, t)
     local L = fx.bossLethal(b)
     if #L == 0 then return end
     local J, G = fx.JELLY, fx.SHOT_GLOW
-    local calm = settings.reducedMotion
-    local seed = calm and 0 or math.floor(t * (settings.reduceFlash and 6 or 18))
+    local calm = app.settings.reducedMotion
+    local seed = calm and 0 or math.floor(t * (app.settings.reduceFlash and 6 or 18))
     local pack, quad, hash = fx.packColor, fx.tentQuad, fx.hash01
     local halo = pack(G[1], G[2], G[3], 0.5)
     local dim = pack(G[1], G[2], G[3], 0.25)
@@ -3993,7 +3905,7 @@ end
 
 -- Where a sound sits left to right (-1..1) for a point in the water.
 function fx.panX(x)
-    local W = game and game.world
+    local W = app.game and app.game.world
     local w = (W and W.w) or 1280
     return math.max(-1, math.min(1, (x or w / 2) / w * 2 - 1))
 end
@@ -4019,13 +3931,13 @@ end
 -- How strongly the music's light swings things (reduced motion and reduced
 -- flashes, less).
 function fx.strobeK()
-    return settings.reducedMotion and 0.25 or (settings.reduceFlash and 0.45 or 1)
+    return app.settings.reducedMotion and 0.25 or (app.settings.reduceFlash and 0.45 or 1)
 end
 
 -- A fast flicker's share (the currents' 6 Hz glow pulse): none with reduced
 -- flashes or reduced motion (2026-12-05, overnight: a 1.0 accessibility check).
 function fx.flickerK()
-    return (settings.reducedMotion or settings.reduceFlash) and 0 or 1
+    return (app.settings.reducedMotion or app.settings.reduceFlash) and 0 or 1
 end
 
 function fx.drawJelly(state, ox, oy, alpha)
@@ -4042,7 +3954,7 @@ function fx.drawJelly(state, ox, oy, alpha)
     fx.drawAura(b.cx, b.cy, T.bell.w * b.S * 0.95)
     love.graphics.setBlendMode("alpha")
     fx.drawJellyTentacles(b, t)
-    if sprites and sprites.entities.boss_jelly_bell then fx.drawJellyBellArt(b, t) else fx.drawJellyBellStandIn(b, t) end
+    if app.sprites and app.sprites.entities.boss_jelly_bell then fx.drawJellyBellArt(b, t) else fx.drawJellyBellStandIn(b, t) end
     fx.drawJellyCrackle(b, t)
 end
 
@@ -4082,7 +3994,7 @@ function fx.drawJellyTentacles(b, t, lightOnly)
             local x1, y1, x2, y2 = X[i - 1], Y[i - 1], X[i], Y[i]
             if from and i > from then
                 -- crackling: a magenta halo, an ivory core
-                local flick = settings.reducedMotion and 0.85 or (0.65 + 0.35 * math.sin(t * 47 + i * 2.3 + tt.j))
+                local flick = app.settings.reducedMotion and 0.85 or (0.65 + 0.35 * math.sin(t * 47 + i * 2.3 + tt.j))
                 local a = math.min(1, (0.75 + 0.25 * flare) * flick)
                 quad(x1, y1, x2, y2, (5 + 3 * flare) * b.k, pack(G[1], G[2], G[3], 0.42 * a))
                 quad(x1, y1, x2, y2, (1.2 + 0.8 * flare) * b.k, pack(J.spark[1], J.spark[2], J.spark[3], a))
@@ -4118,8 +4030,8 @@ function fx.drawJellyCrackle(b, t)
     local Jelly = require("jelly")
     local n = Jelly.T.tent.n
     local J, G = fx.JELLY, fx.SHOT_GLOW
-    local calm = settings.reducedMotion
-    local seed = calm and 0 or math.floor(t * (settings.reduceFlash and 6 or 18))
+    local calm = app.settings.reducedMotion
+    local seed = calm and 0 or math.floor(t * (app.settings.reduceFlash and 6 or 18))
     local pack, quad, hash = fx.packColor, fx.tentQuad, fx.hash01
     local halo = pack(G[1], G[2], G[3], 0.5)
     local core = pack(J.spark[1], J.spark[2], J.spark[3], 0.95)
@@ -4174,7 +4086,7 @@ function fx.drawJellyCrackle(b, t)
     -- strands, the same cue as a live tip).
     local z = m and m.kind == "curtain" and m.wall
     if z then
-        local W = game and game.world
+        local W = app.game and app.game.world
         local top, bottom = W and W.top or 0, W and (W.zoneBottom or W.h) or VIEW_H
         local g0, g1 = z.gapY - z.gap / 2, z.gapY + z.gap / 2
         for strand = 0, 1 do
@@ -4247,7 +4159,7 @@ fx.EEL = { body = hex("#173B3A"), belly = hex("#2C6B5E"), canal = hex("#4FD8FF")
 -- through its tell, swinging, lodged). Each piece's glow added over it at
 -- the music's light; a hit flashes it ivory.
 function fx.eelArt()
-    local E = sprites and sprites.entities
+    local E = app.sprites and app.sprites.entities
     return E and E.boss_eel_head and E.boss_eel_jaw and E.boss_eel_body and E.boss_eel_lure and true or false
 end
 
@@ -4262,16 +4174,16 @@ function fx.drawEelArt(b, t, glowOnly)
     -- (glowOnly: over the dark, each piece shows dimly in its own light, a
     -- dangerous one, strong, near full)
     local function piece(name, anim, frame, x, y, rot, fX, fY, flash, strong)
-        sprites:drawScaled(name, anim, frame, x, y, rot, k, glowOnly and (strong and 0.85 or 0.4) or 1, fX, fY)
-        if sprites:has(name, anim .. "_glow") then
+        app.sprites:drawScaled(name, anim, frame, x, y, rot, k, glowOnly and (strong and 0.85 or 0.4) or 1, fX, fY)
+        if app.sprites:has(name, anim .. "_glow") then
             love.graphics.setBlendMode("add")
-            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), fX, fY)
+            app.sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), fX, fY)
             love.graphics.setBlendMode("alpha")
         end
         if flash and not glowOnly then
-            sprites.tint = IVORY
-            sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, fX, fY)
-            sprites.tint = nil
+            app.sprites.tint = IVORY
+            app.sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, fX, fY)
+            app.sprites.tint = nil
         end
     end
     -- The body, tail first, each link pointing toward the head.
@@ -4288,17 +4200,17 @@ function fx.drawEelArt(b, t, glowOnly)
         local coil = coilOf(i)
         local anim = (i > n - 3) and "thin" or "link"
         if coil then anim = coil.dead and "broken" or "coil" end
-        if not sprites:has("boss_eel_body", anim) then anim = "link" end
-        local frame = sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
+        if not app.sprites:has("boss_eel_body", anim) then anim = "link" end
+        local frame = app.sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
         piece("boss_eel_body", anim, frame, c.x[i], c.y[i], a, false, math.cos(a) < 0, coil and coil.flash)
     end
     -- The lure, its tail end on the last link, pointing up the body.
     if not P.lure.dead then
         local a = math.atan2(c.y[n - 1] - c.y[n], c.x[n - 1] - c.x[n])
         local anim = b.lureDark and "dark" or (b.lureFlash and "flash" or "idle")
-        if not sprites:has("boss_eel_lure", anim) then anim = "idle" end
+        if not app.sprites:has("boss_eel_lure", anim) then anim = "idle" end
         local lx, ly = c.x[n] - math.cos(a) * 9 * px, c.y[n] - math.sin(a) * 9 * px
-        local frame = sprites:frameAt("boss_eel_lure", anim, t)
+        local frame = app.sprites:frameAt("boss_eel_lure", anim, t)
         piece("boss_eel_lure", anim, frame, lx, ly, a, false, math.cos(a) < 0, P.lure.flash)
     end
     -- The head.
@@ -4310,8 +4222,8 @@ function fx.drawEelArt(b, t, glowOnly)
     elseif m and m.kind == "gulp" then anim = "gape"
     elseif (b.bulge or 0) > 0 then anim = "bulge"
     elseif m and m.kind == "slam" and m.stage == "tell" then anim = "rear" end
-    if not sprites:has("boss_eel_head", anim) then anim = "idle" end
-    local hf = sprites:frameAt("boss_eel_head", anim, m and m.t or t)
+    if not app.sprites:has("boss_eel_head", anim) then anim = "idle" end
+    local hf = app.sprites:frameAt("boss_eel_head", anim, m and m.t or t)
     piece("boss_eel_head", anim, hf, b.cx, b.cy, 0, face < 0, false, P.maw.flash or P.plate.flash)
     -- The maw open: the core burning amber in its gullet ring.
     if (b.open or 0) > 0 then
@@ -4325,8 +4237,8 @@ function fx.drawEelArt(b, t, glowOnly)
     if not P.jaw.dead then
         local hx, hy, a = Eel.jaw(b)
         local ja = b.jawArmed and "swing" or (P.jaw.tell and "tell") or (b.lodged and "lodged") or "idle"
-        if not sprites:has("boss_eel_jaw", ja) then ja = "idle" end
-        local jf = sprites:frameAt("boss_eel_jaw", ja, (ja == "tell" and m) and m.t or t)
+        if not app.sprites:has("boss_eel_jaw", ja) then ja = "idle" end
+        local jf = app.sprites:frameAt("boss_eel_jaw", ja, (ja == "tell" and m) and m.t or t)
         piece("boss_eel_jaw", ja, jf, hx, hy, a, false, face < 0, P.jaw.flash, true)
     end
 end
@@ -4362,21 +4274,21 @@ function fx.drawGulperArt(b, t, glowOnly)
     local k = b.k
     local L = fx.light
     local px = Sprites.SCALE * k
-    local ents = sprites.entities
-    local function has(name, anim) return ents[name] ~= nil and sprites:has(name, anim) end
+    local ents = app.sprites.entities
+    local function has(name, anim) return ents[name] ~= nil and app.sprites:has(name, anim) end
     local glowAlpha = math.min(1, L.glow * (glowOnly and 1.4 or 1.1))
     local function piece(name, anim, frame, x, y, rot, fX, fY, flash, strong, sc)
         local s = k * (sc or 1)
-        sprites:drawScaled(name, anim, frame, x, y, rot, s, glowOnly and (strong and 0.85 or 0.4) or 1, fX, fY)
-        if sprites:has(name, anim .. "_glow") then
+        app.sprites:drawScaled(name, anim, frame, x, y, rot, s, glowOnly and (strong and 0.85 or 0.4) or 1, fX, fY)
+        if app.sprites:has(name, anim .. "_glow") then
             love.graphics.setBlendMode("add")
-            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, s, glowAlpha, fX, fY)
+            app.sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, s, glowAlpha, fX, fY)
             love.graphics.setBlendMode("alpha")
         end
         if flash and not glowOnly then
-            sprites.tint = IVORY
-            sprites:drawScaled(name, anim, frame, x, y, rot, s, 0.6, fX, fY)
-            sprites.tint = nil
+            app.sprites.tint = IVORY
+            app.sprites:drawScaled(name, anim, frame, x, y, rot, s, 0.6, fX, fY)
+            app.sprites.tint = nil
         end
     end
     -- A sheet's frame drawn with its own x and y scales (the bones stretch).
@@ -4402,7 +4314,7 @@ function fx.drawGulperArt(b, t, glowOnly)
         -- fold; and each turns at most a step from the one before, so a
         -- tight bend never folds the skin over itself (as fillRigMesh).
         local e = ents.boss_gulper_body
-        local frame = sprites:frameAt("boss_gulper_body", "idle", t)
+        local frame = app.sprites:frameAt("boss_gulper_body", "idle", t)
         -- The spine smoothed for drawing (two passes of neighbour averaging,
         -- the neck and the tail kept): the chain kinks when the head darts.
         local sx, sy = fx.gulperSpine or {}, fx.gulperSpineY or {}
@@ -4447,7 +4359,7 @@ function fx.drawGulperArt(b, t, glowOnly)
         end
         love.graphics.setColor(1, 1, 1, glowOnly and 0.4 or 1)
         fill(gulperMesh("body", 2 * n), "idle")
-        if sprites:has("boss_gulper_body", "idle_glow") then
+        if app.sprites:has("boss_gulper_body", "idle_glow") then
             love.graphics.setBlendMode("add")
             love.graphics.setColor(1, 1, 1, glowAlpha)
             fill(gulperMesh("bodyGlow", 2 * n), "idle_glow")
@@ -4466,8 +4378,8 @@ function fx.drawGulperArt(b, t, glowOnly)
             local coil = coilOf(i)
             local anim = (i > n - 3) and "thin" or "link"
             if coil then anim = coil.dead and "broken" or "coil" end
-            if not sprites:has("boss_eel_body", anim) then anim = "link" end
-            local frame = sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
+            if not app.sprites:has("boss_eel_body", anim) then anim = "link" end
+            local frame = app.sprites:frameAt("boss_eel_body", anim, t + i * 0.11)
             piece("boss_eel_body", anim, frame, c.x[i], c.y[i], a, false, math.cos(a) < 0, coil and coil.flash, false, swell(i))
         end
     end
@@ -4478,7 +4390,7 @@ function fx.drawGulperArt(b, t, glowOnly)
             local i = math.floor((span[1] + span[2]) / 2)
             local a = math.atan2(c.y[i - 1] - c.y[i], c.x[i - 1] - c.x[i])
             local anim = (p.dead and has("boss_gulper_organ", "broken")) and "broken" or "idle"
-            piece("boss_gulper_organ", anim, sprites:frameAt("boss_gulper_organ", anim, t + q * 0.3), c.x[i], c.y[i], a,
+            piece("boss_gulper_organ", anim, app.sprites:frameAt("boss_gulper_organ", anim, t + q * 0.3), c.x[i], c.y[i], a,
                 false, math.cos(a) < 0, p.flash)
         end
     end
@@ -4487,16 +4399,16 @@ function fx.drawGulperArt(b, t, glowOnly)
         local x, y = G.inside(b)
         local i = math.max(2, math.min(n, math.floor(bulgeAt + 0.5)))
         local a = math.atan2(c.y[i - 1] - c.y[i], c.x[i - 1] - c.x[i])
-        piece("boss_gulper_bulge", "idle", sprites:frameAt("boss_gulper_bulge", "idle", t), x, y, a, false, math.cos(a) < 0)
+        piece("boss_gulper_bulge", "idle", app.sprites:frameAt("boss_gulper_bulge", "idle", t), x, y, a, false, math.cos(a) < 0)
     end
     -- The tail organ.
     if not P.lure.dead then
         local a = math.atan2(c.y[n - 1] - c.y[n], c.x[n - 1] - c.x[n])
         local name = has("boss_gulper_lure", "idle") and "boss_gulper_lure" or "boss_eel_lure"
         local anim = b.lureFlash and "flash" or "idle"
-        if not sprites:has(name, anim) then anim = "idle" end
+        if not app.sprites:has(name, anim) then anim = "idle" end
         local lx, ly = c.x[n] - math.cos(a) * 9 * px, c.y[n] - math.sin(a) * 9 * px
-        piece(name, anim, sprites:frameAt(name, anim, t), lx, ly, a, false, math.cos(a) < 0, P.lure.flash)
+        piece(name, anim, app.sprites:frameAt(name, anim, t), lx, ly, a, false, math.cos(a) < 0, P.lure.flash)
     end
     -- The pouch.
     local open = b.gape / T.jaw.gape
@@ -4507,7 +4419,7 @@ function fx.drawGulperArt(b, t, glowOnly)
             -- The membrane on a fan: each rim point (the snout round to the
             -- jaw's tip) joined to the hinge; u around the rim, v outward.
             local e = ents.boss_gulper_pouch
-            local frame = sprites:frameAt("boss_gulper_pouch", anim, t)
+            local frame = app.sprites:frameAt("boss_gulper_pouch", anim, t)
             local hx, hy = poly[1], poly[2]
             local m = #poly / 2 - 2                                   -- (the rim: all but the hinge and the joint)
             local function fill(mesh, a2)
@@ -4524,7 +4436,7 @@ function fx.drawGulperArt(b, t, glowOnly)
             end
             love.graphics.setColor(1, 1, 1, glowOnly and 0.4 or 1)
             fill(gulperMesh("pouch", 2 * m), anim)
-            if sprites:has("boss_gulper_pouch", anim .. "_glow") then
+            if app.sprites:has("boss_gulper_pouch", anim .. "_glow") then
                 love.graphics.setBlendMode("add")
                 love.graphics.setColor(1, 1, 1, glowAlpha * math.max(0.35, b.inflate))
                 fill(gulperMesh("pouchGlow", 2 * m), anim .. "_glow")
@@ -4555,8 +4467,8 @@ function fx.drawGulperArt(b, t, glowOnly)
     if P.plate.dead then anim = "plateless"
     elseif (b.stunned or 0) > 0 then anim = "stunned"
     elseif m and m.stage == "tell" and headName == "boss_gulper_head" then anim = "tell" end
-    if not sprites:has(headName, anim) then anim = "idle" end
-    piece(headName, anim, sprites:frameAt(headName, anim, t), b.cx, b.cy, face * b.tilt, face < 0, false,
+    if not app.sprites:has(headName, anim) then anim = "idle" end
+    piece(headName, anim, app.sprites:frameAt(headName, anim, t), b.cx, b.cy, face * b.tilt, face < 0, false,
         P.maw.flash or P.plate.flash)
     -- The throat open: the core burning amber.
     if (b.open or 0) > 0 then
@@ -4574,13 +4486,13 @@ function fx.drawGulperArt(b, t, glowOnly)
             local banim = b.jawArmed and "lit" or (P.jaw.tell and "tell") or "idle"
             local sy = (face < 0) and -px or px                        -- (its teeth toward the snout)
             local function bone(name, x0, y0, x1, y1, artLen)
-                local a2 = sprites:has(name, banim) and banim or "idle"
+                local a2 = app.sprites:has(name, banim) and banim or "idle"
                 local len = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
                 local rot = math.atan2(y1 - y0, x1 - x0)
-                local frame = sprites:frameAt(name, a2, t)
+                local frame = app.sprites:frameAt(name, a2, t)
                 local sx = len / artLen                                -- (screen px an art px, along it)
                 stretched(name, a2, frame, x0, y0, rot, sx, sy, glowOnly and (lit and 0.9 or 0.35) or 1)
-                if sprites:has(name, a2 .. "_glow") then
+                if app.sprites:has(name, a2 .. "_glow") then
                     love.graphics.setBlendMode("add")
                     stretched(name, a2 .. "_glow", frame, x0, y0, rot, sx, sy, glowAlpha)
                     love.graphics.setBlendMode("alpha")
@@ -4627,28 +4539,28 @@ end
 -- fire (gulper.lua b.jetFx), and while it balloons the water streaking into
 -- its mouth.
 function fx.drawGulperFx(b)
-    if not (sprites and sprites:has("boss_gulper_fx", "jet")) then return end
+    if not (app.sprites and app.sprites:has("boss_gulper_fx", "jet")) then return end
     local G = b.rig
     local function sheet(anim, fr, x, y, a, alpha)
-        sprites:drawScaled("boss_gulper_fx", anim, fr, x, y, a, b.k, alpha)
-        if sprites:has("boss_gulper_fx", anim .. "_glow") then
+        app.sprites:drawScaled("boss_gulper_fx", anim, fr, x, y, a, b.k, alpha)
+        if app.sprites:has("boss_gulper_fx", anim .. "_glow") then
             love.graphics.setBlendMode("add")
-            sprites:drawScaled("boss_gulper_fx", anim .. "_glow", fr, x, y, a, b.k, fx.light.glow * alpha)
+            app.sprites:drawScaled("boss_gulper_fx", anim .. "_glow", fr, x, y, a, b.k, fx.light.glow * alpha)
             love.graphics.setBlendMode("alpha")
         end
     end
     local j = b.jetFx
     if j then
         local age = b.t - j.at
-        local dur = sprites:duration("boss_gulper_fx", "jet")
+        local dur = app.sprites:duration("boss_gulper_fx", "jet")
         if age >= 0 and age < math.max(0.2, dur) then
-            local fr = sprites:frameAt("boss_gulper_fx", "jet", age)
+            local fr = app.sprites:frameAt("boss_gulper_fx", "jet", age)
             local d = 14 * b.S
             sheet("jet", fr, j.x + math.cos(j.ang) * d, j.y + math.sin(j.ang) * d, j.ang, 1)
         end
     end
     local m = b.move
-    if m and m.kind == "engulf" and m.stage == "balloon" and sprites:has("boss_gulper_fx", "suck") then
+    if m and m.kind == "engulf" and m.stage == "balloon" and app.sprites:has("boss_gulper_fx", "suck") then
         local mx, my = G.mouthCentre(b)
         local a0 = G.mouthDir(b)
         local u = math.min(1, m.t / G.T.engulf.balloon)
@@ -4659,7 +4571,7 @@ function fx.drawGulperFx(b)
             local r = (1 - ph) * 150 * b.k + 30 * b.k
             local a = a0 + spread
             local x, y = mx + math.cos(a) * r, my + math.sin(a) * r
-            local fr = sprites:frameAt("boss_gulper_fx", "suck", t + i * 0.11)
+            local fr = app.sprites:frameAt("boss_gulper_fx", "suck", t + i * 0.11)
             sheet("suck", fr, x, y, a + math.pi, math.min(1, u * 1.5) * (0.4 + 0.6 * ph))
         end
     end
@@ -4819,7 +4731,7 @@ end
 -- The eel's markers and hazards (drawn over everything: drawWorld).
 function fx.drawEelHazards(b, t)
     local J = fx.JELLY
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     for _, z in ipairs(b.hazards) do
         local fade = 1 - z.t / math.max(z.life, 1e-6)
         if z.kind == "ring" then
@@ -4829,32 +4741,32 @@ function fx.drawEelHazards(b, t)
                 love.graphics.setColor(J.lethal[1], J.lethal[2], J.lethal[3], 0.85 * fade)
                 love.graphics.rectangle("fill", math.floor(z.x + math.cos(a) * z.r) - 2, math.floor(z.y + math.sin(a) * z.r) - 2, 4, 4)
             end
-        elseif z.kind == "clap" and b.gulper and sprites and sprites:has("boss_gulper_fx", "snap") then
+        elseif z.kind == "clap" and b.gulper and app.sprites and app.sprites:has("boss_gulper_fx", "snap") then
             -- The gulper's snap: crescents of water round where its lips meet
             -- (the sheet's snapFrom), along its mouth's way.
-            local e = sprites.entities.boss_gulper_fx
+            local e = app.sprites.entities.boss_gulper_fx
             local from = e.meta and e.meta.snapFrom or { 24, 24 }
             local a = b.rig.mouthDir(b)
             local s = Sprites.SCALE * b.k
             local ox, oy = (e.ax - from[1] - 0.5) * s, (e.ay - from[2] - 0.5) * s
             local x = z.x + math.cos(a) * ox - math.sin(a) * oy
             local y = z.y + math.sin(a) * ox + math.cos(a) * oy
-            local fr = sprites:frameAt("boss_gulper_fx", "snap", z.t * 3 / math.max(0.05, z.life))
-            sprites:drawScaled("boss_gulper_fx", "snap", fr, x, y, a, b.k, 1)
-            if sprites:has("boss_gulper_fx", "snap_glow") then
+            local fr = app.sprites:frameAt("boss_gulper_fx", "snap", z.t * 3 / math.max(0.05, z.life))
+            app.sprites:drawScaled("boss_gulper_fx", "snap", fr, x, y, a, b.k, 1)
+            if app.sprites:has("boss_gulper_fx", "snap_glow") then
                 love.graphics.setBlendMode("add")
-                sprites:drawScaled("boss_gulper_fx", "snap_glow", fr, x, y, a, b.k, fx.light.glow)
+                app.sprites:drawScaled("boss_gulper_fx", "snap_glow", fr, x, y, a, b.k, fx.light.glow)
                 love.graphics.setBlendMode("alpha")
             end
-        elseif (z.kind == "impact" or z.kind == "clap") and sprites and sprites:has("boss_eel_fx", z.kind) then
+        elseif (z.kind == "impact" or z.kind == "clap") and app.sprites and app.sprites:has("boss_eel_fx", z.kind) then
             -- (the art: the impact drawn about 45 px across, the clap 40; scaled to the hazard)
             local across = (z.kind == "impact") and 45 or 40
             local sc = (2 * z.r) / (across * Sprites.SCALE)
-            local fr = sprites:frameAt("boss_eel_fx", z.kind, z.t)
-            sprites:drawScaled("boss_eel_fx", z.kind, fr, z.x, z.y, 0, sc, 1)
-            if sprites:has("boss_eel_fx", z.kind .. "_glow") then
+            local fr = app.sprites:frameAt("boss_eel_fx", z.kind, z.t)
+            app.sprites:drawScaled("boss_eel_fx", z.kind, fr, z.x, z.y, 0, sc, 1)
+            if app.sprites:has("boss_eel_fx", z.kind .. "_glow") then
                 love.graphics.setBlendMode("add")
-                sprites:drawScaled("boss_eel_fx", z.kind .. "_glow", fr, z.x, z.y, 0, sc, fx.light.glow)
+                app.sprites:drawScaled("boss_eel_fx", z.kind .. "_glow", fr, z.x, z.y, 0, sc, fx.light.glow)
                 love.graphics.setBlendMode("alpha")
             end
         elseif z.kind == "impact" or z.kind == "clap" then
@@ -4869,19 +4781,19 @@ function fx.drawEelHazards(b, t)
             love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.9)
             love.graphics.line(z.x0, z.y0, ex, ey)
             love.graphics.setLineWidth(1)
-            if sprites and sprites:has("boss_eel_innerjaw", "bite") then
+            if app.sprites and app.sprites:has("boss_eel_innerjaw", "bite") then
                 local a = math.atan2(z.y1 - z.y0, z.x1 - z.x0)
-                local fr = sprites:frameAt("boss_eel_innerjaw", "bite", z.t)
+                local fr = app.sprites:frameAt("boss_eel_innerjaw", "bite", z.t)
                 local back = 22 * Sprites.SCALE * b.k                -- (its gape, anchors.gape, on the end)
                 local sx, sy = ex - math.cos(a) * back, ey - math.sin(a) * back
-                sprites:drawScaled("boss_eel_innerjaw", "bite", fr, sx, sy, a, b.k, 1, false, math.cos(a) < 0)
-                if sprites:has("boss_eel_innerjaw", "bite_glow") then
+                app.sprites:drawScaled("boss_eel_innerjaw", "bite", fr, sx, sy, a, b.k, 1, false, math.cos(a) < 0)
+                if app.sprites:has("boss_eel_innerjaw", "bite_glow") then
                     love.graphics.setBlendMode("add")
-                    sprites:drawScaled("boss_eel_innerjaw", "bite_glow", fr, sx, sy, a, b.k, fx.light.glow, false, math.cos(a) < 0)
+                    app.sprites:drawScaled("boss_eel_innerjaw", "bite_glow", fr, sx, sy, a, b.k, fx.light.glow, false, math.cos(a) < 0)
                     love.graphics.setBlendMode("alpha")
                 end
             end
-        elseif z.kind == "shadow" and sprites and sprites:has("boss_shadow", "grow") then
+        elseif z.kind == "shadow" and app.sprites and app.sprites:has("boss_shadow", "grow") then
             -- the triple slam's, in its art: growing where the jaw will strike
             local u = math.min(1, z.t / math.max(z.life, 1e-6))
             fx.bossFx("boss_shadow", "grow", fx.progressFrame(5, u), z.x, z.y + 6, 0, z.r / 45, z.r / 45, 0.6)
@@ -4909,7 +4821,7 @@ function fx.drawEelHazards(b, t)
         end
     end
     local m = b.marker
-    if m and sprites and sprites:has("boss_ring", "track_n")
+    if m and app.sprites and app.sprites:has("boss_ring", "track_n")
         and (m.kind == "arc" or m.kind == "slam" or m.kind == "gulp" or m.kind == "coil") then
         -- In the drawn ring pieces (the plain lines below without the sheet).
         if m.kind == "arc" then
@@ -4971,7 +4883,7 @@ fx.SQUID = { mantle = hex("#5A1A2E"), skin = hex("#8C2F45"), arm = hex("#6E2236"
 -- stunned) with the eye drawn over it, open (burning) in its windows. Each
 -- piece's glow added at the music's light; a hit flashes it ivory.
 function fx.squidArt()
-    local E = sprites and sprites.entities
+    local E = app.sprites and app.sprites.entities
     return E and E.boss_squid_body and E.boss_squid_arm and E.boss_squid_tentacle and E.boss_squid_club and true or false
 end
 
@@ -4982,16 +4894,16 @@ function fx.drawSquidArt(b, t, glowOnly)
     -- (glowOnly: over the dark, each piece shows dimly in its own light, a
     -- limb telling or striking near full)
     local function piece(name, anim, frame, x, y, rot, fY, flash, strong)
-        sprites:drawScaled(name, anim, frame, x, y, rot, k, glowOnly and (strong and 0.85 or 0.4) or 1, false, fY)
-        if sprites:has(name, anim .. "_glow") then
+        app.sprites:drawScaled(name, anim, frame, x, y, rot, k, glowOnly and (strong and 0.85 or 0.4) or 1, false, fY)
+        if app.sprites:has(name, anim .. "_glow") then
             love.graphics.setBlendMode("add")
-            sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), false, fY)
+            app.sprites:drawScaled(name, anim .. "_glow", frame, x, y, rot, k, math.min(1, L.glow * (glowOnly and 1.4 or 1.1)), false, fY)
             love.graphics.setBlendMode("alpha")
         end
         if flash and not glowOnly then
-            sprites.tint = IVORY
-            sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, false, fY)
-            sprites.tint = nil
+            app.sprites.tint = IVORY
+            app.sprites:drawScaled(name, anim, frame, x, y, rot, k, 0.6, false, fY)
+            app.sprites.tint = nil
         end
     end
     -- The limbs, behind the body.
@@ -5004,15 +4916,15 @@ function fx.drawSquidArt(b, t, glowOnly)
             for i = 1, last do
                 local a = math.atan2(c.y[i + 1] - c.y[i], c.x[i + 1] - c.x[i])
                 local anim = p.dead and "stump" or ((p.arm and i == c.n - 1 and pose == "link") and "tip" or pose)
-                if not sprites:has(name, anim) then anim = "link" end
-                local frame = sprites:frameAt(name, anim, t + i * 0.09)
+                if not app.sprites:has(name, anim) then anim = "link" end
+                local frame = app.sprites:frameAt(name, anim, t + i * 0.09)
                 piece(name, anim, frame, c.x[i], c.y[i], a, math.cos(a) < 0, p.flash, p.armed or p.tell)
             end
             if p.tentacle and not p.dead then
                 local a = math.atan2(c.y[c.n] - c.y[c.n - 1], c.x[c.n] - c.x[c.n - 1])
                 local anim = p.armed and "spread" or "club"
-                if not sprites:has("boss_squid_club", anim) then anim = "club" end
-                piece("boss_squid_club", anim, sprites:frameAt("boss_squid_club", anim, t), c.x[c.n], c.y[c.n], a,
+                if not app.sprites:has("boss_squid_club", anim) then anim = "club" end
+                piece("boss_squid_club", anim, app.sprites:frameAt("boss_squid_club", anim, t), c.x[c.n], c.y[c.n], a,
                     math.cos(a) < 0, p.flash, p.armed or p.tell)
             end
         end
@@ -5026,9 +4938,9 @@ function fx.drawSquidArt(b, t, glowOnly)
     elseif (b.blanch or 0) > 0.5 then anim = "blanch"
     elseif b.bands then anim = "bands"
     elseif (b.flash or 0) > 0.5 then anim = "flash" end
-    if not sprites:has("boss_squid_body", anim) then anim = "idle" end
+    if not app.sprites:has("boss_squid_body", anim) then anim = "idle" end
     local frame = (anim == "bands") and math.max(1, math.min(5, math.ceil((b.bands or 0) * 5)))
-        or sprites:frameAt("boss_squid_body", anim, t)
+        or app.sprites:frameAt("boss_squid_body", anim, t)
     -- (turned with its swimming, b.rot; its mantle narrowing a little as it
     -- squeezes: squid.lua swim)
     local sq = b.squeeze or 0
@@ -5040,7 +4952,7 @@ function fx.drawSquidArt(b, t, glowOnly)
     -- The eye over it: open in its windows, burning amber.
     local open = (b.open or 0) > 0
     local ea = open and "eye_open" or "eye_shut"
-    if sprites:has("boss_squid_body", ea) then
+    if app.sprites:has("boss_squid_body", ea) then
         piece("boss_squid_body", ea, 1, 0, 0, 0, false, P.eye.flash)
     end
     love.graphics.pop()
@@ -5084,10 +4996,10 @@ end
 -- The arm strip (its base at row 0, its lit back the left edge, its suckers
 -- the right) laid along the points xs, ys (n of them), hw px either side.
 function fx.dreadStrip(key, xs, ys, n, anim, t, hw, mirror, alpha, glow)
-    local e = sprites.entities.boss_dread_arm
+    local e = app.sprites.entities.boss_dread_arm
     local name = glow and (anim .. "_glow") or anim
     if not (e and e.anims[anim] and e.anims[name]) then return end
-    local fr = sprites:frameAt("boss_dread_arm", anim, t)
+    local fr = app.sprites:frameAt("boss_dread_arm", anim, t)
     local q = e.anims[name].quads[fr] or e.anims[name].quads[1]
     local qx, qy, qw, qh = q:getViewport()
     local iw, ih = e.image:getDimensions()
@@ -5120,7 +5032,7 @@ function fx.dreadArmLine(key, x0, y0, x1, y1, anim, t, hw, alpha, glow)
     -- (the strip's sucker side is the right of its run: below when it runs left)
     fx.dreadStrip(key, dreadXs, dreadYs, n, anim, t, hw, x1 > x0, alpha, glow)
 end
-function fx.dreadArt() return sprites and sprites:has("boss_dread_eye", "watch") end
+function fx.dreadArt() return app.sprites and app.sprites:has("boss_dread_eye", "watch") end
 function fx.drawDreadArt(state, b, glowOnly, px, py)
     local D = require("dreadsquid")
     local T = D.T
@@ -5128,8 +5040,8 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
     local t = now()
     local k, S = b.k, b.S
     local W = b.world
-    local ents = sprites.entities
-    local function has(name, anim) return ents[name] ~= nil and sprites:has(name, anim) end
+    local ents = app.sprites.entities
+    local function has(name, anim) return ents[name] ~= nil and app.sprites:has(name, anim) end
     local fade = b.finale and math.max(0, 1 - b.finale.t / T.finale) or 1
     local glowA = math.min(1, fx.light.glow * 1.2) * fade
     -- One sheet's frame (its body, or glowOnly its glow, added).
@@ -5138,10 +5050,10 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
             local g = anim .. "_glow"
             if not has(name, g) then return end
             love.graphics.setBlendMode("add")
-            sprites:drawScaled(name, g, fr, x, y, rot, k * (sc or 1), glowA * (a or 1), flipX)
+            app.sprites:drawScaled(name, g, fr, x, y, rot, k * (sc or 1), glowA * (a or 1), flipX)
             love.graphics.setBlendMode("alpha")
         else
-            sprites:drawScaled(name, anim, fr, x, y, rot, k * (sc or 1), fade * (a or 1), flipX)
+            app.sprites:drawScaled(name, anim, fr, x, y, rot, k * (sc or 1), fade * (a or 1), flipX)
         end
     end
     local inView = (b.act >= 2 and not b.trans) or (b.trans and b.trans.kind == "rise") or b.embrace or b.finale
@@ -5152,7 +5064,7 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
     if inView and has("boss_dread_mantle", "idle") then
         local anim = b.flare and "flare" or (b.code and (((b.code.dir or 1) < 0) and "code_left" or "code_right")) or "idle"
         if glowOnly and lastLight and anim ~= "flare" then anim = "idle" end      -- (its photophores lit)
-        local fr = sprites:frameAt("boss_dread_mantle", anim, t)
+        local fr = app.sprites:frameAt("boss_dread_mantle", anim, t)
         piece("boss_dread_mantle", anim, fr, b.cx, b.cy - 10 * S, 0)
     end
     -- The arms hanging round the beak.
@@ -5178,7 +5090,7 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
                 local anim = (hit and has("boss_dread_wall", "flash")) and "flash" or "idle"
                 local j = 0
                 for y = W.top - tileH, W.bottom, tileH do
-                    local fr = hit and 2 or sprites:frameAt("boss_dread_wall", anim, t + j * 0.37)
+                    local fr = hit and 2 or app.sprites:frameAt("boss_dread_wall", anim, t + j * 0.37)
                     piece("boss_dread_wall", anim, fr, x, y, 0, 1, i == 2)
                     j = j + 1
                 end
@@ -5204,7 +5116,7 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
             local sx, sy = c.x - math.cos(ang) * 16 * S, c.y - math.sin(ang) * 16 * S
             fx.dreadArmLine("stalk" .. i, c.x0, c.y0, sx, sy, armAnim, t, 12 * S * 0.4, fade, glowOnly)
             local anim = c.retracting and "retract" or "idle"
-            piece("boss_dread_club", anim, sprites:frameAt("boss_dread_club", anim, t), c.x, c.y, ang)
+            piece("boss_dread_club", anim, app.sprites:frameAt("boss_dread_club", anim, t), c.x, c.y, ang)
         end
     end
     -- The beak, under the eye (its lower lid over the beak's top rows):
@@ -5218,14 +5130,14 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
         elseif m and m.kind == "beak" and m.stage == "tell" and has("boss_dread_beak", "opening") then
             anim, fr = "opening", math.min(3, 1 + math.floor(m.t / math.max(1e-6, m.tell) * 3))
         elseif m and m.kind == "beak" and m.stage == "chomp" and has("boss_dread_beak", "chomp") then
-            anim, fr = "chomp", sprites:frameAt("boss_dread_beak", "chomp", m.t)
+            anim, fr = "chomp", app.sprites:frameAt("boss_dread_beak", "chomp", m.t)
         end
-        fr = fr or sprites:frameAt("boss_dread_beak", anim, t)
+        fr = fr or app.sprites:frameAt("boss_dread_beak", anim, t)
         piece("boss_dread_beak", anim, fr, bx, by, 0)
         if not glowOnly and P.beak.flash then
-            sprites.tint = IVORY
-            sprites:drawScaled("boss_dread_beak", anim, fr, bx, by, 0, k, 0.6)
-            sprites.tint = nil
+            app.sprites.tint = IVORY
+            app.sprites:drawScaled("boss_dread_beak", anim, fr, bx, by, 0, k, 0.6)
+            app.sprites.tint = nil
         end
     end
     -- The decoy eyes (Ink Bloom): their slits fixed where the real one's
@@ -5233,7 +5145,7 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
     if has("boss_dread_decoy", "idle") then
         for i, d in ipairs(b.decoys or {}) do
             local anim = (d.strike and has("boss_dread_decoy", "gaze")) and "gaze" or "idle"
-            piece("boss_dread_decoy", anim, sprites:frameAt("boss_dread_decoy", anim, t + i * 0.29), d.x, d.y, 0)
+            piece("boss_dread_decoy", anim, app.sprites:frameAt("boss_dread_decoy", anim, t + i * 0.29), d.x, d.y, 0)
         end
     end
     -- The eye, and its pupil under the lids.
@@ -5250,7 +5162,7 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
     if anim == "burst" then
         fr = math.min(4, 1 + math.floor(b.finale.t / T.finale * 4))
     else
-        fr = sprites:frameAt("boss_dread_eye", anim, t)
+        fr = app.sprites:frameAt("boss_dread_eye", anim, t)
     end
     piece("boss_dread_eye", anim, fr, b.cx, b.cy, 0)
     local meta = ents.boss_dread_eye.meta
@@ -5267,7 +5179,7 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
             local r0 = math.max(0, ap[1] - 10 - oy)
             local r1 = math.min(pe.h - 1, ap[2] - 10 - oy)
             if r1 >= r0 then
-                local q = pe.anims[name].quads[sprites:frameAt("boss_dread_pupil", panim, t)] or pe.anims[name].quads[1]
+                local q = pe.anims[name].quads[app.sprites:frameAt("boss_dread_pupil", panim, t)] or pe.anims[name].quads[1]
                 local qx, qy = q:getViewport()
                 local iw, ih = pe.image:getDimensions()
                 fx.pupilQuad = fx.pupilQuad or love.graphics.newQuad(0, 0, 1, 1, iw, ih)
@@ -5280,9 +5192,9 @@ function fx.drawDreadArt(state, b, glowOnly, px, py)
         end
     end
     if not glowOnly and P.eye.flash then
-        sprites.tint = IVORY
-        sprites:drawScaled("boss_dread_eye", anim, fr, b.cx, b.cy, 0, k, 0.55)
-        sprites.tint = nil
+        app.sprites.tint = IVORY
+        app.sprites:drawScaled("boss_dread_eye", anim, fr, b.cx, b.cy, 0, k, 0.55)
+        app.sprites.tint = nil
     end
 end
 
@@ -5307,7 +5219,7 @@ function fx.drawDread(state, ox, oy, alpha)
     local fade = b.finale and math.max(0, 1 - b.finale.t / T.finale) or 1
     local function col(c, a) love.graphics.setColor(c[1], c[2], c[3], (a or 1) * fade) end
     -- The mantle, up out of the water's top, and the arms hanging round the beak.
-    if inView and not (art and sprites:has("boss_dread_mantle", "idle")) then
+    if inView and not (art and app.sprites:has("boss_dread_mantle", "idle")) then
         local top = W.top - 200 * k
         local wHead, wTop = 46 * S, 30 * S
         col(C.mantle)
@@ -5334,7 +5246,7 @@ function fx.drawDread(state, ox, oy, alpha)
                 end
             end
         end
-        for i = 1, (art and sprites:has("boss_dread_arm", "idle")) and 0 or 6 do   -- the hanging arms
+        for i = 1, (art and app.sprites:has("boss_dread_arm", "idle")) and 0 or 6 do   -- the hanging arms
             local a0 = (i - 3.5) * 0.28
             local x0, y0 = b.cx + math.sin(a0) * 40 * S, b.cy + 30 * S
             local px2, py2 = x0, y0
@@ -5351,7 +5263,7 @@ function fx.drawDread(state, ox, oy, alpha)
     end
     if art then fx.drawDreadArt(state, b, false, px, py) end
     -- The gripping arms on the walls.
-    if b.arena and not (art and sprites:has("boss_dread_wall", "idle")) then
+    if b.arena and not (art and app.sprites:has("boss_dread_wall", "idle")) then
         for i = 1, 2 do
             local x = (i == 1) and b.arena.left or b.arena.right
             if x > 1 and x < W.w - 1 and not P["arm" .. i].dead then
@@ -5366,7 +5278,7 @@ function fx.drawDread(state, ox, oy, alpha)
     end
     -- The reaching arms (the Gaze's) and the clubs.
     for i = 1, 2 do
-        local a = not (art and sprites:has("boss_dread_arm", "idle")) and b.arms[i]
+        local a = not (art and app.sprites:has("boss_dread_arm", "idle")) and b.arms[i]
         if a then
             col(C.arm)
             love.graphics.setLineWidth(18 * k)
@@ -5376,7 +5288,7 @@ function fx.drawDread(state, ox, oy, alpha)
             love.graphics.circle("fill", a.x1, a.y1, 16 * k)
         end
     end
-    for _, c in pairs((art and sprites:has("boss_dread_club", "idle")) and {} or (b.clubs or {})) do
+    for _, c in pairs((art and app.sprites:has("boss_dread_club", "idle")) and {} or (b.clubs or {})) do
         col(C.arm)
         love.graphics.setLineWidth(8 * k)
         love.graphics.line(c.x0, c.y0, c.x, c.y)
@@ -5385,7 +5297,7 @@ function fx.drawDread(state, ox, oy, alpha)
         love.graphics.circle("fill", c.x, c.y, T.spear.r * k)
     end
     -- The beak (from the Grapple), opening as it pulls.
-    if inView and not P.beak.dead and not (art and sprites:has("boss_dread_beak", "closed")) then
+    if inView and not P.beak.dead and not (art and app.sprites:has("boss_dread_beak", "closed")) then
         local bx, by, br = b.cx + T.beak[1] * S, b.cy + T.beak[2] * S, T.beak[3] * S
         local m = b.move
         local gape = (m and m.kind == "beak" and m.stage == "tell") and math.min(1, m.t / m.tell) or 0
@@ -5410,7 +5322,7 @@ function fx.drawDread(state, ox, oy, alpha)
             love.graphics.rectangle("fill", x - r * 1.4, y + r * 1.05 - r * (1 - open), r * 2.8, r * (1 - open))
         end
     end
-    if not (art and sprites:has("boss_dread_decoy", "idle")) then
+    if not (art and app.sprites:has("boss_dread_decoy", "idle")) then
         for _, d in ipairs(b.decoys or {}) do eye(d.x, d.y, T.eye.r * S * 0.6, 1, false) end
     end
     -- The eye: lidded but for its openings, wide when open.
@@ -5445,12 +5357,12 @@ function fx.drawDreadHazards(b, t)
         local dx, dy = g.x - b.cx, g.y - b.cy
         local d = math.max(1, math.sqrt(dx * dx + dy * dy))
         local nx, ny = -dy / d, dx / d
-        local e = sprites and sprites.entities.boss_dread_fx
+        local e = app.sprites and app.sprites.entities.boss_dread_fx
         local cone = e and (e.anims.cone_glow or e.anims.cone)
         if cone then
             -- The drawn light (its meta.beam: apex at frame (24, 0), base at
             -- (24, 160), half 24 across), from the eye to the mark.
-            local fr = sprites:frameAt("boss_dread_fx", "cone", t)
+            local fr = app.sprites:frameAt("boss_dread_fx", "cone", t)
             love.graphics.setBlendMode("add")
             love.graphics.setColor(1, 1, 1, g.locked and 1 or 0.7)
             love.graphics.draw(e.image, cone.quads[fr] or cone.quads[1], b.cx, b.cy, math.atan2(dy, dx) - math.pi / 2,
@@ -5482,7 +5394,7 @@ function fx.drawDreadHazards(b, t)
     end
     for _, z in ipairs(b.hazards) do
         local u = z.life > 0 and math.min(1, z.t / z.life) or 0
-        if z.kind == "shadow" and sprites and sprites:has("boss_shadow", "grow") then
+        if z.kind == "shadow" and app.sprites and app.sprites:has("boss_shadow", "grow") then
             -- where an arm (or a decoy's strike) lands: the shadow growing,
             -- the lock ring tightening (as the eel's slams)
             fx.bossFx("boss_shadow", "grow", fx.progressFrame(5, u), z.x, z.y + 6, 0, z.r / 45, z.r / 45, 0.6)
@@ -5495,17 +5407,17 @@ function fx.drawDreadHazards(b, t)
             love.graphics.circle("fill", z.x, z.y, z.r * (0.4 + 0.6 * u))
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.9)
             love.graphics.circle("line", z.x, z.y, z.r)
-        elseif (z.kind == "slam" or z.kind == "chomp") and sprites and sprites:has("boss_dread_fx", z.kind) then
+        elseif (z.kind == "slam" or z.kind == "chomp") and app.sprites and app.sprites:has("boss_dread_fx", z.kind) then
             -- (drawn about 23 px across the slam, 19 the chomp: scaled to the
             -- hazard, played once over its life)
             local across = (z.kind == "slam") and 23 or 19
             local sc = z.r / (across * Sprites.SCALE)
-            local tt = u * sprites:duration("boss_dread_fx", z.kind)
-            local fr = sprites:frameAt("boss_dread_fx", z.kind, tt)
-            sprites:drawScaled("boss_dread_fx", z.kind, fr, z.x, z.y, 0, sc, 1)
-            if sprites:has("boss_dread_fx", z.kind .. "_glow") then
+            local tt = u * app.sprites:duration("boss_dread_fx", z.kind)
+            local fr = app.sprites:frameAt("boss_dread_fx", z.kind, tt)
+            app.sprites:drawScaled("boss_dread_fx", z.kind, fr, z.x, z.y, 0, sc, 1)
+            if app.sprites:has("boss_dread_fx", z.kind .. "_glow") then
                 love.graphics.setBlendMode("add")
-                sprites:drawScaled("boss_dread_fx", z.kind .. "_glow", fr, z.x, z.y, 0, sc, math.min(1, fx.light.glow * 1.3))
+                app.sprites:drawScaled("boss_dread_fx", z.kind .. "_glow", fr, z.x, z.y, 0, sc, math.min(1, fx.light.glow * 1.3))
                 love.graphics.setBlendMode("alpha")
             end
         elseif z.kind == "slam" or z.kind == "chomp" then
@@ -5516,7 +5428,7 @@ function fx.drawDreadHazards(b, t)
             love.graphics.setLineWidth(z.r * 2)
             love.graphics.line(z.x0, z.y0, z.x1, z.y1)
             love.graphics.setLineWidth(1)
-        elseif z.kind == "sweep" and sprites and sprites:has("boss_dread_arm", "idle") then
+        elseif z.kind == "sweep" and app.sprites and app.sprites:has("boss_dread_arm", "idle") then
             local anim = z.dark and "dark" or "idle"
             local top, bottom = b.world.top - 20, b.world.bottom + 20
             fx.dreadArmLine("sweep" .. tostring(_), z.x, top, z.x, bottom, anim, t, z.w / 2, 1, false)
@@ -5666,11 +5578,11 @@ end
 -- One of the squid's hazard sprites (art/src/boss_squid_*.lua), its glow
 -- added over it; false when the sheet is not loaded (then the shapes below).
 function fx.squidHazardArt(name, anim, fr, x, y, sc, flipX)
-    if not (sprites and sprites:has(name, anim)) then return false end
-    sprites:drawScaled(name, anim, fr, x, y, 0, sc, 1, flipX)
-    if sprites:has(name, anim .. "_glow") then
+    if not (app.sprites and app.sprites:has(name, anim)) then return false end
+    app.sprites:drawScaled(name, anim, fr, x, y, 0, sc, 1, flipX)
+    if app.sprites:has(name, anim .. "_glow") then
         love.graphics.setBlendMode("add")
-        sprites:drawScaled(name, anim .. "_glow", fr, x, y, 0, sc, fx.light.glow, flipX)
+        app.sprites:drawScaled(name, anim .. "_glow", fr, x, y, 0, sc, fx.light.glow, flipX)
         love.graphics.setBlendMode("alpha")
     end
     return true
@@ -5684,34 +5596,34 @@ function fx.drawSquidHazards(b, t)
         -- its tip leading, the ink decoy churning and then popping, the
         -- beak's snap, the club's hit; scaled to each hazard.
         local drawn = false
-        if z.kind == "bar" and sprites and sprites:has("boss_squid_bar", "tile") then
-            local e = sprites.entities.boss_squid_bar
+        if z.kind == "bar" and app.sprites and app.sprites:has("boss_squid_bar", "tile") then
+            local e = app.sprites.entities.boss_squid_bar
             local sc = z.thick / (e.h or 24) / S
             local tw = 60 * S * sc                                    -- (a tile: 60 art px)
             local left = z.vx < 0                                     -- (leading to the left: mirrored)
             local n = math.max(1, math.floor((z.len - tw) / tw + 0.5))
-            local fr = sprites:frameAt("boss_squid_bar", "tile", z.t)
+            local fr = app.sprites:frameAt("boss_squid_bar", "tile", z.t)
             local x0 = left and (z.x + z.len / 2) or (z.x - z.len / 2)
             local step = left and -tw or tw
             for i = 0, n - 1 do fx.squidHazardArt("boss_squid_bar", "tile", fr, x0 + i * step, z.y, sc, left) end
-            fx.squidHazardArt("boss_squid_bar", "tip", sprites:frameAt("boss_squid_bar", "tip", z.t), x0 + n * step, z.y, sc, left)
+            fx.squidHazardArt("boss_squid_bar", "tip", app.sprites:frameAt("boss_squid_bar", "tip", z.t), x0 + n * step, z.y, sc, left)
             drawn = true
-        elseif z.kind == "ink" and sprites and sprites:has("boss_squid_ink", "churn") then
+        elseif z.kind == "ink" and app.sprites and app.sprites:has("boss_squid_ink", "churn") then
             -- (its ellipse, r x 1.4r, fills the art's 40 x 56 frame)
             local sc = (2 * z.r) / (40 * S)
-            local pop = sprites.entities.boss_squid_ink.anims.pop
+            local pop = app.sprites.entities.boss_squid_ink.anims.pop
             local popT = (pop and pop.total) or 0.3
             if pop and z.life - z.t <= popT then
-                drawn = fx.squidHazardArt("boss_squid_ink", "pop", sprites:frameAt("boss_squid_ink", "pop", popT - (z.life - z.t)), z.x, z.y, sc)
+                drawn = fx.squidHazardArt("boss_squid_ink", "pop", app.sprites:frameAt("boss_squid_ink", "pop", popT - (z.life - z.t)), z.x, z.y, sc)
             else
-                drawn = fx.squidHazardArt("boss_squid_ink", "churn", sprites:frameAt("boss_squid_ink", "churn", z.t), z.x, z.y, sc)
+                drawn = fx.squidHazardArt("boss_squid_ink", "churn", app.sprites:frameAt("boss_squid_ink", "churn", z.t), z.x, z.y, sc)
             end
         elseif z.kind == "snap" then
-            drawn = fx.squidHazardArt("boss_squid_fx", "snap", sprites and sprites:has("boss_squid_fx", "snap")
-                and sprites:frameAt("boss_squid_fx", "snap", z.t) or 1, z.x, z.y, z.r / (40 * S))
+            drawn = fx.squidHazardArt("boss_squid_fx", "snap", app.sprites and app.sprites:has("boss_squid_fx", "snap")
+                and app.sprites:frameAt("boss_squid_fx", "snap", z.t) or 1, z.x, z.y, z.r / (40 * S))
         elseif z.kind == "club" and z.t >= 0 then
-            drawn = fx.squidHazardArt("boss_squid_fx", "club_hit", sprites and sprites:has("boss_squid_fx", "club_hit")
-                and sprites:frameAt("boss_squid_fx", "club_hit", z.t) or 1, z.x, z.y, z.r / (9 * S))
+            drawn = fx.squidHazardArt("boss_squid_fx", "club_hit", app.sprites and app.sprites:has("boss_squid_fx", "club_hit")
+                and app.sprites:frameAt("boss_squid_fx", "club_hit", z.t) or 1, z.x, z.y, z.r / (9 * S))
         end
         if drawn then
             -- (the art)
@@ -5782,7 +5694,7 @@ end
 -- lane dark, with a magenta rim).
 function fx.drawBossLanes(b, t)
     if not (b.lanes and #b.lanes > 0) then return end
-    if sprites and sprites:has("boss_lane", "warn") then
+    if app.sprites and app.sprites:has("boss_lane", "warn") then
         -- (the art: warning tiles by progress, then the live crackle, or ink)
         for i, z in ipairs(b.lanes) do
             local ux, uy = math.cos(z.a), math.sin(z.a)
@@ -5803,7 +5715,7 @@ function fx.drawBossLanes(b, t)
         return
     end
     local G = fx.SHOT_GLOW
-    local seed = settings.reducedMotion and 0 or math.floor(t * 18)
+    local seed = app.settings.reducedMotion and 0 or math.floor(t * 18)
     for _, z in ipairs(b.lanes) do
         local ux, uy = math.cos(z.a), math.sin(z.a)
         local x0, y0, x1, y1 = z.x - ux * z.half, z.y - uy * z.half, z.x + ux * z.half, z.y + uy * z.half
@@ -5840,8 +5752,8 @@ end
 -- glow added at the music's light. False when the sheet is not loaded (then
 -- the shapes as before).
 function fx.bossFx(name, anim, frame, x, y, rot, sx, sy, alpha)
-    if not (sprites and sprites:has(name, anim)) then return false end
-    local e = sprites.entities[name]
+    if not (app.sprites and app.sprites:has(name, anim)) then return false end
+    local e = app.sprites.entities[name]
     local a = e.anims[anim]
     local q = a.quads[frame] or a.quads[1]
     local S = Sprites.SCALE
@@ -5863,14 +5775,14 @@ function fx.progressFrame(n, u) return math.max(1, math.min(n, 1 + math.floor(n 
 -- effects"; art/QUEUE.md job 11): track pieces while it follows you, lock
 -- pieces once it is set; turn spins it. False when the sheet is missing.
 function fx.markerRing(x, y, r, locked, t, seed, turn)
-    if not (sprites and sprites:has("boss_ring", "track_n")) then return false end
+    if not (app.sprites and app.sprites:has("boss_ring", "track_n")) then return false end
     local n = Effects.ringPieces(0, locked and "lock" or "track", r / Sprites.SCALE, 7.5, turn or 0, seed or 0)
     Effects.drawPieces("boss_ring", n, x, y, t, locked and 0.9 or 0.7, fx.light.glow, locked and 0.5 or 0.3)
     return true
 end
 -- The same along an arc from angle a0 to a1 (rad, in the water).
 function fx.markerArc(x, y, r, a0, a1, locked, t, seed)
-    if not (sprites and sprites:has("boss_ring", "track_n")) then return false end
+    if not (app.sprites and app.sprites:has("boss_ring", "track_n")) then return false end
     local R = r / Sprites.SCALE
     local count = math.max(2, math.floor(math.abs(a1 - a0) * R / 7.5 + 0.5))
     local n = 0
@@ -5888,12 +5800,12 @@ end
 function fx.bandTiles(anim, x0, y0, x1, y1, sy, t, seed)
     local dx, dy = x1 - x0, y1 - y0
     local len = math.sqrt(dx * dx + dy * dy)
-    if len < 1 or not (sprites and sprites:has("boss_lane", anim)) then return false end
+    if len < 1 or not (app.sprites and app.sprites:has("boss_lane", anim)) then return false end
     local ux, uy, a = dx / len, dy / len, math.atan2(dy, dx)
     local step = 32 * Sprites.SCALE
     local n = math.ceil(len / step)
     for i = 0, n - 1 do
-        local fr = sprites:frameAt("boss_lane", anim, t + fx.hash01(i * 7 + (seed or 0)) * 0.6)
+        local fr = app.sprites:frameAt("boss_lane", anim, t + fx.hash01(i * 7 + (seed or 0)) * 0.6)
         fx.bossFx("boss_lane", anim, fr, x0 + ux * i * step, y0 + uy * i * step, a, 1, sy)
     end
     return true
@@ -5901,7 +5813,7 @@ end
 
 function fx.drawBossMarks(b, t)
     if not (b.marks and #b.marks > 0) then return end
-    if sprites and sprites:has("boss_mark", "fuse") then
+    if app.sprites and app.sprites:has("boss_mark", "fuse") then
         -- (the art: the fuse by its progress, then the burst played once)
         local M = require("bosskit").T.marks
         for _, m in ipairs(b.marks) do
@@ -5909,14 +5821,14 @@ function fx.drawBossMarks(b, t)
             if not m.live then
                 fx.bossFx("boss_mark", "fuse", fx.progressFrame(4, m.t / M.fuse), m.x, m.y, 0, k)
             else
-                fx.bossFx("boss_mark", "burst", sprites:frameAt("boss_mark", "burst", m.t - M.fuse), m.x, m.y, 0, k)
+                fx.bossFx("boss_mark", "burst", app.sprites:frameAt("boss_mark", "burst", m.t - M.fuse), m.x, m.y, 0, k)
             end
         end
         return
     end
     local M = require("bosskit").T.marks
     local G = fx.SHOT_GLOW
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     for _, m in ipairs(b.marks) do
         local x, y, r = math.floor(m.x), math.floor(m.y), m.r
         if not m.live then
@@ -5951,7 +5863,7 @@ function fx.drawBossChannel(b, t)
     local need = require("bosskit").T.channel.bites
     local x, y, w, h = Boss.box(b, b.parts.core)
     local cx, cy, r = x + w / 2, y + h / 2, math.max(w, h) * 0.62
-    if sprites and sprites:has("boss_ring", "bite") then
+    if app.sprites and app.sprites:has("boss_ring", "bite") then
         -- the art: the channel's ember ring, a fang over it a bite to break it
         local n = Effects.ringPieces(0, "channel", r / Sprites.SCALE, 8, t * 0.3, 3)
         Effects.drawPieces("boss_ring", n, cx, cy, t, 0.9, fx.light.glow, 0.5)
@@ -5984,12 +5896,12 @@ function fx.drawJellyHazards(b, t)
     -- The curtain: a column of crackling tips, wall to wall, but its gap.
     local z = mv and mv.kind == "curtain" and mv.wall
     if z then
-        local W = game and game.world
+        local W = app.game and app.game.world
         local top, bottom = W and W.top or 0, W and (W.zoneBottom or W.h) or VIEW_H
         local g0, g1 = z.gapY - z.gap / 2, z.gapY + z.gap / 2
-        local seed = settings.reducedMotion and 0 or math.floor(t * 18)
+        local seed = app.settings.reducedMotion and 0 or math.floor(t * 18)
         -- (its crackle is drawn with the tips': fx.drawJellyCrackle)
-        if sprites and sprites:has("boss_lane", "curtain") then
+        if app.sprites and app.sprites:has("boss_lane", "curtain") then
             -- the art: the column from each wall to the gap, frayed at it
             local sy = z.thick / 26
             local step = 32 * Sprites.SCALE
@@ -5999,10 +5911,10 @@ function fx.drawJellyHazards(b, t)
                 local n = math.max(1, math.floor(len / step))
                 local a = (dir > 0) and math.pi / 2 or -math.pi / 2
                 for k = 0, n - 1 do
-                    local fr = sprites:frameAt("boss_lane", "curtain", t + fx.hash01(k * 5 + dir) * 0.4)
+                    local fr = app.sprites:frameAt("boss_lane", "curtain", t + fx.hash01(k * 5 + dir) * 0.4)
                     fx.bossFx("boss_lane", "curtain", fr, z.x, ya + dir * k * step, a, 1, sy)
                 end
-                fx.bossFx("boss_lane", "curtain_end", sprites:frameAt("boss_lane", "curtain_end", t), z.x,
+                fx.bossFx("boss_lane", "curtain_end", app.sprites:frameAt("boss_lane", "curtain_end", t), z.x,
                     ya + dir * n * step, a, 1, sy)
             end
             column(top, g0, 1)
@@ -6019,7 +5931,7 @@ function fx.drawJellyHazards(b, t)
     end
     -- The stabs' shadows: growing where each will land.
     for _, sh in ipairs((mv and mv.shadows) or {}) do
-        if sh.u and sh.x and sprites and sprites:has("boss_shadow", "grow") then
+        if sh.u and sh.x and app.sprites and app.sprites:has("boss_shadow", "grow") then
             -- the art: the shadow growing, the lock ring round where it lands
             fx.bossFx("boss_shadow", "grow", fx.progressFrame(5, sh.u), sh.x, sh.y + 6, 0, 1, 1, 0.6)
             local n = Effects.ringPieces(0, "lock", (10 + 34 * sh.u) / Sprites.SCALE, 7.5, 0, math.floor(sh.x))
@@ -6040,7 +5952,7 @@ function fx.drawJellyHazards(b, t)
     love.graphics.setLineWidth(m.locked and 3 or 2)
     if m.kind == "gap" then
         -- the curtain's start and gap, shown through its tell
-        local W = game and game.world
+        local W = app.game and app.game.world
         local top, bottom = W and W.top or 0, W and (W.zoneBottom or W.h) or VIEW_H
         for y = top, bottom, 24 do
             if y < m.y - m.gap / 2 or y > m.y + m.gap / 2 then love.graphics.line(m.x, y, m.x, y + 12) end
@@ -6052,12 +5964,12 @@ function fx.drawJellyHazards(b, t)
     end
     local r = m.r or 52
     love.graphics.setLineWidth(1)
-    if fx.markerRing(m.x, m.y, r, m.locked, t, 15, (m.locked or settings.reducedMotion) and 0 or t * 2) then return end
+    if fx.markerRing(m.x, m.y, r, m.locked, t, 15, (m.locked or app.settings.reducedMotion) and 0 or t * 2) then return end
     love.graphics.setLineWidth(m.locked and 3 or 2)
     local n = 16
     for k = 0, n - 1 do
         if m.locked or k % 2 == 0 then
-            local a1 = k / n * 2 * math.pi + ((m.locked or settings.reducedMotion) and 0 or t * 2)
+            local a1 = k / n * 2 * math.pi + ((m.locked or app.settings.reducedMotion) and 0 or t * 2)
             local a2 = a1 + math.pi / n
             love.graphics.line(m.x + math.cos(a1) * r, m.y + math.sin(a1) * r, m.x + math.cos(a2) * r, m.y + math.sin(a2) * r)
         end
@@ -6078,8 +5990,8 @@ function fx.drawJellyBellArt(b, t, lightOnly)
     if m and m.kind == "jet" then anim = (m.stage == "tell") and "squeeze" or (m.stage == "go") and "jet" or "recoil"
     elseif (b.charge or 0) > 0 and not b.live then anim = "squeeze"
     elseif b.parts.bell.hp < b.parts.bell.max * 0.5 then anim = "damaged" end
-    if not sprites:has(name, anim) then anim = "idle" end
-    local frame = sprites:frameAt(name, anim, t)
+    if not app.sprites:has(name, anim) then anim = "idle" end
+    local frame = app.sprites:frameAt(name, anim, t)
     local L, k = fx.light, fx.strobeK()
     local open = Jelly.isOpen(b)
     local B = Jelly.T.bell
@@ -6096,23 +6008,23 @@ function fx.drawJellyBellArt(b, t, lightOnly)
     love.graphics.draw(tex, b.cx, b.cy, 0, sw, sh, 16, 16)
     if not lightOnly then
         love.graphics.setBlendMode("alpha")
-        sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 1)
+        app.sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 1)
         love.graphics.setBlendMode("add")
     end
     -- (in the dark the wash is the dome's own light: stronger, so its body shows)
-    sprites.tint = c1
-    sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k,
+    app.sprites.tint = c1
+    app.sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k,
         math.min(1, (lightOnly and 0.3 or 0.1) + 0.3 * L.beat * k + 0.4 * charge))
-    if sprites:has(name, anim .. "_glow") then
+    if app.sprites:has(name, anim .. "_glow") then
         local px = Sprites.SCALE * b.k
-        sprites.tint = c2
+        app.sprites.tint = c2
         for _, o in ipairs(fx.HALO4) do
-            sprites:drawScaled(name, anim .. "_glow", frame, b.cx + o[1] * px, b.cy + o[2] * px, 0, b.k, 0.45 * L.glow)
+            app.sprites:drawScaled(name, anim .. "_glow", frame, b.cx + o[1] * px, b.cy + o[2] * px, 0, b.k, 0.45 * L.glow)
         end
-        sprites.tint = nil
-        sprites:drawScaled(name, anim .. "_glow", frame, b.cx, b.cy, 0, b.k, math.min(1, L.glow * (open and 1.5 or 1.15)))
+        app.sprites.tint = nil
+        app.sprites:drawScaled(name, anim .. "_glow", frame, b.cx, b.cy, 0, b.k, math.min(1, L.glow * (open and 1.5 or 1.15)))
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
     local cx, cy = Jelly.socket(b, "core")
     local cc = open and fx.JELLY.core or c1
     love.graphics.setColor(cc[1], cc[2], cc[3], open and (0.6 + 0.4 * math.sin(t * 12)) or math.min(1, 0.35 + 0.4 * L.beat * k))
@@ -6120,9 +6032,9 @@ function fx.drawJellyBellArt(b, t, lightOnly)
     love.graphics.draw(tex, cx, cy, 0, cs, cs, 16, 16)
     love.graphics.setBlendMode("alpha")
     if b.parts.bell.flash and not lightOnly then
-        sprites.tint = IVORY
-        sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 0.6)
-        sprites.tint = nil
+        app.sprites.tint = IVORY
+        app.sprites:drawScaled(name, anim, frame, b.cx, b.cy, 0, b.k, 0.6)
+        app.sprites.tint = nil
     end
 end
 
@@ -6135,7 +6047,7 @@ function fx.drawBoss(state, ox, oy, alpha)
         local rig = b.def.rig
         return ((rig == "eel" and fx.drawEel) or (rig == "squid" and fx.drawSquid) or fx.drawJelly)(state, ox, oy, alpha)
     end
-    if not (b and sprites and sprites.entities[b.def.art]) then return end
+    if not (b and app.sprites and app.sprites.entities[b.def.art]) then return end
     local name, t = b.def.art, now()
     local shadow = ox ~= nil
     if not shadow and b.lane then fx.drawBossLane(b, t) end
@@ -6154,19 +6066,19 @@ function fx.drawBoss(state, ox, oy, alpha)
         local anim, frame = fx.bossPose(b, part, t, slot)
         poseAnim[slot], poseFrame[slot] = anim or false, frame
         if anim then
-            sprites:draw(name, anim, frame, 0, 0, part.flip, alpha or 1)
+            app.sprites:draw(name, anim, frame, 0, 0, part.flip, alpha or 1)
             if not shadow and part.flash then
                 love.graphics.setBlendMode("add")
-                sprites.tint = IVORY
-                sprites:draw(name, anim, frame, 0, 0, part.flip, 0.85)
-                sprites.tint = nil
+                app.sprites.tint = IVORY
+                app.sprites:draw(name, anim, frame, 0, 0, part.flip, 0.85)
+                app.sprites.tint = nil
                 love.graphics.setBlendMode("alpha")
             elseif not shadow and part.venom then
                 -- Poisoned (the Glass Medusa): an acid wash, deeper per stack.
                 love.graphics.setBlendMode("add")
-                sprites.tint = fx.ACID
-                sprites:draw(name, anim, frame, 0, 0, part.flip, 0.12 + 0.07 * (part.venomStacks or 1))
-                sprites.tint = nil
+                app.sprites.tint = fx.ACID
+                app.sprites:draw(name, anim, frame, 0, 0, part.flip, 0.12 + 0.07 * (part.venomStacks or 1))
+                app.sprites.tint = nil
                 love.graphics.setBlendMode("alpha")
             end
         end
@@ -6174,7 +6086,7 @@ function fx.drawBoss(state, ox, oy, alpha)
     if not shadow then
         -- The emissive layer (each part's X_glow): every halo, then every
         -- glow, so each texture's draws stay consecutive; added.
-        local anims = sprites.entities[name].anims
+        local anims = app.sprites.entities[name].anims
         love.graphics.setBlendMode("add")
         for pass = 1, 2 do
             for slot, id in ipairs(b.def.draw) do
@@ -6183,11 +6095,11 @@ function fx.drawBoss(state, ox, oy, alpha)
                 if glow then
                     local flip = b.parts[id].flip
                     if pass == 1 then
-                        sprites.tint = fx.lightTint(b.cx)
-                        sprites:drawHalo(name, glow, poseFrame[slot], 0, 0, flip, fx.light.halo)
-                        sprites.tint = nil
+                        app.sprites.tint = fx.lightTint(b.cx)
+                        app.sprites:drawHalo(name, glow, poseFrame[slot], 0, 0, flip, fx.light.halo)
+                        app.sprites.tint = nil
                     else
-                        sprites:draw(name, glow, poseFrame[slot], 0, 0, flip, fx.light.glow)
+                        app.sprites:draw(name, glow, poseFrame[slot], 0, 0, flip, fx.light.glow)
                     end
                 end
             end
@@ -6212,7 +6124,7 @@ function fx.drawBoss(state, ox, oy, alpha)
             love.graphics.setLineWidth(1)
         elseif part.core and b.entering <= 0 and Boss.shielded(b, part) then
             -- The core is out of reach while a guard lives: a faint shimmer.
-            local wob = settings.reducedMotion and 0 or 0.06 * math.sin(t * 5)
+            local wob = app.settings.reducedMotion and 0 or 0.06 * math.sin(t * 5)
             love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.14 + wob)
             love.graphics.setLineWidth(2)
             love.graphics.circle("line", x, y, math.max(pw, ph) * 0.62, 32)
@@ -6250,11 +6162,11 @@ end
 
 function fx.breakPart(b, part, power)
     local name = b and b.def.art
-    if not (sprites and part and sprites.entities[name]) then return end
-    local e = sprites.entities[name]
+    if not (app.sprites and part and app.sprites.entities[name]) then return end
+    local e = app.sprites.entities[name]
     local anim = part.art .. "_damaged"
-    if not sprites:has(name, anim) then anim = part.art .. "_idle" end
-    if not sprites:has(name, anim) then return end
+    if not app.sprites:has(name, anim) then anim = part.art .. "_idle" end
+    if not app.sprites:has(name, anim) then return end
     local a = e.anims[anim]
     local qx, qy = a.quads[1]:getViewport()
     local glow = a.glow and e.anims[a.glow]
@@ -6312,7 +6224,7 @@ function fx.updateChunks(dt)
             c.vy = c.vy * (1 - drag) + 170 * dt                -- sinking through the water
             c.x, c.y = c.x + c.vx * dt, c.y + c.vy * dt
             c.rot = c.rot + c.spin * dt
-            if not settings.reducedMotion and love.math.random() < dt * 14 then
+            if not app.settings.reducedMotion and love.math.random() < dt * 14 then
                 Effects.spawn(c.x, c.y, 1, { fx.rainbow(c.hue + c.t * 0.5) }, 40, 2, 30)   -- shed glowing motes
             end
         end
@@ -6323,9 +6235,9 @@ end
 -- with its glow, cut into chunks of about 4 art px that burst gently apart
 -- and hang in the water for the swarm (Game.stepFeeding) to eat.
 function fx.shatterCreature(state, x, y)
-    if not (sprites and state) then return end
-    local name = playerArt(state)
-    local e = sprites.entities[name]
+    if not (app.sprites and state) then return end
+    local name = app.playerArt(state)
+    local e = app.sprites.entities[name]
     local a = e and e.anims.idle
     if not a then return end
     local qx, qy = a.quads[1]:getViewport()
@@ -6358,8 +6270,8 @@ end
 -- A feeding fish within reach of a corpse chunk eats it: a puff of blood and
 -- a crunch (the crunches thinned so a frenzy does not roar). True if eaten.
 function fx.eatChunk(c)
-    if not game then return false end
-    for _, a in ipairs(game.aliens) do
+    if not app.game then return false end
+    for _, a in ipairs(app.game.aliens) do
         if a.state == "feeding" then
             local dx, dy = a.cx - c.x, a.cy - c.y
             if dx * dx + dy * dy < 24 * 24 then
@@ -6406,7 +6318,7 @@ function fx.drawChampionBar(state)
     if not e or e.dead or state.boss or state.mode ~= "playing" or e.state == "queued" then return end
     local w = math.min(360, VIEW_W - 200)
     local x = math.floor((VIEW_W - w) / 2)
-    local y = math.floor(HUD_H * settings.hudScale) + 34     -- (the bar's middle: it stands 21 tall)
+    local y = math.floor(HUD_H * app.settings.hudScale) + 34     -- (the bar's middle: it stands 21 tall)
     ui.bar(math.max(0, e.hp / math.max(1e-9, e.maxHp)), x, y, w, "fill_meat", 0)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(AMBER, 1))
@@ -6419,7 +6331,7 @@ function fx.drawBossBar(state)
     if not b then return end
     local w = math.min(420, VIEW_W - 160)
     local x = math.floor((VIEW_W - w) / 2)
-    local y = math.floor(HUD_H * settings.hudScale) + 22
+    local y = math.floor(HUD_H * app.settings.hudScale) + 22
     local fill = Boss.healthFraction(b)
     local arrive = 1 - b.entering / Boss.ENTER_TIME
     fx.bossFlash = math.max(0, (fx.bossFlash or 0) - 0.08)
@@ -6579,7 +6491,7 @@ function fx.glowPattern(state, art, anim)
     local lead = fx.glowFam
     if not lead or ((state.ranks or {})[lead] or 0) < 6 then return nil end
     local name = anim .. "_" .. lead:lower()
-    local e = sprites.entities[art]
+    local e = app.sprites.entities[art]
     return (e and e.anims[name]) and name or nil
 end
 
@@ -6591,14 +6503,14 @@ end
 -- Returns { { fam, row, a } } for those whose rows this art has.
 fx.glowFade, fx.GLOW_FADE = {}, 0.5
 function fx.glowPatterns(state, art, anim)
-    local out, e = {}, sprites.entities[art]
+    local out, e = {}, app.sprites.entities[art]
     if not e then return out end
     local dt = math.min(0.1, love.timer.getDelta())
     for _, fam in ipairs(Families.ORDER) do
         local name = anim .. "_" .. fam:lower()
         local done = ((state.ranks or {})[fam] or 0) >= 6 and e.anims[name] ~= nil
         local f = done and math.min(1, (fx.glowFade[fam] or 0) + dt / fx.GLOW_FADE) or 0
-        if settings.reducedMotion and done then f = 1 end
+        if app.settings.reducedMotion and done then f = 1 end
         fx.glowFade[fam] = f
         if done then out[#out + 1] = { fam = fam, row = name, a = f } end
     end
@@ -6617,10 +6529,10 @@ fx.SETTLE_AFTER = 0.35
 function fx.rigFor(art, cx, cy)
     local base = art:match("^(.-)_adult$") or art:match("^(.-)_leviathan$")
     local spec = fx.RIGS[art] or (base and fx.RIGS[base])
-    if not (spec and sprites and sprites.entities[art]) then return nil end
+    if not (spec and app.sprites and app.sprites.entities[art]) then return nil end
     local rig = fx.rig
     if rig and rig.art == art then return rig end
-    local e = sprites.entities[art]
+    local e = app.sprites.entities[art]
     local s = Sprites.SCALE
     rig = { art = art, base = base, spec = spec, heading = fx.UP, kick = 0, kickSide = 1, gain = 0.6, cx = cx, cy = cy,
         headDist = e.ay * s,
@@ -6682,7 +6594,7 @@ function fx.stepRig(rig, st, cx, cy, dt)
     -- (In the shop it swims up in place, as if at fx.inPlace px/s.)
     local feel = math.max(speed, fx.inPlace or 0)
     local effort = math.min(1, feel / 340)
-    local lv = settings.reducedMotion and 0 or fx.levelGlow       -- a level-up ripples the body
+    local lv = app.settings.reducedMotion and 0 or fx.levelGlow       -- a level-up ripples the body
     rig.gain = 0.55 + 0.45 * effort + ((rig.kick > 0) and 0.4 or 0) + 1.1 * lv
     Swim.advance(c, dt, 1.3 + 3.2 * math.min(1, feel / 520) + 5 * lv)
 end
@@ -6690,7 +6602,7 @@ end
 -- A point of the creature's art (pixel centre col, row, unflipped) on the
 -- bent body: screen x, y and the body's rotation there.
 function fx.rigPoint(rig, col, row, flip)
-    local e = sprites.entities[rig.art]
+    local e = app.sprites.entities[rig.art]
     local c = rig.chain
     local n = c.n
     local tt = math.max(0, math.min(n - 1, row / e.h * (n - 1)))
@@ -6738,7 +6650,7 @@ function fx.drawBodyLight(rig, art, anim, frame, mx, my)
     love.graphics.setColor(0.31, 0.85, 1, 0.22 * g)       -- glow #4FD8FF round the body
     love.graphics.circle("fill", mx, my, 30 + 18 * k, 28)
     if fx.bodyLight then
-        local e = sprites.entities[art]
+        local e = app.sprites.entities[art]
         local _, qy, _, qh = (e.anims[anim].quads[frame] or e.anims[anim].quads[1]):getViewport()
         local ih = e.image:getHeight()
         local sh = fx.bodyLight
@@ -6795,7 +6707,7 @@ function fx.drawFeastStream(x, y)
         if now() - list[i].t0 > fx.FEAST_TIME then table.remove(list, i) end
     end
     if #list == 0 then return end
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local t = now()
     local rowH = fonts.hud:getHeight() + 4
     local tag = "X" .. Game.BITE_XP .. " FEAST"
@@ -6837,7 +6749,7 @@ end
 -- screen pixels, so it stays crisp under the depth camera).
 function fx.drawLevelTexts(state)
     if #fx.levelTexts == 0 then return end
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     love.graphics.setFont(fonts.hud)
     local fh = fonts.hud:getHeight()
     for _, L in ipairs(fx.levelTexts) do
@@ -6872,7 +6784,7 @@ end
 
 -- Fill a strip mesh with one frame of the creature bent along its spine.
 function fx.fillRigMesh(rig, mesh, anim, frame, flip)
-    local e = sprites.entities[rig.art]
+    local e = app.sprites.entities[rig.art]
     local quads = e.anims[anim].quads
     local qx, qy, qw, qh = (quads[frame] or quads[1]):getViewport()
     local iw, ih = e.image:getDimensions()
@@ -6914,7 +6826,7 @@ end
 -- limit on how sharply one cross-section turns from the next as the body.
 fx.SHIELD_PAD = 14
 function fx.fillShieldMesh(rig, mesh, frame)
-    local d = sprites.entities.deflector
+    local d = app.sprites.entities.deflector
     local quads = d.anims.pulse.quads
     local qx, qy, qw, qh = (quads[frame] or quads[1]):getViewport()
     local iw, ih = d.image:getDimensions()
@@ -6980,9 +6892,9 @@ end
 function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
     local s = Sprites.SCALE
     for _, mu in ipairs(list) do
-        local m = sprites.entities[mu.name]
+        local m = app.sprites.entities[mu.name]
         if m and m.pivot then
-            local mf = sprites:frameAt(mu.name, mu.anim, t)
+            local mf = app.sprites:frameAt(mu.name, mu.anim, t)
             local quad = m.anims[mu.anim].quads[mf] or m.anims[mu.anim].quads[1]
             local g = m.anims[mu.anim .. "_glow"]
             local gquad = g and (g.quads[mf] or g.quads[1])
@@ -6991,9 +6903,9 @@ function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
                 for side = 1, pair and 2 or 1 do
                     local target, mirror = key, false
                     if side == 2 then target, mirror = pair .. "_r", true end
-                    local sx, sy = sprites:socket(rig.art, anim, frame, target)
-                    if not sx and rig.base and sprites.entities[rig.base] then
-                        sx, sy = sprites:socket(rig.base, anim, frame, target)
+                    local sx, sy = app.sprites:socket(rig.art, anim, frame, target)
+                    if not sx and rig.base and app.sprites.entities[rig.base] then
+                        sx, sy = app.sprites:socket(rig.base, anim, frame, target)
                     end
                     if sx then
                         local x, y, rot = fx.rigPoint(rig, sx + 0.5, sy + 0.5, flip)
@@ -7046,11 +6958,11 @@ function fx.enemyPose(a, t)
         return st.pN, st.pA, st.pF, st.pX, st.pY, st.pFl, st.pR, st.pW
     end
     local n, an, f, x, y, fl, r, w = fx.poseOf(a, t)
-    if n and not sprites.entities[n] then
+    if n and not app.sprites.entities[n] then
         n = "drone"
-        an, f = "idle", sprites:frameAt("drone", "idle", t)
-    elseif n and not sprites:has(n, an) then
-        an, f = "idle", sprites:frameAt(n, "idle", t)
+        an, f = "idle", app.sprites:frameAt("drone", "idle", t)
+    elseif n and not app.sprites:has(n, an) then
+        an, f = "idle", app.sprites:frameAt(n, "idle", t)
     end
     if st then
         st.poseFrame = fx.frameNo
@@ -7081,7 +6993,7 @@ function fx.formSheet(kind, form)
         fx.formNames[kind] = names
     end
     for f = math.min(form or 1, 3), 2, -1 do
-        if sprites.entities[names[f]] then return names[f] end
+        if app.sprites.entities[names[f]] then return names[f] end
     end
     return kind
 end
@@ -7102,19 +7014,19 @@ end
 -- The sheet `name` plays `anim` from: its own when it has it, else its base
 -- fish's; nil when neither does.
 function fx.sheetFor(name, anim)
-    if sprites:has(name, anim) then return name end
+    if app.sprites:has(name, anim) then return name end
     local base = fx.baseName(name)
-    if base ~= name and sprites:has(base, anim) then return base end
+    if base ~= name and app.sprites:has(base, anim) then return base end
     return nil
 end
 -- (For a pose the code plays without asking: its own sheet when neither has it.)
 function fx.sheet(name, anim) return fx.sheetFor(name, anim) or name end
 
 function fx.formArt(a)
-    if a.champArt and sprites.entities[a.champArt] then return a.champArt, false end   -- (a champion's own art)
-    if a.ownArt and sprites.entities[a.ownArt] then return a.ownArt, false end         -- (a Convoy's carrier: job 28)
+    if a.champArt and app.sprites.entities[a.champArt] then return a.champArt, false end   -- (a champion's own art)
+    if a.ownArt and app.sprites.entities[a.ownArt] then return a.ownArt, false end         -- (a Convoy's carrier: job 28)
     local stand = Game.ART_STANDIN[a.type]
-    if stand and not sprites.entities[a.type] then return stand, false, stand end
+    if stand and not app.sprites.entities[a.type] then return stand, false, stand end
     local kind, form = a.type, a.form or 1
     local name = fx.formSheet(kind, form)
     return name, name == kind and form > 1
@@ -7125,16 +7037,16 @@ function fx.poseOf(a, t)
     if s == "queued" then return nil end
     if s == "warping" then
         local progress = Game.WARP_TIME - (a.warp or 0)
-        return "warp_in", "warp", sprites:frameAt("warp_in", "warp", progress), a.cx, a.cy, false, 0, true
+        return "warp_in", "warp", app.sprites:frameAt("warp_in", "warp", progress), a.cx, a.cy, false, 0, true
     end
     local kind = a.type
     local name = fx.formArt(a)                       -- the adult or elder art, when drawn
-    local e = sprites.entities[name]
+    local e = app.sprites.entities[name]
     local up = e and e.faces == "up"
     local st = fx.swim[a]
     local tt = t + (st and st.phase or 0)            -- schools pulse out of step
     local bob, lean = fx.pose(a, t)
-    if up and not settings.reducedMotion and e.anims.idle and e.anims.idle.total > 0 then
+    if up and not app.settings.reducedMotion and e.anims.idle and e.anims.idle.total > 0 then
         bob = -3 * fx.pulseLift((tt % e.anims.idle.total) / e.anims.idle.total)
     end
     if a.para then
@@ -7146,14 +7058,14 @@ function fx.poseOf(a, t)
     if a.champion and name == a.champArt and e then
         local function has(an) return e.anims[an] ~= nil end
         if a.tollT and has("toll") then
-            return name, "toll", sprites:frameAt(name, "toll", Champions.TOLL.TELL - a.tollT), a.cx, a.cy, false, 0
+            return name, "toll", app.sprites:frameAt(name, "toll", Champions.TOLL.TELL - a.tollT), a.cx, a.cy, false, 0
         elseif a.flareT and has("flare") then
-            return name, "flare", sprites:frameAt(name, "flare", Champions.FLARE.TELL - a.flareT), a.cx, a.cy, false, 0
+            return name, "flare", app.sprites:frameAt(name, "flare", Champions.FLARE.TELL - a.flareT), a.cx, a.cy, false, 0
         elseif (s == "lunging" or s == "lungetell") and has("lunge") then
             local rot = (s == "lunging") and (math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2) or ((a.lungeAim or 0) + math.pi / 2)
-            return name, "lunge", sprites:frameAt(name, "lunge", tt), a.cx, a.cy, false, rot
+            return name, "lunge", app.sprites:frameAt(name, "lunge", tt), a.cx, a.cy, false, rot
         elseif s == "coilrear" and has("rear") then
-            return name, "rear", sprites:frameAt(name, "rear", Attackers.COIL.REAR - (a.rearT or 0)), a.cx, a.cy, false, 0
+            return name, "rear", app.sprites:frameAt(name, "rear", Attackers.COIL.REAR - (a.rearT or 0)), a.cx, a.cy, false, 0
         end
     end
     -- The Latcher (its art, job 26): clinging, flat in profile with its
@@ -7163,9 +7075,9 @@ function fx.poseOf(a, t)
         local cling = s == "latched" and fx.sheetFor(name, "cling")
         local flung = s == "flung" and fx.sheetFor(name, "flung")
         if cling then
-            return cling, "cling", sprites:frameAt(cling, "cling", tt), a.cx, a.cy, false, (a.latchA or 0) + math.pi / 2
+            return cling, "cling", app.sprites:frameAt(cling, "cling", tt), a.cx, a.cy, false, (a.latchA or 0) + math.pi / 2
         elseif flung then
-            return flung, "flung", sprites:frameAt(flung, "flung", tt), a.cx, a.cy, false, settings.reducedMotion and 0 or (t * 12)
+            return flung, "flung", app.sprites:frameAt(flung, "flung", tt), a.cx, a.cy, false, app.settings.reducedMotion and 0 or (t * 12)
         end
     end
     -- The Shieldback (its own art, drawn facing down: art/QUEUE.md job 21)
@@ -7175,16 +7087,16 @@ function fx.poseOf(a, t)
         local rot = a.face - math.pi / 2
         local cracked = (a.shellOpen or 0) > 0 and fx.sheetFor(name, "cracked")
         if cracked then                                      -- (cracked open: its shell split, job 21)
-            return cracked, "cracked", sprites:frameAt(cracked, "cracked", tt), a.cx, a.cy, false, rot
+            return cracked, "cracked", app.sprites:frameAt(cracked, "cracked", tt), a.cx, a.cy, false, rot
         end
         local block = fx.sheetFor(name, "block")
-        if block and since < sprites:duration(block, "block") then
-            return block, "block", sprites:frameAt(block, "block", since), a.cx, a.cy, false, rot
+        if block and since < app.sprites:duration(block, "block") then
+            return block, "block", app.sprites:frameAt(block, "block", since), a.cx, a.cy, false, rot
         end
-        return name, "idle", sprites:frameAt(name, "idle", tt), a.cx, a.cy, false, rot
+        return name, "idle", app.sprites:frameAt(name, "idle", tt), a.cx, a.cy, false, rot
     end
     local cx, cy = a.cx, a.cy + bob
-    if a.frenzy and not settings.reducedMotion then
+    if a.frenzy and not app.settings.reducedMotion then
         cx = cx + math.floor(math.sin(t * 61 + (st and st.phase or 0)) * 2 + 0.5)
     end
     -- Swimming free, every up-facing fish turns crown first to its heading,
@@ -7196,71 +7108,71 @@ function fx.poseOf(a, t)
     -- way it swims (it faces up).
     if a.ownArt and name == a.ownArt then
         local rot = up and (math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2) or 0
-        return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, rot
+        return name, "idle", app.sprites:frameAt(name, "idle", tt), cx, cy, false, rot
     end
     if kind == "mothership" then
         if up then
             local rot = (s == "feeding" and heading) or ((a.vx > 0) and math.pi / 2 or -math.pi / 2)
             local sh = fx.sheet(name, "fly")
-            return sh, "fly", sprites:frameAt(sh, "fly", tt), cx, cy, false, rot
+            return sh, "fly", app.sprites:frameAt(sh, "fly", tt), cx, cy, false, rot
         end
         -- The old art faces left; mirror it when crossing to the right.
         local sh = fx.sheet(name, "fly")
-        return sh, "fly", sprites:frameAt(sh, "fly", t), cx, cy, a.vx > 0, 0
+        return sh, "fly", app.sprites:frameAt(sh, "fly", t), cx, cy, a.vx > 0, 0
     elseif kind == "plated" then
         -- Damage can be fractional (Heavy Rounds, Skewer splash): round up.
         local anim = PLATED_ANIM[math.max(1, math.min(3, math.ceil(a.hp / (a.maxHp or 3) * 3)))]
         local sh = fx.sheet(name, anim)
-        return sh, anim, sprites:frameAt(sh, anim, tt), cx, cy, false, heading or lean
+        return sh, anim, app.sprites:frameAt(sh, anim, tt), cx, cy, false, heading or lean
     elseif kind == "sniper" then
         if a.charge then
             local el = (a.chargeTotal or Game.SNIPER_CHARGE) - a.charge
             local sh = fx.sheet(name, "charge")
-            return sh, "charge", sprites:frameAt(sh, "charge", el), cx, cy, false, heading or lean
+            return sh, "charge", app.sprites:frameAt(sh, "charge", el), cx, cy, false, heading or lean
         elseif a.recoil then
             local sh = fx.sheet(name, "recoil")
-            return sh, "recoil", sprites:frameAt(sh, "recoil", 0.24 - a.recoil), cx, cy, false, heading or lean
+            return sh, "recoil", app.sprites:frameAt(sh, "recoil", 0.24 - a.recoil), cx, cy, false, heading or lean
         end
-        return name, "idle", sprites:frameAt(name, "idle", tt), cx, cy, false, heading or lean
+        return name, "idle", app.sprites:frameAt(name, "idle", tt), cx, cy, false, heading or lean
     elseif kind == "spineburr" and (s == "burst" or s == "fusing") then
         -- Spent (its elder's second ring still to come), or swelling on its fuse.
         if s == "burst" then return nil end
         local el = Game.ENEMY_TYPES.spineburr.mine.fuse - (a.fuse or 0)
         local sh = fx.sheet(name, "swell")
-        return sh, "swell", sprites:frameAt(sh, "swell", el), cx, cy, false, 0
+        return sh, "swell", app.sprites:frameAt(sh, "swell", el), cx, cy, false, 0
     elseif kind == "hookfang" and (s == "locking" or s == "rushing") then
         -- Jaw first down its lane (up again on an adult's second rush).
         if s == "locking" then
             local el = Game.ENEMY_TYPES.hookfang.hook.lock - (a.lock or 0)
             local sh = fx.sheet(name, "open")
-            return sh, "open", sprites:frameAt(sh, "open", el), a.cx, a.cy, false, math.pi
+            return sh, "open", app.sprites:frameAt(sh, "open", el), a.cx, a.cy, false, math.pi
         end
         local sh = fx.sheet(name, "rush")
-        return sh, "rush", sprites:frameAt(sh, "rush", t), a.cx, a.cy, false, ((a.vy or 0) > 0) and math.pi or 0
+        return sh, "rush", app.sprites:frameAt(sh, "rush", t), a.cx, a.cy, false, ((a.vy or 0) > 0) and math.pi or 0
     -- The newer attackers' moves, in their own art (art/QUEUE.md job 9,
     -- 2026-12-01): each plays through its move's timer (attackers.lua).
     elseif kind == "bombardier" and a.recoil and fx.sheetFor(name, "throw") then
         local sh = fx.sheet(name, "throw")
-        return sh, "throw", sprites:frameAt(sh, "throw", 0.5 - a.recoil), cx, cy, false, heading or lean
+        return sh, "throw", app.sprites:frameAt(sh, "throw", 0.5 - a.recoil), cx, cy, false, heading or lean
     elseif kind == "pulsejelly" and a.pulseT and fx.sheetFor(name, "swell") then
         local P = require("attackers").PULSE
         local sh = fx.sheet(name, "swell")
-        return sh, "swell", sprites:frameAt(sh, "swell", P.WINDUP - a.pulseT), cx, cy, false, heading or lean
+        return sh, "swell", app.sprites:frameAt(sh, "swell", P.WINDUP - a.pulseT), cx, cy, false, heading or lean
     elseif kind == "torchfin" and a.sweep and fx.sheetFor(name, "beam") then
         local sh = fx.sheet(name, "beam")
-        return sh, "beam", sprites:frameAt(sh, "beam", t), cx, cy, false, heading or lean
+        return sh, "beam", app.sprites:frameAt(sh, "beam", t), cx, cy, false, heading or lean
     elseif kind == "torchfin" and a.beamT and fx.sheetFor(name, "charge") then
         local B = require("attackers").BEAM
         local sh = fx.sheet(name, "charge")
-        return sh, "charge", sprites:frameAt(sh, "charge", B.CHARGE - a.beamT), cx, cy, false, heading or lean
+        return sh, "charge", app.sprites:frameAt(sh, "charge", B.CHARGE - a.beamT), cx, cy, false, heading or lean
     elseif kind == "shadowfin" and s == "ambushstrike" and fx.sheetFor(name, "strike") then
         local A = require("attackers").AMBUSH
         local sh = fx.sheet(name, "strike")
-        return sh, "strike", sprites:frameAt(sh, "strike", A.STRIKE - (a.strikeT or 0)), a.cx, a.cy, false, 0
+        return sh, "strike", app.sprites:frameAt(sh, "strike", A.STRIKE - (a.strikeT or 0)), a.cx, a.cy, false, 0
     elseif kind == "brooder" and a.swellT and fx.sheetFor(name, "swell") then
         local Br = require("attackers").BROOD
         local sh = fx.sheet(name, "swell")
-        return sh, "swell", sprites:frameAt(sh, "swell", Br.SWELL - a.swellT), cx, cy, false, heading or lean
+        return sh, "swell", app.sprites:frameAt(sh, "swell", Br.SWELL - a.swellT), cx, cy, false, heading or lean
     elseif s == "lurking" then
         return nil                                   -- a Shadowfin under the water: only its shadow shows
     elseif kind == "riftworm" then
@@ -7270,10 +7182,10 @@ function fx.poseOf(a, t)
         local foot = a.cy + a.h / 2
         if s == "riftstrike" then
             local sh = fx.sheet(name, "strike")
-            return sh, "strike", sprites:frameAt(sh, "strike", 0.3 - (a.riftT or 0)), a.cx, foot, false, 0
+            return sh, "strike", app.sprites:frameAt(sh, "strike", 0.3 - (a.riftT or 0)), a.cx, foot, false, 0
         end
         local sh = fx.sheet(name, "exposed")
-        return sh, "exposed", sprites:frameAt(sh, "exposed", t), a.cx, foot, false, 0
+        return sh, "exposed", app.sprites:frameAt(sh, "exposed", t), a.cx, foot, false, 0
     elseif FLIGHT_STATES[s] then
         if up then
             -- Swimming free: the art turns to its heading, crown first. (The
@@ -7281,7 +7193,7 @@ function fx.poseOf(a, t)
             local sh = fx.sheetFor(name, "flight")
             local fly = sh and "flight" or "idle"
             sh = sh or name
-            return sh, fly, sprites:frameAt(sh, fly, tt), a.cx, a.cy, false,
+            return sh, fly, app.sprites:frameAt(sh, fly, tt), a.cx, a.cy, false,
                 math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2
         end
         -- Older art: one of its drawn headings, no bob.
@@ -7290,34 +7202,34 @@ function fx.poseOf(a, t)
     elseif s == "windup" and kind == "sporepuff" and fx.sheetFor(name, "puff") then
         local el = Game.ENEMY_TYPES.sporepuff.windup - (a.windup or 0)
         local sh = fx.sheet(name, "puff")
-        return sh, "puff", sprites:frameAt(sh, "puff", el), cx, cy, false, lean
+        return sh, "puff", app.sprites:frameAt(sh, "puff", el), cx, cy, false, lean
     elseif s == "windup" and kind == "diver" then
         local el = Game.ENEMY_TYPES.diver.windup - (a.windup or 0)
         local sh = fx.sheet(name, "windup")
-        return sh, "windup", sprites:frameAt(sh, "windup", el), cx, cy, false, lean
+        return sh, "windup", app.sprites:frameAt(sh, "windup", el), cx, cy, false, lean
     elseif s == "windup" and kind == "lanternfish" then
         -- A Lantern Shoal brightens before it dives.
         local el = Game.ENEMY_TYPES.lanternfish.windup - (a.windup or 0)
         local sh = fx.sheet(name, "bright")
-        return sh, "bright", sprites:frameAt(sh, "bright", el), cx, cy, false, lean
+        return sh, "bright", app.sprites:frameAt(sh, "bright", el), cx, cy, false, lean
     end
     -- A Coiler rearing (art job 23) and a Chain Jelly's current running (24).
     local rear = kind == "coiler" and s == "coilrear" and fx.sheetFor(name, "rear")
     if rear then
-        return rear, "rear", sprites:frameAt(rear, "rear", Attackers.COIL.REAR - (a.rearT or 0)), cx, cy, false, lean
+        return rear, "rear", app.sprites:frameAt(rear, "rear", Attackers.COIL.REAR - (a.rearT or 0)), cx, cy, false, lean
     end
     local live = kind == "chainjelly" and a.drift and fx.sheetFor(name, "live")
     if live and Attackers.chainLiveAt(a.drift, a) then
-        return live, "live", sprites:frameAt(live, "live", tt), cx, cy, false, lean
+        return live, "live", app.sprites:frameAt(live, "live", tt), cx, cy, false, lean
     end
     local charge = kind == "eray" and a.rayT and fx.sheetFor(name, "charge")
     if charge then                                          -- (an Electric Ray charging: job 27)
-        return charge, "charge", sprites:frameAt(charge, "charge", tt), cx, cy, false, lean
+        return charge, "charge", app.sprites:frameAt(charge, "charge", tt), cx, cy, false, lean
     end
     -- (A stand-in drawn with poses of its own, such as the Bonehelm's helm
     -- for the Shieldback: its whole one.)
     local idle = (e and not e.anims.idle and e.anims.idle_intact) and "idle_intact" or "idle"
-    return name, idle, sprites:frameAt(name, idle, tt), cx, cy, false, lean
+    return name, idle, app.sprites:frameAt(name, idle, tt), cx, cy, false, lean
 end
 
 -- The enemy's body, offset (for its seabed shadow) and faded by alpha.
@@ -7327,10 +7239,10 @@ local function drawEnemy(a, t, ox, oy, alpha)
     ox, oy = ox or 0, oy or 0
     if warp and ox ~= 0 then return end              -- no shadow under a warp-in
     if a.drawK and not warp and name ~= a.champArt and name ~= a.ownArt then   -- (a champion or a carrier: its fish grown huge, till its own art)
-        sprites:drawScaled(name, anim, frame, cx + ox, cy + oy, rot or 0, a.drawK, alpha or 1, flip)
+        app.sprites:drawScaled(name, anim, frame, cx + ox, cy + oy, rot or 0, a.drawK, alpha or 1, flip)
         return
     end
-    sprites:draw(name, anim, frame, cx + ox, cy + oy, flip, alpha or 1, rot)
+    app.sprites:draw(name, anim, frame, cx + ox, cy + oy, flip, alpha or 1, rot)
 end
 
 -- The enemy's emissive layer (its X_glow animation), drawn additively by the
@@ -7343,19 +7255,19 @@ end
 function fx.drawEnemyGlow(a, t, part)
     local name, anim, frame, cx, cy, flip, rot, warp = fx.enemyPose(a, t)
     if not name or warp then return end
-    local glow = sprites.entities[name].anims[anim].glow
+    local glow = app.sprites.entities[name].anims[anim].glow
     if not glow then return end
     local L = fx.light
     if a.drawK and name ~= a.champArt and name ~= a.ownArt then   -- (a champion grown: its light scaled with it, no halo)
-        if part ~= "halo" then sprites:drawScaled(name, glow, frame, cx, cy, rot or 0, a.drawK, L.glow, flip) end
+        if part ~= "halo" then app.sprites:drawScaled(name, glow, frame, cx, cy, rot or 0, a.drawK, L.glow, flip) end
         return
     end
     if part == "halo" then
-        sprites.tint = fx.lightTint(cx)
-        sprites:drawHalo(name, glow, frame, cx, cy, flip, L.halo + ((a.type == "parasite") and 0.35 or 0), rot)
-        sprites.tint = nil
+        app.sprites.tint = fx.lightTint(cx)
+        app.sprites:drawHalo(name, glow, frame, cx, cy, flip, L.halo + ((a.type == "parasite") and 0.35 or 0), rot)
+        app.sprites.tint = nil
     else
-        sprites:draw(name, glow, frame, cx, cy, flip, L.glow, rot)
+        app.sprites:draw(name, glow, frame, cx, cy, flip, L.glow, rot)
     end
 end
 
@@ -7366,9 +7278,9 @@ fx.EMBER = hex("#FF2E3F")
 fx.SICK = hex("#CFF5A6")                     -- mint_light: pale, sickly
 function fx.drawEliteCrust(a, t)
     -- Armoured: a barnacled bone rim, the body drawn in bone one step out.
-    sprites.tint = fx.CRUST
+    app.sprites.tint = fx.CRUST
     for _, o in ipairs({ { 3, 0 }, { -3, 0 }, { 0, 3 }, { 0, -3 } }) do drawEnemy(a, t, o[1], o[2], 1) end
-    sprites.tint = nil
+    app.sprites.tint = nil
 end
 -- Every elite also wears a ring in its affix's colour, pulsing, so it is
 -- picked out of a dense school at a glance (drawn under the bodies).
@@ -7377,7 +7289,7 @@ fx.ELITE_RING = { armoured = fx.CRUST, frenzied = fx.EMBER, parasitic = fx.SICK,
 function fx.drawEliteRing(a, t)
     local c = fx.ELITE_RING[a.elite]
     if not c then return end
-    local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 5 + a.cx * 0.05))
+    local pulse = app.settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 5 + a.cx * 0.05))
     local r = math.max(a.w, a.h) * (0.72 + 0.08 * pulse)
     love.graphics.setColor(c[1], c[2], c[3], 0.25 + 0.2 * pulse)
     love.graphics.circle("fill", a.cx, a.cy, r, 24)
@@ -7387,22 +7299,22 @@ function fx.drawEliteRing(a, t)
     love.graphics.setLineWidth(1)
 end
 function fx.drawEliteTell(a, t)
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     if a.elite == "frenzied" then
         -- An ember flicker over the body.
         local on = calm and 0.5 or ((math.floor(t * 12) % 2 == 0) and 0.85 or 0.35)
         love.graphics.setBlendMode(ui.splitBlend())
-        sprites.tint = fx.EMBER
+        app.sprites.tint = fx.EMBER
         drawEnemy(a, t, 0, 0, on)
-        sprites.tint = nil
+        app.sprites.tint = nil
         love.graphics.setBlendMode("alpha")
     elseif a.elite == "venomous" then
         -- A slow green pulse washing over it.
         local on = calm and 0.4 or (0.25 + 0.35 * (0.5 + 0.5 * math.sin(t * 4)))
         love.graphics.setBlendMode(ui.splitBlend())
-        sprites.tint = fx.ELITE_RING.venomous
+        app.sprites.tint = fx.ELITE_RING.venomous
         drawEnemy(a, t, 0, 0, on)
-        sprites.tint = nil
+        app.sprites.tint = nil
         love.graphics.setBlendMode("alpha")
     elseif a.elite == "ink" then
         -- A dark stain dripping off it.
@@ -7414,9 +7326,9 @@ function fx.drawEliteTell(a, t)
     elseif a.elite == "flashstep" then
         -- Its afterimage; a bright flash before it hops.
         local off = calm and 0 or math.sin(t * 9) * 5
-        sprites.tint = fx.ELITE_RING.flashstep
+        app.sprites.tint = fx.ELITE_RING.flashstep
         drawEnemy(a, t, off, 0, a.blinkTell and 0.75 or 0.25)
-        sprites.tint = nil
+        app.sprites.tint = nil
     elseif a.elite == "parasitic" then
         -- Pale growths creeping round it.
         local k = calm and 0 or t * 0.8
@@ -7444,10 +7356,10 @@ fx.lightTintBuf = { 1, 1, 1 }
 function fx.updateLight()
     local beat, body, spark = Sound.pulse()
     local L = fx.light
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     -- (Reduced flashes: the colour changes at most three times a second, and
     -- the beat's light swings less.)
-    local soft = settings.reduceFlash
+    local soft = app.settings.reduceFlash
     if beat > 0.6 and L.beat <= 0.6 and not calm and (not soft or now() - (L.hueAt or -1) >= 1 / 3) then
         L.hue, L.hueAt = (L.hue + 1 / 7) % 1, now()
     end
@@ -7455,7 +7367,7 @@ function fx.updateLight()
     local k = calm and 0.25 or (soft and 0.45 or 1)
     L.halo = 0.3 + 0.12 * body + k * 0.55 * beat
     L.glow = 0.7 + 0.15 * body + k * 0.3 * math.max(beat, 0.6 * spark)
-    if sprites then sprites.glowLevel = math.min(1, L.glow * 1.1) end   -- (the overlays' glow layers: sprites.lua)
+    if app.sprites then app.sprites.glowLevel = math.min(1, L.glow * 1.1) end   -- (the overlays' glow layers: sprites.lua)
 end
 
 -- The beat aura: a soft bloom of the current hue behind something glowing,
@@ -7464,7 +7376,7 @@ end
 function fx.drawAura(x, y, size)
     local L = fx.light
     local tex = fx.glowTex()
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     local r, g, b = fx.rainbow(L.hue + x / 900)
     local a = calm and (0.07 + 0.06 * L.beat) or (0.06 + 0.1 * L.body + 0.34 * L.beat)
     local d = size * (calm and 1.4 or (1.3 + 0.45 * L.beat)) / 32
@@ -7477,7 +7389,7 @@ end
 function fx.lightTint(x)
     local L, c = fx.light, fx.lightTintBuf
     local r, g, b = fx.rainbow(L.hue + x / 900)
-    local w = settings.reducedMotion and 0.15 or (0.2 + 0.6 * L.beat)
+    local w = app.settings.reducedMotion and 0.15 or (0.2 + 0.6 * L.beat)
     c[1], c[2], c[3] = 1 + (r - 1) * w, 1 + (g - 1) * w, 1 + (b - 1) * w
     return c
 end
@@ -7488,7 +7400,7 @@ end
 function fx.updateTentacles(a, t, dt)
     local name, anim, frame, cx, cy, flip, rot = fx.enemyPose(a, t)
     if not name then return nil end
-    local e = sprites.entities[name]
+    local e = app.sprites.entities[name]
     local defs = e.tentacles
     if not defs then return nil end
     local st = fx.swim[a]
@@ -7519,7 +7431,7 @@ function fx.updateTentacles(a, t, dt)
         for i = 2, n do
             local vx, vy = (T.x[i] - T.px[i]) * 0.86, (T.y[i] - T.py[i]) * 0.86   -- water drag
             T.px[i], T.py[i] = T.x[i], T.y[i]
-            local sway = settings.reducedMotion and 0 or 14 * dt * math.sin(t * 2.1 + i * 0.7 + k * 1.3 + st.phase)
+            local sway = app.settings.reducedMotion and 0 or 14 * dt * math.sin(t * 2.1 + i * 0.7 + k * 1.3 + st.phase)
             T.x[i] = T.x[i] + vx + bx * hang + c * sway
             T.y[i] = T.y[i] + vy + by * hang + sn * sway
         end
@@ -7627,15 +7539,15 @@ local SHAPE_COLOR = { drone = CORAL, diver = AMBER, plated = IVORY, sniper = COR
 -- part of the far water, so the shadows drift with its parallax. Bullets cast
 -- none, so shots stay the clearest thing on screen.
 local function drawShadows(state)
-    if not sprites then return end
+    if not app.sprites then return end
     local t = now()
     local ox = fx.SHADOW_DX + fx.parX * 0.035
     local oy = fx.SHADOW_DY + fx.parY * 0.035
-    sprites.tint = fx.SHADOW
+    app.sprites.tint = fx.SHADOW
     for _, k in ipairs(state.pickups or {}) do
-        if k.kind ~= "shield" and k.src and sprites:has("meat_chunks", k.src) then
-            local n = #sprites.entities.meat_chunks.anims[k.src].quads
-            sprites:draw("meat_chunks", k.src, math.floor(k.phase * 100) % n + 1, k.cx + ox, k.cy + oy, false, 0.22)
+        if k.kind ~= "shield" and k.src and app.sprites:has("meat_chunks", k.src) then
+            local n = #app.sprites.entities.meat_chunks.anims[k.src].quads
+            app.sprites:draw("meat_chunks", k.src, math.floor(k.phase * 100) % n + 1, k.cx + ox, k.cy + oy, false, 0.22)
         end
     end
     local aliens = state.aliens or {}
@@ -7646,7 +7558,7 @@ local function drawShadows(state)
     local m = state.mode
     local p = state.player
     if p and p.w and m ~= "title" and m ~= "gameover" and m ~= "draft" then
-        local art = playerArt(state)
+        local art = app.playerArt(state)
         love.graphics.push()                         -- (grown as the creature is, about its middle)
         love.graphics.translate(p.x + p.w / 2 + ox, p.y + p.h / 2 + oy)
         love.graphics.scale(fx.growK)
@@ -7655,13 +7567,13 @@ local function drawShadows(state)
             love.graphics.setColor(0, 0, 0, 0.3)
             love.graphics.draw(fx.rig.mesh)          -- last frame's body: a frame late is invisible
         else
-            local anim, frame, flip = playerPose(t, art)
+            local anim, frame, flip = app.playerPose(t, art)
             local bob, lean = fx.pose(p, t, 2)
-            sprites:draw(art, anim, frame, p.x + p.w / 2, p.y + p.h / 2 + bob, flip, 0.3, lean)
+            app.sprites:draw(art, anim, frame, p.x + p.w / 2, p.y + p.h / 2 + bob, flip, 0.3, lean)
         end
         love.graphics.pop()
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
 end
 
 -- Does fish a cling to you where it is drawn over your body (drawWorld's
@@ -7672,7 +7584,7 @@ function fx.clingsOver(a) return a.state == "latched" and fx.overBody == true en
 function fx.drawEnemyBody(a, t)
     local _, tinted, stand = fx.formArt(a)
     if a.elite == "armoured" then fx.drawEliteCrust(a, t) end
-    sprites.tint = fx.statusTint(a) or (stand and fx.STANDIN_TINT[a.type])
+    app.sprites.tint = fx.statusTint(a) or (stand and fx.STANDIN_TINT[a.type])
         or (tinted and fx.FORM_TINT[a.form]) or nil
     fx.drawSpawnIn(a, t)                      -- a warping fish's body, dissolving in
     drawEnemy(a, t)
@@ -7680,7 +7592,7 @@ function fx.drawEnemyBody(a, t)
     local f = fx.hitFlash[a]
     if f and f > 0 then
         love.graphics.setBlendMode("add")
-        sprites.tint = IVORY
+        app.sprites.tint = IVORY
         drawEnemy(a, t)
         love.graphics.setBlendMode("alpha")
     end
@@ -7688,11 +7600,11 @@ function fx.drawEnemyBody(a, t)
     local sh = shine and fx.recolor()
     if sh then
         love.graphics.setShader(sh)
-        sprites.tint = shine
+        app.sprites.tint = shine
         drawEnemy(a, t, 0, 0, shineA)
         love.graphics.setShader()
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
 end
 
 -- The coral arc filling round a clinging fish as its bite comes.
@@ -7708,7 +7620,7 @@ end
 -- owner's pick: under the body they were lost from the second depth on).
 -- Drawn here only, so their light is added once.
 function fx.drawClinging(state)
-    if not (sprites and fx.overBody and state.aliens) then return end
+    if not (app.sprites and fx.overBody and state.aliens) then return end
     local t = now()
     for i = 1, #state.aliens do
         local a = state.aliens[i]
@@ -7719,10 +7631,10 @@ function fx.drawClinging(state)
             local shine = fx.statusShine(a)
             local sh = shine and fx.recolor()
             if sh then love.graphics.setShader(sh) end
-            sprites.tint = sh and shine or nil
+            app.sprites.tint = sh and shine or nil
             fx.drawEnemyGlow(a, t, "halo")
             fx.drawEnemyGlow(a, t, "glow")
-            sprites.tint = nil
+            app.sprites.tint = nil
             if sh then love.graphics.setShader() end
             love.graphics.setBlendMode("alpha")
             fx.drawLatchTell(a)
@@ -7739,7 +7651,7 @@ local function drawAliens(state)
     local aliens = state.aliens
     if not aliens then return end
     local t = now()
-    if not sprites then
+    if not app.sprites then
         for i = 1, #aliens do
             local a = aliens[i]
             if a.state ~= "queued" then
@@ -7757,7 +7669,7 @@ local function drawAliens(state)
     fx.tentBegin()
     for i = 1, #aliens do
         local a = aliens[i]
-        if a.state ~= "queued" and a.state ~= "warping" and sprites.entities[fx.formArt(a)].tentacles then
+        if a.state ~= "queued" and a.state ~= "warping" and app.sprites.entities[fx.formArt(a)].tentacles then
             local tents, defs = fx.updateTentacles(a, t, dt)
             if tents then fx.drawTentacles(tents, defs) end
         end
@@ -7803,12 +7715,12 @@ local function drawAliens(state)
             local a = aliens[i]
             local shine = a.state ~= "queued" and not fx.clingsOver(a) and fx.statusShine(a)
             if shine then
-                sprites.tint = sh and shine or nil
+                app.sprites.tint = sh and shine or nil
                 fx.drawEnemyGlow(a, t, "halo")
                 fx.drawEnemyGlow(a, t, "glow")
             end
         end
-        sprites.tint = nil
+        app.sprites.tint = nil
         if sh then love.graphics.setShader() end
     end
     love.graphics.setBlendMode("alpha")
@@ -7849,7 +7761,7 @@ local function drawAliens(state)
         local pt = a.type == "wrasse" and a.state == "mending" and a.patient
         if pt and not pt.dead then
             local d = math.sqrt((pt.cx - a.cx) ^ 2 + (pt.cy - a.cy) ^ 2)
-            if d < Attackers.MEND.NEAR * 1.5 and sprites and sprites:has("mend_motes", "mote") then
+            if d < Attackers.MEND.NEAR * 1.5 and app.sprites and app.sprites:has("mend_motes", "mote") then
                 -- Its art (mend_motes, art job 22): motes chained from it to
                 -- the patient, each on its own phase, drifting toward it; the
                 -- ring scaled round the patient.
@@ -7859,18 +7771,18 @@ local function drawAliens(state)
                 local drift = (t * 2.5) % 1
                 for m = 0, nm - 1 do
                     local u = math.min(1, (m + drift) / nm)
-                    local fr = sprites:frameAt("mend_motes", "mote", t + m * 0.13)
+                    local fr = app.sprites:frameAt("mend_motes", "mote", t + m * 0.13)
                     local x, y = a.cx + (pt.cx - a.cx) * u, a.cy + (pt.cy - a.cy) * u
-                    sprites:draw("mend_motes", "mote", fr, x, y, false, 0.9)
+                    app.sprites:draw("mend_motes", "mote", fr, x, y, false, 0.9)
                     love.graphics.setBlendMode("add")
-                    sprites:draw("mend_motes", "mote_glow", fr, x, y, false, fx.light.glow)
+                    app.sprites:draw("mend_motes", "mote_glow", fr, x, y, false, fx.light.glow)
                     love.graphics.setBlendMode("alpha")
                 end
                 local rk = math.max(pt.w, pt.h) * 1.25 / (13 * S)
-                local fr = sprites:frameAt("mend_motes", "ring", t)
-                sprites:drawScaled("mend_motes", "ring", fr, pt.cx, pt.cy, 0, rk, 0.9)
+                local fr = app.sprites:frameAt("mend_motes", "ring", t)
+                app.sprites:drawScaled("mend_motes", "ring", fr, pt.cx, pt.cy, 0, rk, 0.9)
                 love.graphics.setBlendMode("add")
-                sprites:drawScaled("mend_motes", "ring_glow", fr, pt.cx, pt.cy, 0, rk, fx.light.glow)
+                app.sprites:drawScaled("mend_motes", "ring_glow", fr, pt.cx, pt.cy, 0, rk, fx.light.glow)
                 love.graphics.setBlendMode("alpha")
             elseif d < Attackers.MEND.NEAR * 1.5 then
                 love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.85)
@@ -7930,7 +7842,7 @@ function fx.drawNewTells(state, a, t)
         -- The crack: a jagged bright seam on the seabed, wider than the worm
         -- (rift_crack; the vector seam without the art).
         local ca = math.min(1, edge + 0.15)
-        if not fx.effectSprite("rift_crack", "tell", sprites and sprites:frameAt("rift_crack", "tell", t), a.cx, foot, 0, 1, ca) then
+        if not fx.effectSprite("rift_crack", "tell", app.sprites and app.sprites:frameAt("rift_crack", "tell", t), a.cx, foot, 0, 1, ca) then
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], ca)
             fx.tellCrack(a.cx, foot, a.w * 2.4, t)
         end
@@ -7950,7 +7862,7 @@ end
 -- The new attackers' telegraphs and attacks (attackers.lua). Each flashes in
 -- its last half second (the telegraph rule for special attacks, 2026-11-30).
 local function flashing(left, t)
-    if settings.reducedMotion or left > 0.5 then return 1 end
+    if app.settings.reducedMotion or left > 0.5 then return 1 end
     return (math.floor(t * 14) % 2 == 0) and 1 or 0.45
 end
 
@@ -7978,7 +7890,7 @@ function fx.tellAlpha(tier, k, left, t)
 end
 -- How far the dashes have crawled (art pixels), dir +1 or -1; none with reduced motion.
 function fx.tellCrawl(t, dir)
-    if settings.reducedMotion then return 0 end
+    if app.settings.reducedMotion then return 0 end
     return math.floor(t * 12) * -(dir or 1)
 end
 -- A value on the art-pixel grid.
@@ -8044,16 +7956,16 @@ function fx.drawChampionLight(a, t)
     c1[1], c1[2], c1[3] = fx.rainbow(hue)
     c2[1], c2[2], c2[3] = fx.rainbow(hue + 0.5)
     love.graphics.setBlendMode("add")
-    sprites.tint = c1
-    sprites:drawScaled(name, anim, frame, x, y, rot or 0, 1, math.min(1, 0.1 + 0.3 * L.beat * k))
-    if sprites:has(name, anim .. "_glow") then
+    app.sprites.tint = c1
+    app.sprites:drawScaled(name, anim, frame, x, y, rot or 0, 1, math.min(1, 0.1 + 0.3 * L.beat * k))
+    if app.sprites:has(name, anim .. "_glow") then
         local px = Sprites.SCALE
-        sprites.tint = c2
+        app.sprites.tint = c2
         for _, o in ipairs(fx.HALO4) do
-            sprites:drawScaled(name, anim .. "_glow", frame, x + o[1] * px, y + o[2] * px, rot or 0, 1, 0.45 * L.glow)
+            app.sprites:drawScaled(name, anim .. "_glow", frame, x + o[1] * px, y + o[2] * px, rot or 0, 1, 0.45 * L.glow)
         end
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
     love.graphics.setBlendMode("alpha")
 end
 
@@ -8067,9 +7979,9 @@ function fx.drawChampionTell(a, t)
         local k = 1 - a.tollT / Champions.TOLL.TELL
         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.4 + 0.6 * k)
         fx.tellRing(a.cx, a.cy, r * (1.6 - 0.8 * k), 2, 1, fx.tellCrawl(t, 1))
-    elseif a.flareT and game then
+    elseif a.flareT and app.game then
         local k = 1 - a.flareT / Champions.FLARE.TELL
-        local px, py = game.player.x + game.player.w / 2, game.player.y + game.player.h / 2
+        local px, py = app.game.player.x + app.game.player.w / 2, app.game.player.y + app.game.player.h / 2
         local aim = math.atan2(py - a.cy, px - a.cx)
         local F = Champions.FLARE
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.25 + 0.6 * k)
@@ -8096,16 +8008,16 @@ end
 -- its pivot on the seabed, its mats' light additive; bitten once a bite.
 function fx.drawCarcass(state, t)
     local c = state.carcass
-    if not (sprites and sprites:has("whale_fall", "idle")) then return end
+    if not (app.sprites and app.sprites:has("whale_fall", "idle")) then return end
     local anim, ft = "idle", t
-    if fx.carcassBite and t - fx.carcassBite < sprites:duration("whale_fall", "bitten") then
+    if fx.carcassBite and t - fx.carcassBite < app.sprites:duration("whale_fall", "bitten") then
         anim, ft = "bitten", t - fx.carcassBite
     end
-    local f = sprites:frameAt("whale_fall", anim, ft)
-    sprites:draw("whale_fall", anim, f, c.x, c.y, c.flip, 1, 0)
-    if sprites:has("whale_fall", anim .. "_glow") then
+    local f = app.sprites:frameAt("whale_fall", anim, ft)
+    app.sprites:draw("whale_fall", anim, f, c.x, c.y, c.flip, 1, 0)
+    if app.sprites:has("whale_fall", anim .. "_glow") then
         love.graphics.setBlendMode("add")
-        sprites:draw("whale_fall", anim .. "_glow", f, c.x, c.y, c.flip, 0.9 * fx.light.glow, 0)
+        app.sprites:draw("whale_fall", anim .. "_glow", f, c.x, c.y, c.flip, 0.9 * fx.light.glow, 0)
         love.graphics.setBlendMode("alpha")
     end
 end
@@ -8114,7 +8026,7 @@ end
 -- it (drawFooter, FOOT_H at the HUD's scale), in world units. What sits on
 -- the seabed is drawn here, or the bar hides it.
 function fx.floorY(W)
-    return W.bottom - FOOT_H * (settings.hudScale or 1) * (fx.viewScale or W.scale or 1)
+    return W.bottom - FOOT_H * (app.settings.hudScale or 1) * (fx.viewScale or W.scale or 1)
 end
 
 -- The Ghost Net (attackers.lua Attackers.NET): a square mesh of art-pixel
@@ -8255,7 +8167,7 @@ function fx.drawRayLine(L, W, t)
     love.graphics.line(pts)
     love.graphics.setLineWidth(1)
     love.graphics.setBlendMode("alpha")
-    if sprites and sprites:has("bolt") then
+    if app.sprites and app.sprites:has("bolt") then
         fx.drawBolt({ x1 = x1, y1 = y, x2 = x2, y2 = y, t0 = seed / 14 }, pts, (t * 7) % 0.5, t)
     else
         love.graphics.setColor(0.9, 0.97, 1, 0.9)
@@ -8298,7 +8210,7 @@ function fx.drawChainSegment(D, x1, y1, x2, y2, t)
         love.graphics.line(pts)
         love.graphics.setLineWidth(1)
         love.graphics.setBlendMode("alpha")
-        if sprites and sprites:has("bolt") then
+        if app.sprites and app.sprites:has("bolt") then
             fx.drawBolt(arc, pts, (t * 7) % 0.5, t)
         else
             love.graphics.setColor(0.9, 0.97, 1, 0.9)
@@ -8347,8 +8259,8 @@ function fx.drawCoil(a, t)
         -- ring behind the head (the first meta.neck art px back, then one
         -- every meta.link), each turned along the ring, its light phased down
         -- the coil, then the tail; a champion's at its size.
-        if sprites and sprites:has("coiler_body", "segment") then
-            local ents = sprites.entities
+        if app.sprites and app.sprites:has("coiler_body", "segment") then
+            local ents = app.sprites.entities
             local kk = a.drawK or 1
             local head = ents[fx.formArt(a)]
             local neck = (head and head.meta.neck or ents.coiler and ents.coiler.meta.neck or 10) * S * kk
@@ -8362,7 +8274,7 @@ function fx.drawCoil(a, t)
             local dir = a.coilDir or 1
             local run = math.min(a.ringR * 4.4, 2 * math.pi * a.ringR - neck)
             local count = math.max(4, math.floor((run - neck) / link))
-            local base = sprites:frameAt(seg, "segment", t)
+            local base = app.sprites:frameAt(seg, "segment", t)
             local nf = #ents[seg].anims.segment.quads
             for i = count, 0, -1 do
                 local along = neck + i * link
@@ -8372,11 +8284,11 @@ function fx.drawCoil(a, t)
                 local anim = (i == count) and "tail" or "segment"
                 local sheet = (i == count) and tail or seg
                 local fr = (anim == "tail") and 1 or ((base - 1 + i) % nf + 1)
-                sprites:drawScaled(sheet, anim, fr, x, y, rot, kk, 1)
+                app.sprites:drawScaled(sheet, anim, fr, x, y, rot, kk, 1)
                 local glow = ents[sheet].anims[anim].glow
                 if glow then
                     love.graphics.setBlendMode("add")
-                    sprites:drawScaled(sheet, glow, fr, x, y, rot, kk, fx.light.glow)
+                    app.sprites:drawScaled(sheet, glow, fr, x, y, rot, kk, fx.light.glow)
                     love.graphics.setBlendMode("alpha")
                 end
             end
@@ -8410,13 +8322,13 @@ end
 -- (art/QUEUE.md).
 fx.shellFlash = setmetatable({}, { __mode = "k" })
 function fx.drawShell(a, t)
-    if sprites and sprites:has("shieldback", "cracked") then return end   -- (its shell, cracked or not, is in its art)
+    if app.sprites and app.sprites:has("shieldback", "cracked") then return end   -- (its shell, cracked or not, is in its art)
     if (a.shellOpen or 0) > 0 then                       -- (cracked open: a few shards, dim)
         love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.35)
         fx.tellRing(a.cx, a.cy, math.max(a.w, a.h) * 0.78, 1, 3, 0, nil, a.face - Game.SHIELD.ARC, a.face + Game.SHIELD.ARC)
         return
     end
-    if sprites and sprites:has("shieldback", "idle") then return end   -- (its shell is in its art now)
+    if app.sprites and app.sprites:has("shieldback", "idle") then return end   -- (its shell is in its art now)
     local A = Game.SHIELD.ARC
     local chips = a.shellChips or 0
     local r = math.max(a.w, a.h) * 0.78
@@ -8461,14 +8373,14 @@ end
 -- alpha, then its light added (its baked halo and its glow) at the depth's
 -- light; k scales it, flipY mirrors it across its row. False without the art.
 function fx.effectSprite(name, anim, frame, x, y, rot, k, alpha, flipY)
-    if not (sprites and sprites:has(name, anim)) then return false end
-    sprites:drawScaled(name, anim, frame, x, y, rot or 0, k or 1, alpha, false, flipY)
+    if not (app.sprites and app.sprites:has(name, anim)) then return false end
+    app.sprites:drawScaled(name, anim, frame, x, y, rot or 0, k or 1, alpha, false, flipY)
     local glow = anim .. "_glow"
-    if sprites:has(name, glow) then
+    if app.sprites:has(name, glow) then
         love.graphics.setBlendMode("add")
         local L = fx.light
-        if (k or 1) == 1 and not flipY then sprites:drawHalo(name, glow, frame, x, y, false, L.halo * (alpha or 1), rot) end
-        sprites:drawScaled(name, glow, frame, x, y, rot or 0, k or 1, L.glow * (alpha or 1), false, flipY)
+        if (k or 1) == 1 and not flipY then app.sprites:drawHalo(name, glow, frame, x, y, false, L.halo * (alpha or 1), rot) end
+        app.sprites:drawScaled(name, glow, frame, x, y, rot or 0, k or 1, L.glow * (alpha or 1), false, flipY)
         love.graphics.setBlendMode("alpha")
     end
     return true
@@ -8478,38 +8390,38 @@ end
 -- motion); tinted c (the art is neutral, so the tint multiplies). False
 -- without the art.
 function fx.tellChevrons(x1, y1, x2, y2, gap, t, c, alpha)
-    if not (sprites and sprites:has("tell_chevron", "mark")) then return false end
+    if not (app.sprites and app.sprites:has("tell_chevron", "mark")) then return false end
     local S = Sprites.SCALE
     local dx, dy = x2 - x1, y2 - y1
     local len = math.sqrt(dx * dx + dy * dy)
     if len < 1 then return true end
     local ux, uy = dx / len, dy / len
     local rot = math.atan2(dy, dx)
-    local f = sprites:frameAt("tell_chevron", "mark", t)
-    local off = settings.reducedMotion and 0 or (-fx.tellCrawl(t, 1) % gap) * S
-    sprites.tint = c
+    local f = app.sprites:frameAt("tell_chevron", "mark", t)
+    local off = app.settings.reducedMotion and 0 or (-fx.tellCrawl(t, 1) % gap) * S
+    app.sprites.tint = c
     for d = off + gap * S / 2, len - S, gap * S do
-        sprites:draw("tell_chevron", "mark", f, fx.tellSnap(x1 + ux * d), fx.tellSnap(y1 + uy * d), false, alpha, rot)
+        app.sprites:draw("tell_chevron", "mark", f, fx.tellSnap(x1 + ux * d), fx.tellSnap(y1 + uy * d), false, alpha, rot)
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
     return true
 end
 -- The same along an arc round (cx, cy) at radius r, from angle a0 to a1,
 -- pointing the way it runs.
 function fx.tellChevronArc(cx, cy, r, a0, a1, gap, t, c, alpha)
-    if not (sprites and sprites:has("tell_chevron", "mark")) then return false end
+    if not (app.sprites and app.sprites:has("tell_chevron", "mark")) then return false end
     local S = Sprites.SCALE
     local span = math.abs(a1 - a0) * r
     local dir = (a1 >= a0) and 1 or -1
-    local f = sprites:frameAt("tell_chevron", "mark", t)
-    local off = settings.reducedMotion and 0 or (-fx.tellCrawl(t, 1) % gap) * S
-    sprites.tint = c
+    local f = app.sprites:frameAt("tell_chevron", "mark", t)
+    local off = app.settings.reducedMotion and 0 or (-fx.tellCrawl(t, 1) % gap) * S
+    app.sprites.tint = c
     for d = off + gap * S / 2, span - S, gap * S do
         local a = a0 + dir * d / r
-        sprites:draw("tell_chevron", "mark", f, fx.tellSnap(cx + math.cos(a) * r), fx.tellSnap(cy + math.sin(a) * r), false, alpha,
+        app.sprites:draw("tell_chevron", "mark", f, fx.tellSnap(cx + math.cos(a) * r), fx.tellSnap(cy + math.sin(a) * r), false, alpha,
             a + dir * math.pi / 2)
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
     return true
 end
 fx.CHEVRON_GAP = 12                                  -- art px between direction chevrons
@@ -8518,7 +8430,7 @@ fx.CHEVRON_GAP = 12                                  -- art px between direction
 function fx.tellCrack(cx, y, w, t)
     local S = Sprites.SCALE
     local n = math.floor(w / S)
-    local flick = settings.reducedMotion and 0 or math.floor(t * 10)
+    local flick = app.settings.reducedMotion and 0 or math.floor(t * 10)
     for i = 0, n do
         local h = ((i * 7 + flick) % 3 == 0) and 2 or 1
         love.graphics.rectangle("fill", fx.tellSnap(cx - w / 2 + i * S), fx.tellSnap(y) - h * S, S, h * S)
@@ -8566,20 +8478,20 @@ function fx.drawAttackTells(state, a, t)
         love.graphics.setColor(E[1], E[2], E[3], 0.12)
         fx.tellWedge(a.cx, a.cy, a.beamAng, sw.a1, A.BEAM.LEN)
         local w = A.BEAM.WIDTH
-        if sprites and sprites:has("torchfin_beam", "segment") then
+        if app.sprites and app.sprites:has("torchfin_beam", "segment") then
             -- The beam in pixels (torchfin_beam): its muzzle at the fish,
             -- segments end to end out to its length, every other one flipped
             -- across the beam so the pour never repeats.
             local S = Sprites.SCALE
             local tile = 16 * S
             local ux, uy = math.cos(a.beamAng), math.sin(a.beamAng)
-            local fr = sprites:frameAt("torchfin_beam", "segment", t)
+            local fr = app.sprites:frameAt("torchfin_beam", "segment", t)
             local i = 0
             for d = tile, A.BEAM.LEN, tile do
                 i = i + 1
                 fx.effectSprite("torchfin_beam", "segment", fr, a.cx + ux * d, a.cy + uy * d, a.beamAng, 1, 0.85, i % 2 == 0)
             end
-            fx.effectSprite("torchfin_beam", "muzzle", sprites:frameAt("torchfin_beam", "muzzle", t), a.cx, a.cy, a.beamAng, 1, 1)
+            fx.effectSprite("torchfin_beam", "muzzle", app.sprites:frameAt("torchfin_beam", "muzzle", t), a.cx, a.cy, a.beamAng, 1, 1)
         else
             love.graphics.push()
             love.graphics.translate(a.cx, a.cy)
@@ -8685,13 +8597,13 @@ function fx.drawLobs(state)
         -- The sac: a lit shot (a magenta glow, an ember rim), never a lump
         -- of meat (research/projectile-clarity.md R4); bombardier_sac's, or
         -- vector circles without the art.
-        local art = sprites and sprites:has("bombardier_sac", "fly")
+        local art = app.sprites and app.sprites:has("bombardier_sac", "fly")
         love.graphics.setBlendMode(ui.splitBlend())
         love.graphics.setColor(fx.SHOT_GLOW[1], fx.SHOT_GLOW[2], fx.SHOT_GLOW[3], 0.6)
         love.graphics.draw(fx.glowTex(), x, y - h, 0, 40 / 32, 40 / 32, 16, 16)
         love.graphics.setBlendMode("alpha")
         if art then
-            fx.effectSprite("bombardier_sac", "fly", sprites:frameAt("bombardier_sac", "fly", l.t), x, y - h, 0, 1, 1)
+            fx.effectSprite("bombardier_sac", "fly", app.sprites:frameAt("bombardier_sac", "fly", l.t), x, y - h, 0, 1, 1)
         else
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
             love.graphics.circle("fill", x, y - h, 10, 14)
@@ -8721,11 +8633,11 @@ local function drawTelegraphs(state)
                 for _, ang in ipairs(angles) do
                     local c, sn = math.cos(ang), math.sin(ang)
                     local ux, uy = dx * c - dy * sn, dx * sn + dy * c
-                    if sprites then
+                    if app.sprites then
                         local rot = math.atan2(-ux, uy)     -- the tile's long axis points south
-                        local frame = sprites:frameAt("sniper_telegraph", "pulse", t)
+                        local frame = app.sprites:frameAt("sniper_telegraph", "pulse", t)
                         for d = 30, 1150, 12 do
-                            sprites:draw("sniper_telegraph", "pulse", frame, a.cx + ux * d, a.cy + uy * d, false, alpha, rot)
+                            app.sprites:draw("sniper_telegraph", "pulse", frame, a.cx + ux * d, a.cy + uy * d, false, alpha, rot)
                         end
                     else
                         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], alpha)
@@ -8739,7 +8651,7 @@ end
 
 -- A HUD icon name, or its older stand-in while the new art is missing.
 local function hudIconName(preferred, fallback)
-    if sprites and sprites:has("hud_icons", "icons") and sprites:named("hud_icons", "icons", preferred) then
+    if app.sprites and app.sprites:has("hud_icons", "icons") and app.sprites:named("hud_icons", "icons", preferred) then
         return preferred
     end
     return fallback
@@ -8756,20 +8668,20 @@ local function drawPickups(state)
             love.graphics.setLineWidth(2)
             love.graphics.circle("line", k.cx, k.cy, 16 + 3 * pulse)
             love.graphics.setLineWidth(1)
-            if sprites and sprites:has("chitin_shard", "pulse") then
-                sprites:draw("chitin_shard", "pulse", sprites:frameAt("chitin_shard", "pulse", t + k.phase), k.cx, k.cy)
-            elseif sprites then
-                sprites:draw("hud_icons", "icons", sprites:named("hud_icons", "icons", "deflector_charge"), k.cx, k.cy, false, 0.8 + 0.2 * pulse)
+            if app.sprites and app.sprites:has("chitin_shard", "pulse") then
+                app.sprites:draw("chitin_shard", "pulse", app.sprites:frameAt("chitin_shard", "pulse", t + k.phase), k.cx, k.cy)
+            elseif app.sprites then
+                app.sprites:draw("hud_icons", "icons", app.sprites:named("hud_icons", "icons", "deflector_charge"), k.cx, k.cy, false, 0.8 + 0.2 * pulse)
             end
-        elseif sprites and k.src and sprites:has("meat_chunks", k.src) then
+        elseif app.sprites and k.src and app.sprites:has("meat_chunks", k.src) then
             -- A chunk of the fish it came from: each piece keeps one of its
             -- type's variants, and only drifts (no tumbling).
-            local n = #sprites.entities.meat_chunks.anims[k.src].quads
-            sprites:draw("meat_chunks", k.src, math.floor(k.phase * 100) % n + 1, k.cx, k.cy)
-        elseif sprites and sprites:has("meat", "tumble") then
-            sprites:draw("meat", "tumble", 1, k.cx, k.cy)
-        elseif sprites then
-            sprites:draw("scrap", "spin", sprites:frameAt("scrap", "spin", t + k.phase), k.cx, k.cy)
+            local n = #app.sprites.entities.meat_chunks.anims[k.src].quads
+            app.sprites:draw("meat_chunks", k.src, math.floor(k.phase * 100) % n + 1, k.cx, k.cy)
+        elseif app.sprites and app.sprites:has("meat", "tumble") then
+            app.sprites:draw("meat", "tumble", 1, k.cx, k.cy)
+        elseif app.sprites then
+            app.sprites:draw("scrap", "spin", app.sprites:frameAt("scrap", "spin", t + k.phase), k.cx, k.cy)
         else
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
             love.graphics.rectangle("fill", k.cx - 6, k.cy - 6, 12, 12)
@@ -8783,24 +8695,24 @@ local function isBlinking(p)
     local inv = p.invulnerable
     if type(inv) == "number" and inv > 0 then
         -- Reduced motion: a steady see-through body instead of a flicker.
-        return settings.reducedMotion or math.floor(now() * 9) % 2 == 0
+        return app.settings.reducedMotion or math.floor(now() * 9) % 2 == 0
     end
     return false
 end
 
 -- The body frame: dash smear, bank, or idle. The art banks left and is
 -- mirrored for the right.
-playerPose = function(t, art)
+app.playerPose = function(t, art)
     art = art or "interceptor"
-    local dashT = dashFx and (t - dashFx.start)
-    local dashing = dashT and dashT < sprites:duration(art, "dash_left")
-        and math.abs(dashFx.dirX) >= 0.3
+    local dashT = app.dashFx and (t - app.dashFx.start)
+    local dashing = dashT and dashT < app.sprites:duration(art, "dash_left")
+        and math.abs(app.dashFx.dirX) >= 0.3
     if dashing then
-        return "dash_left", sprites:frameAt(art, "dash_left", dashT), dashFx.dirX > 0
-    elseif bankDir ~= 0 then
-        return "bank_left", sprites:frameAt(art, "bank_left", bankTime), bankDir > 0
+        return "dash_left", app.sprites:frameAt(art, "dash_left", dashT), app.dashFx.dirX > 0
+    elseif app.bankDir ~= 0 then
+        return "bank_left", app.sprites:frameAt(art, "bank_left", app.bankTime), app.bankDir > 0
     end
-    return "idle", sprites:frameAt(art, "idle", t), false
+    return "idle", app.sprites:frameAt(art, "idle", t), false
 end
 
 -- The sprite entity of the run's creature (the Spitfin's if its art is
@@ -8808,11 +8720,11 @@ end
 -- the Twilight and its leviathan form (<art>_leviathan) in the Abyss, as the
 -- enemies' forms do (fx.formArt). The title and the roster show the hatchling.
 fx.playerForms = {}
-playerArt = function(state)
+app.playerArt = function(state)
     local c = Creatures.get(state and state.creatureId)
-    if not sprites then return "interceptor" end
-    local base = (sprites:has(c.art, "idle") and c.art)
-        or (c.fallbackArt and sprites:has(c.fallbackArt, "idle") and c.fallbackArt)
+    if not app.sprites then return "interceptor" end
+    local base = (app.sprites:has(c.art, "idle") and c.art)
+        or (c.fallbackArt and app.sprites:has(c.fallbackArt, "idle") and c.fallbackArt)
     if not base then return "interceptor" end
     local form = (state and state.wave and state.mode and state.mode ~= "title") and Waves.sector(state.wave) or 1
     if form > 1 then
@@ -8822,7 +8734,7 @@ playerArt = function(state)
             fx.playerForms[base] = names
         end
         for f = form, 2, -1 do
-            if sprites:has(names[f], "idle") then return names[f] end
+            if app.sprites:has(names[f], "idle") then return names[f] end
         end
     end
     return base
@@ -8841,13 +8753,13 @@ local function mutationLayers(state)
     for _, id in ipairs(fx.BODY_CARDS) do
         local n = state.items and Pool.tier(state, id) or 0
         local name = "mut_" .. id
-        if n > 0 and sprites:has(name) then
+        if n > 0 and app.sprites:has(name) then
             local anim
             for s = math.min(n, fx.BODY_STAGE_CAP[id] or 3), 1, -1 do
-                if sprites:has(name, "stage" .. s) then anim = "stage" .. s; break end
+                if app.sprites:has(name, "stage" .. s) then anim = "stage" .. s; break end
             end
             if anim then
-                local list = (sprites.entities[name].layer == "under") and under or over
+                local list = (app.sprites.entities[name].layer == "under") and under or over
                 list[#list + 1] = { name = name, anim = anim }
             end
         end
@@ -8858,11 +8770,11 @@ local function mutationLayers(state)
     local _, path, v = require("grafts").current(state)
     if path then
         local name = "graft_" .. state.creatureId .. "_" .. path
-        if sprites:has(name) then
+        if app.sprites:has(name) then
             local want = (v == "a") and "stage2" or ((v == "b") and "stage3" or "stage1")
-            local anim = sprites:has(name, want) and want or (sprites:has(name, "stage1") and "stage1" or nil)
+            local anim = app.sprites:has(name, want) and want or (app.sprites:has(name, "stage1") and "stage1" or nil)
             if anim then
-                local list = (sprites.entities[name].layer == "under") and under or over
+                local list = (app.sprites.entities[name].layer == "under") and under or over
                 list[#list + 1] = { name = name, anim = anim }
             end
         end
@@ -8877,25 +8789,25 @@ local function drawPlayer(state)
     local alpha = state.swallowed and 0.42 or (isBlinking(p) and 0.35 or 1)   -- (swallowed: through its skin)
     local t = now()
 
-    if not sprites then
+    if not app.sprites then
         drawShipShape(cx, cy, alpha)
         return
     end
 
-    local art = playerArt(state)
-    local anim, frame, flip = playerPose(t, art)
+    local art = app.playerArt(state)
+    local anim, frame, flip = app.playerPose(t, art)
     local rig = (fx.rig and fx.rig.art == art) and fx.rig or nil
     if rig then
         -- Swimming: the body, its wake and its mutations bent along the spine,
         -- in the swim frames (the bank and dash-smear frames were drawn for an
         -- upright creature; the spine does that work now).
-        anim, frame, flip = "idle", sprites:frameAt(art, "idle", t), false
+        anim, frame, flip = "idle", app.sprites:frameAt(art, "idle", t), false
         local under, over = mutationLayers(state)
         fx.drawRigMutations(rig, anim, frame, flip, under, t, alpha)
         fx.fillRigMesh(rig, rig.mesh, anim, frame, flip)
         love.graphics.setColor(1, 1, 1, alpha)
         love.graphics.draw(rig.mesh)
-        local e = sprites.entities[art]
+        local e = app.sprites.entities[art]
         -- Its light, added: the halo first, then the glow itself, in its
         -- leading family's colour (fx.familyGlow); at rank 6 that family's
         -- pattern, and two or more complete: each one's, overlapping.
@@ -8950,12 +8862,12 @@ local function drawPlayer(state)
         local M = fx.markPose
         M.n, M.rig, M.anim, M.frame, M.flip, M.over, M.t, M.alpha = fx.drawNo, rig, anim, frame, flip, over, t, alpha
         M.famSh, M.shield = famSh, false
-        if (state.shields or 0) > 0 and sprites:has("deflector", "pulse") then
+        if (state.shields or 0) > 0 and app.sprites:has("deflector", "pulse") then
             if not rig.shieldMesh then
                 rig.shieldMesh = love.graphics.newMesh((rig.chain.n + 2) * 2, "strip", "stream")
-                rig.shieldMesh:setTexture(sprites.entities.deflector.image)
+                rig.shieldMesh:setTexture(app.sprites.entities.deflector.image)
             end
-            fx.fillShieldMesh(rig, rig.shieldMesh, sprites:frameAt("deflector", "pulse", t))
+            fx.fillShieldMesh(rig, rig.shieldMesh, app.sprites:frameAt("deflector", "pulse", t))
             love.graphics.setColor(1, 1, 1, 0.9)
             love.graphics.draw(rig.shieldMesh)
             M.shield = true
@@ -8968,20 +8880,20 @@ local function drawPlayer(state)
     love.graphics.translate(cx, cy + bob)
     love.graphics.rotate(lean)
     love.graphics.translate(-cx, -cy)
-    if anim ~= "idle" and sprites:has(art, "flame") then
-        sprites:draw(art, "flame", sprites:frameAt(art, "flame", t), cx, cy, flip, alpha)
+    if anim ~= "idle" and app.sprites:has(art, "flame") then
+        app.sprites:draw(art, "flame", app.sprites:frameAt(art, "flame", t), cx, cy, flip, alpha)
     end
 
     -- Mutations grow at the body's sockets, under or over it.
     local under, over = mutationLayers(state)
     local function grow(list)
         for _, m in ipairs(list) do
-            sprites:drawMutation(art, anim, frame, cx, cy, flip,
-                m.name, m.anim, sprites:frameAt(m.name, m.anim, t), alpha)
+            app.sprites:drawMutation(art, anim, frame, cx, cy, flip,
+                m.name, m.anim, app.sprites:frameAt(m.name, m.anim, t), alpha)
         end
     end
     grow(under)
-    sprites:draw(art, anim, frame, cx, cy, flip, alpha)
+    app.sprites:draw(art, anim, frame, cx, cy, flip, alpha)
 
     -- A primed gorge dash: a pulsing blood ring around the creature.
     if state.gorgeReady then
@@ -8994,7 +8906,7 @@ local function drawPlayer(state)
     grow(over)
 
     if (state.shields or 0) > 0 then
-        sprites:draw("deflector", "pulse", sprites:frameAt("deflector", "pulse", t), cx, cy, false, 0.9)
+        app.sprites:draw("deflector", "pulse", app.sprites:frameAt("deflector", "pulse", t), cx, cy, false, 0.9)
     end
     love.graphics.pop()
 end
@@ -9002,10 +8914,10 @@ end
 -- Dash afterimages: the creature (with its mutations) at the start, middle
 -- and end of a dash, added on as a mint glow that fades out.
 local function drawGhosts(state)
-    if not sprites or #fx.ghosts == 0 then return end
+    if not app.sprites or #fx.ghosts == 0 then return end
     local under, over = mutationLayers(state)
     love.graphics.setBlendMode("add")
-    sprites.tint = MINT
+    app.sprites.tint = MINT
     for _, g in ipairs(fx.ghosts) do
         local a = fx.GHOST_ALPHA * (1 - g.age / fx.GHOST_LIFE)
         love.graphics.push()
@@ -9014,15 +8926,15 @@ local function drawGhosts(state)
         if fx.growK ~= 1 then love.graphics.scale(fx.growK) end       -- (grown, as the creature is)
         love.graphics.translate(-g.x, -g.y)
         for _, m in ipairs(under) do
-            sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
+            app.sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
         end
-        sprites:draw(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, a)
+        app.sprites:draw(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, a)
         for _, m in ipairs(over) do
-            sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
+            app.sprites:drawMutation(g.art or "interceptor", g.anim, g.frame, g.x, g.y, g.flip, m.name, m.anim, 1, a)
         end
         love.graphics.pop()
     end
-    sprites.tint = nil
+    app.sprites.tint = nil
     love.graphics.setBlendMode("alpha")
 end
 
@@ -9058,16 +8970,16 @@ drawOneJaw = function(state, j)
     -- The inner_jaw art opens 9 art px above its pivot (where the stalk
     -- attaches), so the head is drawn that much lower: the visible bite then
     -- lands on the strike point the simulation devours around.
-    local headArt = sprites and sprites:has("inner_jaw", anim)
+    local headArt = app.sprites and app.sprites:has("inner_jaw", anim)
     if headArt then hy = math.min(mawY, hy + 9 * Sprites.SCALE) end
     local dx, dy = hx - mawX, hy - mawY
     local len = math.sqrt(dx * dx + dy * dy)
-    if sprites and sprites:has("jaw_tether") and len > 1 then
-        local tAnim = next(sprites.entities.jaw_tether.anims)
-        local step = sprites.entities.jaw_tether.h * Sprites.SCALE
+    if app.sprites and app.sprites:has("jaw_tether") and len > 1 then
+        local tAnim = next(app.sprites.entities.jaw_tether.anims)
+        local step = app.sprites.entities.jaw_tether.h * Sprites.SCALE
         local rot = math.atan2(dx, -dy)
         for d = 0, len, step do
-            sprites:draw("jaw_tether", tAnim, 1, mawX + dx / len * d, mawY + dy / len * d, false, 1, rot)
+            app.sprites:draw("jaw_tether", tAnim, 1, mawX + dx / len * d, mawY + dy / len * d, false, 1, rot)
         end
     else
         love.graphics.setColor(JAW_FLESH[1], JAW_FLESH[2], JAW_FLESH[3], 1)
@@ -9076,7 +8988,7 @@ drawOneJaw = function(state, j)
         love.graphics.setLineWidth(1)
     end
     if headArt then
-        sprites:draw("inner_jaw", anim, sprites:frameAt("inner_jaw", anim, j.t), hx, hy)
+        app.sprites:draw("inner_jaw", anim, app.sprites:frameAt("inner_jaw", anim, j.t), hx, hy)
     else
         local open = (anim == "strike") and 10 or 3
         love.graphics.setColor(JAW_FLESH[1], JAW_FLESH[2], JAW_FLESH[3], 1)
@@ -9105,7 +9017,7 @@ fx.SHOT_LEVELS = {
     { halo = 0.75, grow = 4, rim = 4, globGlow = 0.45, globAlpha = 0.8 },
     { halo = 0.85, grow = 8, rim = 4, globGlow = 0.2, globAlpha = 0.6, plain = true },
 }
-function fx.shotLevel() return fx.SHOT_LEVELS[settings.shotContrast or 1] or fx.SHOT_LEVELS[1] end
+function fx.shotLevel() return fx.SHOT_LEVELS[app.settings.shotContrast or 1] or fx.SHOT_LEVELS[1] end
 
 -- A soft round glow (white, its alpha falling off to the rim), made once.
 -- Where a flight will swim in (the "entrywarn" event): ripples spreading
@@ -9117,7 +9029,7 @@ function fx.drawEntryWarns(state)
     for i = #fx.entryWarns, 1, -1 do
         local w = fx.entryWarns[i]
         local age = t - w.t0
-        if age > w.dur + 0.2 or (game and game.mode == "title") then
+        if age > w.dur + 0.2 or (app.game and app.game.mode == "title") then
             table.remove(fx.entryWarns, i)
         else
             -- Pinned just inside the edge it comes through (a rising
@@ -9153,11 +9065,11 @@ function fx.drawAnglerAura(state)
     local p = state.player
     local x, y = p.x + p.w / 2, p.y + p.h / 2
     local r = Game.auraReach(state)
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     local k = calm and 0 or math.max(0, 1 - (now() - (fx.auraAt or -9)) / 0.3)
     local shape = state.auraShape
     local art = (shape == "beam" and "aura_beam") or (shape == "ring" and "bolt") or "aura_rim"
-    if not (sprites and sprites:has(art)) then return fx.drawAuraShape(state, x, y, r, k) end
+    if not (app.sprites and app.sprites:has(art)) then return fx.drawAuraShape(state, x, y, r, k) end
     local t, L, S = calm and 0 or now(), fx.light, Sprites.SCALE
     if shape == "beam" then return fx.drawAuraBeam(state, x, y, r / S, k, t) end
     if shape == "ring" then return fx.drawAuraRings(state, x, y, k, t) end
@@ -9306,7 +9218,7 @@ end
 -- pulsing halo (pass "glow"); over them, the white-hot core (pass "core").
 function fx.drawShotGlow(bullets, pass)
     local tex = fx.glowTex()
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     -- The whole pattern swells together on the music's kick (fx.light).
     local beat = motion and math.min(1, 0.3 + 0.7 * fx.light.beat) or 0.5
     love.graphics.setBlendMode(ui.splitBlend())
@@ -9376,11 +9288,11 @@ end
 -- calls stay flat however many globs fly: each pass is one blend mode, one
 -- texture, one shader. drawBullets draws the sprites after.
 local function isGlob(b)
-    return b.owner ~= "alien" and b.kind ~= "bolt" and not (b.shell and sprites:has("shot_heavy", "fly"))
+    return b.owner ~= "alien" and b.kind ~= "bolt" and not (b.shell and app.sprites:has("shot_heavy", "fly"))
 end
 local function globPose(b)
     local art = GLOB_ART[b.look or "basic"]
-    if not (art and sprites:has(art, "fly")) then art = "shot_basic" end
+    if not (art and app.sprites:has(art, "fly")) then art = "shot_basic" end
     -- Turned to its flight (the art points up): homing and angled globs
     -- point where they go (the user's playtest notes, 2026-11-29: homing
     -- shots stayed pointing up).
@@ -9390,7 +9302,7 @@ end
 function fx.drawGlobsUnder(state, bullets)
     local venom = state.sting ~= nil
     local t = now()
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local list = {}
     for i = 1, #bullets do
         local b = bullets[i]
@@ -9483,26 +9395,26 @@ function fx.drawGlobsUnder(state, bullets)
     for _, g in ipairs(list) do
         if g.m.ghost then
             local tr, n = g.tr, #g.tr / 2
-            sprites.tint = { 0.78, 0.82, 1 }
+            app.sprites.tint = { 0.78, 0.82, 1 }
             for k = 1, 3 do
                 local i = n - 2 * k
-                if i >= 1 then sprites:draw(g.art, "fly", 1, tr[2 * i - 1], tr[2 * i], false, 0.32 - 0.08 * k, g.rot) end
+                if i >= 1 then app.sprites:draw(g.art, "fly", 1, tr[2 * i - 1], tr[2 * i], false, 0.32 - 0.08 * k, g.rot) end
             end
-            sprites.tint = nil
+            app.sprites.tint = nil
         end
     end
     local sh = fx.recolor()
     if sh then
         love.graphics.setShader(sh)
         for _, g in ipairs(list) do
-            sprites.tint = g.c
+            app.sprites.tint = g.c
             local o, cx, cy = 2, g.cx, g.cy
-            sprites:draw(g.art, "fly", 1, cx - o, cy, false, 1, g.rot)
-            sprites:draw(g.art, "fly", 1, cx + o, cy, false, 1, g.rot)
-            sprites:draw(g.art, "fly", 1, cx, cy - o, false, 1, g.rot)
-            sprites:draw(g.art, "fly", 1, cx, cy + o, false, 1, g.rot)
+            app.sprites:draw(g.art, "fly", 1, cx - o, cy, false, 1, g.rot)
+            app.sprites:draw(g.art, "fly", 1, cx + o, cy, false, 1, g.rot)
+            app.sprites:draw(g.art, "fly", 1, cx, cy - o, false, 1, g.rot)
+            app.sprites:draw(g.art, "fly", 1, cx, cy + o, false, 1, g.rot)
         end
-        sprites.tint = nil
+        app.sprites.tint = nil
         love.graphics.setShader()
     end
 end
@@ -9530,16 +9442,16 @@ local function enemyPose(b, frame, t)
     if p then
         if p.big then k = 2 end
         if p.wait and not p.waited and (p.t or 0) >= (p.stop or 0) then
-            k = k * (1.15 + (settings.reducedMotion and 0 or 0.2 * math.sin(t * 18)))
+            k = k * (1.15 + (app.settings.reducedMotion and 0 or 0.2 * math.sin(t * 18)))
         end
     end
     return "enemy_pellet", frame, 0, k
 end
 local function drawEnemySprite(name, frame, x, y, rot, k)
     if k ~= 1 then
-        sprites:drawScaled(name, "fly", frame, x, y, rot, k, 1)
+        app.sprites:drawScaled(name, "fly", frame, x, y, rot, k, 1)
     else
-        sprites:draw(name, "fly", frame, x, y, false, 1, rot)
+        app.sprites:draw(name, "fly", frame, x, y, false, 1, rot)
     end
 end
 function fx.drawEnemyShots(state)
@@ -9554,7 +9466,7 @@ function fx.drawEnemyShots(state)
     if n == 0 then return end
     local L = fx.shotLevel()
     local t = now()
-    if not sprites then
+    if not app.sprites then
         for i = 1, n do
             local b = list[i]
             love.graphics.setColor(fx.SHOT_BODY[1], fx.SHOT_BODY[2], fx.SHOT_BODY[3], 1)
@@ -9589,11 +9501,11 @@ function fx.drawEnemyShots(state)
     -- The magenta (ember) glow and streak.
     fx.drawShotGlow(list, "glow")
     -- The dark rim, then the bodies, through the recolor shader.
-    local frame = sprites:frameAt("enemy_pellet", "fly", t)
+    local frame = app.sprites:frameAt("enemy_pellet", "fly", t)
     local sh = fx.recolor()
     if sh then
         love.graphics.setShader(sh)
-        sprites.tint = VOID
+        app.sprites.tint = VOID
         local o = L.rim
         for i = 1, n do
             local b = list[i]
@@ -9609,14 +9521,14 @@ function fx.drawEnemyShots(state)
             if b.kind ~= "bolt" or L.plain then
                 local name, f, rot, k = enemyPose(b, frame, t)
                 if L.plain then
-                    sprites.tint = IVORY
+                    app.sprites.tint = IVORY
                 else
-                    sprites.tint = (b.pat and fx.PAT_TINT[b.pat.tint]) or fx.SHOT_BODY
+                    app.sprites.tint = (b.pat and fx.PAT_TINT[b.pat.tint]) or fx.SHOT_BODY
                 end
                 drawEnemySprite(name, f, b.x + b.w / 2, b.y + b.h / 2, rot, k)
             end
         end
-        sprites.tint = nil
+        app.sprites.tint = nil
         love.graphics.setShader()
     end
     for i = 1, n do
@@ -9634,28 +9546,28 @@ end
 local function drawBullets(state)
     local bullets = state.bullets
     if not bullets then return end
-    if sprites then fx.drawGlobsUnder(state, bullets) end
+    if app.sprites then fx.drawGlobsUnder(state, bullets) end
     local globAlpha = fx.shotLevel().globAlpha
     for i = 1, #bullets do
         local b = bullets[i]
         local cx, cy = b.x + b.w / 2, b.y + b.h / 2
         if b.owner == "alien" then
             -- (fx.drawEnemyShots)
-        elseif sprites then
-            if b.shell and sprites:has("shot_heavy", "fly") then
+        elseif app.sprites then
+            if b.shell and app.sprites:has("shot_heavy", "fly") then
                 -- The Deepshell's shell: the heavy glob, huge, in its own glow.
                 love.graphics.setBlendMode("add")
                 local k = b.shellScale or 1             -- (Thicker Nacre: a bigger shell)
-                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4 * k, 0.3)
+                app.sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 2.4 * k, 0.3)
                 love.graphics.setBlendMode("alpha")
-                sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6 * k, 1)
+                app.sprites:drawScaled("shot_heavy", "fly", 1, cx, cy, 0, 1.6 * k, 1)
             else
                 local art, rot = globPose(b)
                 local alpha = ((b.mods and b.mods.ghost) and 0.6 or 1) * globAlpha
                 if b.scale then                       -- Heavy Pearls (cardfx2.lua): a bigger glob
-                    sprites:drawScaled(art, "fly", 1, cx, cy, rot, b.scale, alpha)
+                    app.sprites:drawScaled(art, "fly", 1, cx, cy, rot, b.scale, alpha)
                 else
-                    sprites:draw(art, "fly", 1, cx, cy, false, alpha, rot)
+                    app.sprites:draw(art, "fly", 1, cx, cy, false, alpha, rot)
                 end
             end
         else
@@ -9667,8 +9579,8 @@ end
 
 -- HUD ----------------------------------------------------------------------
 local function drawHudIcon(name, cx, cy, alpha)
-    if sprites then
-        sprites:draw("hud_icons", "icons", sprites:named("hud_icons", "icons", name), cx, cy, false, alpha)
+    if app.sprites then
+        app.sprites:draw("hud_icons", "icons", app.sprites:named("hud_icons", "icons", name), cx, cy, false, alpha)
     else
         love.graphics.setColor(MINT[1], MINT[2], MINT[3], alpha)
         love.graphics.circle("fill", cx, cy, 9)
@@ -9693,7 +9605,7 @@ local function drawHUD(state)
         + fonts.small:getWidth("+00") + 24 + 22 + 24 * maxCharges + 14 + 48 + 18
     local full = core + labelW + 24 * jawMax + 26 * slots
     local compactW = core + 24 + countW + 26 + countW
-    local want = settings.hudScale
+    local want = app.settings.hudScale
     local compact = full * want > VIEW_W
     local S = math.min(want, VIEW_W / (compact and compactW or full))
     local W = VIEW_W / S
@@ -9708,7 +9620,7 @@ local function drawHUD(state)
     local midY = math.floor(HUD_H / 2)
     local ty = math.floor((HUD_H - capsH) / 2)
     local sy = ty + (fonts.pixel and 6 or 2)      -- small caps on the caps font's baseline
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
 
     -- The bar holds live state as icons and numbers: the score and growth on
     -- the left; chitin, the Jaw and dashes on the right. Context (the chain,
@@ -9762,7 +9674,7 @@ local function drawHUD(state)
     local subCy = HUD_H + 18
     local mult = state.comboMultiplier and state:comboMultiplier() or 1
     if (state.chain or 0) >= 2 then
-        local pop = motion and (1 + 0.35 * comboPop) or 1
+        local pop = motion and (1 + 0.35 * app.comboPop) or 1
         drawHudIcon("combo", 22 + 12, subCy, mult > 1 and 1 or 0.6)
         local text = (mult > 1) and string.format("X%g", mult) or ("CHAIN " .. state.chain)
         love.graphics.setFont(fonts.hud)
@@ -9790,9 +9702,9 @@ local function drawHUD(state)
         -- Tired after a rescue (game.lua JAW_TIRED): the bar greyed, its
         -- rest running out, nothing growing.
         if Game.jawTired(state) then
-            sprites.tint = { 0.5, 0.5, 0.56 }
+            app.sprites.tint = { 0.5, 0.5, 0.56 }
             ui.bar(1 - (state.jawTiredT or 0) / Game.JAW_TIRED, x, midY, jawBarW, "fill_jaw")
-            sprites.tint = nil
+            app.sprites.tint = nil
         else
             ui.bar(state.bombCharge or 0, x, midY, jawBarW, "fill_jaw")
         end
@@ -9878,7 +9790,7 @@ end
 
 ui.FOOT_SHORT = { ["ARROWS / MOUSE"] = "ARROWS", ["ENTER / DRAG"] = "ENTER" }
 local function drawFooter(state)
-    local S = settings.hudScale
+    local S = app.settings.hudScale
     local W = VIEW_W / S
     love.graphics.push()
     love.graphics.translate(0, VIEW_H - FOOT_H * S)
@@ -9929,7 +9841,7 @@ local function drawFooter(state)
                 end
             end
         elseif menu then
-            local kb = lastDevice == "keyboard"
+            local kb = app.lastDevice == "keyboard"
             if state.mode == "paused" then
                 list = { { kb and "UP/DOWN" or "D-PAD", "CHOOSE" }, { p.take, "SELECT" }, { kb and "ESC" or p.pause, "RESUME" } }
             elseif ui.menu == "main" then
@@ -9950,7 +9862,7 @@ local function drawFooter(state)
             if jawKind then list[#list + 1] = { p.bomb, jawWord } end
             -- What the run's items do (ui.openHeld): a key on the keyboard,
             -- the pause menu on a gamepad.
-            list[#list + 1] = { (lastDevice == "gamepad") and (p.body or p.inspect) or p.inspect, "YOUR BODY" }   -- inspect (inspect.lua; a pad's: its map's)
+            list[#list + 1] = { (app.lastDevice == "gamepad") and (p.body or p.inspect) or p.inspect, "YOUR BODY" }   -- inspect (inspect.lua; a pad's: its map's)
             list[#list + 1] = { p.pause, "PAUSE" }
             if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
         end
@@ -10013,7 +9925,7 @@ end
 
 local function drawPanel(x, y, w, h)
     if ui.has("ui_panel", "panel") then
-        sprites:drawNineSlice("ui_panel", "panel", x, y, w, h, 1)
+        app.sprites:drawNineSlice("ui_panel", "panel", x, y, w, h, 1)
         return
     end
     love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 0.97)
@@ -10046,10 +9958,10 @@ local function drawTitle(state, out)
         -- Smaller here than on the main menu (ui.LOGO_SMALL), so the creature
         -- panel keeps its room; a layer scales about its centre, so the
         -- layer box is set back by the scaled-away half.
-        local e = sprites.entities.logo
+        local e = app.sprites.entities.logo
         local lw, lh = e.w * Sprites.SCALE, e.h * Sprites.SCALE
         local ls = ui.LOGO_SMALL
-        local motion = not settings.reducedMotion
+        local motion = not app.settings.reducedMotion
         local t = now()
         local lx, ly = math.floor((VIEW_W - lw) / 2), top - math.floor(lh * (1 - ls) / 2)
         ui.layer("logo", lx, ly, lw, lh, ui.drawLogo, lx, ly, nil,
@@ -10202,7 +10114,7 @@ local function drawTitle(state, out)
         love.graphics.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
     end
     -- On its way from the start screen to its well (ui.drawRoster): over the panel.
-    if ui.swimFly and (out or 0) == 0 and sprites then drawPlayer(state) end
+    if ui.swimFly and (out or 0) == 0 and app.sprites then drawPlayer(state) end
 end
 
 -- The roster on the creature screen: one well per creature, in
@@ -10228,13 +10140,13 @@ function ui.drawRoster(state, x, y, w, out)
         if chosen then
             ui.button("focus", sx, y, slotW, h)
         elseif ui.has("ui_panel", "inset") then
-            sprites:drawNineSlice("ui_panel", "inset", sx, y, slotW, h, 1)
+            app.sprites:drawNineSlice("ui_panel", "inset", sx, y, slotW, h, 1)
         else
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
             love.graphics.rectangle("fill", sx, y, slotW, h)
         end
-        local art = playerArt({ creatureId = id })
-        if sprites and chosen and out == 0 then
+        local art = app.playerArt({ creatureId = id })
+        if app.sprites and chosen and out == 0 then
             -- The real player swims a small window in the well. A newly
             -- chosen well takes it at once (no swim over from the last one).
             local prev = ui.titleRegion
@@ -10244,7 +10156,7 @@ function ui.drawRoster(state, x, y, w, out)
                 -- 2026-12-03: the creature in view between every screen;
                 -- ui.updateTitleSwim); a creature newly chosen here is
                 -- simply in its own well.
-                if prev and not prev.roster and ui.swim and not isLocked and not settings.reducedMotion then
+                if prev and not prev.roster and ui.swim and not isLocked and not app.settings.reducedMotion then
                     ui.swimFly = { x0 = ui.swim.x, y0 = ui.swim.y, t0 = now() }
                 else
                     ui.swimFly = nil
@@ -10261,20 +10173,20 @@ function ui.drawRoster(state, x, y, w, out)
             if ui.swimFly then
                 -- (on its way here: drawTitle draws it, over the panel)
             elseif isLocked then
-                sprites.tint = ui.LOCKED_TINT                -- a silhouette until it is earned
-                sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy, false, 0.85)
-                sprites.tint = nil
+                app.sprites.tint = ui.LOCKED_TINT                -- a silhouette until it is earned
+                app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", now()), cx, cy, false, 0.85)
+                app.sprites.tint = nil
             else
                 drawPlayer(state)
             end
             love.graphics.setScissor(px, py, pw, ph)
-        elseif sprites and not chosen then
+        elseif app.sprites and not chosen then
             love.graphics.push()
             love.graphics.translate(math.floor(cx), math.floor(cy))
             love.graphics.scale(2 / 3, 2 / 3)
-            if isLocked then sprites.tint = ui.LOCKED_TINT end
-            sprites:draw(art, "idle", 1, 0, 0, false, isLocked and 0.85 or 0.7)
-            sprites.tint = nil
+            if isLocked then app.sprites.tint = ui.LOCKED_TINT end
+            app.sprites:draw(art, "idle", 1, 0, 0, false, isLocked and 0.85 or 0.7)
+            app.sprites.tint = nil
             love.graphics.pop()
         end
         local badge = ui.creatureBadge(id)
@@ -10298,7 +10210,7 @@ function ui.drawRoster(state, x, y, w, out)
     end
     -- The arrows: left/right (or the D-pad) step through the roster.
     love.graphics.setFont(fonts.mid)
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local nudge = motion and math.floor(4 * math.max(0, math.sin(now() * 4)) + 0.5) or 0
     local ay = y + (h - fonts.mid:getHeight()) / 2
     love.graphics.setColor(tint(AMBER, 0.6 + 0.4 * ui.wave(4)))
@@ -10324,13 +10236,13 @@ function ui.drawBadge(level, cx, cy, r)
     local c = fx.THREAT_COLORS[zone]
     local label = Threat.badge(level)
     local sheet = (r >= 14) and "zone_badges_large" or "zone_badges_small"
-    if sprites and sprites.entities[sheet] then
+    if app.sprites and app.sprites.entities[sheet] then
         local x, y = math.floor(cx + 0.5), math.floor(cy + 0.5)
-        sprites:drawScaled(sheet, "zones", sprites:named(sheet, "zones", ui.ZONE_FRAME[zone]), x, y, 0, 1 / Sprites.SCALE, 1)
+        app.sprites:drawScaled(sheet, "zones", app.sprites:named(sheet, "zones", ui.ZONE_FRAME[zone]), x, y, 0, 1 / Sprites.SCALE, 1)
         -- (The pixel font at the badge's own scale, 1x or 2x, to fit its plate.)
         local k = (r >= 14) and 2 or 1
         ui.badgeFonts = ui.badgeFonts or {}
-        if ui.badgeFonts[k] == nil then ui.badgeFonts[k] = sprites:font("font_pixel_small", k) or false end
+        if ui.badgeFonts[k] == nil then ui.badgeFonts[k] = app.sprites:font("font_pixel_small", k) or false end
         local font = ui.badgeFonts[k] or fonts.small
         love.graphics.setFont(font)
         love.graphics.setColor(c[1], c[2], c[3], 1)
@@ -10390,9 +10302,9 @@ end
 drawItemIconPlain = function(state, id, cx, cy, alpha)
     local d = Pool.def(id)
     if d and d.art then id = d.art end        -- a new card borrowing an old card's pictures (cards.lua)
-    if sprites and sprites:has("icons_items", "icons") then
-        local f = sprites:named("icons_items", "icons", id)
-        if f then return sprites:draw("icons_items", "icons", f, cx, cy, false, alpha) end
+    if app.sprites and app.sprites:has("icons_items", "icons") then
+        local f = app.sprites:named("icons_items", "icons", id)
+        if f then return app.sprites:draw("icons_items", "icons", f, cx, cy, false, alpha) end
     end
     drawFallbackIcon(cx, cy, alpha, AMBER)
 end
@@ -10539,7 +10451,7 @@ end
 function ui.lumenRim(cx, cy, w, h, power)
     power = power or 1
     local L = fx.light
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     local t = calm and 0 or now()
     local tex = fx.glowTex()
     local g = ui.LUMEN.glow
@@ -10623,7 +10535,7 @@ function ui.drawBigButton(b, x, y, w, h, focused, armed)
     love.graphics.setFont(fonts.mid)
     local lx, lw = x + 34, w - 46
     local ty = math.floor(y + (h - fonts.mid:getHeight()) / 2) + (fonts.pixel and 3 or 0)
-    local shake = (armed and not settings.reducedMotion) and math.floor(2 * math.sin(now() * 40) + 0.5) or 0
+    local shake = (armed and not app.settings.reducedMotion) and math.floor(2 * math.sin(now() * 40) + 0.5) or 0
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
     love.graphics.printf(label, lx + shake + 3, ty + 3, lw, "center")
     love.graphics.setColor(tint(IVORY, 1))
@@ -10637,7 +10549,7 @@ end
 function ui.placeButton(key, b, cx, cy, w, h, focused, base, armed, seed)
     local L = fx.light
     local f = ui.menuLift[key] or 0
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local t = now()
     local sc = base * (1 + 0.12 * f)
     local rot = motion and (0.022 * math.sin(t * 1.1 + seed * 1.7) * (1 - f)) or 0
@@ -10690,9 +10602,9 @@ function ui.drawMainMenu(state)
     if not ui.drawTitleReef(1) then drawDim(0.68) end
     local top = 40
     if ui.has("logo", "drip") then
-        local e = sprites.entities.logo
+        local e = app.sprites.entities.logo
         local lw, lh = e.w * Sprites.SCALE, e.h * Sprites.SCALE
-        local motion = not settings.reducedMotion
+        local motion = not app.settings.reducedMotion
         local t = now()
         -- Larger for the 16:9 view (ui.LOGO_MENU; was 1.12x): a layer scales
         -- about its centre, so its box is set down by half the growth and
@@ -10724,12 +10636,12 @@ function ui.drawMainMenu(state)
     ui.titleRegion = { x = VIEW_W / 2, y = (waterTop + waterBottom) / 2, hw = 300,
         hh = math.max(10, (waterBottom - waterTop) / 2 - 30) }
     local locked = state.unlocked and not state.unlocked[state.creatureId]
-    if sprites then
+    if app.sprites then
         if locked then
-            local art = playerArt(state)
-            sprites.tint = ui.LOCKED_TINT
-            sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), ui.titleRegion.x, ui.titleRegion.y, false, 0.85)
-            sprites.tint = nil
+            local art = app.playerArt(state)
+            app.sprites.tint = ui.LOCKED_TINT
+            app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", now()), ui.titleRegion.x, ui.titleRegion.y, false, 0.85)
+            app.sprites.tint = nil
         else
             drawPlayer(state)
         end
@@ -10799,7 +10711,7 @@ function ui.discardSavedRun()
     ui.refreshMenus()
 end
 Game.onCheckpoint = function(state, kind)
-    if state ~= game or ui.saveLocked then return end   -- (the title's swarm, a tool's game: not the player's run)
+    if state ~= app.game or ui.saveLocked then return end   -- (the title's swarm, a tool's game: not the player's run)
     local text, why = RunSave.snapshot(state, kind, require("version"))
     if text and pcall(love.filesystem.write, RunSave.FILE, text) then
         if not ui.savedRun then ui.savedRun = true; ui.refreshMenus() end
@@ -10817,9 +10729,9 @@ function ui.continueRun()
     end
     ui.menuArmed, ui.menu = nil, "main"
     ui.resuming = true                                 -- (the run-start reset keeps its save)
-    game = st
-    game:setAimAssist(settings.aimAssist ~= false)
-    Game.resumeCheckpoint(game, kind)
+    app.game = st
+    app.game:setAimAssist(app.settings.aimAssist ~= false)
+    Game.resumeCheckpoint(app.game, kind)
     Sound.play("pickup")
 end
 
@@ -10962,7 +10874,7 @@ function ui.pauseActivate(i)
     end
     ui.pauseArmed = nil
     if b.id == "resume" then
-        Game.keypressed(game, "p")
+        Game.keypressed(app.game, "p")
         Sound.play("pickup")
     elseif b.id == "items" then
         ui.openBody()
@@ -11016,11 +10928,11 @@ end
 -- run pauses while it is open and goes on when it closes.
 function ui.openHeld()
     local C = ui.collection
-    if not game then return end
+    if not app.game then return end
     C.resumeAfter = false
-    if game.mode == "playing" or game.mode == "waveclear" then
-        Game.keypressed(game, "p")                   -- pause the run under it
-        C.resumeAfter = game.mode == "paused"
+    if app.game.mode == "playing" or app.game.mode == "waveclear" then
+        Game.keypressed(app.game, "p")                   -- pause the run under it
+        C.resumeAfter = app.game.mode == "paused"
     end
     C.open, C.t0, C.held, C.index, C.scroll = true, now(), true, 1, 0
     Sound.play("pickup")
@@ -11044,7 +10956,7 @@ end
 -- III does.
 function ui.heldEntries()
     local out = {}
-    local state = game
+    local state = app.game
     if not state then return out end
     local creature = state.creatureId
     for _, id in ipairs(Pool.ORDER) do
@@ -11074,15 +10986,15 @@ end
 function ui.fishIcon(kind, cx, cy, a, unseen, champ)
     local name = kind
     local stand = Game.ART_STANDIN[kind]
-    if champ and sprites.entities[champ] then name = champ
-    elseif stand and not sprites.entities[kind] then name = stand end
-    local e = sprites.entities[name]
+    if champ and app.sprites.entities[champ] then name = champ
+    elseif stand and not app.sprites.entities[kind] then name = stand end
+    local e = app.sprites.entities[name]
     if not e then return end
     local anim = e.anims.idle and "idle" or (e.anims.idle_intact and "idle_intact") or next(e.anims)
     local k = math.min(champ and 1.6 or 1.2, 52 / (math.max(e.w, e.h) * Sprites.SCALE))
-    sprites.tint = unseen and ui.LOCKED_TINT or ((stand and name == stand) and fx.STANDIN_TINT[kind]) or nil
-    sprites:drawScaled(name, anim, sprites:frameAt(name, anim, now()), cx, cy, 0, k, unseen and 0.85 or (a or 1))
-    sprites.tint = nil
+    app.sprites.tint = unseen and ui.LOCKED_TINT or ((stand and name == stand) and fx.STANDIN_TINT[kind]) or nil
+    app.sprites:drawScaled(name, anim, app.sprites:frameAt(name, anim, now()), cx, cy, 0, k, unseen and 0.85 or (a or 1))
+    app.sprites.tint = nil
 end
 
 function ui.collectionItems(tab)
@@ -11092,7 +11004,7 @@ function ui.collectionItems(tab)
         -- answer; the rest "?" (met: save.lua seen.fish_<type>).
         local Fishbook = require("fishbook")
         local function met(key)
-            return Save.hasSeen(ui.profile, key) or (game and game.run and game.run.seen and game.run.seen[key]) or false
+            return Save.hasSeen(ui.profile, key) or (app.game and app.game.run and app.game.run.seen and app.game.run.seen[key]) or false
         end
         local n, total = 0, #Fishbook.ORDER + #Fishbook.CHAMPIONS
         for _, kind in ipairs(Fishbook.ORDER) do if met(Fishbook.key(kind)) then n = n + 1 end end
@@ -11120,17 +11032,17 @@ function ui.collectionItems(tab)
     if tab == 1 then
         for _, id in ipairs(Creatures.ORDER) do
             local c = Creatures.get(id)
-            local locked = game and game.unlocked and not game.unlocked[id]
+            local locked = app.game and app.game.unlocked and not app.game.unlocked[id]
             -- Its badge (the highest Threat won) shows on the card, with its line.
             out[#out + 1] = { name = c.name:upper(), text = c.blurb,
                 note = locked and ("LOCKED. TO UNLOCK: " .. c.unlock.text) or nil, locked = locked,
                 badge = (not locked) and ui.creatureBadge(id) or nil,
                 icon = function(cx, cy)
                     local art = c.art
-                    if not sprites:has(art, "idle") then art = c.fallbackArt or "interceptor" end
-                    if locked then sprites.tint = ui.LOCKED_TINT end
-                    sprites:draw(art, "idle", sprites:frameAt(art, "idle", now()), cx, cy, false, locked and 0.85 or 1)
-                    sprites.tint = nil
+                    if not app.sprites:has(art, "idle") then art = c.fallbackArt or "interceptor" end
+                    if locked then app.sprites.tint = ui.LOCKED_TINT end
+                    app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", now()), cx, cy, false, locked and 0.85 or 1)
+                    app.sprites.tint = nil
                 end }
         end
     elseif tab == 2 then
@@ -11138,7 +11050,7 @@ function ui.collectionItems(tab)
         -- offered yet is a "?" (discovery: the systems review 4.9, the
         -- owner's picks, 2026-12-02); the run under way counts.
         local function seenCard(id)
-            return Save.hasSeen(ui.profile, id) or (game and game.run and game.run.seen and game.run.seen[id]) or false
+            return Save.hasSeen(ui.profile, id) or (app.game and app.game.run and app.game.run.seen and app.game.run.seen[id]) or false
         end
         local seenN = 0
         for _, id in ipairs(Pool.ORDER) do if seenCard(id) then seenN = seenN + 1 end end
@@ -11218,7 +11130,7 @@ function ui.collectionItems(tab)
     elseif tab == 3 then
         -- The families' ranks (the item overhaul): what each rank adds, and
         -- the run's count.
-        local held = game and Traits.familyCounts(game) or {}
+        local held = app.game and Traits.familyCounts(app.game) or {}
         for _, tag in ipairs(Families.ORDER) do
             local n = held[tag] or 0
             local lines = {}
@@ -11229,7 +11141,7 @@ function ui.collectionItems(tab)
             local note = "GROW " .. tag .. " ITEMS TO RANK UP."
             local E = Families.EACH[tag]                  -- (its bonus for each card grown: Venom's commons)
             if E then note = note .. " " .. E.short end
-            if game and game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. n end
+            if app.game and app.game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. n end
             local size = Milestones.familySize(tag)
             local open = ui.profile and Milestones.familyOpen(ui.profile, tag)
             if open then
@@ -11419,7 +11331,7 @@ function ui.drawRecords(x, y, w, h)
     end
     -- The footer.
     local pr = prompts()
-    local kb = lastDevice ~= "gamepad"
+    local kb = app.lastDevice ~= "gamepad"
     local back = kb and "ESC" or pr.back
     local group = kb and "TAB  NEXT GROUP" or ((pr == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
     love.graphics.setColor(tint(IVORY, 0.6))
@@ -11611,11 +11523,11 @@ function ui.drawCollection()
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        local back = (lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.back
+        local back = (app.lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.back
         local variantKey = (not C.held and ui.collLayoutTab() == 2 and not noVariants)
-            and (((lastDevice == "keyboard") and "V" or p.inspect) .. "  VARIANT   ") or ""   -- (p.inspect: the Y button's name)
+            and (((app.lastDevice == "keyboard") and "V" or p.inspect) .. "  VARIANT   ") or ""   -- (p.inspect: the Y button's name)
         -- (A pad browses on the D-pad and changes group on the shoulders.)
-        local kb = lastDevice ~= "gamepad"
+        local kb = app.lastDevice ~= "gamepad"
         local browse = kb and "ARROWS" or "D-PAD"
         local group = kb and "TAB  NEXT GROUP" or ((p == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
         love.graphics.printf(string.format(C.held and "%d / %d      %s  BROWSE   %s  RESUME"
@@ -11648,7 +11560,7 @@ function ui.collectionKey(key)
         C.open = false
         if C.held then
             C.held = false
-            if C.resumeAfter and game and game.mode == "paused" then Game.keypressed(game, "p") end
+            if C.resumeAfter and app.game and app.game.mode == "paused" then Game.keypressed(app.game, "p") end
             C.resumeAfter = false
         end
         Sound.play("pickup")
@@ -11750,9 +11662,9 @@ end
 
 function ui.summaryRect()
     local w = ui.SUMMARY_W
-    local h = (game and game.run) and ui.summaryLayout(game).h or ui.SUMMARY_H
+    local h = (app.game and app.game.run) and ui.summaryLayout(app.game).h or ui.SUMMARY_H
     -- (Up from a larger HUD's taller foot.)
-    return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H * settings.hudScale - h) / 2), w, h
+    return (VIEW_W - w) / 2, math.floor((HUD_H + VIEW_H - FOOT_H * app.settings.hudScale - h) / 2), w, h
 end
 
 -- The summary's buttons: HUNT AGAIN and MAIN MENU, and between them (a won
@@ -11760,10 +11672,10 @@ end
 function ui.summaryChoices()
     local p = prompts()
     local list = { { id = "again", label = "HUNT AGAIN", key = p.restart } }
-    if game and game.mode == "victory" and not game.endless then
+    if app.game and app.game.mode == "victory" and not app.game.endless then
         list[#list + 1] = { id = "deeper", label = "DIVE DEEPER", key = "ENDLESS WAVES" }
     end
-    list[#list + 1] = { id = "menu", label = "MAIN MENU", key = (lastDevice == "keyboard") and "ESC" or p.settings }
+    list[#list + 1] = { id = "menu", label = "MAIN MENU", key = (app.lastDevice == "keyboard") and "ESC" or p.settings }
     return list
 end
 function ui.summaryButton(i, n)
@@ -11789,7 +11701,7 @@ local function drawSummaryBody(state, x, y, w, h)
     local top = y + L.top
 
     -- The numbers count up as the summary opens.
-    local k = settings.reducedMotion and 1 or math.max(0, math.min(1, (now() - ui.summaryT0() - 0.35) / 0.9))
+    local k = app.settings.reducedMotion and 1 or math.max(0, math.min(1, (now() - ui.summaryT0() - 0.35) / 0.9))
     k = 1 - (1 - k) ^ 3
     local function up(n) return math.floor((n or 0) * k + 0.5) end
     local depth = Waves.SECTORS[Waves.sector(state.wave)] or "shallows"
@@ -11826,7 +11738,7 @@ local function drawSummaryBody(state, x, y, w, h)
             love.graphics.setColor(tint(IVORY, 0.66))
             love.graphics.print(r[1], cx, ry + labelDrop)
             if r[3] then
-                love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+                love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
                 love.graphics.print("NEW", cx + fonts.small:getWidth(r[1]) + 10, ry + labelDrop)
             end
             -- A value too long for its row falls back to its short form.
@@ -11859,7 +11771,7 @@ local function drawSummaryBody(state, x, y, w, h)
     local opened = (ui.bankedRun == run and ui.payout and ui.payout.unlocked) or {}
     local reached = (ui.bankedRun == run and ui.payout and ui.payout.milestones) or {}
     if #opened > 0 then
-        love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+        love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + L.noteY, w, "center")
     elseif #reached > 0 then
         local m = reached[1]
@@ -11867,10 +11779,10 @@ local function drawSummaryBody(state, x, y, w, h)
         if m.keystone then line = line .. "  OPENS " .. Pool.def(m.keystone).name:upper() end
         if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
-        love.graphics.setColor(tint(AMBER, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+        love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf(line, x, y + L.noteY, w, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
-        love.graphics.setColor(tint(CORAL, settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+        love.graphics.setColor(tint(CORAL, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         love.graphics.printf(Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
             x, y + L.noteY, w, "center")
     end
@@ -11941,38 +11853,38 @@ function ui.summaryKey(key)
 end
 
 function ui.huntAgain()
-    Game.keypressed(game, "return")
+    Game.keypressed(app.game, "return")
 end
 
 function ui.diveDeeper()
-    if game:diveDeeper() then Sound.play("dive") end
+    if app.game:diveDeeper() then Sound.play("dive") end
 end
 
 -- Back to the title: a fresh game on the same creature (the run is banked).
 -- A run left unfinished is not banked; what it discovered (the cards it
 -- offered, the fish it met) still joins the Collection (save.lua Save.see).
 function ui.keepDiscoveries()
-    if game and game.run and ui.bankedRun ~= game.run and game.mode ~= "title" and ui.profile then
-        Save.see(ui.profile, game.run)
+    if app.game and app.game.run and ui.bankedRun ~= app.game.run and app.game.mode ~= "title" and ui.profile then
+        Save.see(ui.profile, app.game.run)
         Milestones.claim(ui.profile)                    -- (a boss beaten or wave 9 reached counts, left or not)
         pcall(Save.write, love.filesystem, ui.profile)
         -- (and its pace: a run left part way still tells where the time went;
         -- not a run kept to continue, which writes its own at its end)
         if not ui.savedRun then
-            if (game.run.result or "") == "" then game.run.result = "quit" end
-            pcall(ui.writeRunLog, game)
+            if (app.game.run.result or "") == "" then app.game.run.result = "quit" end
+            pcall(ui.writeRunLog, app.game)
         end
     end
 end
 
 function ui.toMenu()
-    local id = game.creatureId
+    local id = app.game.creatureId
     ui.keepDiscoveries()                               -- (left from the pause menu)
-    game = Game.new({ creature = id })
-    game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
+    app.game = Game.new({ creature = id })
+    app.game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
     ui.syncUnlocks()
     Effects.clear()
-    toast, ui.swim, ui.handoff, ui.titleOutT0 = nil, nil, nil, nil
+    app.toast, ui.swim, ui.handoff, ui.titleOutT0 = nil, nil, nil, nil
     fx.levelTexts, fx.chunks = {}, {}
     ui.menu, ui.menuFocus = "main", 1
     Sound.play("pickup")
@@ -11984,7 +11896,7 @@ function ui.letterbox() return fx.letterbox() end
 
 -- Which summary button (1 or 2) is under a window point, if any.
 function ui.summaryHit(mx, my)
-    if not (game and (game.mode == "gameover" or game.mode == "victory"))
+    if not (app.game and (app.game.mode == "gameover" or app.game.mode == "victory"))
         or ui.settingsOpen or ui.workshopOpen then
         return nil
     end
@@ -12016,7 +11928,7 @@ ui.TIDE_W, ui.TIDE_H, ui.TIDE_GAP, ui.TIDE_Y, ui.TIDE_LOCK = 330, 330, 56, 390, 
 function ui.tideAge() return now() - (ui.modeT0 or 0) end
 
 -- Tide id's reward line and short one, as this run reads them (tides.lua).
-function ui.tideReward(id) return ui.TIDES.reward(id, game and game.run and game.run.closed) end
+function ui.tideReward(id) return ui.TIDES.reward(id, app.game and app.game.run and app.game.run.closed) end
 
 function ui.drawTideCard(id, x, y, w, h, focused)
     local def = ui.TIDES.DEFS[id]
@@ -12046,7 +11958,7 @@ function ui.drawTide(state)
     love.graphics.printf((state.tideRoutes and "CHOOSE THE ROUTE TO WAVE " or "CHOOSE THE WATER FOR WAVE ") .. (state.wave + 1),
         0, 92, VIEW_W, "center")
     local w, h, gap = ui.TIDE_W, ui.TIDE_H, ui.TIDE_GAP
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local age, t = ui.tideAge(), now()
     for i, id in ipairs(state.tideOffer or {}) do
         local focused = ui.tideFocus == i
@@ -12090,7 +12002,7 @@ ui.DESCENT_W, ui.DESCENT_H, ui.DESCENT_GAP, ui.DESCENT_Y, ui.DESCENT_LOCK = 300,
 -- Each stop's picture (art/src/descent_events.lua, art job 31: 84x28 art px,
 -- 252x84 on the card) under the title's rule; the card grows PIC for it.
 ui.DESCENT_PIC = 92
-function ui.descentArt() return sprites and sprites:has("descent_events", "scene") end
+function ui.descentArt() return app.sprites and app.sprites:has("descent_events", "scene") end
 function ui.descentH() return ui.DESCENT_H + (ui.descentArt() and ui.DESCENT_PIC or 0) end
 
 function ui.drawDescentCard(id, x, y, w, h, focused, d)
@@ -12103,10 +12015,10 @@ function ui.drawDescentCard(id, x, y, w, h, focused, d)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
     love.graphics.rectangle("fill", x + 24, y + 94, w - 48, 3)
     local pic = 0
-    local frame = ui.descentArt() and sprites:named("descent_events", "scene", id)
+    local frame = ui.descentArt() and app.sprites:named("descent_events", "scene", id)
     if frame then
         love.graphics.setColor(1, 1, 1, 1)
-        sprites:draw("descent_events", "scene", frame, x + w / 2, y + 104 + 42, false, 1, 0)
+        app.sprites:draw("descent_events", "scene", frame, x + w / 2, y + 104 + 42, false, 1, 0)
         pic = ui.DESCENT_PIC
     end
     for _, r in ipairs({ { "GAIN", Descent.gainText(id, d), MINT, 112 + pic }, { "COST", def.cost, CORAL, 222 + pic } }) do
@@ -12129,7 +12041,7 @@ function ui.drawDescent(state)
     local offer = state.descentOffer or {}
     local n = #offer
     local w, h, gap = ui.DESCENT_W, ui.descentH(), ui.DESCENT_GAP
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local age, t = now() - (ui.modeT0 or 0), now()
     local d = math.max(1, state.run and state.run.bosses or 1)
     for i, id in ipairs(offer) do
@@ -12155,13 +12067,13 @@ function ui.drawDescent(state)
 end
 
 function ui.descentActivate(i)
-    if not game or game.mode ~= "descent" or now() - (ui.modeT0 or 0) < ui.DESCENT_LOCK then return end
+    if not app.game or app.game.mode ~= "descent" or now() - (ui.modeT0 or 0) < ui.DESCENT_LOCK then return end
     ui.descentFocus = i
-    if game:chooseDescent(i) then ui.spin = 1.0 end
+    if app.game:chooseDescent(i) then ui.spin = 1.0 end
 end
 
 function ui.descentKey(key)
-    local n = #(game.descentOffer or {})
+    local n = #(app.game.descentOffer or {})
     if key == "left" or key == "a" or key == "right" or key == "d" then
         local f = math.max(1, math.min(n, ui.descentFocus + ((key == "left" or key == "a") and -1 or 1)))
         if f ~= ui.descentFocus then
@@ -12176,13 +12088,13 @@ function ui.descentKey(key)
 end
 
 function ui.tideActivate(i)
-    if not game or game.mode ~= "tide" or ui.tideAge() < ui.TIDE_LOCK then return end
+    if not app.game or app.game.mode ~= "tide" or ui.tideAge() < ui.TIDE_LOCK then return end
     ui.tideFocus = i
-    if game:chooseTide(i) then ui.spin = 1.0 end
+    if app.game:chooseTide(i) then ui.spin = 1.0 end
 end
 
 function ui.tideKey(key)
-    local n = #(game.tideOffer or {})
+    local n = #(app.game.tideOffer or {})
     if key == "left" or key == "a" or key == "right" or key == "d" then
         local f = math.max(1, math.min(n, ui.tideFocus + ((key == "left" or key == "a") and -1 or 1)))
         if f ~= ui.tideFocus then
@@ -12197,15 +12109,15 @@ function ui.tideKey(key)
 end
 
 function ui.mouseTarget(mx, my)
-    if not game or ui.settingsOpen or ui.workshopOpen or ui.body.open then return nil end
+    if not app.game or ui.settingsOpen or ui.workshopOpen or ui.body.open then return nil end
     if ui.collection.open then
         local what, i = ui.collectionHit(mx, my)
         return what and ("coll" .. what), i
     end
-    if game.mode == "title" and ui.menu == "main" then
+    if app.game.mode == "title" and ui.menu == "main" then
         local i = ui.buttonAt(mx, my, "main", #ui.MAIN_MENU)
         return i and "main", i
-    elseif game.mode == "title" then
+    elseif app.game.mode == "title" then
         local i = ui.buttonAt(mx, my, "corner", #ui.CORNER)
         if i then return "corner", i end
         if ui.buttonAt(mx, my, "modify", 1) then return "modify", 1 end
@@ -12216,19 +12128,19 @@ function ui.mouseTarget(mx, my)
         end
         i = ui.rosterAt(mx, my)
         return i and "roster", i
-    elseif game.mode == "paused" then
+    elseif app.game.mode == "paused" then
         local i = ui.buttonAt(mx, my, "pause", #ui.PAUSE_MENU)
         return i and "pause", i
-    elseif game.mode == "tide" then
-        local i = ui.buttonAt(mx, my, "tide", #(game.tideOffer or {}))
+    elseif app.game.mode == "tide" then
+        local i = ui.buttonAt(mx, my, "tide", #(app.game.tideOffer or {}))
         return i and "tide", i
-    elseif game.mode == "descent" then
-        local i = ui.buttonAt(mx, my, "descent", #(game.descentOffer or {}))
+    elseif app.game.mode == "descent" then
+        local i = ui.buttonAt(mx, my, "descent", #(app.game.descentOffer or {}))
         return i and "descent", i
-    elseif game.mode == "draft" then
+    elseif app.game.mode == "draft" then
         local i, id = ui.draftHit(mx, my)
         return i and "draft", i, id
-    elseif game.mode == "shop" then
+    elseif app.game.mode == "shop" then
         return nil                                    -- (the shop's own: ui.shopMouse*)
     end
     local i = ui.summaryHit(mx, my)
@@ -12237,7 +12149,7 @@ end
 
 -- The wheel scrolls the Collection's grid.
 function love.wheelmoved(dx, dy)
-    if game and ui.collection.open and dy ~= 0 then
+    if app.game and ui.collection.open and dy ~= 0 then
         ui.collection.scroll = (ui.collection.scroll or 0) - dy
     end
 end
@@ -12256,12 +12168,12 @@ function love.mousemoved(mx, my)
         ui.draftHover(i, id)
         return
     end
-    if game and game.mode == "shop" then
+    if app.game and app.game.mode == "shop" then
         ui.shopMouseMoved(mx, my)
         return
     end
     if not what then
-        if ui.cornerFocus and game and game.mode == "title" then ui.cornerFocus = nil end
+        if ui.cornerFocus and app.game and app.game.mode == "title" then ui.cornerFocus = nil end
         ui.modifyFocus = nil
         ui.rosterHover, ui.rosterUpHot = nil, nil
         return
@@ -12296,11 +12208,11 @@ function love.mousepressed(mx, my, button)
         if button == 2 then ui.closeBody() end
         return
     end
-    if game and game.mode == "shop" then              -- pick up, put down; a right-click sells
+    if app.game and app.game.mode == "shop" then              -- pick up, put down; a right-click sells
         ui.shopMousePressed(mx, my, button)
         return
     end
-    if button == 2 and game and ui.collection.open then ui.collectionKey("escape"); return end   -- (as YOUR BODY)
+    if button == 2 and app.game and ui.collection.open then ui.collectionKey("escape"); return end   -- (as YOUR BODY)
     if button ~= 1 then return end
     local what, i, id = ui.mouseTarget(mx, my)
     if what == "draft" then
@@ -12323,9 +12235,9 @@ function love.mousepressed(mx, my, button)
     elseif what == "roster" then
         -- A click chooses a creature; a click on the chosen one hunts (as Enter).
         local id = Creatures.ORDER[i]
-        if id == game.creatureId then
-            Game.keypressed(game, "return")
-        elseif game:setCreature(id) then
+        if id == app.game.creatureId then
+            Game.keypressed(app.game, "return")
+        elseif app.game:setCreature(id) then
             Sound.play("pickup")
         end
     elseif what == "tide" then
@@ -12345,13 +12257,13 @@ end
 
 -- Letting go of a card dragged in the shop puts it down.
 function love.mousereleased(mx, my, button)
-    if game and game.mode == "shop" then ui.shopMouseReleased(mx, my, button) end
+    if app.game and app.game.mode == "shop" then ui.shopMouseReleased(mx, my, button) end
 end
 
 -- When the summary shows: at once after a win; after a death, once the swarm
 -- has fed (Game.DEATH_TIME), so the body's end plays uncovered.
 function ui.summaryT0()
-    local died = game and game.mode == "gameover"
+    local died = app.game and app.game.mode == "gameover"
     return (ui.modeT0 or 0) + (died and Game.DEATH_TIME or 0)
 end
 
@@ -12367,7 +12279,7 @@ end
 local function drawWaveClear(state)
     local w, h = 520, 112
     local x, y = (VIEW_W - w) / 2, 292
-    local S = settings.hudScale
+    local S = app.settings.hudScale
     love.graphics.push()
     love.graphics.translate(VIEW_W / 2, y + h / 2)
     love.graphics.scale(S, S)
@@ -12424,7 +12336,7 @@ end
 -- The button row, left to right: reroll, banish, skip (a level pick's Skip
 -- carries its stat buff).
 local function draftButtons()
-    if game and not Game.opened(game, "banish") then return { DRAFT_REROLL, DRAFT_SKIP } end
+    if app.game and not Game.opened(app.game, "banish") then return { DRAFT_REROLL, DRAFT_SKIP } end
     return { DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP }
 end
 local function buttonW() return draftUI.btnW end
@@ -12438,10 +12350,10 @@ end
 
 -- Reset the focus when a new draft opens (each draft is a new table).
 local function syncDraftUI()
-    if game.draft ~= draftUI.draft then
-        draftUI.draft = game.draft
+    if app.game.draft ~= draftUI.draft then
+        draftUI.draft = app.game.draft
         draftUI.age = 0                       -- seconds open, counted in love.update
-        local n = game.draft and #game.draft.offers or 0
+        local n = app.game.draft and #app.game.draft.offers or 0
         draftUI.focus = (n > 0) and 1 or DRAFT_SKIP
         draftUI.lastCard = 1                  -- the card BANISH takes: the last one in focus
         draftUI.denied = nil
@@ -12457,7 +12369,7 @@ local function syncDraftUI()
         draftUI.cardH, draftUI.cardY, draftUI.btnY = CARD_H, CARD_Y, BTN_Y
         -- A graft's text runs long: a wider, taller card, lower (its
         -- crown clear of the heading), the buttons under it.
-        if game.draft and game.draft.kind == "graft" then
+        if app.game.draft and app.game.draft.kind == "graft" then
             local G = ui.GRAFT_CARD
             draftUI.cardW, draftUI.gap = G.w, G.gap
             draftUI.cardH, draftUI.cardY, draftUI.btnY = G.h, G.y, G.btnY
@@ -12478,7 +12390,7 @@ end
 
 draftMoveInner = function(dx, dy)
     syncDraftUI()
-    local n = #game.draft.offers
+    local n = #app.game.draft.offers
     local f = draftUI.focus
     local list = draftButtons()
     if f < DRAFT_REROLL then
@@ -12507,7 +12419,7 @@ end
 -- Text in a rainbow, each letter its own hue, dancing up and down.
 function ui.rainbowText(text, cx, y, font, alpha, speed)
     love.graphics.setFont(font)
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local t = motion and now() or 0
     local w = font:getWidth(text)
     local x = math.floor(cx - w / 2)
@@ -12528,12 +12440,12 @@ local function draftActivate(which)
     syncDraftUI()
     if draftUI.age < DRAFT_LOCK then return end
     which = which or draftUI.focus
-    if which < DRAFT_REROLL and game.draft.kind == "stat" then
+    if which < DRAFT_REROLL and app.game.draft.kind == "stat" then
         -- A level's stat upgrade (statbuffs.lua).
-        local ok, kind = game:draftPick(which)
+        local ok, kind = app.game:draftPick(which)
         if not ok then return end
-        local S = require("statbuffs").def(kind, game)
-        toast = { text = S.name:upper() .. ": " .. S.short, color = MINT, t0 = now() }
+        local S = require("statbuffs").def(kind, app.game)
+        app.toast = { text = S.name:upper() .. ": " .. S.short, color = MINT, t0 = now() }
         Sound.play("shieldup")
         Effects.gore(cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2, 2.5, Effects.ui)
         ui.spin = 1.4
@@ -12541,11 +12453,11 @@ local function draftActivate(which)
     end
     if which < DRAFT_REROLL then
         -- A boss's part (it announces itself: the "graft" event).
-        if not game:draftPick(which) then return end
+        if not app.game:draftPick(which) then return end
         Effects.gore(cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2, 2.5, Effects.ui)
         ui.spin = 1.4                                  -- the backdrop whirls
     elseif which == DRAFT_REROLL then
-        if game:draftReroll() then
+        if app.game:draftReroll() then
             Sound.play("pickup")
             draftUI.pressAt[DRAFT_REROLL] = now()
             ui.spin = 1.0
@@ -12554,29 +12466,29 @@ local function draftActivate(which)
         end
     elseif which == DRAFT_BANISH then
         local i = draftUI.lastCard or 1
-        local id = game.draft.offers[i]
-        if id and game:draftBanish(i) then
+        local id = app.game.draft.offers[i]
+        if id and app.game:draftBanish(i) then
             draftUI.pressAt[DRAFT_BANISH] = now()
             draftUI.pulse[i] = 1
             ui.spin = 1.0
             Sound.play("pickup", 0.7)
-            toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
+            app.toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
         else
             deny(DRAFT_BANISH)
         end
     elseif which == DRAFT_SKIP then
         -- A missing layer mended (game.lua draftSkip).
         draftUI.pressAt[DRAFT_SKIP] = now()
-        local reward = game:skipReward()
-        game:draftSkip()
+        local reward = app.game:skipReward()
+        app.game:draftSkip()
         Sound.play("pickup")
-        if reward == "chitin" then toast = { text = "A LAYER OF CHITIN MENDED", color = MINT, t0 = now() } end
+        if reward == "chitin" then app.toast = { text = "A LAYER OF CHITIN MENDED", color = MINT, t0 = now() } end
     end
 end
 
 local function draftKey(key)
-    if (key == "escape" or key == "backspace") and game.draft and game.draft.fromShop then   -- (back to the Den)
-        if game:growthBack() then Sound.play("hit", 1.2) end
+    if (key == "escape" or key == "backspace") and app.game.draft and app.game.draft.fromShop then   -- (back to the Den)
+        if app.game:growthBack() then Sound.play("hit", 1.2) end
         return
     end
     if key == "left" or key == "a" then draftMove(-1, 0)
@@ -12585,12 +12497,12 @@ local function draftKey(key)
     elseif key == "down" or key == "s" then draftMove(0, 1)
     elseif key == "return" then draftActivate()
     elseif key == "1" or key == "2" or key == "3" or key == "4" then
-        if tonumber(key) <= #game.draft.offers then draftActivate(tonumber(key)) end
+        if tonumber(key) <= #app.game.draft.offers then draftActivate(tonumber(key)) end
     elseif key == "r" then draftActivate(DRAFT_REROLL)
     elseif key == "i" then                               -- inspect: a tooltip on the focused thing
         ui.insp.padOn = not ui.insp.padOn
         Sound.play("hit", ui.insp.padOn and 1.4 or 1.1)
-    elseif key == "b" and Game.opened(game, "banish") then
+    elseif key == "b" and Game.opened(app.game, "banish") then
         if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
         draftActivate(DRAFT_BANISH)
     end
@@ -12625,12 +12537,12 @@ end
 -- rarity's own frame until the family's art exists. frame: a rarity, or a
 -- rarity and family ("epic_acid", from ui.frameFor).
 local function drawFrame(rarity, x, y, w, h, alpha)
-    if sprites and sprites:has("card_frames", rarity) then
-        sprites:drawNineSlice("card_frames", rarity, x, y, w, h, alpha)
+    if app.sprites and app.sprites:has("card_frames", rarity) then
+        app.sprites:drawNineSlice("card_frames", rarity, x, y, w, h, alpha)
         local fam = rarity:match("^keystone_(%a+)$")
-        if fam and sprites:has("card_frames", "crown_" .. fam) then
+        if fam and app.sprites:has("card_frames", "crown_" .. fam) then
             love.graphics.setColor(1, 1, 1, alpha or 1)
-            sprites:draw("card_frames", "crown_" .. fam, 1, x + w / 2, y)   -- (on the frame's pixel grid)
+            app.sprites:draw("card_frames", "crown_" .. fam, 1, x + w / 2, y)   -- (on the frame's pixel grid)
         end
     elseif rarity:find("_", 1, true) then
         drawFrame(rarity:match("^(%a+)_"), x, y, w, h, alpha)   -- (the family's art not drawn yet)
@@ -12673,7 +12585,7 @@ end
 -- Sprites:drawTier, which leaves the short cards bare).
 function ui.drawTierMark(id, tier, x, y, w, h)
     local def = Pool.def(id)
-    if sprites then sprites:drawTier(def and def.family, tier, x, y, w, h, 1) end
+    if app.sprites then app.sprites:drawTier(def and def.family, tier, x, y, w, h, 1) end
 end
 
 -- The card's shared parts: frame, focus, label, icon, name, text, footnote.
@@ -12691,7 +12603,7 @@ ui.TAG_COLOR = {
 ui.TAG_STANDARD = {}
 for fam, c in pairs(ui.TAG_COLOR) do ui.TAG_STANDARD[fam] = c end
 function ui.applyFamilyColours()
-    local cb = settings.colourblind
+    local cb = app.settings.colourblind
     for fam, c in pairs(ui.TAG_STANDARD) do
         ui.TAG_COLOR[fam] = (cb and Families.COLOURBLIND[fam]) or c
     end
@@ -12762,7 +12674,7 @@ function ui.drawInspect()
     end
     local items, target = ui.insp.items, nil
     -- The mouse inspects when it is in use: not a pad player, or moved lately.
-    if lastDevice ~= "gamepad" or now() - (ui.mouseAt or -9) < 3 then
+    if app.lastDevice ~= "gamepad" or now() - (ui.mouseAt or -9) < 3 then
         local mx, my = love.mouse.getPosition()
         local scale, offX, offY, scaleY = ui.letterbox()
         local vx, vy = (mx - offX) / scale, (my - offY) / scaleY
@@ -12789,18 +12701,18 @@ end
 -- YOUR BODY in the pause menu). It pauses the run under it.
 ui.body = { open = false, focus = 1, entries = {}, resume = false }
 function ui.openBody()
-    if not game then return end
+    if not app.game then return end
     ui.body.resume = false
-    if game.mode == "playing" or game.mode == "waveclear" then
-        Game.keypressed(game, "p")
-        ui.body.resume = game.mode == "paused"
+    if app.game.mode == "playing" or app.game.mode == "waveclear" then
+        Game.keypressed(app.game, "p")
+        ui.body.resume = app.game.mode == "paused"
     end
     ui.body.open, ui.body.focus = true, 1                    -- (the window opens: ui.win)
     Sound.play("pickup")
 end
 function ui.closeBody()
     ui.body.open = false
-    if ui.body.resume and game and game.mode == "paused" then Game.keypressed(game, "p") end
+    if ui.body.resume and app.game and app.game.mode == "paused" then Game.keypressed(app.game, "p") end
     Sound.play("hit", 1.6)
 end
 function ui.bodyKey(key)
@@ -12868,7 +12780,7 @@ function ui.drawGems(fam, n, x, cy, alpha)
         local gx = x + (k - 1) * (s + gap) + s / 2
         if ui.has("ui_gems", fam:lower()) then
             -- (at its own size, ui.GEM: the sprite drawer's scale is the world's)
-            local e = sprites.entities.ui_gems
+            local e = app.sprites.entities.ui_gems
             local q = e.anims[fam:lower()].quads[1]
             local sc = s / (e.w or 11)
             love.graphics.setColor(1, 1, 1, alpha or 1)
@@ -12936,7 +12848,7 @@ ui.ART_W, ui.ART_H = 216, 84                    -- the window: card_hd 1:1, card
 ui.HD_SHEETS = 99                               -- card_hd_01 .. as many as are drawn (a missing one is passed over; each card's look cached)
 ui.cardArtCache = {}
 function ui.cardArt(id)
-    if not (id and sprites) then return nil end
+    if not (id and app.sprites) then return nil end
     local d = Pool.def(id)
     if d and d.art then id = d.art end        -- a new card borrowing an old card's pictures (cards.lua)
     local hit = ui.cardArtCache[id]
@@ -12944,7 +12856,7 @@ function ui.cardArt(id)
     local found = false
     for k = 1, ui.HD_SHEETS do
         local name = string.format("card_hd_%02d", k)
-        local e = sprites.entities[name]
+        local e = app.sprites.entities[name]
         local a = e and e.anims.art
         local f = a and a.index and a.index[id]
         if f then
@@ -12952,8 +12864,8 @@ function ui.cardArt(id)
             break
         end
     end
-    if not found and sprites:has("card_art", "art") then
-        local f = sprites:named("card_art", "art", id)
+    if not found and app.sprites:has("card_art", "art") then
+        local f = app.sprites:named("card_art", "art", id)
         if f then found = { "card_art", f, Sprites.SCALE } end
     end
     ui.cardArtCache[id] = found
@@ -12981,7 +12893,7 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
         local x2, y2 = love.graphics.transformPoint(ax + aw, ay + ah)
         love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
             math.max(0, math.floor(x2 - x1 + 0.5)), math.max(0, math.floor(y2 - y1 + 0.5)))
-        local e = sprites.entities[art[1]]
+        local e = app.sprites.entities[art[1]]
         love.graphics.setColor(1, 1, 1, 1)
         love.graphics.draw(e.image, e.anims.art.quads[art[2]], ax - (ui.ART_W - aw) / 2, ay, 0, art[3], art[3])
         love.graphics.setScissor(sx, sy, sw, sh)
@@ -13102,7 +13014,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
         v = (pick ~= "base") and pick or nil
         found = (v == nil) or (it.variants and it.variants[v]) or false
     end
-    local state = C.held and game or nil
+    local state = C.held and app.game or nil
     local saved = draftUI.held
     draftUI.held = state and Traits.familyCounts(state) or {}
     local holes = {}
@@ -13363,7 +13275,7 @@ end
 local function drawButton(which, label, detail, enabled, detailColor)
     local x = buttonX(which) + shake(which)
     local focused = draftUI.focus == which
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     -- Pressable buttons: the face rides above its shadow and presses flat
     -- onto it when used; disabled ones have no shadow.
     local pressed = (now() - draftUI.pressAt[which]) < 0.12
@@ -13447,7 +13359,7 @@ local function drawDraft(state)
         local rot = 0.022 * math.sin(t * 1.1 + i * 2.1)
             + (1 - back) * 0.35 * (i - 2 + 0.5)
             + 0.06 * math.sin(40.8 * e) * pulse ^ 2 * ((i % 2 == 0) and 1 or -1)
-        if settings.reducedMotion then
+        if app.settings.reducedMotion then
             offY, rot = 0, 0
             sc = (cardFocus and i == f) and 1.08 or ((recede > 0) and 0.95 or 1)
         end
@@ -13466,7 +13378,7 @@ local function drawDraft(state)
             { variant = variant, tx = tx, ty = ty, holes = holes, dim = 0.3 * recede })
         if cardFocus and i == f then
             ui.rainbowRim(cardX(i) + draftUI.cardW / 2, cardY + cardH / 2 + offY, draftUI.cardW, cardH, rot, sc,
-                settings.reducedMotion and 1 or lift)
+                app.settings.reducedMotion and 1 or lift)
         end
     end
 
@@ -13480,7 +13392,7 @@ local function drawDraft(state)
         drawButton(DRAFT_BANISH, "BANISH", (d.kind == "graft") and "NOT FOR GRAFTS" or "NOT FOR STATS", false, IVORY)
     end
     -- Skip: a missing layer mended.
-    local reward = game:skipReward()
+    local reward = app.game:skipReward()
     local skipDetail = (reward == "chitin") and "+1 CHITIN LAYER" or "NOTHING"
     drawButton(DRAFT_SKIP, "SKIP", skipDetail, true, (reward == "chitin") and MINT or IVORY)
     love.graphics.setFont(fonts.small)
@@ -13496,7 +13408,7 @@ local function drawDraft(state)
     end
     ui.inspectable("skip", buttonX(DRAFT_SKIP), draftUI.btnY, buttonW(), BTN_H, function()
         return { title = "SKIP", color = IVORY, sub = "PASS ON THIS PICK",
-            lines = { { text = (game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
+            lines = { { text = (app.game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
     end)
     if ui.insp.padOn then
         local f = draftUI.focus
@@ -13510,7 +13422,7 @@ end
 -- back for DRAFT_LOCK like the keys. ui.draftHit mirrors the layout of
 -- drawDraft, unscaled (a focused card's swell is small).
 function ui.draftHit(mx, my)
-    local d = game and game.draft
+    local d = app.game and app.game.draft
     if not d then return nil end
     syncDraftUI()
     local scale, offX, offY, scaleY = ui.letterbox()
@@ -13567,7 +13479,7 @@ end
 --   and the wave begins (the owner, 2026-11-30).
 -- (Its parts live in one table, SH: main.lua is at Lua's 200-local limit.)
 -- ---------------------------------------------------------------------------
-local SH = {}
+local SH = app.SH
 SH.Body = require("body")
 -- Text on the shop's cards and panel goes through text.lua: LOVE's own calls
 -- unless a shaped language is on (localisation L1).
@@ -13613,7 +13525,7 @@ SH.TIDE_HEAD = 28                                         -- (the waters' headin
 -- waters; on a draft, under its buttons.
 function ui.tipPlace(g)
     if g.mode == "playing" then
-        local S, w = settings.hudScale, ui.TIP_W
+        local S, w = app.settings.hudScale, ui.TIP_W
         local x, y = VIEW_W - 16 - w * S, math.floor(HUD_H * S) + 14
         -- A boss's or a champion's bar under the HUD (fx.drawBossBar,
         -- fx.drawChampionBar; the wider, 420): a big HUD's tip reaches it, so
@@ -13808,7 +13720,7 @@ function SH.famBadges(state)
     local x0, x1 = 14 + SH.OX, SH.PANEL_X - 14
     local w = math.floor((x1 - x0 - (per - 1) * gap) / per)
     -- (Up by what a larger HUD adds to the foot, its pips clear of it.)
-    local y = SH.FAM_Y - math.ceil(FOOT_H * (settings.hudScale - 1))
+    local y = SH.FAM_Y - math.ceil(FOOT_H * (app.settings.hudScale - 1))
     for k, fam in ipairs(Families.ORDER) do
         out[#out + 1] = { key = "fam:" .. fam, kind = "rank", fam = fam, n = counts[fam] or 0,
             x = x0 + (k - 1) * (w + gap), y = y, w = w, h = SH.FAM_H }
@@ -13940,7 +13852,7 @@ end
 
 -- Put held card h down at drop key dk. Returns true when something happened.
 function SH.place(h, dk)
-    local state = game
+    local state = app.game
     local id, tier = SH.heldCard(state, h)
     local name = Pool.def(id).name:upper()
     local ok, a, b, c
@@ -13950,23 +13862,23 @@ function SH.place(h, dk)
             local text = name .. " " .. ROMAN[Pool.tier(state, id)]
             if b == "tray" then text = text .. "; " .. Pool.def(c).name:upper() .. " TO THE TRAY"
             elseif b == "sold" then text = text .. "; " .. Pool.def(c).name:upper() .. " SOLD" end
-            toast = { text = text, color = MINT, t0 = now() }
+            app.toast = { text = text, color = MINT, t0 = now() }
             Sound.play("shieldup")
         end
     elseif h.from == "offer" and dk:sub(1, 4) == "tray" then
         ok = state:shopBuyToTray(h.i)
-        if ok then toast = { text = name .. " INTO THE TRAY", color = MINT, t0 = now() }; Sound.play("pickup") end
+        if ok then app.toast = { text = name .. " INTO THE TRAY", color = MINT, t0 = now() }; Sound.play("pickup") end
     elseif h.from == "body" and dk:sub(1, 4) == "tray" then
         if require("fuse").ofCard(state, h.id) then
-            toast = { text = "A FUSED CARD STAYS WHOLE: SELL IT, OR KEEP IT", color = CORAL, t0 = now() }
+            app.toast = { text = "A FUSED CARD STAYS WHOLE: SELL IT, OR KEEP IT", color = CORAL, t0 = now() }
             return false
         end
         ok = state:shopToTray(h.id)
-        if ok then toast = { text = name .. " TO THE TRAY", color = IVORY, t0 = now() }; Sound.play("pickup", 0.8) end
+        if ok then app.toast = { text = name .. " TO THE TRAY", color = IVORY, t0 = now() }; Sound.play("pickup", 0.8) end
     elseif h.from == "tray" and dk:sub(1, 5) == "slot:" then
         ok, a = state:shopFromTray(h.n)
         if ok then
-            toast = { text = name .. " GROWN BACK" .. (a and ("; " .. Pool.def(a).name:upper() .. " TO THE TRAY") or ""),
+            app.toast = { text = name .. " GROWN BACK" .. (a and ("; " .. Pool.def(a).name:upper() .. " TO THE TRAY") or ""),
                 color = MINT, t0 = now() }
             Sound.play("shieldup")
         end
@@ -13976,7 +13888,7 @@ function SH.place(h, dk)
             .. Pool.def(f.b).name:upper() .. ")" end
         if h.from == "body" then ok, a = state:shopSell(h.id) else ok, a = state:shopSell(nil, h.n) end
         if ok then
-            toast = { text = "SOLD " .. name .. "  +" .. a .. " MEAT", color = AMBER, t0 = now() }
+            app.toast = { text = "SOLD " .. name .. "  +" .. a .. " MEAT", color = AMBER, t0 = now() }
             Sound.play("pickup", 0.8)
         end
     end
@@ -14013,11 +13925,11 @@ function SH.poke(key, strength, delay)
 end
 function SH.squash(key)
     local p = SH.pokes[key]
-    if not p or settings.reducedMotion then return 1 end
+    if not p or app.settings.reducedMotion then return 1 end
     local t = now() - p.t0
     if t < 0 then return 1 - 0.05 * p.k end                 -- (a dealt card waiting its turn, tucked in)
     if t > 0.45 then SH.pokes[key] = nil; return 1 end
-    return 1 - 0.07 * p.k * (settings.motion or 1) * math.exp(-t * 8) * math.cos(t * 26)
+    return 1 - 0.07 * p.k * (app.settings.motion or 1) * math.exp(-t * 8) * math.cos(t * 26)
 end
 -- fn drawn at key's spring, about (cx, cy).
 function SH.sprung(key, cx, cy, fn)
@@ -14036,10 +13948,10 @@ end
 function SH.openness()
     local u = SH.ui
     if u.out then
-        if settings.reducedMotion then return 0 end
+        if app.settings.reducedMotion then return 0 end
         return 1 - math.min(1, (now() - u.out.t0) / SH.OUT_TIME)
     end
-    if settings.reducedMotion or not u.inT0 then return 1 end
+    if app.settings.reducedMotion or not u.inT0 then return 1 end
     return math.min(1, (now() - u.inT0) / SH.IN_TIME)
 end
 function SH.busy() return SH.ui.out ~= nil or SH.openness() < 0.85 end
@@ -14047,7 +13959,7 @@ function SH.busy() return SH.ui.out ~= nil or SH.openness() < 0.85 end
 -- A new shop: the creature swims up into view, and the focus goes to the
 -- first offer.
 function SH.sync()
-    local s = game and game.shop
+    local s = app.game and app.game.shop
     if s ~= SH.ui.shop then
         SH.ui.shop = s
         if s then
@@ -14058,12 +13970,12 @@ function SH.sync()
     end
     if not s then return end
     -- Levels taken on the way out (the Den): now the leave they waited for.
-    if game.shopLeaveNext and game.mode == "shop" and not SH.ui.out then
-        local i = game.shopLeaveNext
-        game.shopLeaveNext = nil
+    if app.game.shopLeaveNext and app.game.mode == "shop" and not SH.ui.out then
+        local i = app.game.shopLeaveNext
+        app.game.shopLeaveNext = nil
         if i ~= true then SH.leave(i) end
     end
-    local E = SH.layout(game)
+    local E = SH.layout(app.game)
     if not SH.find(E, SH.ui.focus) then
         -- What was in focus went (bought, sold): its neighbour, or the first offer.
         local f = SH.ui.focus or ""
@@ -14076,10 +13988,10 @@ function SH.sync()
             else SH.ui.focus = s.spoils and "onward" or "tide1" end
         end
     end
-    if SH.ui.held and not (SH.find(E, SH.ui.held.key) and SH.stillThere(game, SH.ui.held)) then SH.ui.held = nil end
+    if SH.ui.held and not (SH.find(E, SH.ui.held.key) and SH.stillThere(app.game, SH.ui.held)) then SH.ui.held = nil end
     -- (a card dragged by the mouse can go too: a key sells it mid-drag; the
     -- UI walk, 2026-12-02, crashed the shop's drawing on it)
-    if SH.ui.drag and SH.ui.drag.held and not SH.stillThere(game, SH.ui.drag.held) then SH.ui.drag = nil end
+    if SH.ui.drag and SH.ui.drag.held and not SH.stillThere(app.game, SH.ui.drag.held) then SH.ui.drag = nil end
     local fi = tonumber((SH.ui.focus or ""):match("^offer(%d+)$") or "")
     if fi then SH.ui.lastOffer = fi end
 end
@@ -14095,12 +14007,12 @@ end
 -- The arrows (D-pad): to the nearest place that way. Holding a card, only
 -- places it can go (and back to where it came from).
 function SH.move(dx, dy)
-    if not (game and game.shop) or SH.busy() then return end
+    if not (app.game and app.game.shop) or SH.busy() then return end
     SH.sync()
-    local E = SH.layout(game)
+    local E = SH.layout(app.game)
     local cur = SH.find(E, SH.ui.focus) or E[1]
     local h = SH.ui.held
-    local T = h and SH.targets(game, h)
+    local T = h and SH.targets(app.game, h)
     local cx, cy = cur.x + cur.w / 2, cur.y + cur.h / 2
     local best, bestScore
     for _, e in ipairs(E) do
@@ -14134,36 +14046,36 @@ function SH.firstTarget(state, h)
 end
 
 function SH.upgrade(key)
-    local e = SH.find(SH.layout(game), key or SH.ui.focus)
+    local e = SH.find(SH.layout(app.game), key or SH.ui.focus)
     if not (e and e.kind == "body") then SH.deny(key or SH.ui.focus); return end
-    local ok, tier = game:shopUpgrade(e.id)
+    local ok, tier = app.game:shopUpgrade(e.id)
     if not ok then SH.deny(e.key); return end
-    toast = { text = Pool.def(e.id).name:upper() .. " " .. ROMAN[tier], color = AMBER, t0 = now() }
+    app.toast = { text = Pool.def(e.id).name:upper() .. " " .. ROMAN[tier], color = AMBER, t0 = now() }
     Sound.play("bombready")
     Effects.spawn(e.x + e.w / 2, e.y + e.h / 2, 24, AMBER, 180, 3, nil, nil, Effects.ui)
 end
 
 function SH.sell(key)
-    local e = SH.find(SH.layout(game), key or SH.ui.focus)
-    local h = SH.pickup(game, e)
+    local e = SH.find(SH.layout(app.game), key or SH.ui.focus)
+    local h = SH.pickup(app.game, e)
     if not (h and (h.from == "body" or h.from == "tray")) or not SH.place(h, "sell") then SH.deny(key or SH.ui.focus) end
 end
 
 function SH.leave(i)
-    local spoils = game.shop.spoils
-    if not spoils and not (game.shop.tides and game.shop.tides[i]) then return end
-    if not spoils and (game.levelsBanked or 0) > 0 then     -- (the Den: the levels' picks first, then this leave)
-        game:shopGrow(i)
+    local spoils = app.game.shop.spoils
+    if not spoils and not (app.game.shop.tides and app.game.shop.tides[i]) then return end
+    if not spoils and (app.game.levelsBanked or 0) > 0 then     -- (the Den: the levels' picks first, then this leave)
+        app.game:shopGrow(i)
         Sound.play("pickup", 1.2)
         return
     end
     SH.ui.held, SH.ui.drag, SH.ui.press = nil, nil, nil
-    toast = nil
+    app.toast = nil
     Sound.play("pickup")
     if spoils then
-        game:shopLeave()                                  -- (a boss's spoils: on to the next screen)
-    elseif settings.reducedMotion then
-        game:shopLeave(i)
+        app.game:shopLeave()                                  -- (a boss's spoils: on to the next screen)
+    elseif app.settings.reducedMotion then
+        app.game:shopLeave(i)
     else
         SH.ui.out = { t0 = now(), tide = i }
     end
@@ -14171,7 +14083,7 @@ end
 
 -- Enter (A) on what is in focus.
 function SH.activate(key)
-    local state = game
+    local state = app.game
     if not (state and state.shop) or SH.busy() then return end
     key = key or SH.ui.focus
     local E = SH.layout(state)
@@ -14205,7 +14117,7 @@ function SH.activate(key)
         local id = state.shop.offers[j]
         if id and state:shopBanish(j) then
             Sound.play("pickup", 0.7)
-            toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
+            app.toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
         else
             SH.deny(e.key)
         end
@@ -14219,7 +14131,7 @@ function SH.activate(key)
 end
 
 function ui.shopKey(key)
-    if not (game and game.shop) then return end
+    if not (app.game and app.game.shop) then return end
     SH.sync()
     if key == "left" or key == "a" then SH.move(-1, 0)
     elseif key == "right" or key == "d" then SH.move(1, 0)
@@ -14242,7 +14154,7 @@ function ui.shopKey(key)
         local fi = tonumber((SH.ui.focus or ""):match("^offer(%d+)$") or "")
         if fi then SH.ui.lastOffer = fi end
         SH.activate("banish")
-    elseif tonumber(key) and game.shop.offers[tonumber(key)] and not SH.ui.held then
+    elseif tonumber(key) and app.game.shop.offers[tonumber(key)] and not SH.ui.held then
         SH.ui.focus = "offer" .. tonumber(key)
         SH.activate()
     end
@@ -14275,11 +14187,11 @@ end
 -- The mouse (view pixels). Pressing on a card and moving picks it up; letting
 -- go puts it down where it is, or it flies back.
 function SH.at(vx, vy)
-    if not (game and game.shop) then return nil end
+    if not (app.game and app.game.shop) then return nil end
     for _, b in ipairs(SH.ui.buttons) do
         if vx >= b.x and vx <= b.x + b.w and vy >= b.y and vy <= b.y + b.h then return b end
     end
-    local E = SH.layout(game)
+    local E = SH.layout(app.game)
     for _, e in ipairs(E) do
         if vx >= e.x and vx <= e.x + e.w and vy >= e.y and vy <= e.y + e.h then return e end
     end
@@ -14292,7 +14204,7 @@ function SH.viewPoint(mx, my)
 end
 
 function ui.shopMousePressed(mx, my, button)
-    if not (game and game.shop) or SH.busy() then return end
+    if not (app.game and app.game.shop) or SH.busy() then return end
     SH.sync()
     local vx, vy = SH.viewPoint(mx, my)
     local e = SH.at(vx, vy)
@@ -14305,7 +14217,7 @@ function ui.shopMousePressed(mx, my, button)
     SH.ui.focus = e.key
     if e.kind == "offer" or e.kind == "body" or e.kind == "tray" then
         if SH.ui.held then SH.activate(e.key); return end
-        local p = SH.pickup(game, e)
+        local p = SH.pickup(app.game, e)
         if p then SH.ui.press = { held = p, x0 = vx, y0 = vy, gx = vx - e.x, gy = vy - e.y } end
     else
         SH.activate(e.key)
@@ -14313,7 +14225,7 @@ function ui.shopMousePressed(mx, my, button)
 end
 
 function ui.shopMouseMoved(mx, my)
-    if not (game and game.shop) then return end
+    if not (app.game and app.game.shop) then return end
     local vx, vy = SH.viewPoint(mx, my)
     local u = SH.ui
     if u.press and not u.drag and (math.abs(vx - u.press.x0) + math.abs(vy - u.press.y0)) > 6 then
@@ -14337,7 +14249,7 @@ function ui.shopMouseMoved(mx, my)
 end
 
 function ui.shopMouseReleased(mx, my, button)
-    if not (game and game.shop) then return end
+    if not (app.game and app.game.shop) then return end
     local u = SH.ui
     u.press = nil
     if not u.drag then return end
@@ -14354,7 +14266,7 @@ function ui.shopMouseReleased(mx, my, button)
         local e = SH.at(vx, vy)
         dk = e and SH.dropKey(e)
     end
-    if dk and SH.targets(game, d.held)[dk] and SH.place(d.held, dk) then return end
+    if dk and SH.targets(app.game, d.held)[dk] and SH.place(d.held, dk) then return end
     if dk then SH.deny(dk) end
     u.fly = { key = d.held.key, x = d.x, y = d.y, t0 = now() }    -- back where it came from
 end
@@ -14362,7 +14274,7 @@ end
 -- The creature on the left: its world centre, where it is drawn and how big
 -- (the swim in and out ease between its place in the water and the view).
 function SH.scale(state)
-    local e = sprites and sprites.entities[playerArt(state)]
+    local e = app.sprites and app.sprites.entities[app.playerArt(state)]
     if not e then return 2 end
     local wpx, hpx = (e.w or 20) * Sprites.SCALE, (e.h or 20) * Sprites.SCALE
     local s = math.min(3, 210 / wpx, 300 / hpx)
@@ -14373,7 +14285,7 @@ function SH.creatureAt(state, open)
     local wx, wy = p.x + p.w / 2, p.y + p.h / 2
     local sx, sy = fx.toScreen(state, wx, wy)
     local s0 = Clarity.growK(fx.viewScale) / (fx.viewScale or 1)     -- (its grown size in the water)
-    local bob = settings.reducedMotion and 0 or 5 * math.sin(now() * 1.3)
+    local bob = app.settings.reducedMotion and 0 or 5 * math.sin(now() * 1.3)
     local k = open or ui.win.k
     local e = k * k * (3 - 2 * k)
     local S = SH.scale(state)
@@ -14400,13 +14312,13 @@ function ui.winWanted(state)
     return false
 end
 function ui.updateWin(dt)
-    local want = ui.winWanted(game) and 1 or 0
+    local want = ui.winWanted(app.game) and 1 or 0
     local w = ui.win
-    if settings.reducedMotion then w.k = want
+    if app.settings.reducedMotion then w.k = want
     elseif want > w.k then w.k = math.min(want, w.k + dt / SH.IN_TIME)
     else w.k = math.max(want, w.k - dt / SH.OUT_TIME) end
     -- Swimming home in play: its world self waits (drawWorld) for it.
-    local m = game and game.mode
+    local m = app.game and app.game.mode
     w.home = w.k > 0.001 and want == 0 and (m == "playing" or m == "waveclear" or m == "rescue")
 end
 -- The creature on its way home, over the water (love.draw, after the playfield).
@@ -14423,19 +14335,19 @@ end
 
 -- Where a part attaches on the drawn creature.
 function SH.anchor(state, slot, px, py, sc, wx, wy)
-    local art = playerArt(state)
-    if not (sprites and sprites.entities[art]) then return px, py end
+    local art = app.playerArt(state)
+    if not (app.sprites and app.sprites.entities[art]) then return px, py end
     local rig = (fx.rig and fx.rig.art == art) and fx.rig or nil
-    local frame = sprites:frameAt(art, "idle", now())
+    local frame = app.sprites:frameAt(art, "idle", now())
     local ax, ay, n = 0, 0, 0
     for _, key in ipairs(SH.SOCKET[slot] or {}) do
-        local col, row = sprites:socket(art, "idle", frame, key)
+        local col, row = app.sprites:socket(art, "idle", frame, key)
         if col then
             local x, y
             if rig then
                 x, y = fx.rigPoint(rig, col, row, false)
             else
-                local left, top = sprites:topLeft(art, wx, wy, false)
+                local left, top = app.sprites:topLeft(art, wx, wy, false)
                 x, y = left + (col + 0.5) * Sprites.SCALE, top + (row + 0.5) * Sprites.SCALE
             end
             ax, ay, n = ax + x, ay + y, n + 1
@@ -14578,7 +14490,7 @@ function SH.drawMolt(state)
     love.graphics.rectangle("fill", cx - 200, y0, 400, h, 8, 8)
     love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.7 * a)
     love.graphics.rectangle("line", cx - 200 + 0.5, y0 + 0.5, 399, h - 1, 8, 8)
-    local k = settings.reducedMotion and 1 or math.min(1, t / 0.5)
+    local k = app.settings.reducedMotion and 1 or math.min(1, t / 0.5)
     local sc = 1 + 0.35 * (1 - k) ^ 2
     love.graphics.push()
     love.graphics.translate(cx, y0 + 30)
@@ -14702,7 +14614,7 @@ function SH.fusedFace(state, f, x, y, w, h, label)
     if sh then
         local prev = love.graphics.getShader()
         sh:send("w", 12)
-        sh:send("off", settings.reducedMotion and 0 or (now() * 16) % 24)
+        sh:send("off", app.settings.reducedMotion and 0 or (now() * 16) % 24)
         love.graphics.setShader(sh)
         drawFrame(ui.frameFor(f.b), x, y, w, h, 1)
         love.graphics.setShader(prev)
@@ -14755,8 +14667,8 @@ end
 -- A card drawn through its layer (its variant's shader, a tilt, a shadow).
 function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColor, opts)
     opts = opts or {}
-    local motion = not settings.reducedMotion
-    local rot = opts.rot or (motion and 0.015 * (settings.motion or 1) * math.sin(now() * 1.1 + #key) or 0)
+    local motion = not app.settings.reducedMotion
+    local rot = opts.rot or (motion and 0.015 * (app.settings.motion or 1) * math.sin(now() * 1.1 + #key) or 0)
     local f = not opts.single and require("fuse").ofCard(state, id)      -- (a fused pair: one combined card)
     local asleep = SH.asleep(state, f, id, tier, variant)                -- (dormant under a shot type: shots.lua)
     ui.layer("sh:" .. key, x, y, w, h, function()
@@ -14993,7 +14905,7 @@ end
 function SH.paneLayout(state, e, held)
     local info, say, buttons = SH.paneFor(state, e)
     -- For a moment, what was just done, in place of what the card would do.
-    if toast and now() - toast.t0 < 2.0 then say = { toast.text, toast.color or MINT } end
+    if app.toast and now() - app.toast.t0 < 2.0 then say = { app.toast.text, app.toast.color or MINT } end
     if not info then return { h = SH.PANE_H, say = say } end
     local tw = SH.PANE_W - 24
     local _, tl = SH.Text.getWrap(fonts.hud, info.title or "", tw)
@@ -15005,7 +14917,7 @@ function SH.paneLayout(state, e, held)
     end
     local under = e and (e.kind == "tray" or e.kind == "sell" or e.kind == "btn" or e.kind == "tide" or e.kind == "onward")
     -- (To the footer at its tallest: drawFooter draws over what is lower.)
-    local max = math.floor(VIEW_H - FOOT_H * settings.hudScale) - 4 - SH.PANE_Y
+    local max = math.floor(VIEW_H - FOOT_H * app.settings.hudScale) - 4 - SH.PANE_Y
     local belowY = SH.belowY(state)
     local below = SH.PANE_Y + max - belowY
     local lay = Inspect.layout({ lines = lines, say = say and { text = say[1], color = say[2] },
@@ -15132,7 +15044,7 @@ end
 
 -- Bubbles streaming down past the creature: it swims up, in place.
 function SH.drawStream(alpha)
-    if settings.reducedMotion then return end
+    if app.settings.reducedMotion then return end
     local t = now()
     for k = 1, 16 do
         local speed = 60 + (k * 37) % 70
@@ -15220,9 +15132,9 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         -- (The purchase beat: a squash and stretch ringing out, 0.4 s.)
         local q = 0
         local beat = SH.ui.beat
-        if beat and not settings.reducedMotion then
+        if beat and not app.settings.reducedMotion then
             local k = now() - beat.t0
-            if k < 0.4 then q = 0.07 * (settings.motion or 1) * math.exp(-k * 9) * math.sin(k * 40) end
+            if k < 0.4 then q = 0.07 * (app.settings.motion or 1) * math.exp(-k * 9) * math.sin(k * 40) end
         end
         love.graphics.push()
         love.graphics.translate(px, py)
@@ -15284,7 +15196,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         end
     end
     u.fanX = u.fanX or {}
-    local ease = settings.reducedMotion and 1 or math.min(1, love.timer.getDelta() * 12)
+    local ease = app.settings.reducedMotion and 1 or math.min(1, love.timer.getDelta() * 12)
     -- A fanned part's front changing is a shuffle (the owner, 2026-12-03:
     -- "switching between them to look like physically shuffling the cards
     -- back and forth"; 2026-12-04: "the cards taking up the same slot to be
@@ -15298,7 +15210,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     for _, el in ipairs(E) do
         if el.side == "front" then
             local was = u.fanFront[el.slot]
-            if was and was ~= el.key and not settings.reducedMotion then
+            if was and was ~= el.key and not app.settings.reducedMotion then
                 local oldZ = {}                          -- (the stacking as last drawn)
                 for _, e2 in ipairs(E) do
                     if e2.slot == el.slot and u.fanZ[e2.key] then oldZ[e2.key] = u.fanZ[e2.key] end
@@ -15709,7 +15621,7 @@ function ui.drawBody(state)
     ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0, bottom = VIEW_H - 46 }
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf((lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I, ESC OR A RIGHT-CLICK TO CLOSE."
+    love.graphics.printf((app.lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I, ESC OR A RIGHT-CLICK TO CLOSE."
         or ("USE THE D-PAD TO READ EACH ONE.  " .. prompts().back .. " TO CLOSE."),
         rx0, VIEW_H - 40, rw, "center")
     -- The focus follows a mouse that moves (a still one leaves the pad's).
@@ -15784,7 +15696,7 @@ function ui.drawShop(state)
         end
         if ui.insp.padOn then ui.insp.padKey = u.focus end
     end
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local t = now()
 
     SH.drawBody(state, E, px, py, sc, wx, wy, ew, fade, T, h)
@@ -15900,7 +15812,7 @@ function ui.drawShop(state)
     -- The panel: what is in focus (or under the mouse) does.
     local shown = SH.find(E, u.focus)
     u.famShown = nil                                       -- (set below for a family badge: drawBody lights its cards)
-    if lastDevice ~= "gamepad" and now() - (ui.mouseAt or -9) < 3 and ui.mouseView and not u.held then
+    if app.lastDevice ~= "gamepad" and now() - (ui.mouseAt or -9) < 3 and ui.mouseView and not u.held then
         local mv = ui.mouseView
         for _, c in ipairs(u.chips or {}) do
             if mv[1] >= c.x and mv[1] <= c.x + c.w and mv[2] >= c.y and mv[2] <= c.y + c.h then shown = c end
@@ -16082,22 +15994,22 @@ end
 -- For love.update: the swim in place, the stick and D-pad, and the swim out
 -- (when it ends, the wave begins).
 function ui.shopUpdate(dt, padX, padY)
-    if not (game and game.shop) then return end
+    if not (app.game and app.game.shop) then return end
     SH.sync()
     fx.inPlace = 260                                   -- the rig swims as if at speed (fx.stepRig)
     local u = SH.ui
     if u.out and now() - u.out.t0 >= SH.OUT_TIME then
         local i = u.out.tide
         u.out = nil
-        game:shopLeave(i)
+        app.game:shopLeave(i)
         return
     end
     if not SH.busy() then SH.updateNav(dt, padX, padY) end
     -- The purse counts to its value (a run's first shop starts where it is;
     -- later ones count the wave's meat in), a click a step, climbing in pitch
     -- as it gains and falling as it spends (the polish plan B6, E17).
-    local purse = game.purse or 0
-    if u.purseFor ~= game.run then u.purseShown, u.purseFor = purse, game.run end
+    local purse = app.game.purse or 0
+    if u.purseFor ~= app.game.run then u.purseShown, u.purseFor = purse, app.game.run end
     if u.purseShown ~= purse then
         local diff = purse - u.purseShown
         local step = math.max(1, math.floor(math.abs(diff) * math.min(1, dt * 10) + 0.5))
@@ -16126,10 +16038,10 @@ function fx.drawThemeBanner()
     local t = now() - b.t0
     if t > fx.THEME_TIME then fx.themeBanner = nil; return end
     local a = math.min(1, t / 0.25) * math.min(1, (fx.THEME_TIME - t) / 0.6)
-    local s = settings.reducedMotion and 1 or (1 + 0.25 * math.max(0, 1 - t / 0.3) ^ 2)
+    local s = app.settings.reducedMotion and 1 or (1 + 0.25 * math.max(0, 1 - t / 0.3) ^ 2)
     love.graphics.push()
     -- (Lower by what a larger HUD adds, clear of a champion's bar under it.)
-    love.graphics.translate(VIEW_W / 2, 150 + math.floor(HUD_H * (settings.hudScale - 1)))
+    love.graphics.translate(VIEW_W / 2, 150 + math.floor(HUD_H * (app.settings.hudScale - 1)))
     love.graphics.scale(s, s)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.55 * a)
     love.graphics.rectangle("fill", -VIEW_W / 2, -46, VIEW_W, 104)
@@ -16141,36 +16053,36 @@ function fx.drawThemeBanner()
 end
 
 local function drawToast()
-    if not toast then return end
-    local k = (now() - toast.t0) / (toast.life or 2.4)
-    if k >= 1 then toast = nil; return end
+    if not app.toast then return end
+    local k = (now() - app.toast.t0) / (app.toast.life or 2.4)
+    if k >= 1 then app.toast = nil; return end
     local a = (k < 0.8) and 1 or (1 - (k - 0.8) / 0.2)
     -- (a tide's: its danger and reward on a line under its name)
-    local two = toast.danger and toast.reward
+    local two = app.toast.danger and app.toast.reward
     local gap = "     "
-    local subW = two and fonts.small:getWidth(toast.danger .. gap .. toast.reward) or 0
+    local subW = two and fonts.small:getWidth(app.toast.danger .. gap .. app.toast.reward) or 0
     love.graphics.setFont(fonts.mid)
-    local w, h = math.max(fonts.mid:getWidth(toast.text), subW) + 60, two and 76 or 48
+    local w, h = math.max(fonts.mid:getWidth(app.toast.text), subW) + 60, two and 76 or 48
     -- (Grown from its top edge, which moves down with the theme banner above
     -- it: a larger HUD never lays it over the banner's line.)
-    local x, y = math.floor((VIEW_W - w) / 2), 210 + math.floor(HUD_H * (settings.hudScale - 1))
-    local S = math.min(settings.hudScale, (VIEW_W - 20) / w)
+    local x, y = math.floor((VIEW_W - w) / 2), 210 + math.floor(HUD_H * (app.settings.hudScale - 1))
+    local S = math.min(app.settings.hudScale, (VIEW_W - 20) / w)
     love.graphics.push()
     love.graphics.translate(VIEW_W / 2, y)
     love.graphics.scale(S, S)
     love.graphics.translate(-VIEW_W / 2, -y)
     ui.button("normal", x, y, w, h, a)
-    love.graphics.setColor(toast.color[1], toast.color[2], toast.color[3], a)
+    love.graphics.setColor(app.toast.color[1], app.toast.color[2], app.toast.color[3], a)
     local ty = two and (y + 8) or (y + math.floor((h - fonts.mid:getHeight()) / 2))
-    love.graphics.printf(toast.text, 0, ty, VIEW_W, "center")
+    love.graphics.printf(app.toast.text, 0, ty, VIEW_W, "center")
     if two then
         love.graphics.setFont(fonts.small)
         local sx = math.floor((VIEW_W - subW) / 2)
         local sy = y + h - fonts.small:getHeight() - 10
         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], a)
-        love.graphics.print(toast.danger, sx, sy)
+        love.graphics.print(app.toast.danger, sx, sy)
         love.graphics.setColor(MINT[1], MINT[2], MINT[3], a)
-        love.graphics.print(toast.reward, sx + fonts.small:getWidth(toast.danger .. gap), sy)
+        love.graphics.print(app.toast.reward, sx + fonts.small:getWidth(app.toast.danger .. gap), sy)
     end
     love.graphics.pop()
 end
@@ -16228,8 +16140,8 @@ local function drawRescue(state)
     love.graphics.circle("line", cx, cy, 24 + 56 * k)
     love.graphics.setLineWidth(1)
 
-    if settings.reducedMotion or math.floor(now() * 14) % 2 == 0 then
-        local S = settings.hudScale
+    if app.settings.reducedMotion or math.floor(now() * 14) % 2 == 0 then
+        local S = app.settings.hudScale
         love.graphics.push()
         love.graphics.translate(cx, cy - 90)
         love.graphics.scale(S, S)
@@ -16244,12 +16156,12 @@ end
 fx.current, fx.currentDir, fx.dark, fx.streaks = 0, 1, 0, {}
 local TIDE_LIVE = { playing = true, waveclear = true, rescue = true }
 function fx.updateTide(dt)
-    local c = game and TIDE_LIVE[game.mode] and game.current
+    local c = app.game and TIDE_LIVE[app.game.mode] and app.game.current
     local target = c and ((c.phase == "flow") and 1 or ((c.phase == "warn") and 0.35 or 0)) or 0
     if c then fx.currentDir = c.dir end
     fx.current = fx.current + (target - fx.current) * math.min(1, dt * 3)
-    local dark = game and game.tideRules and game.tideRules.dark
-        and (TIDE_LIVE[game.mode] or game.mode == "paused")
+    local dark = app.game and app.game.tideRules and app.game.tideRules.dark
+        and (TIDE_LIVE[app.game.mode] or app.game.mode == "paused")
     fx.dark = fx.dark + ((dark and 1 or 0) - fx.dark) * math.min(1, dt * 1.5)
     if #fx.streaks == 0 then
         local rnd = lcg(5113)
@@ -16258,7 +16170,7 @@ function fx.updateTide(dt)
                 len = 24 + rnd() * 56, speed = 0.6 + rnd() * 0.8, a = 0.4 + rnd() * 0.6 }
         end
     end
-    if fx.current > 0.01 and not settings.reducedMotion then
+    if fx.current > 0.01 and not app.settings.reducedMotion then
         for _, s in ipairs(fx.streaks) do
             s.x = s.x + fx.currentDir * (60 + 300 * fx.current) * s.speed * dt
             if s.x < -s.len then s.x = s.x + VIEW_W + s.len elseif s.x > VIEW_W then s.x = s.x - VIEW_W - s.len end
@@ -16279,10 +16191,10 @@ end
 -- Chevrons down both edges pointing with the current: blinking while it is
 -- warned, steady while it flows. Shape and motion carry it, not colour.
 function fx.drawCurrentEdge()
-    local c = game and TIDE_LIVE[game.mode] and game.current
+    local c = app.game and TIDE_LIVE[app.game.mode] and app.game.current
     if not c or c.phase == "calm" then return end
     local warn = c.phase == "warn"
-    local on = warn and (settings.reducedMotion and 0.8 or ((math.floor(now() * 6) % 2 == 0) and 1 or 0.25)) or 0.45
+    local on = warn and (app.settings.reducedMotion and 0.8 or ((math.floor(now() * 6) % 2 == 0) and 1 or 0.25)) or 0.45
     local d = c.dir
     love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.85 * on)
     for _, ex in ipairs({ 30, VIEW_W - 30 }) do
@@ -16382,7 +16294,7 @@ function fx.drawBossLight(state, t)
     love.graphics.setColor(r, g, bb, math.min(1, 0.16 + 0.2 * L.beat * k))
     love.graphics.draw(fx.glowTex(), cx, cy, 0, d, d, 16, 16)
     love.graphics.setBlendMode("alpha")
-    if not sprites then return end
+    if not app.sprites then return end
     if rig == "eel" then
         if b.gulper then fx.drawGulperArt(b, t, true) elseif fx.eelArt() then fx.drawEelArt(b, t, true) end
         fx.drawBossCrackle(b, t)
@@ -16391,7 +16303,7 @@ function fx.drawBossLight(state, t)
         fx.drawBossCrackle(b, t)
     elseif b.tents then
         fx.drawJellyTentacles(b, t, true)
-        if sprites.entities.boss_jelly_bell then fx.drawJellyBellArt(b, t, true) end
+        if app.sprites.entities.boss_jelly_bell then fx.drawJellyBellArt(b, t, true) end
         fx.drawJellyCrackle(b, t)
     end
 end
@@ -16447,7 +16359,7 @@ function fx.drawDepthLight(state)
         if b.gaze then light(b.gaze.x, b.gaze.y, b.gaze.r * 2.4, 2.2, AMBER) end
         for _, d in ipairs(b.decoys or {}) do light(d.x, d.y, 110, 1.2, AMBER) end
         if b.act >= 3 then
-            local e = sprites and sprites.entities.boss_dread_mantle
+            local e = app.sprites and app.sprites.entities.boss_dread_mantle
             local ph = e and e.meta and e.meta.photophores
             if ph then                                          -- (the drawn lenses: frame px from its pivot)
                 local S = b.S
@@ -16503,7 +16415,7 @@ end
 
 function fx.cloudLobes(c, art, R, t, calm)
     local n = 0
-    local loop = sprites:duration(art, "edge")
+    local loop = app.sprites:duration(art, "edge")
     local d = math.max(1, R - 6)                     -- ring lobes reach the rim
     local ring = math.max(8, math.floor(2 * math.pi * d / 9 + 0.5))
     local turn = poolHash(c, 1) * 6.283 + t * 0.15
@@ -16585,16 +16497,16 @@ end
 function fx.drawClouds(state, list, tint)
     local clouds = list or state.clouds
     if not clouds or #clouds == 0 then return end
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     local t = calm and 0 or now()
     local S, L = Sprites.SCALE, fx.light
     for _, c in ipairs(clouds) do
         if tint then c.kind = c.kind or "ink" end
         local art = fx.CLOUD_ART[c.kind]
-        if not (sprites and art and sprites:has(art)) then
+        if not (app.sprites and art and app.sprites:has(art)) then
             fx.drawCloudShape(c, t)
         else
-            local e = sprites.entities[art]
+            local e = app.sprites.entities[art]
             local fade = math.min(1, (c.life - c.t) / 0.5)
             local r, armed, body, flash = c.r, true, 0.86, 0
             if tint then body = 0.5 end                   -- (yours: you show through it)
@@ -16624,7 +16536,7 @@ function fx.drawClouds(state, list, tint)
             for k = 1, n do
                 local o = list[order[k]]
                 local quads = e.anims[o.anim].quads
-                love.graphics.draw(e.image, quads[sprites:frameAt(art, o.anim, t + o.phase)],
+                love.graphics.draw(e.image, quads[app.sprites:frameAt(art, o.anim, t + o.phase)],
                     half + o.x + 0.5, half + o.y + 0.5, o.rot, 1, 1, e.ax, e.ay)
             end
             love.graphics.pop()
@@ -16665,7 +16577,7 @@ function fx.drawClouds(state, list, tint)
                         -- ring's specks would only sprinkle the middle.
                         if e.anims[anim] and (i <= ring or i == n) then
                             local quads = e.anims[anim].quads
-                            love.graphics.draw(img, quads[sprites:frameAt(art, anim, t + o.phase)],
+                            love.graphics.draw(img, quads[app.sprites:frameAt(art, anim, t + o.phase)],
                                 x0 + (half + o.x + 0.5) * S, y0 + (half + o.y + 0.5) * S, o.rot, S, S, e.ax, e.ay)
                         end
                     end
@@ -16758,7 +16670,7 @@ function fx.ownOpen()
 end
 function fx.ownBegin(state)
     local p = state.player
-    if fx.ownOn or not (settings.fadeOwnFx and p and p.w) or state.mode == "title" then return false end
+    if fx.ownOn or not (app.settings.fadeOwnFx and p and p.w) or state.mode == "title" then return false end
     local sh = ui.shader("ownFade", fx.OWN_FADE_SHADER)
     if not sh then return false end
     local prev = love.graphics.getCanvas()
@@ -16824,7 +16736,7 @@ fx.MARK_RIM = { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 1, 1 }, { 1, -1 }, {
 fx.MARK_LINE = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
 function fx.drawCreatureMarker(state, part)
     local p = state.player
-    if not (settings.creatureMarker and p and p.w) then return end
+    if not (app.settings.creatureMarker and p and p.w) then return end
     local cx, cy = p.x + p.w / 2, p.y + p.h / 2
     local v, S = worldPerPx(state), Sprites.SCALE
     if part == "core" then
@@ -16890,13 +16802,13 @@ end
 function fx.drawChitinPips(state)
     local p = state.player
     local max = state.stats and state.stats.shieldMax or 0
-    if not (settings.chitinPips and p and p.w) or max <= 0 then return end
+    if not (app.settings.chitinPips and p and p.w) or max <= 0 then return end
     local P, shields = fx.pips, state.shields or 0
     local v, S = worldPerPx(state), Sprites.SCALE
     local low = Clarity.low(shields, max)
     local a = Clarity.pipAlpha(P, shields, max)
     local t = now()
-    local beat = settings.reducedMotion and 1 or (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 2 * math.pi * 1.5)) * fx.strobeK())
+    local beat = app.settings.reducedMotion and 1 or (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 2 * math.pi * 1.5)) * fx.strobeK())
     local size = math.max(2, math.floor(2 * S * v + 0.5))
     local gap = math.max(1, math.floor(S * v + 0.5))
     local rim = math.max(1, math.floor(v + 0.5))
@@ -17034,7 +16946,7 @@ local function renderWorld(state)
 end
 
 -- A world point in view coordinates (the water's shockwaves).
-fx.toView = function(x, y) return toScreen(game, x, y) end
+fx.toView = function(x, y) return toScreen(app.game, x, y) end
 
 -- The giant shadow (hazards.lua): a leviathan crossing the far water behind
 -- everything, dimming it as it passes; at a gape it turns to the viewer.
@@ -17049,17 +16961,17 @@ function fx.drawGiantShadow(state)
     local x = S.gape and VIEW_W / 2 or (S.dir > 0 and (-0.35 + 1.7 * u) or (1.35 - 1.7 * u)) * VIEW_W
     local y = VIEW_H * 0.42
     local k = 4
-    if sprites and sprites.entities.leviathan_shadow then
+    if app.sprites and app.sprites.entities.leviathan_shadow then
         local anim = S.gape and "gape" or "swim"
-        if not sprites:has("leviathan_shadow", anim) then anim = "swim" end
+        if not app.sprites:has("leviathan_shadow", anim) then anim = "swim" end
         local tt = S.gape and S.gape.t or now()
-        sprites.tint = { 0.25, 0.3, 0.38 }
+        app.sprites.tint = { 0.25, 0.3, 0.38 }
         love.graphics.push()
         love.graphics.translate(x, y)
         love.graphics.scale(k / Sprites.SCALE, k / Sprites.SCALE)
-        sprites:draw("leviathan_shadow", anim, sprites:frameAt("leviathan_shadow", anim, tt), 0, 0, S.dir < 0, 0.7)
+        app.sprites:draw("leviathan_shadow", anim, app.sprites:frameAt("leviathan_shadow", anim, tt), 0, 0, S.dir < 0, 0.7)
         love.graphics.pop()
-        sprites.tint = nil
+        app.sprites.tint = nil
     else
         -- Until its art: a dark body and two pale eyes.
         love.graphics.setColor(0.02, 0.03, 0.05, 0.7)
@@ -17082,7 +16994,7 @@ function fx.drawGape(state)
     local t = now()
     if G.stage == "tell" then
         local k = math.min(1, G.t / 1.5)
-        local pulse = settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 10))
+        local pulse = app.settings.reducedMotion and 0.5 or (0.5 + 0.5 * math.sin(t * 10))
         love.graphics.setColor(CORAL[1] * 0.6, 0.05, 0.08, (0.18 + 0.22 * k) * (0.7 + 0.3 * pulse))
         love.graphics.rectangle("fill", 0, 0, x0, VIEW_H)
         love.graphics.rectangle("fill", x1, 0, VIEW_W - x1, VIEW_H)
@@ -17093,7 +17005,7 @@ function fx.drawGape(state)
         love.graphics.setLineWidth(1)
     else
         local f = math.max(0, 1 - G.t / 0.8)
-        if not settings.reducedMotion then
+        if not app.settings.reducedMotion then
             love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.55 * f)
             love.graphics.rectangle("fill", 0, 0, x0, VIEW_H)
             love.graphics.rectangle("fill", x1, 0, VIEW_W - x1, VIEW_H)
@@ -17102,8 +17014,8 @@ function fx.drawGape(state)
 end
 
 local function drawPlayfield(state)
-    if background then
-        background:draw(fx.parX, fx.parY)      -- the far water drifts a little with the creature
+    if app.background then
+        app.background:draw(fx.parX, fx.parY)      -- the far water drifts a little with the creature
     else
         love.graphics.setColor(BG[1], BG[2], BG[3], 1)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
@@ -17131,14 +17043,14 @@ local function drawPlayfield(state)
     fx.drawCurrentEdge()
     if state.mode == "playing" then drawToast(); fx.drawThemeBanner() end
 
-    if flash > 0 and not settings.reducedMotion then
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], settings.reduceFlash and math.min(flash, 0.05) or flash)
+    if app.flash > 0 and not app.settings.reducedMotion then
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], app.settings.reduceFlash and math.min(app.flash, 0.05) or app.flash)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
     end
     local cold = 1 - (now() - fx.coldFlash) / 0.5
     if cold > 0 then
         love.graphics.setBlendMode("add")
-        love.graphics.setColor(0.31, 0.85, 1, (settings.reducedMotion and 0.08 or 0.22) * cold)
+        love.graphics.setColor(0.31, 0.85, 1, (app.settings.reducedMotion and 0.08 or 0.22) * cold)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
         love.graphics.setBlendMode("alpha")
     end
@@ -17228,7 +17140,7 @@ end
 function ui.livingLight(res)
     local sh = ui.shader("living", ui.LIVING_SHADER)
     if not sh then return nil end
-    local calm = settings.reducedMotion
+    local calm = app.settings.reducedMotion
     sh:send("time", calm and 0 or now())
     sh:send("beat", calm and 0 or fx.light.beat)
     sh:send("amount", 1)
@@ -17243,7 +17155,7 @@ end
 -- 960-wide title had four.)
 ui.REEF_RAYS = { { 250, 42, 0.07 }, { 480, 30, 0.05 }, { 700, 52, 0.06 }, { 900, 34, 0.05 }, { 1080, 26, 0.04 } }
 function ui.drawReefRays(alpha)
-    local t = settings.reducedMotion and 0 or now()
+    local t = app.settings.reducedMotion and 0 or now()
     local c = hex("#CFF5A6")
     love.graphics.setBlendMode("add")
     for i, r in ipairs(ui.REEF_RAYS) do
@@ -17264,9 +17176,9 @@ end
 function ui.drawTitleReef(alpha)
     local bg = ui.firstAnim("bg_title")
     if not bg then return false end
-    local f = sprites:frameAt("bg_title", bg, ui.t())
-    local e = sprites.entities.bg_title
-    local calm = settings.reducedMotion
+    local f = app.sprites:frameAt("bg_title", bg, ui.t())
+    local e = app.sprites.entities.bg_title
+    local calm = app.settings.reducedMotion
     -- Centred by its own width (16:9: a 4:3 sheet sits in dark water until
     -- the wider one is drawn; the 427-wide one fills the view).
     local bx = math.floor((VIEW_W - e.w * Sprites.SCALE) / 2)
@@ -17286,7 +17198,7 @@ function ui.drawTitleReef(alpha)
         sh:send("texel", { 1 / img:getWidth(), 1 / img:getHeight() })
         love.graphics.setShader(sh)
     end
-    sprites:drawTopLeft("bg_title", bg, f, bx, 0, false, alpha)
+    app.sprites:drawTopLeft("bg_title", bg, f, bx, 0, false, alpha)
     love.graphics.setShader()
     ui.drawReefRays(alpha)
     local glow = e.anims[bg].glow
@@ -17295,8 +17207,8 @@ function ui.drawTitleReef(alpha)
         local s = Sprites.SCALE
         love.graphics.setBlendMode(ui.splitBlend())
         ui.livingLight()
-        sprites:drawHalo("bg_title", glow, f, bx + e.ax * s, e.ay * s, false, (0.35 + 0.3 * L.beat + 0.1 * L.body) * alpha)
-        sprites:drawTopLeft("bg_title", glow, f, bx, 0, false, (0.75 + 0.25 * math.max(L.beat, L.spark)) * alpha)
+        app.sprites:drawHalo("bg_title", glow, f, bx + e.ax * s, e.ay * s, false, (0.35 + 0.3 * L.beat + 0.1 * L.body) * alpha)
+        app.sprites:drawTopLeft("bg_title", glow, f, bx, 0, false, (0.75 + 0.25 * math.max(L.beat, L.spark)) * alpha)
         love.graphics.setShader()
         love.graphics.setBlendMode("alpha")
     end
@@ -17317,17 +17229,17 @@ end
 ui.LOGO_SMALL = 0.62             -- its scale on the creature screen
 ui.LOGO_MENU = 1.45              -- and on the main menu (16:9; was 1.12)
 function ui.drawLogo(x, y)
-    local f = sprites:frameAt("logo", "drip", ui.t())
-    sprites:drawTopLeft("logo", "drip", f, x, y)
-    local e = sprites.entities.logo
+    local f = app.sprites:frameAt("logo", "drip", ui.t())
+    app.sprites:drawTopLeft("logo", "drip", f, x, y)
+    local e = app.sprites.entities.logo
     local glow = e.anims.drip.glow
     if glow then
         local L = fx.light
         local s = Sprites.SCALE
         love.graphics.setBlendMode(ui.splitBlend())
         ui.livingLight()
-        sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.25 + 0.10 * L.beat)
-        sprites:drawTopLeft("logo", glow, f, x, y, false, 0.88 + 0.12 * math.max(L.beat, L.spark))
+        app.sprites:drawHalo("logo", glow, f, x + e.ax * s, y + e.ay * s, false, 0.25 + 0.10 * L.beat)
+        app.sprites:drawTopLeft("logo", glow, f, x, y, false, 0.88 + 0.12 * math.max(L.beat, L.spark))
         love.graphics.setShader()
         love.graphics.setBlendMode("alpha")
     end
@@ -17346,16 +17258,16 @@ local function onOff(v) return v and "ON" or "OFF" end
 local function pct(v) return string.format("%d%%", math.floor((v or 1) * 100 + 0.5)) end
 ui.SETTING = {
     aimAssist = { label = "DASH AIM ASSIST", help = "Your dash bends a little toward the fish most in line with it.",
-        value = function() return onOff(settings.aimAssist ~= false) end,
+        value = function() return onOff(app.settings.aimAssist ~= false) end,
         change = function()
-            settings.aimAssist = (settings.aimAssist == false)
-            if game then game:setAimAssist(settings.aimAssist) end
+            app.settings.aimAssist = (app.settings.aimAssist == false)
+            if app.game then app.game:setAimAssist(app.settings.aimAssist) end
         end },
     tips = { label = "TIPS", help = "A short note the first time each part of the game appears.",
-        value = function() return onOff(settings.tips ~= false) end,
+        value = function() return onOff(app.settings.tips ~= false) end,
         change = function()
-            settings.tips = (settings.tips == false)
-            if not settings.tips then ui.tipNow, ui.tipQueue = nil, {} end
+            app.settings.tips = (app.settings.tips == false)
+            if not app.settings.tips then ui.tipNow, ui.tipQueue = nil, {} end
         end },
     credits = { label = "CREDITS", help = "Who made the game, and with what.",
         change = function(dir) if dir == 1 then ui.openCredits() end; return "nosave" end },
@@ -17368,7 +17280,7 @@ ui.SETTING = {
             return "Start afresh: every Pearl, unlock, record and card found. Asks twice."
         end,
         label2 = function() return (ui.eraseArmed and now() - ui.eraseArmed < 3) and "PRESS AGAIN TO ERASE" or nil end,
-        enabled = function() return game ~= nil and game.mode == "title" end,
+        enabled = function() return app.game ~= nil and app.game.mode == "title" end,
         change = function(dir)
             if dir ~= 1 then return "nosave" end
             if ui.eraseArmed and now() - ui.eraseArmed < 3 then
@@ -17381,75 +17293,75 @@ ui.SETTING = {
             return "nosave"
         end },
     fullscreen = { label = "FULLSCREEN", help = "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
-        value = function() return onOff(settings.fullscreen) end,
-        change = function() settings.fullscreen = not settings.fullscreen; ui.applyFullscreen() end },
+        value = function() return onOff(app.settings.fullscreen) end,
+        change = function() app.settings.fullscreen = not app.settings.fullscreen; ui.applyFullscreen() end },
     hudScale = { label = "HUD SCALE", help = "Size of the HUD, footer and in-play messages.",
-        value = function() return pct(settings.hudScale) end,
-        change = function(dir) settings.hudScale = Settings.stepScale(settings.hudScale, dir) end },
+        value = function() return pct(app.settings.hudScale) end,
+        change = function(dir) app.settings.hudScale = Settings.stepScale(app.settings.hudScale, dir) end },
     motion = { label = "MOTION", help = "How much the screen shakes and the cards spring and sway.",
-        value = function() return pct(settings.motion) end,
-        change = function(dir) settings.motion = Settings.stepMotion(settings.motion, dir) end },
+        value = function() return pct(app.settings.motion) end,
+        change = function(dir) app.settings.motion = Settings.stepMotion(app.settings.motion, dir) end },
     music = { label = "MUSIC",
         help = function()
-            return Settings.musicStyle(settings.music) .. (ui.musicPreview and "  (playing now)" or "  (left/right to hear each)")
+            return Settings.musicStyle(app.settings.music) .. (ui.musicPreview and "  (playing now)" or "  (left/right to hear each)")
         end,
-        value = function() return Settings.musicName(settings.music) end,
+        value = function() return Settings.musicName(app.settings.music) end,
         change = function(dir)
             -- The next combat song, previewed (unmuffled) while the panel is open.
-            settings.music = Settings.stepMusic(settings.music, dir)
-            Sound.setCombatSong(settings.music)
+            app.settings.music = Settings.stepMusic(app.settings.music, dir)
+            Sound.setCombatSong(app.settings.music)
             Sound.restartMusic()
             ui.musicPreview = true
         end },
     musicVol = { label = "MUSIC VOLUME", help = "How loud the music plays.",
-        value = function() return pct(settings.musicVol) end,
+        value = function() return pct(app.settings.musicVol) end,
         change = function(dir)
-            settings.musicVol = Settings.stepVolume(settings.musicVol, dir)
-            Sound.setVolumes(settings.musicVol, settings.sfxVol)
+            app.settings.musicVol = Settings.stepVolume(app.settings.musicVol, dir)
+            Sound.setVolumes(app.settings.musicVol, app.settings.sfxVol)
         end },
     sfxVol = { label = "EFFECTS VOLUME", help = "How loud every sound effect plays.",
-        value = function() return pct(settings.sfxVol) end,
+        value = function() return pct(app.settings.sfxVol) end,
         change = function(dir)
-            settings.sfxVol = Settings.stepVolume(settings.sfxVol, dir)
-            Sound.setVolumes(settings.musicVol, settings.sfxVol)
+            app.settings.sfxVol = Settings.stepVolume(app.settings.sfxVol, dir)
+            Sound.setVolumes(app.settings.musicVol, app.settings.sfxVol)
         end },
     rumble = { label = "RUMBLE", help = "Controller: the pad shakes when you are hit, at the Jaw and at big moments.",
-        value = function() return onOff(settings.rumble ~= false) end,
+        value = function() return onOff(app.settings.rumble ~= false) end,
         change = function()
-            settings.rumble = (settings.rumble == false)
-            if settings.rumble then rumble(0.5, 0.5, 0.18)         -- (a taste of it, on a pad)
-            elseif lastPad and lastPad:isConnected() then pcall(lastPad.setVibration, lastPad) end
+            app.settings.rumble = (app.settings.rumble == false)
+            if app.settings.rumble then rumble(0.5, 0.5, 0.18)         -- (a taste of it, on a pad)
+            elseif app.lastPad and app.lastPad:isConnected() then pcall(app.lastPad.setVibration, app.lastPad) end
         end },
     reducedMotion = { label = "REDUCED MOTION", help = "No shake, flashes or camera glide; still menus.",
-        value = function() return onOff(settings.reducedMotion) end,
-        change = function() settings.reducedMotion = not settings.reducedMotion end },
+        value = function() return onOff(app.settings.reducedMotion) end,
+        change = function() app.settings.reducedMotion = not app.settings.reducedMotion end },
     reduceFlash = { label = "FLASHES", help = "Reduced: softer screen flashes and slower colour changes.",
-        value = function() return settings.reduceFlash and "REDUCED" or "FULL" end,
-        change = function() settings.reduceFlash = not settings.reduceFlash end },
+        value = function() return app.settings.reduceFlash and "REDUCED" or "FULL" end,
+        change = function() app.settings.reduceFlash = not app.settings.reduceFlash end },
     shotContrast = { label = "ENEMY SHOTS", help = "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
-        value = function() return Settings.SHOT_CONTRAST[settings.shotContrast or 1] or "STANDARD" end,
-        change = function(dir) settings.shotContrast = Settings.stepContrast(settings.shotContrast, dir) end },
+        value = function() return Settings.SHOT_CONTRAST[app.settings.shotContrast or 1] or "STANDARD" end,
+        change = function(dir) app.settings.shotContrast = Settings.stepContrast(app.settings.shotContrast, dir) end },
     colourblind = { label = "FAMILY COLOURS",
         help = "COLOURBLIND: the seven families in colours chosen to stay apart with every common colour blindness.",
-        value = function() return settings.colourblind and "COLOURBLIND" or "STANDARD" end,
+        value = function() return app.settings.colourblind and "COLOURBLIND" or "STANDARD" end,
         change = function()
-            settings.colourblind = not settings.colourblind
+            app.settings.colourblind = not app.settings.colourblind
             ui.applyFamilyColours()
         end },
     -- The creature's readability (clarity.lua; 2026-12-05, the owner's
     -- pick), each its own switch, on by default; drawn in code (stand-ins).
     creatureMarker = { label = "CREATURE MARKER", help = "A mint outline on your creature over every effect, and a core over shots too. (A trial look.)",
-        value = function() return onOff(settings.creatureMarker) end,
-        change = function() settings.creatureMarker = not settings.creatureMarker end },
+        value = function() return onOff(app.settings.creatureMarker) end,
+        change = function() app.settings.creatureMarker = not app.settings.creatureMarker end },
     fadeOwnFx = { label = "YOUR EFFECTS NEAR YOU", help = "Your own pools, bursts, rings and spores thin out close to your creature. Enemy shots never fade. (A trial look.)",
-        value = function() return settings.fadeOwnFx and "FADED" or "FULL" end,
-        change = function() settings.fadeOwnFx = not settings.fadeOwnFx end },
+        value = function() return app.settings.fadeOwnFx and "FADED" or "FULL" end,
+        change = function() app.settings.fadeOwnFx = not app.settings.fadeOwnFx end },
     chitinPips = { label = "CHITIN AT YOUR CREATURE", help = "Your chitin layers as pips over your creature: faint, lit by a hit or low chitin. (A trial look.)",
-        value = function() return onOff(settings.chitinPips) end,
-        change = function() settings.chitinPips = not settings.chitinPips end },
+        value = function() return onOff(app.settings.chitinPips) end,
+        change = function() app.settings.chitinPips = not app.settings.chitinPips end },
     gameSpeed = { label = "GAME SPEED", help = "The whole game slowed, the swarm and you alike: more time to see and react.",
-        value = function() return pct(settings.gameSpeed) end,
-        change = function(dir) settings.gameSpeed = Settings.stepSpeed(settings.gameSpeed, dir) end },
+        value = function() return pct(app.settings.gameSpeed) end,
+        change = function(dir) app.settings.gameSpeed = Settings.stepSpeed(app.settings.gameSpeed, dir) end },
     back = { label = "BACK", help = "",
         change = function()
             ui.settingsOpen, ui.musicPreview, ui.eraseArmed = false, false, nil
@@ -17463,7 +17375,7 @@ ui.SETTING = {
 -- CONTROLLER, what each play button does (left/right: the dash, the Jaw,
 -- YOUR BODY, nothing; the menus keep their own buttons).
 function ui.keysToSettings()
-    for _, a in ipairs(Controls.KEY_ACTIONS) do settings[Settings.KEY_FIELD[a]] = Controls.keys[a] end
+    for _, a in ipairs(Controls.KEY_ACTIONS) do app.settings[Settings.KEY_FIELD[a]] = Controls.keys[a] end
 end
 for _, a in ipairs(Controls.KEY_ACTIONS) do
     ui.SETTING["key_" .. a] = { label = Controls.KEY_LABELS[a],
@@ -17503,7 +17415,7 @@ for _, b in ipairs(Controls.PAD_BUTTONS) do
         value = function() return Controls.PAD_ACTION_NAMES[Controls.padMap[b]] end,
         change = function(dir)
             Controls.stepPadAction(b, dir)
-            settings.padMap = Controls.padMapText(Controls.padMap)
+            app.settings.padMap = Controls.padMapText(Controls.padMap)
             ui.footerKey = nil                                     -- (the prompts read the new map)
         end }
 end
@@ -17511,7 +17423,7 @@ ui.SETTING.padReset = { label = "RESET BUTTONS", help = "Every button back to it
     change = function(dir)
         if dir ~= 1 then return "nosave" end
         Controls.setPadMap({})
-        settings.padMap = Controls.padMapText(Controls.padMap)
+        app.settings.padMap = Controls.padMapText(Controls.padMap)
         ui.footerKey = nil
         ui.saveSettings()
         Sound.play("pickup")
@@ -17689,7 +17601,7 @@ function ui.drawSettingsBody(x, y)
     love.graphics.setColor(tint(IVORY, 0.75))
     love.graphics.printf(ui.settingHelp(ui.settingsFocusId()), x + 20, y + h - 112, w - 40, "center")   -- (room for two lines)
     local p = prompts()
-    local kb = lastDevice ~= "gamepad"
+    local kb = app.lastDevice ~= "gamepad"
     local back = kb and "ESC" or p.back
     local tabs = kb and "Q/E" or ((p == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB")
     love.graphics.setColor(tint(IVORY, 0.6))
@@ -17760,12 +17672,12 @@ function ui.eraseProgress()
     ui.profile = p
     ui.bankedRun, ui.payout = nil, nil
     ui.tipNow, ui.tipQueue = nil, {}
-    if game then
-        game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
+    if app.game then
+        app.game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
         ui.syncUnlocks()
-        if not Creatures.unlocked(ui.profile)[game.creatureId] then game:setCreature(Creatures.ORDER[1]) end
+        if not Creatures.unlocked(ui.profile)[app.game.creatureId] then app.game:setCreature(Creatures.ORDER[1]) end
     end
-    flash = math.max(flash, 0.3)
+    app.flash = math.max(app.flash, 0.3)
     Sound.play("shieldbreak")
     ui.devNote = { text = "PROGRESS ERASED", t0 = now() }
 end
@@ -17801,7 +17713,7 @@ function ui.drawCredits()
     ui.layer("credits", x, y, w, h, function()
         drawPanel(x, y, w, h)
         local cy = y + 28
-        local logo = sprites and sprites:has("studio_logo") and "studio_logo"
+        local logo = app.sprites and app.sprites:has("studio_logo") and "studio_logo"
         -- (A line's height: its font's, times the lines it wraps to.)
         local function tall(font, text, width)
             local _, lines = font:getWrap(text, width)
@@ -17816,7 +17728,7 @@ function ui.drawCredits()
                 cy = cy + bh + 34
             elseif kind == "studio" then
                 if logo then                                   -- (art job 32: 64 art px, shown 1.5x here)
-                    sprites:drawScaled(logo, "idle", 1, x + w / 2, cy + 48, 0, 0.5, 1)
+                    app.sprites:drawScaled(logo, "idle", 1, x + w / 2, cy + 48, 0, 0.5, 1)
                     cy = cy + 104
                 end
                 love.graphics.setFont(fonts.hud)
@@ -17845,7 +17757,7 @@ function ui.drawCredits()
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        love.graphics.printf(((lastDevice ~= "gamepad") and "ANY KEY" or p.back) .. "  BACK", x, y + h - 40, w, "center")
+        love.graphics.printf(((app.lastDevice ~= "gamepad") and "ANY KEY" or p.back) .. "  BACK", x, y + h - 40, w, "center")
     end, nil, nil, nil, 0, ui.pop(ui.creditsT0), 0, 0.6)
 end
 
@@ -17854,17 +17766,17 @@ end
 function ui.devKey(key)
     local label
     if key == "f2" then
-        label = Dev.toggleGod(game)
+        label = Dev.toggleGod(app.game)
     elseif key == "f3" then
-        label = Dev.clearWave(game)
+        label = Dev.clearWave(app.game)
     elseif key == "f4" then
-        label = Dev.nextBoss(game, Game.BOSS_EVERY, Game.LAST_WAVE)
+        label = Dev.nextBoss(app.game, Game.BOSS_EVERY, Game.LAST_WAVE)
     elseif key == "f5" then
-        label = Dev.levelUp(game)
+        label = Dev.levelUp(app.game)
     elseif key == "f6" then
-        label = Dev.refill(game)
+        label = Dev.refill(app.game)
     elseif key == "f7" then
-        label = Dev.hurtBoss(game)
+        label = Dev.hurtBoss(app.game)
     elseif key == "f8" then
         ui.devSpeed = Dev.nextSpeed(ui.devSpeed or 1)
         label = "SPEED X" .. ui.devSpeed
@@ -17873,7 +17785,7 @@ function ui.devKey(key)
         ui.syncUnlocks()
         label = ui.devAllCreatures and "ALL CREATURES, ZONES AND SYSTEMS OPEN" or "CREATURE, ZONE AND SYSTEM LOCKS BACK"
     elseif key == "f11" then
-        label = Dev.jelly(game)
+        label = Dev.jelly(app.game)
     elseif key == "f12" then
         -- Both boss reworks, the gulper (the second boss) and the Dread
         -- Squid (the final), from the next of their fights (boss.lua).
@@ -17899,7 +17811,7 @@ function ui.drawDev()
     local parts = { "DEV" }
     for _, k in ipairs(Dev.KEYS) do
         local v = ""
-        if k.key == "f2" and game.devGod then v = " ON" end
+        if k.key == "f2" and app.game.devGod then v = " ON" end
         if k.key == "f8" then v = " X" .. (ui.devSpeed or 1) end
         parts[#parts + 1] = k.key:upper() .. " " .. k.short .. v
     end
@@ -17918,12 +17830,12 @@ function ui.drawDev()
     -- The wave's pace as it plays (pacelog.lua), for playtests: its time, the
     -- tail after its last fish set out, the waiting on spawns, kills a
     -- second, the longest stretch without a kill, layers lost.
-    local w = game and game.run and game.run.paceCur
+    local w = app.game and app.game.run and app.game.run.paceCur
     if w then
         local function ms(s) s = math.floor(s + 0.5); return string.format("%d:%02d", math.floor(s / 60), s % 60) end
         local pace = string.format("PACE  WAVE %d %s  TIME %s  TAIL %s  WAIT %s  KILLS/S %.2f  NO-KILL %.0fs  LAYERS %d  LEFT %d",
             w.wave, (w.theme ~= "" and w.theme:upper() or "PLAIN"), ms(w.time), ms(w.tail), ms(w.wait),
-            (w.time > 0) and (w.kills / w.time) or 0, w.gap, w.layers, game.budgetLeft or 0)
+            (w.time > 0) and (w.kills / w.time) or 0, w.gap, w.layers, app.game.budgetLeft or 0)
         local pw = fonts.small:getWidth(pace)
         local px = math.floor((VIEW_W - pw) / 2)
         local py = y - lh - 12 - ((n and now() - n.t0 < 1.6) and (lh + 8) or 0)
@@ -17978,7 +17890,7 @@ function ui.buyFamily(i)
 end
 
 function ui.openWorkshop(creature)
-    ui.workshopCreature = creature or (game and game.creatureId) or "spitfin"
+    ui.workshopCreature = creature or (app.game and app.game.creatureId) or "spitfin"
     ui.workshopOpen, ui.workshopFocus = true, 1
     ui.workshopT0, ui.workshopBought, ui.workshopDenied, ui.workshopArmed = now(), nil, nil, nil
     Sound.play("pickup")
@@ -17987,7 +17899,7 @@ end
 -- The profile changed: save it and hand the next run its Workshop.
 function ui.workshopChanged()
     pcall(Save.write, love.filesystem, ui.profile)
-    if game then game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile)) end
+    if app.game then app.game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile)) end
 end
 
 function ui.buyWorkshop(i)
@@ -18019,7 +17931,7 @@ function ui.prestigeWorkshop(row)
     Workshop.prestige(ui.profile, c)
     ui.workshopChanged()
     ui.workshopBought = { row = row, t0 = now() }
-    flash = math.max(flash, 0.25)
+    app.flash = math.max(app.flash, 0.25)
     Sound.play("wave")
 end
 
@@ -18188,8 +18100,8 @@ function ui.drawFamiliesPage(x, y)
     love.graphics.setColor(tint(hc, 0.8))
     love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
-    local back = (lastDevice == "keyboard") and "ESC" or p.back
-    local switch = (lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
+    local back = (app.lastDevice == "keyboard") and "ESC" or p.back
+    local switch = (app.lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
     love.graphics.setColor(tint(IVORY, 0.6))
     love.graphics.printf(switch .. "  PAGE   " .. p.take .. "  BUY   " .. back .. "  BACK",
         x + 20, y + h - 40, w - 40, "center")
@@ -18309,8 +18221,8 @@ function ui.drawWorkshopBody(x, y)
     love.graphics.setColor(tint(hc, 0.8))
     love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
-    local back = (lastDevice == "keyboard") and "ESC" or p.back
-    local switch = (lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
+    local back = (app.lastDevice == "keyboard") and "ESC" or p.back
+    local switch = (app.lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
     love.graphics.setColor(tint(IVORY, 0.6))
     love.graphics.printf(switch .. "  CREATURE   " .. p.take .. "  BUY   " .. back .. "  BACK",
         x + 20, y + h - 40, w - 40, "center")
@@ -18407,7 +18319,7 @@ function ui.drawFusion(state)
         ui.fuseBits = {}
         return
     end
-    local motion = not settings.reducedMotion
+    local motion = not app.settings.reducedMotion
     local ca, cb = ui.TAG_COLOR[D.fams[1]] or AMBER, ui.TAG_COLOR[D.fams[2]] or MINT
     local cx, cy, cw, ch = VIEW_W / 2, F.cy, F.w, F.h
     local dim = math.min(1, t / 0.3) * math.min(1, (crash + F.hold - t) / 0.35)
@@ -18502,7 +18414,7 @@ function ui.drawFusion(state)
     love.graphics.pop()
     -- The crash's white flash (softer with reduced flashes).
     if t >= crash and t < crash + 0.4 then
-        local a = (1 - (t - crash) / 0.4) * (settings.reduceFlash and 0.3 or 0.9)
+        local a = (1 - (t - crash) / 0.4) * (app.settings.reduceFlash and 0.3 or 0.9)
         if not motion then a = a * 0.5 end
         love.graphics.setColor(1, 1, 1, a)
         love.graphics.rectangle("fill", 0, 0, VIEW_W, VIEW_H)
@@ -18540,11 +18452,11 @@ function ui.drawSplash()
     love.graphics.translate(offX, offY)
     love.graphics.scale(scale, scaleY)
     local cy = VIEW_H / 2 + 10
-    if sprites and sprites:has("studio_logo") then
-        local anim = sprites:has("studio_logo", "bloom") and "bloom" or "idle"
-        local n = #sprites.entities.studio_logo.anims[anim].quads
+    if app.sprites and app.sprites:has("studio_logo") then
+        local anim = app.sprites:has("studio_logo", "bloom") and "bloom" or "idle"
+        local n = #app.sprites.entities.studio_logo.anims[anim].quads
         local f = math.min(n, math.floor(math.max(0, t - S.IN * 0.5) * S.FPS) + 1)   -- (the flower opens once)
-        sprites:drawScaled("studio_logo", anim, f, VIEW_W / 2, VIEW_H / 2 - 60, 0, 1, a)
+        app.sprites:drawScaled("studio_logo", anim, f, VIEW_W / 2, VIEW_H / 2 - 60, 0, 1, a)
         cy = VIEW_H / 2 + 80
     end
     love.graphics.setFont(fonts.mid)
@@ -18562,18 +18474,18 @@ function love.load()
         if ok then pcall(love.window.setIcon, icon) end
     end
 
-    background = Background.new(ART_W, ART_H, ART_SCALE)
+    app.background = Background.new(ART_W, ART_H, ART_SCALE)
     fx.buildMotes()
     Effects.clear()
     releaseAllKeys()
     Sound.init()
 
     local err
-    sprites, err = Sprites.load()
-    Effects.sprites = sprites
+    app.sprites, err = Sprites.load()
+    Effects.sprites = app.sprites
     -- The jellyfish boss's geometry from its art (jelly.lua useArt).
     pcall(function() require("jelly").useArt(love.filesystem.load("assets/sprites/manifest.lua")()) end)
-    if not sprites then
+    if not app.sprites then
         print("Sprites unavailable, drawing shapes instead: " .. tostring(err))
     end
     buildFonts()
@@ -18587,10 +18499,10 @@ function love.load()
         end
     end
 
-    game = Game.new()
-    game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
+    app.game = Game.new()
+    app.game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
     ui.syncUnlocks()
-    prevMode = game.mode
+    prevMode = app.game.mode
     acc = 0
     ui.splash = { t0 = now() }                         -- (the studio's splash: ui.drawSplash)
     ui.checkSavedRun()                                 -- (CONTINUE on the title)
@@ -18598,12 +18510,12 @@ end
 
 local function updateBank(dt)
     local b = 0
-    local v = game and game.player and game.player.bank or 0
+    local v = app.game and app.game.player and app.game.player.bank or 0
     if v < -0.2 then b = -1 elseif v > 0.2 then b = 1 end
-    if b ~= bankDir then
-        bankDir, bankTime = b, 0
+    if b ~= app.bankDir then
+        app.bankDir, app.bankTime = b, 0
     else
-        bankTime = bankTime + dt
+        app.bankTime = app.bankTime + dt
     end
 end
 
@@ -18611,9 +18523,9 @@ end
 -- screens are watched, once a frame; wall-clock, not the game's time.
 function ui.paceScreen()
     ui.paceWatch = ui.paceWatch or {}
-    require("pacelog").observe(ui.paceWatch, game, ui.body.open, love.timer.getTime())
+    require("pacelog").observe(ui.paceWatch, app.game, ui.body.open, love.timer.getTime())
     -- (the F1 cheats, and what they leave on: the run's row says so)
-    if ui.dev or ui.devAllCreatures or ui.devReworks or (game and game.devGod) then require("pacelog").cheat(game) end
+    if ui.dev or ui.devAllCreatures or ui.devReworks or (app.game and app.game.devGod) then require("pacelog").cheat(app.game) end
 end
 
 function love.update(dt)
@@ -18621,23 +18533,23 @@ function love.update(dt)
     if require("platform").update(dt) then love.focus(false) end
     ui.paceScreen()
     if dt > MAX_FRAME_DT then dt = MAX_FRAME_DT end
-    if game and game.mode ~= ui.lastMode then
-        if ui.lastMode == "title" and game.mode == "playing" then ui.titleToRun() end
-        ui.lastMode, ui.modeT0 = game.mode, now()
+    if app.game and app.game.mode ~= ui.lastMode then
+        if ui.lastMode == "title" and app.game.mode == "playing" then ui.titleToRun() end
+        ui.lastMode, ui.modeT0 = app.game.mode, now()
         -- Every summary opens on HUNT AGAIN (a MAIN MENU picked last time
         -- must not stay focused).
-        if game.mode == "gameover" or game.mode == "victory" then ui.summaryFocus = 1 end
-        if game.mode == "paused" then ui.openPause() end
-        if game.mode == "tide" then ui.tideFocus = 1 end           -- Calm Waters, the safe default
-        if game.mode == "descent" then ui.descentFocus = 1 end
-        ui.tipsForScreen(game)
+        if app.game.mode == "gameover" or app.game.mode == "victory" then ui.summaryFocus = 1 end
+        if app.game.mode == "paused" then ui.openPause() end
+        if app.game.mode == "tide" then ui.tideFocus = 1 end           -- Calm Waters, the safe default
+        if app.game.mode == "descent" then ui.descentFocus = 1 end
+        ui.tipsForScreen(app.game)
     end
     ui.updateTips(dt)
     ui.spin = ui.spin + (0.4 - ui.spin) * math.min(1, dt * 1.5)
-    if game then
+    if app.game then
         -- The HUD score rolls up to the real one.
-        local target = math.max(0, math.floor(game.score or 0))
-        if settings.reducedMotion or target < fx.scoreShown then
+        local target = math.max(0, math.floor(app.game.score or 0))
+        if app.settings.reducedMotion or target < fx.scoreShown then
             fx.scoreShown = target
         else
             fx.scoreShown = fx.scoreShown + math.max(1, (target - fx.scoreShown) * math.min(1, dt * 10))
@@ -18645,12 +18557,12 @@ function love.update(dt)
         end
     end
 
-    local fxDt = (game and game.mode == "rescue") and dt * RESCUE_FX_SPEED or dt
+    local fxDt = (app.game and app.game.mode == "rescue") and dt * RESCUE_FX_SPEED or dt
     Effects.update(fxDt)
-    if sprites then Effects.updateSprites(fxDt) end
+    if app.sprites then Effects.updateSprites(fxDt) end
     fx.updateChunks(fxDt)
-    flash = math.max(0, flash - dt * 2.0)
-    if background then background:update(dt, fxDt) end
+    app.flash = math.max(0, app.flash - dt * 2.0)
+    if app.background then app.background:update(dt, fxDt) end
     updateGhosts(fxDt)
     ui.updateTitleSwim(dt)
     ui.updateWin(dt)                                   -- the creature window's openness (every screen's)
@@ -18685,61 +18597,61 @@ function love.update(dt)
         draftUI.pulse[i] = math.max(0, draftUI.pulse[i] - dt * 3.5)
     end
 
-    if not game then return end
+    if not app.game then return end
 
     -- The camera glides toward the world's scale (a molt pulls it back).
-    local targetScale = (game.mode == "title") and 1 or ((game.world and game.world.scale) or 1)
+    local targetScale = (app.game.mode == "title") and 1 or ((app.game.world and app.game.world.scale) or 1)
     fx.viewScale = fx.viewScale + (targetScale - fx.viewScale) * math.min(1, dt * 1.6)
-    if settings.reducedMotion then fx.viewScale = targetScale end
+    if app.settings.reducedMotion then fx.viewScale = targetScale end
     if math.abs(fx.viewScale - targetScale) < 0.0005 then fx.viewScale = targetScale end
     -- CHITIN AT YOUR CREATURE's flash and light count down in every mode
     -- (never frozen in the meat collection: tests/test_clear.lua).
-    Clarity.stepPips(fx.pips, dt, game.shields or 0, (game.stats and game.stats.shieldMax) or 0)
+    Clarity.stepPips(fx.pips, dt, app.game.shields or 0, (app.game.stats and app.game.stats.shieldMax) or 0)
 
     -- The water descends with the run (the title stays in the shallows).
-    local depth = (game.mode == "title") and 1 or Waves.sector(game.wave)
-    if background then background:glide(dt, depth) end
+    local depth = (app.game.mode == "title") and 1 or Waves.sector(app.game.wave)
+    if app.background then app.background:glide(dt, depth) end
 
     -- A mode change (start, pause, wave clear, game over) invalidates any time
     -- carried over from the previous mode, so the new mode never inherits it.
-    if game.mode ~= prevMode then
+    if app.game.mode ~= prevMode then
         acc = 0
-        if game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
+        if app.game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
             if not ui.resuming then ui.discardSavedRun() end          -- (a new run: no older run to continue)
             ui.resuming = nil
             Effects.clear()
-            flash, dashFx, fx.ghosts, fx.chunks = 0, nil, {}, {}
+            app.flash, app.dashFx, fx.ghosts, fx.chunks = 0, nil, {}, {}
             -- A new run starts at its own size, water and light, not gliding
             -- back from the last run's depth (the owner's report, 2026-12-03:
             -- HUNT AGAIN after a deep run drew the arena shrunk, the camera
             -- easing back over 2-3 s and the water's colour over about 6).
-            fx.viewScale = (game.world and game.world.scale) or 1
+            fx.viewScale = (app.game.world and app.game.world.scale) or 1
             fx.pips = Clarity.newPips()                               -- (a new run's chitin: no crack carried over)
-            if background then background:snap(Waves.sector(game.wave)) end
+            if app.background then app.background:snap(Waves.sector(app.game.wave)) end
             fx.ambient = nil
             Sound.restartMusic()
         end
-        prevMode = game.mode
+        prevMode = app.game.mode
     end
     -- The settings panel previews a combat song just chosen there.
     -- The run's depth darkens the music (0 on the title and its previews).
-    local depth = (game and game.mode ~= "title" and game.wave and not (ui.settingsOpen and ui.musicPreview))
-        and (Waves.sector(game.wave) - 1) or 0
-    Sound.loop("crackle", fx.crackleLevel(game))
-    Sound.loop("heartbeat", fx.heartLevel(game))
-    Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (game and game.mode), depth,
-        game and game.boss and game.boss.kind)
+    local depth = (app.game and app.game.mode ~= "title" and app.game.wave and not (ui.settingsOpen and ui.musicPreview))
+        and (Waves.sector(app.game.wave) - 1) or 0
+    Sound.loop("crackle", fx.crackleLevel(app.game))
+    Sound.loop("heartbeat", fx.heartLevel(app.game))
+    Sound.update(dt, (ui.settingsOpen and ui.musicPreview) and "preview" or (app.game and app.game.mode), depth,
+        app.game and app.game.boss and app.game.boss.kind)
     fx.updateLight()
     fx.updateTide(dt)
-    comboPop = math.max(0, comboPop - dt * 3)
+    app.comboPop = math.max(0, app.comboPop - dt * 3)
     ui.updateSplash()
 
     -- A trigger the pad's map gives YOUR BODY (pollGamepads).
     if pending.body then
         pending.body = false
-        if (game.mode == "playing" or game.mode == "waveclear") and not ui.body.open then ui.openBody() end
+        if (app.game.mode == "playing" or app.game.mode == "waveclear") and not ui.body.open then ui.openBody() end
     end
-    if game.mode == "paused" then
+    if app.game.mode == "paused" then
         pending.dash, pending.bomb = false, false
         return
     end
@@ -18754,21 +18666,21 @@ function love.update(dt)
     end
 
     acc = acc + dt * ((ui.dev and ui.devSpeed) or 1)     -- the dev speed cheat
-        * (settings.gameSpeed or 1)                       -- (GAME SPEED, accessibility: settings.lua)
+        * (app.settings.gameSpeed or 1)                       -- (GAME SPEED, accessibility: settings.lua)
     -- Keyboard wins when both are in use; otherwise the gamepad steers.
     local padX, padY = pollGamepads()
-    if game.mode == "draft" then
+    if app.game.mode == "draft" then
         -- The keyboard moves the draft focus by key presses; the stick and
         -- D-pad move it here.
         syncDraftUI()
         draftUI.age = draftUI.age + dt
         updateDraftNav(dt, padX, padY)
     end
-    if game.mode == "shop" then
+    if app.game.mode == "shop" then
         ui.shopUpdate(dt, padX, padY)
         ui.inShop = true
     elseif ui.inShop then
-        ui.inShop, toast = false, nil                  -- the shop's last line stays in the shop
+        ui.inShop, app.toast = false, nil                  -- the shop's last line stays in the shop
         fx.inPlace = nil
     end
     local kx = axis(keys.leftArrow or keys.leftA, keys.rightArrow or keys.rightD)
@@ -18788,16 +18700,16 @@ function love.update(dt)
         -- Events raised between ticks (a choice on a screen: the tide, the
         -- shop's leaving) are handled now, before the tick clears the list;
         -- they were lost (the risky tide's toast never showed).
-        local early = game.events
+        local early = app.game.events
         if early then
             for i = 1, #early do handleEvent(early[i]) end
         end
-        Game.update(game, FIXED_DT, input)
+        Game.update(app.game, FIXED_DT, input)
         -- Presses are consumed by the first tick that sees them.
         input.dash, input.bomb = false, false
         pending.dash, pending.bomb = false, false
 
-        local events = game.events
+        local events = app.game.events
         if events then
             for i = 1, #events do
                 handleEvent(events[i])
@@ -18805,21 +18717,21 @@ function love.update(dt)
             for i = #events, 1, -1 do events[i] = nil end   -- (handled: never twice)
         end
 
-        if game.mode ~= prevMode then
+        if app.game.mode ~= prevMode then
             acc = 0
-            prevMode = game.mode
+            prevMode = app.game.mode
             break
         end
     end
 
     -- Nothing to press Dash or Bomb on outside of play.
-    local m = game.mode
+    local m = app.game.mode
     if m ~= "playing" and m ~= "rescue" then
         pending.dash, pending.bomb = false, false
     end
 
     -- Small bubbles stream off the creature while it dashes.
-    local pl = game.player
+    local pl = app.game.player
     if pl and (pl.dashTimer or 0) > 0 and m ~= "rescue" then
         fx.trailTimer = fx.trailTimer - dt
         if fx.trailTimer <= 0 then
@@ -18835,8 +18747,8 @@ end
 
 function love.draw()
     fx.frameNo = (fx.frameNo or 0) + 1
-    if background then background:render() end
-    if game then renderWorld(game) end
+    if app.background then app.background:render() end
+    if app.game then renderWorld(app.game) end
     local scale, offX, offY, scaleY = ui.letterbox()
     ui.screenScale = math.max(scale, scaleY)
     SH.Text.scale = ui.screenScale
@@ -18846,34 +18758,34 @@ function love.draw()
     love.graphics.translate(offX, offY)
     love.graphics.scale(scale, scaleY)
 
-    if game then
+    if app.game then
         local filtered = fx.screenBegin()
-        drawPlayfield(game)
-        ui.drawWinCreature(game)                          -- (swimming home from its window)
-        if filtered then fx.screenEnd(game.mode ~= "title") end
-        fx.drawLevelTexts(game)
-        drawHUD(game)
-        fx.drawBossBar(game)
-        fx.drawChampionBar(game)
-        fx.drawMorsels(game)
+        drawPlayfield(app.game)
+        ui.drawWinCreature(app.game)                          -- (swimming home from its window)
+        if filtered then fx.screenEnd(app.game.mode ~= "title") end
+        fx.drawLevelTexts(app.game)
+        drawHUD(app.game)
+        fx.drawBossBar(app.game)
+        fx.drawChampionBar(app.game)
+        fx.drawMorsels(app.game)
         -- The footer's prompts stay on top of menu backdrops (the title's
         -- panel covers that strip, so there it goes underneath).
         -- (On the main menu nothing covers the strip, so it goes on top.)
         -- (The credits close on any key and say so themselves: under them too.)
-        local footerUnder = (game.mode == "title" and ui.menu ~= "main") or ui.creditsOpen
+        local footerUnder = (app.game.mode == "title" and ui.menu ~= "main") or ui.creditsOpen
         -- (While the swarm feeds on a dead creature, the summary's keys are not live yet.)
-        local feeding = game.mode == "gameover" and now() < ui.summaryT0()
-        if footerUnder then drawFooter(game) end
-        drawOverlay(game)
-        if not footerUnder and not feeding then drawFooter(game) end
-        ui.drawTip(game)
+        local feeding = app.game.mode == "gameover" and now() < ui.summaryT0()
+        if footerUnder then drawFooter(app.game) end
+        drawOverlay(app.game)
+        if not footerUnder and not feeding then drawFooter(app.game) end
+        ui.drawTip(app.game)
         Effects.draw(Effects.ui)
         ui.drawDev()
-        if ui.body.open then ui.drawBody(game) end
+        if ui.body.open then ui.drawBody(app.game) end
         ui.drawInspect()
     end
     ui.insp.items, ui.insp.anchor = {}, nil           -- registered afresh each frame
-    if not ui.body.open and not (game and (game.mode == "draft" or game.mode == "shop") and ui.insp.padOn) then ui.insp.padKey = nil end
+    if not ui.body.open and not (app.game and (app.game.mode == "draft" or app.game.mode == "shop") and ui.insp.padOn) then ui.insp.padKey = nil end
 
     love.graphics.pop()
     love.graphics.setScissor()
@@ -18882,7 +18794,7 @@ end
 
 function love.keypressed(key, scancode, isrepeat)
     if isrepeat then return end
-    lastDevice = "keyboard"
+    app.lastDevice = "keyboard"
     if ui.splash then ui.skipSplash(); return end
     -- Rebinding a key takes the press as it is, before the bindings read it.
     if ui.settingsOpen and ui.settingsCapture then ui.captureKey(key, scancode); return end
@@ -18892,7 +18804,7 @@ function love.keypressed(key, scancode, isrepeat)
     -- Fullscreen: F11 or Alt+Enter, from anywhere (settings panel included).
     if key == "f11" or ((key == "return" or key == "kpenter")
         and (love.keyboard.isDown("lalt") or love.keyboard.isDown("ralt"))) then
-        settings.fullscreen = not settings.fullscreen
+        app.settings.fullscreen = not app.settings.fullscreen
         ui.applyFullscreen()
         ui.saveSettings()
         return
@@ -18906,7 +18818,7 @@ function love.keypressed(key, scancode, isrepeat)
         Sound.play("pickup")
         return
     end
-    if ui.dev and game and ui.devKey(key) then return end
+    if ui.dev and app.game and ui.devKey(key) then return end
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
     if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then
@@ -18921,11 +18833,11 @@ function love.keypressed(key, scancode, isrepeat)
         ui.collectionKey(key)
         return
     end
-    if key == "o" and game and (game.mode == "title" or game.mode == "paused") then
+    if key == "o" and app.game and (app.game.mode == "title" or app.game.mode == "paused") then
         ui.openSettings()
         return
     end
-    if key == "tab" and game and (game.mode == "title" or game.mode == "gameover" or game.mode == "victory") then
+    if key == "tab" and app.game and (app.game.mode == "title" or app.game.mode == "gameover" or app.game.mode == "victory") then
         ui.openWorkshop()
         return
     end
@@ -18933,12 +18845,12 @@ function love.keypressed(key, scancode, isrepeat)
         ui.bodyKey(key)
         return
     end
-    if key == "i" and game and (game.mode == "playing" or game.mode == "waveclear" or game.mode == "paused") then
+    if key == "i" and app.game and (app.game.mode == "playing" or app.game.mode == "waveclear" or app.game.mode == "paused") then
         ui.openBody()
         return
     end
 
-    if game and (game.mode == "gameover" or game.mode == "victory") then
+    if app.game and (app.game.mode == "gameover" or app.game.mode == "victory") then
         if key == "return" or key == "kpenter" or key == "r" or key == "escape" or key == "backspace"
             or key == "left" or key == "right" or key == "up" or key == "down" or key == "a" or key == "d" then
             ui.summaryKey(key)
@@ -18947,39 +18859,39 @@ function love.keypressed(key, scancode, isrepeat)
     end
     -- The menus. Esc never quits outright: it pauses a run, steps back from
     -- the creature screen, and on the main menu finds QUIT.
-    if game and game.mode == "title" and ui.menu == "main" and ui.MENU_KEYS[key] then
+    if app.game and app.game.mode == "title" and ui.menu == "main" and ui.MENU_KEYS[key] then
         ui.menuKey(key)
         return
     end
-    if key == "f" and game and game.mode == "title" and ui.cycleAspect() then return end   -- (the aspect)
-    if game and game.mode == "paused" and ui.MENU_KEYS[key] then
+    if key == "f" and app.game and app.game.mode == "title" and ui.cycleAspect() then return end   -- (the aspect)
+    if app.game and app.game.mode == "paused" and ui.MENU_KEYS[key] then
         ui.pauseKey(key)
         return
     end
     -- The creature screen: up and down choose the Threat level (once open).
-    if game and game.mode == "title" and (key == "up" or key == "down" or key == "w" or key == "s")
+    if app.game and app.game.mode == "title" and (key == "up" or key == "down" or key == "w" or key == "s")
         and ui.stepThreat((key == "up" or key == "w") and 1 or -1) then
         return
     end
     -- A pick and the shop pause on Esc or P (the owner, 2026-12-04), but Esc
     -- first does its own job there: back to the Den from a pick it opened,
     -- or a carried card put back.
-    if game and (game.mode == "draft" or game.mode == "shop") and (key == "escape" or key == "backspace" or key == "p") then
-        local own = (key ~= "p") and ((game.mode == "draft" and game.draft and game.draft.fromShop)
-            or (game.mode == "shop" and SH.ui.held))
+    if app.game and (app.game.mode == "draft" or app.game.mode == "shop") and (key == "escape" or key == "backspace" or key == "p") then
+        local own = (key ~= "p") and ((app.game.mode == "draft" and app.game.draft and app.game.draft.fromShop)
+            or (app.game.mode == "shop" and SH.ui.held))
         if own then
-            if game.mode == "draft" then draftKey(key) else ui.shopKey(key) end
+            if app.game.mode == "draft" then draftKey(key) else ui.shopKey(key) end
         else
-            Game.keypressed(game, "p")
+            Game.keypressed(app.game, "p")
         end
         return
     end
     if key == "escape" or key == "backspace" then
-        if game and game.mode == "title" then
+        if app.game and app.game.mode == "title" then
             ui.menu = "main"
             Sound.play("pickup")
-        elseif game and (game.mode == "playing" or game.mode == "waveclear") then
-            Game.keypressed(game, "p")
+        elseif app.game and (app.game.mode == "playing" or app.game.mode == "waveclear") then
+            Game.keypressed(app.game, "p")
         end
         return
     end
@@ -18995,22 +18907,22 @@ function love.keypressed(key, scancode, isrepeat)
     if Controls.matches(key, Controls.keys.dash) then pending.dash = true end
 
     if key == "kpenter" then key = "return" end
-    if game and game.mode == "title" and (key == "left" or key == "right" or key == "a" or key == "d") then
+    if app.game and app.game.mode == "title" and (key == "left" or key == "right" or key == "a" or key == "d") then
         local step = (key == "left" or key == "a") and -1 or 1
-        game:setCreature(Creatures.cycle(game.creatureId, step))
+        app.game:setCreature(Creatures.cycle(app.game.creatureId, step))
         Sound.play("pickup")
         return
     end
-    if game and game.mode == "draft" then
+    if app.game and app.game.mode == "draft" then
         draftKey(key)
-    elseif game and game.mode == "tide" then
+    elseif app.game and app.game.mode == "tide" then
         ui.tideKey(key)
-    elseif game and game.mode == "descent" then
+    elseif app.game and app.game.mode == "descent" then
         ui.descentKey(key)
-    elseif game and game.mode == "shop" then
+    elseif app.game and app.game.mode == "shop" then
         ui.shopKey(key)
-    elseif game and Game.keypressed then
-        Game.keypressed(game, key)
+    elseif app.game and Game.keypressed then
+        Game.keypressed(app.game, key)
     end
 end
 
@@ -19023,7 +18935,7 @@ function love.gamepadpressed(joystick, button)
     useGamepad(joystick)
     if ui.splash then ui.skipSplash(); return end
     if ui.fusionActive() then ui.fusionSkip(); return end        -- (a fusion's fanfare takes the press)
-    if not game then return end
+    if not app.game then return end
     if ui.creditsOpen then ui.closeCredits(); return end
     if ui.settingsOpen then
         ui.settingsCapture = nil                        -- (rebinding is the keyboard's: a pad press cancels it)
@@ -19051,33 +18963,33 @@ function love.gamepadpressed(joystick, button)
     -- The main and pause menus: D-pad to choose, A to take, B to step back.
     local menuPad = { dpleft = "left", dpright = "right", dpup = "up", dpdown = "down",
         a = "return", b = "escape" }
-    if game.mode == "title" and ui.menu == "main" and (menuPad[button] or button == "start") then
+    if app.game.mode == "title" and ui.menu == "main" and (menuPad[button] or button == "start") then
         ui.menuKey(menuPad[button] or "return")
         return
     end
-    if game.mode == "paused" and (menuPad[button] or button == "start") then
+    if app.game.mode == "paused" and (menuPad[button] or button == "start") then
         ui.pauseKey(menuPad[button] or "escape")
         return
     end
-    if game.mode == "tide" then
+    if app.game.mode == "tide" then
         if menuPad[button] then ui.tideKey(menuPad[button]) end
         return
     end
-    if game.mode == "descent" then
+    if app.game.mode == "descent" then
         if menuPad[button] then ui.descentKey(menuPad[button]) end
         return
     end
-    if game.mode == "title" and ui.menu ~= "main" and button == "x" and ui.cycleAspect() then return end   -- (the aspect)
-    if game.mode == "title" and (button == "dpup" or button == "dpdown")
+    if app.game.mode == "title" and ui.menu ~= "main" and button == "x" and ui.cycleAspect() then return end   -- (the aspect)
+    if app.game.mode == "title" and (button == "dpup" or button == "dpdown")
         and ui.stepThreat(button == "dpup" and 1 or -1) then
         return
     end
-    if game.mode == "title" and button == "b" then
+    if app.game.mode == "title" and button == "b" then
         ui.menu = "main"
         Sound.play("pickup")
         return
     end
-    if game.mode == "gameover" or game.mode == "victory" then
+    if app.game.mode == "gameover" or app.game.mode == "victory" then
         -- A (Cross) presses the focused button, B (Circle) is MAIN MENU.
         local k = (button == "dpleft" and "left") or (button == "dpright" and "right")
             or ((button == "start" or button == "a") and "return")
@@ -19087,18 +18999,18 @@ function love.gamepadpressed(joystick, button)
             return
         end
     end
-    if (game.mode == "draft" or game.mode == "shop") and button == "start" then
-        Game.keypressed(game, "p")                    -- (a pick and the shop pause: the owner, 2026-12-04)
+    if (app.game.mode == "draft" or app.game.mode == "shop") and button == "start" then
+        Game.keypressed(app.game, "p")                    -- (a pick and the shop pause: the owner, 2026-12-04)
         return
     end
-    if game.mode == "shop" then
+    if app.game.mode == "shop" then
         local k = ({ a = "return", b = "escape", x = "u", y = "i" })[button]
         if k then ui.shopKey(k) end
         return
     end
-    local key, dash, bomb = Controls.button(button, game.mode)
+    local key, dash, bomb = Controls.button(button, app.game.mode)
     if key == "i" then                               -- inspect: a tooltip on the pick, YOUR BODY in play
-        if game.mode == "draft" then draftKey("i") else ui.openBody() end
+        if app.game.mode == "draft" then draftKey("i") else ui.openBody() end
         return
     end
     if key == "o" then
@@ -19111,13 +19023,13 @@ function love.gamepadpressed(joystick, button)
     end
     if dash then pending.dash = true end
     if bomb then pending.bomb = true end
-    if key and game.mode == "title" and (key == "left" or key == "right") then
-        game:setCreature(Creatures.cycle(game.creatureId, (key == "left") and -1 or 1))
+    if key and app.game.mode == "title" and (key == "left" or key == "right") then
+        app.game:setCreature(Creatures.cycle(app.game.creatureId, (key == "left") and -1 or 1))
         Sound.play("pickup")
-    elseif key and game.mode == "draft" then
+    elseif key and app.game.mode == "draft" then
         draftKey(key)
     elseif key then
-        Game.keypressed(game, key)
+        Game.keypressed(app.game, key)
     end
 end
 
@@ -19137,10 +19049,10 @@ function love.joystickremoved(joystick)
     triggerHeld[joystick:getID()] = nil
     -- The pad being played with came loose: pause, as on losing focus
     -- (2026-12-05, overnight: a 1.0 release basic; the creature swam on).
-    if joystick == lastPad and lastDevice == "gamepad" then
+    if joystick == app.lastPad and app.lastDevice == "gamepad" then
         releaseAllKeys()
-        if game and (game.mode == "playing" or game.mode == "waveclear" or game.mode == "rescue") then
-            game:keypressed("p")
+        if app.game and (app.game.mode == "playing" or app.game.mode == "waveclear" or app.game.mode == "rescue") then
+            app.game:keypressed("p")
         end
     end
 end
@@ -19149,8 +19061,8 @@ function love.focus(focused)
     if not focused then
         releaseAllKeys()
         acc = 0
-        if game and (game.mode == "playing" or game.mode == "waveclear" or game.mode == "rescue") then
-            game:keypressed("p")
+        if app.game and (app.game.mode == "playing" or app.game.mode == "waveclear" or app.game.mode == "rescue") then
+            app.game:keypressed("p")
         end
     end
 end

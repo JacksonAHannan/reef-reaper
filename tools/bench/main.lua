@@ -29,8 +29,9 @@ local function run()
   love.joystick.getJoysticks = function() return {} end
   local t0 = love.timer.getTime()
   local src = assert(love.filesystem.read("gamemain.lua"), "Bench.cmd puts the game's main.lua here as gamemain.lua")
-  local Hd = assert(loadstring(src .. "\nreturn { game = function() return game end, ui = ui, SH = SH, fx = fx }\n",
-    "=gamemain.lua"))()
+  assert(loadstring(src, "=gamemain.lua"))()
+  local app = require("app")
+  local Hd = { game = function() return app.game end, ui = app.ui, SH = app.SH, fx = app.fx }
   local gLoad, gUpdate, gDraw = love.load, love.update, love.draw
   -- The game maximizes its window at load; the benchmark keeps conf.lua's
   -- size (a 1080p monitor's), drawn off every screen so it is never over what

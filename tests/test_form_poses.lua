@@ -37,10 +37,11 @@ local function game()
     local f = assert(io.open(repoRoot() .. "/main.lua", "r"))
     local src = f:read("*a")
     f:close()
-    local H = assert(loadstring(src .. "\nreturn { fx = fx, setSprites = function(s) sprites = s end }\n", "=main.lua"))()
+    assert(loadstring(src, "=main.lua"))()
+    local app = require("app")
     local set = sheets()
-    H.setSprites(set)
-    return H.fx, set
+    app.sprites = set
+    return app.fx, set
 end
 
 -- Every enemy form in the manifest: { name, base, form }.
