@@ -34,7 +34,8 @@
 -- cards, free; take one, or upgrade a grown card free instead, and the rest
 -- go; reroll and banish as in the shop; then on (the molt's shop, the shop).
 -- Prices grow with depth (DEPTH a wave) and with the wave's fish (FISH_PRICES,
--- below), as the meat a wave brings does. The PRICE numbers are before both.
+-- below), as the meat a wave brings does, and never fall from one shop to the
+-- next (Shop.priceFactor). The PRICE numbers are before all of it.
 -- Every number here is an Estimate for the owner's playtests: the plan's
 -- ratios (research/ui-shop-overhaul.md: common 10, rare 18, epic 30,
 -- keystone 40; reroll 3, +2) scaled so wave 1 bought about one common card
@@ -81,16 +82,54 @@ function Shop.trayFree(state) return #(state.tray or {}) < Shop.traySize(state) 
 -- by depth alone. On by the orchestrator's decision, under the owner's
 -- delegation (2026-12-05: research/pacing-proposal.md, local).
 Shop.FISH_PRICES = true
-local function depth(state)
-    local d = 1 + Shop.DEPTH * math.max(0, (state.wave or 1) - 1)
-    if Shop.FISH_PRICES then d = d * require("waves").fishScale(state.wave or 1) end
+-- The table gives some waves far fewer fish than the one before (7, 9, 11),
+-- and prices never fall from one shop to the next (the orchestrator,
+-- 2026-12-05, under the owner's delegation): over the run's FIT_WAVES the
+-- factor is the closest one that never falls. Where it rises already it is
+-- left alone; a stretch that dips shares one factor, its geometric mean, so
+-- the run's meat buys about what it did. Past them (endless) it never goes
+-- back down.
+Shop.FIT_WAVES = 12
+
+-- A wave's own factor: depth, and its fish (FISH_PRICES).
+local function waveFactor(n)
+    local d = 1 + Shop.DEPTH * (n - 1)
+    if Shop.FISH_PRICES then d = d * require("waves").fishScale(n) end
     return d
+end
+
+-- What the PRICE numbers are multiplied by in the shop after wave.
+function Shop.priceFactor(wave)
+    wave = math.max(1, wave or 1)
+    local at = math.min(wave, Shop.FIT_WAVES)
+    local logs = {}
+    for n = 1, Shop.FIT_WAVES do logs[n] = math.log(waveFactor(n)) end
+    -- (isotonic regression in its min-max form)
+    local fit = -math.huge
+    for i = 1, at do
+        local sum, low = 0, math.huge
+        for j = i, Shop.FIT_WAVES do
+            sum = sum + logs[j]
+            if j >= at then low = math.min(low, sum / (j - i + 1)) end
+        end
+        fit = math.max(fit, low)
+    end
+    local f = (math.abs(fit - logs[at]) < 1e-12) and waveFactor(at) or math.exp(fit)
+    for n = Shop.FIT_WAVES + 1, wave do f = math.max(f, waveFactor(n)) end
+    return f
+end
+
+-- The wave's fish scale as the shop prices it: for the meat that grows along
+-- with the prices (descent.lua's stops, keystones.lua's Meat Shield).
+function Shop.fishScale(wave)
+    wave = math.max(1, wave or 1)
+    return Shop.priceFactor(wave) / (1 + Shop.DEPTH * (wave - 1))
 end
 
 -- An offer's price: its rarity's, by depth, its tier and its variant.
 function Shop.price(state, id, tier, variant)
     local base = Shop.PRICE[Pool.rarity(id)] or Shop.PRICE.common
-    local p = base * depth(state) * Shop.TIER_COST[math.max(1, math.min(Pool.MAX_TIER, tier or 1))]
+    local p = base * Shop.priceFactor(state.wave) * Shop.TIER_COST[math.max(1, math.min(Pool.MAX_TIER, tier or 1))]
     if variant then p = p * Shop.VARIANT_PRICE end
     return math.floor(p + 0.5)
 end
@@ -99,7 +138,7 @@ end
 function Shop.upgradeCost(state, id)
     local t = Pool.tier(state, id)
     if t < 1 or t >= Pool.MAX_TIER then return nil end
-    return math.floor(Shop.PRICE[Pool.rarity(id)] * depth(state) * t * require("cardfx").upgradeMul(state, id) + 0.5)   -- (Twin Maws II)
+    return math.floor(Shop.PRICE[Pool.rarity(id)] * Shop.priceFactor(state.wave) * t * require("cardfx").upgradeMul(state, id) + 0.5)   -- (Twin Maws II)
 end
 
 -- What selling a card brings: SELL of what it cost (paid), or of its price.
@@ -407,7 +446,7 @@ function Shop.upgrade(state, id)
 end
 
 function Shop.rerollCost(state)
-    return math.floor((Shop.REROLL + Shop.STEP * ((state.shop and state.shop.rerolls) or 0)) * depth(state) + 0.5)
+    return math.floor((Shop.REROLL + Shop.STEP * ((state.shop and state.shop.rerolls) or 0)) * Shop.priceFactor(state.wave) + 0.5)
 end
 
 function Shop.reroll(state)

@@ -34,11 +34,16 @@ local function newShop(offers, seed)
     return g
 end
 
--- A wave's price for amount (wave 1 meat, before depth): by depth and, as
--- Shop.FISH_PRICES is on, by the wave's fish (shop.lua; waves.lua fishScale).
+-- A wave's price for amount (wave 1 meat, before depth): at the wave's
+-- factor, by depth and, as Shop.FISH_PRICES is on, by its fish, never falling
+-- (shop.lua Shop.priceFactor; its own tests below).
 local function priced(amount, wave)
-    wave = wave or 1
-    return math.floor(amount * (1 + Shop.DEPTH * (wave - 1)) * require("waves").fishScale(wave) + 0.5)
+    return math.floor(amount * Shop.priceFactor(wave or 1) + 0.5)
+end
+
+-- A wave's own factor, before the shop keeps prices from falling.
+local function own(wave)
+    return (1 + Shop.DEPTH * (wave - 1)) * require("waves").fishScale(wave)
 end
 
 -- The first n Fins cards.
@@ -225,6 +230,58 @@ return {
         end
         g.banishes = 0
         t.ok(not g:shopBanish(1), "none left")
+    end,
+
+    ["prices never fall from one shop to the next, though some waves hold fewer fish"] = function(t)
+        local g = inShop({ "barracuda_fang" })
+        local dips, price, roll, up = 0, 0, 0, 0
+        for w = 1, 40 do
+            g.wave = w
+            local p, r, u = Shop.price(g, "barracuda_fang", 1), Shop.rerollCost(g), Shop.priceFactor(w)
+            t.ok(p >= price, "wave " .. w .. ": " .. p .. " after " .. price)
+            t.ok(r >= roll, "the reroll, wave " .. w)
+            t.ok(u >= up - 1e-9, "the factor, wave " .. w)
+            price, roll, up = p, r, u
+            if w > 1 and own(w) < own(w - 1) then dips = dips + 1 end
+        end
+        t.ok(dips >= 3, "the waves' own factors do fall (" .. dips .. " times)")
+    end,
+
+    ["the price factor is the wave's own where it rises, and keeps the run's buying power"] = function(t)
+        for w = 1, 3 do t.near(Shop.priceFactor(w), own(w), 1e-9, "wave " .. w .. " rises: unchanged") end
+        local a, b = 0, 0
+        for w = 1, Shop.FIT_WAVES do a, b = a + math.log(own(w)), b + math.log(Shop.priceFactor(w)) end
+        t.near(b, a, 1e-9, "the factors' geometric mean over the run, kept")
+        for w = 1, 16 do
+            t.near(Shop.fishScale(w) * (1 + Shop.DEPTH * (w - 1)), Shop.priceFactor(w), 1e-9, "the fish scale in it, wave " .. w)
+        end
+    end,
+
+    ["a stretch that dips shares one price; endless never goes back down"] = function(t)
+        local Waves = require("waves")
+        local was = Waves.fishScale
+        -- (made-up fish: wave 3 holds 0.7 of the others', all of endless a tenth)
+        Waves.fishScale = function(n) return (n == 3 and 0.7) or (n > 12 and 0.1) or 1 end
+        local ok, err = pcall(function()
+            local function d(w) return 1 + Shop.DEPTH * (w - 1) end
+            t.near(Shop.priceFactor(1), d(1), 1e-9, "before the dip")
+            local shared = Shop.priceFactor(3)
+            t.ok(shared < d(2) and shared > d(3) * 0.7, "between the two")
+            t.near(Shop.priceFactor(2), shared, 1e-9, "the wave before shares it")
+            t.near(Shop.priceFactor(12), d(12), 1e-9, "after the dip, its own")
+            t.near(Shop.priceFactor(20), d(12), 1e-9, "endless: no lower than the last")
+        end)
+        Waves.fishScale = was
+        if not ok then error(err, 0) end
+    end,
+
+    ["a common card after each of the run's waves"] = function(t)
+        local g = inShop({ "barracuda_fang" })
+        local want = { 245, 306, 340, 421, 421, 421, 421, 421, 421, 440, 440, 440 }
+        for w = 1, 12 do
+            g.wave = w
+            t.eq(Shop.price(g, "barracuda_fang", 1), want[w], "wave " .. w)
+        end
     end,
 
     ["the pace table moves the prices only with FISH_PRICES"] = function(t)
