@@ -15,6 +15,45 @@ with the music. Bosses go further.
 
 ## Open
 
+38. [x] **The creature's readability sprites** (2026-12-05, readiness A6,
+   ART3; W9's prototypes, clarity.lua and PLAN.md "The readability
+   prototypes"). Hand-drawn, each `.pxo` the master:
+   - `creature_core` (4x4, anim `core`): a 2x2 mint bead with an ivory
+     glint in a rounded VOID rim; its hitbox is the bead, so Sprites
+     centres it there.
+   - `chitin_pips` (5x6, pivot {2,2}): a domed plate like the HUD's chitin
+     icon in a VOID rim. Anims `full`, `empty` (the socket, haze and steel),
+     `crack` (3 frames x 300 ms = Clarity.CRACK: an ivory flash split by a
+     coral crack, the plate in two, the socket with coral flecks; no loop),
+     `empty_low` (the socket in coral: none left).
+   - Not drawn, decisions for the owner: (1) **no per-creature marker rim.**
+     fx.drawCreatureMarker already draws the rim from the rig's own mesh in
+     this frame's pose, one art pixel out, so it is the "shared 1-px rim
+     rule" PLAN.md offers; a drawn rim row per creature and form could not
+     follow the rig's bends and would be a sheet per creature and form to
+     keep in step.
+     (2) **No adult and leviathan forms at grown size.** The code scales
+     them (growK 1.32, 1.74) and needs no new art to run; drawing them
+     grown means a rig change and redrawing every form, a job of its own if
+     the playtest finds x1.74 too blocky.
+   - For the code (not art; fx_world.lua, a code agent): draw both in world
+     units at k = Sprites.SCALE * worldPerPx(state), so one art pixel is a
+     wave-1 art pixel on screen at every depth, snapped to whole pixels,
+     with the present rectangles kept as the fallback when the sprite is
+     missing. **Core** (drawCreatureMarker "core"): the frame's middle
+     (2, 2) on the hitbox's middle, `love.graphics.draw(e.image, quad,
+     cx - 2k, cy - 2k, 0, k, k)`. **Pips** (drawChitinPips): pitch 5k + k
+     (the gap stays one art pixel), the row centred as now, its bottom row
+     where the squares' bottom was. Kind `full` -> `full` at pa; `empty`
+     -> `empty` at pa (the art is already dim, so no 0.35); `low == 2` ->
+     `empty_low` at the beat; `crack` -> `crack` frame
+     1 + floor((Clarity.CRACK - P.crack) / 0.3), clamped 1-3, so the
+     flash's off beats (pipKind "empty") still blink it and a steady
+     flicker plays it through. The pulse of the last plate (low == 1) is
+     the alpha, as now. tests/test_assets.lua's anim list can take
+     `chitin_pips = { "full", "empty", "crack", "empty_low" }` and
+     `creature_core = { "core" }`.
+
 37. [x] **Pixel glyphs for translation** (2026-12-05, readiness A5; W11's
    count in research/localisation-feasibility.md 2.1: the accented Latin,
    Cyrillic and typographic punctuation German, French, Spanish,

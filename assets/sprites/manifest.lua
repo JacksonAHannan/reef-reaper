@@ -5337,6 +5337,33 @@ return {
             venom = { row = 0, frames = 1 },
         },
     },
+    creature_core = {
+        image = "creature_core.png",
+        frameW = 4,
+        frameH = 4,
+        pivot = { 1, 1 },
+        hitbox = { x = 1, y = 1, w = 2, h = 2 },
+        anims = {
+            core = { row = 0, frames = 1 },
+        },
+    },
+    chitin_pips = {
+        image = "chitin_pips.png",
+        frameW = 5,
+        frameH = 6,
+        pivot = { 2, 2 },
+        anims = {
+            crack = {
+                row = 2,
+                frames = 3,
+                durations = { 300, 300, 300 },
+                loop = false,
+            },
+            empty = { row = 1, frames = 1 },
+            empty_low = { row = 3, frames = 1 },
+            full = { row = 0, frames = 1 },
+        },
+    },
     descent_events = {
         image = "descent_events.png",
         frameW = 84,

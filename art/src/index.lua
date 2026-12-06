@@ -181,6 +181,9 @@ return {
     { name = "ui_bar", tier = 1, group = "ui" },
     { name = "ui_pips", tier = 1, group = "ui" },
     { name = "ui_gems", tier = 1, group = "ui" },
+    -- The creature's readability (clarity.lua; art/QUEUE.md job 38), hand-drawn.
+    { name = "creature_core", tier = 1, group = "ui" },
+    { name = "chitin_pips", tier = 1, group = "ui" },
     -- The descent's five stops, a small scene each (art/QUEUE.md job 31), hand-drawn.
     { name = "descent_events", tier = 1, group = "ui" },
     -- The depth bar (difficulty picker): five stacked zones, hand-drawn.
