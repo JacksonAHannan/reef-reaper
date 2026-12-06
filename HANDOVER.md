@@ -1,13 +1,13 @@
-# Reef Reaper: handover (2026-12-06, overnight)
+# Reef Reaper: handover (2026-12-06, afternoon)
 
 This is the state during the night of 2026-12-05 to 06, for whoever picks the work up next. PLAN.md is still the task record: its "The road to 1.0" entry has the owner's decisions, and every feature has a dated entry. The 1.0 team's live record is `research/BOARD.md` (local, git-ignored): its workstreams, merge queue, the owner's answers and the decisions taken overnight under the owner's delegation. The gap list to 1.0 is `research/1.0-readiness.md` (local).
 
 ## Where things stand
 
-- **Repo:** branch `phase-3b-predator`; `origin` is at `421c0e8` (the v0.11 playtest build). Everything since is local. Pushes and releases wait for the owner's go-ahead.
-- **Tests:** 1434 pass at `2a20de1` (2026-12-06).
-- **Screen walk:** clean at `2a20de1`, both all open and `WALK_FRESH=1` (the agents' `WALK_LANG=qps` walks clean too). Release check: PACKAGE CHECK CLEAN, release and playtest, at `d99906b` (the agents' at `2a20de1`).
-- **The owner's delegation (2026-12-05, 22:00):** until the owner is back, agents' questions are decided by the orchestrator's recommendation and logged on the board under "Decided overnight", for the owner to review. Push, tag and release still need the owner.
+- **Repo:** branch `phase-3b-predator`; `origin` is at `a242ab3`, released as **playtest build 12** (`v0.12-playtest`, 2026-12-06, the owner's go-ahead; notes in `research/release-notes-v0.12.md`, local). Later commits are local. Pushes and releases wait for the owner's go-ahead.
+- **Tests:** 1460 pass at `a242ab3` (2026-12-06).
+- **Screen walk:** clean at `a242ab3`, both all open and `WALK_FRESH=1` (the agents' `WALK_LANG=qps` walks clean too). Release check: PACKAGE CHECK CLEAN, release and playtest, at `a242ab3`.
+- **The owner is back (2026-12-06 morning):** the overnight delegation has ended; agents' questions go to the owner again. The overnight decisions are on the board under "Decided overnight", for the owner to review.
 - **Working tree:** clean of tracked edits (no art agent is running). Untracked files that must never be committed: `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, and `.claude/`.
 
 ## The owner's road to 1.0 (their order)
@@ -16,7 +16,7 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 2. **Expected features: done** (settings in tabs, game speed, erase, credits and splash, remapping, colour-blind families, RECORDS, mid-run saves, F1 cheats off in release builds).
 3. **Audio: done by the sound agent.** Waiting on the owner: the listening pass and the boss layers' LMMS samples call.
 4. **Content: done for 1.0** (biomes step A, the four events, themed waves and routes, six new fish and their forms, champions, the descent). The two boss reworks shipped (the owner, 2026-12-06; W40): `Boss.GULPER` and `Boss.DREAD` are on, so the second boss is the gulper (gulper.lua) and the last the Dread Squid (dreadsquid.lua). The old eel.lua and squid.lua stay dormant behind the switches' off: F12 with the dev cheats, the lab's "eel" and "squid" fights, `GULPER=0` / `DREAD=0` for the bot, `WALK_OLD_BOSSES=1` for the walk; tests that use them switch them off with `H.switched` (tests/helpers.lua).
-5. **Release package:** `Package.cmd` builds the store release (cheats off, version 1.0.0-rc.1, the neon R icon and file properties via rcedit, THIRD-PARTY-NOTICES.txt); `Package.cmd playtest` keeps the cheats. Steam: achievements.lua (44) and a platform layer that does nothing without luasteam; integration notes in `research/steam-integration.md` (local). The Steamworks account and app ID are the owner's.
+5. **Release package:** `Package.cmd` builds the store release (cheats off, version 1.0.0-rc.1, the two-R icon framed by the drone jelly, and file properties via rcedit, THIRD-PARTY-NOTICES.txt); `Package.cmd playtest` keeps the cheats. Steam: achievements.lua (44) and a platform layer that does nothing without luasteam; integration notes in `research/steam-integration.md` (local). The Steamworks account and app ID are the owner's.
 
 ## Merged on 2026-12-05 and that night (the 1.0 team; details in BOARD.md's merge queue)
 
@@ -34,9 +34,9 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 ## Running or queued (see BOARD.md for the live state)
 
 - **Merged since the morning:** W27 Part 2 (all player text through say.lua and lang/en.lua; HUNT AGAIN after a win resets; a run after a continued one gets the profile's Workshop); W32 (the title's depth column, a Steam Deck prompt family, achievement badges in RECORDS, Gulper's Bane's text without the boss's name); W33 (the LANGUAGE row, the settings hint on a pad, cards two lines taller with cut text and the full text in a widening inspect pane).
-- **W34** (Sonnet, running): every screen fits the pseudo-language (the settings tab strip, the four-card pick's buttons and the HUD footer overflow today), and the last strings (crash screen, boss-move causes, per-language hyphenation).
-- **Next:** a QA sweep on the final HEAD (bot crashes, save round-trips, walks in qps); short texts for the ~84 cards cut on the four-card pick with a variant (owner or translators); Fusion Pixel and CJK (L4) and translations after content lock.
-- **Art waiting on the owner's picks:** the capsule concept before the full Steam set (A3); a look for the Shadow Twin, Husk Pod and the Pounding Heart cue (job 7); ART2's open items (the exe icon's pink bands, the drone thrall's pinkish body, Storm Gut reading as a cloud); redraws of the weakest achievement icons if wanted.
+- **Merged 2026-12-06, day (all in v0.12):** W34-W39 (every screen fits the pseudo-language; 112 short card texts; one-line footnotes on pick cards, cut names accepted by the owner); W41 (the dead SHAPES/SHAPED BY footnotes cut); W40 (the boss reworks on); ART4 (the two-R icon, Storm Gut redrawn, seven badges reworked, job 7's card marks drawn) and W42 (the marks wired); ART5 (the drone jelly's tentacles hang from its bell; the icon framed by the jelly).
+- **The owner's art picks (2026-12-06):** capsule C ("Below"), now with the jelly's arms, the drone streams, the lit title and a 2x Spitfin, recomposed for header, small, vertical and library (`research/steam-capsules/`, local); locked achievement images as greyed copies (`research/steam-achievements/locked/`, local); the risen thrall kept; squeeze floor kept at 62%.
+- **Next:** a QA sweep on the final HEAD; Fusion Pixel and CJK (L4) and translations after content lock; the store's other art (page background) and a trailer.
 
 ## Waiting on the owner
 
@@ -45,9 +45,8 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 - Steamworks account and app ID; the AI disclosure wording; the store page (draft in `research/store-page-draft.md`, local); Next Fest timing and demo scope; paid native reviewers for the 16 languages; who runs the Steam Deck check for the shaped scripts.
 - The public repo's future (it hands out the game free), and whether the reference photos stay in it.
 - The engine's LGPL libraries: whether to ship a written source offer as well as the notices' links.
-- The go-ahead to push and release.
 - Review of the decisions taken overnight (BOARD.md, "Decided overnight").
-- The Steam capsule concept (A, B or C in `research/steam-capsules/`; ART3 recommends C), and whether locked achievement images are drawn or greyed copies.
+- Reviews from the day: W42's beat mark at 2x and the Shadow Twin's wisps reading as a halo; the outliers at the new bosses (the Spitfin at the gulper 347 s, the Medusa at the Dread Squid 361 s); boss names (the bosses still carry working names).
 
 ## Known weak spots and loose ends
 
