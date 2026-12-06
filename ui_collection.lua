@@ -87,7 +87,7 @@ function ui.heldEntries()
             local note
             local v = state.variants and state.variants[id]
             if v then note = fx.variantText(v):upper() end
-            out[#out + 1] = { name = (v and (Cards.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
+            out[#out + 1] = { name = (v and (Cards.variantName(v) .. " ") or "") .. Pool.name(id):upper() .. " " .. (ROMAN[tier] or ""),
                 text = text, note = note, id = id, tier = tier, variant = v,
                 atIII = (tier < Pool.MAX_TIER) and Pool.text(id, creature, Pool.MAX_TIER) or nil,
                 tags = ui.cardFamilies(id), icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
@@ -206,9 +206,9 @@ function ui.collectionItems(tab)
             end
             local found = {}
             for _, v in ipairs(Cards.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
-            out[#out + 1] = { name = def.name:upper(), text = def.text[1] .. "\nAt III: " .. def.text[3],
+            out[#out + 1] = { name = Pool.name(id):upper(), text = Pool.text(id, nil, 1) .. "\nAt III: " .. Pool.text(id, nil, 3),
                 badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = (not noVariants) and found or nil,
-                id = id, tier = 1, atIII = def.text[3], extra = extra,
+                id = id, tier = 1, atIII = Pool.text(id, nil, 3), extra = extra,
                 note = note, tags = ui.cardFamilies(id), icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
           end
         end
@@ -223,7 +223,7 @@ function ui.collectionItems(tab)
             local reward = ((m.cores > 0) and ("+" .. m.cores .. " PEARLS") or "")
                 .. (opens and (((m.cores > 0) and "; " or "") .. "OPENS " .. opens
                     .. (((ui.closedSystems() or {})[m.opens[1]]) and "" or " (OPEN)")) or "")
-                .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.def(m.keystone).name:upper()) or "")
+                .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.name(m.keystone):upper()) or "")
                 .. (m.family and ("; OPENS " .. Families.name(m.family):upper() .. "'S " .. Milestones.familySize(m.family)
                     .. " EXPANSION CARDS" .. ((ui.profile and Milestones.familyOpen(ui.profile, m.family)) and " (OPEN)" or "")) or "")
                 .. (m.perk and ("; OPENS THE " .. Milestones.perkName(m.perk):upper() .. ": " .. Milestones.perkText(m.perk)) or "")
@@ -724,7 +724,7 @@ function ui.drawCollection()
                 local total = 0
                 for _, v in ipairs(Cards.VARIANT_ORDER) do
                     names[#names + 1] = v
-                    total = total + Say.width(font, Cards.VARIANTS[v].name) + 12
+                    total = total + Say.width(font, Cards.variantName(v)) + 12
                 end
                 local vx = math.floor(px + (pw - total + 12) / 2)
                 local n = 0
@@ -734,8 +734,8 @@ function ui.drawCollection()
                     local c = fx.VARIANT_COLOR[v]
                     if v == "negative" then c = IVORY end
                     love.graphics.setColor(c[1], c[2], c[3], on and 1 or 0.22)
-                    Say.print(Cards.VARIANTS[v].name, vx, ty)
-                    vx = vx + Say.width(font, Cards.VARIANTS[v].name) + 12
+                    Say.print(Cards.variantName(v), vx, ty)
+                    vx = vx + Say.width(font, Cards.variantName(v)) + 12
                 end
                 ty = ty + Say.height(font) + 6
             end

@@ -248,7 +248,7 @@ return {
         end
         t.eq(#lines, 1, "one line")
         for _, p in ipairs(found.with) do
-            t.ok(lines[1]:find(Pool.def(p.partner).name:upper() .. ": " .. Fuse.name(p.duo):upper(), 1, true), lines[1])
+            t.ok(lines[1]:find(Pool.name(p.partner):upper() .. ": " .. Fuse.name(p.duo):upper(), 1, true), lines[1])
         end
         local _, twice = lines[1]:gsub("AT III", "")
         t.eq(twice, 1)
@@ -316,7 +316,7 @@ return {
             end end end
         end
         t.ok(found, "an offer whose partner makes room for it")
-        local name = Pool.def(found.out).name:upper()
+        local name = Pool.name(found.out):upper()
         local s = text(Inspect.card(found.g, found.id, 1))
         for line in s:gmatch("[^\n]+") do
             if line:find("^FUSES WITH YOUR") then t.ok(not line:find("YOUR " .. name .. ":", 1, true), line) end

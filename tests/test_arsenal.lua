@@ -7,6 +7,11 @@ local Stats = require("stats")
 local RNG = require("rng")
 local H = love.filesystem.load("helpers.lua")()
 local Pool = require("pool")
+local function tiers(id)                -- (a card's texts in lang/en.lua: "card.<id>.text.<tier>")
+    local n = 0
+    while require("lang").has("card." .. id .. ".text." .. (n + 1)) do n = n + 1 end
+    return n
+end
 local DT = H.DT
 
 -- The cards arsenal.lua tunes (phase 5's; the rest of phase 5 retired with
@@ -105,8 +110,8 @@ return {
         local Cards = require("cards")
         for _, id in ipairs(PHASE5) do
             local def = Cards.DEFS[id]
-            t.ok(def and def.name, id)
-            t.eq(#def.text, 3, id .. ": three tiers")
+            t.ok(def and require("lang").has("card." .. id .. ".name"), id)
+            t.eq(tiers(id), 3, id .. ": three tiers")
             t.ok(has(Pool.ORDER, id), id .. " is in the pool")
             t.ok(Arsenal.T[id], id .. " is tuned in arsenal.lua")
         end

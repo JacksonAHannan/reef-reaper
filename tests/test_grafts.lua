@@ -43,7 +43,7 @@ return {
             t.ok(Grafts.BY[c], c)
             for _, path in ipairs(Grafts.PATHS) do
                 local id = "graft:" .. c .. ":" .. path
-                t.ok(Pool.def(id) and Pool.def(id).name, id)
+                t.ok(Pool.def(id) and require("lang").has("graft." .. c .. "." .. path .. ".name"), id)
                 t.ok(Pool.text(id, c, 1), id .. " text")
                 for _, v in ipairs({ "a", "b" }) do t.ok(Pool.def(id .. ":" .. v), id .. ":" .. v) end
                 t.ok(require("families").list(id)[1], id .. " has a family")

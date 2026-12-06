@@ -13,11 +13,29 @@ local function each(fn)
     for _, id in ipairs(Cards.ORDER) do fn(id, Cards.DEFS[id]) end
 end
 
-local function texts(def)
+-- Every text card id shows: each tier's, for no creature and for each.
+local function texts(id)
+    local Pool = require("pool")
     local out = {}
-    for _, t in ipairs(def.text) do out[#out + 1] = t end
-    for _, list in pairs(def.alt or {}) do
-        for _, t in ipairs(list) do out[#out + 1] = t end
+    for k = 1, 3 do
+        out[#out + 1] = Pool.text(id, nil, k)
+        for _, c in ipairs(Creatures.ORDER) do out[#out + 1] = Pool.text(id, c, k) end
+    end
+    return out
+end
+
+local function tiers(id)                -- (a card's texts in lang/en.lua: "card.<id>.text.<tier>")
+    local n = 0
+    while require("lang").has("card." .. id .. ".text." .. (n + 1)) do n = n + 1 end
+    return n
+end
+
+-- The creatures with their own text for card id, and how many tiers each.
+local function ownTexts(id)
+    local out = {}
+    for key in pairs(require("lang").data("en").strings) do
+        local owner, c = key:match("^card%.([%w_]+)%.alt%.([%w_]+)%.%d$")
+        if owner == id then out[c] = (out[c] or 0) + 1 end
     end
     return out
 end
@@ -137,17 +155,17 @@ return {
     ["a card's creatures and its own texts name real creatures"] = function(t)
         each(function(id, def)
             for _, c in ipairs(def.creatures or {}) do t.ok(Creatures.DEFS[c], id .. ": " .. c) end
-            for c, list in pairs(def.alt or {}) do
+            for c, n in pairs(ownTexts(id)) do
                 t.ok(Creatures.DEFS[c], id .. "'s own text for " .. c)
-                t.eq(#list, 3, id .. ": three tiers for " .. c)
+                t.eq(n, 3, id .. ": three tiers for " .. c)
             end
-            t.eq(#def.text, 3, id .. ": three tiers")
+            t.eq(tiers(id), 3, id .. ": three tiers")
         end)
     end,
 
     ["at most 20 words a tier"] = function(t)
         each(function(id, def)
-            for _, s in ipairs(texts(def)) do
+            for _, s in ipairs(texts(id)) do
                 local n = 0
                 for _ in s:gmatch("%S+") do n = n + 1 end
                 t.ok(n <= 20, id .. " (" .. n .. " words): " .. s)
@@ -159,7 +177,7 @@ return {
     -- can't aim at you; damage bonuses come in 10% steps.
     ["the owner's words and numbers: paralyse, can't aim, 10% steps"] = function(t)
         each(function(id, def)
-            for _, s in ipairs(texts(def)) do
+            for _, s in ipairs(texts(id)) do
                 t.ok(not s:lower():find("stun", 1, true), id .. " says paralyse: " .. s)
                 for pct in s:gmatch("(%d+)%% [mh]") do               -- "% more", "% harder", "% hotter"
                     t.eq(tonumber(pct) % 10, 0, id .. ": " .. s)
@@ -169,6 +187,6 @@ return {
         end)
         -- (Ink's mark since Crossfire, the owner's pick, 2026-12-01; it was
         -- "they can't aim at you")
-        t.ok(Cards.DEFS.sepia_spit.text[1]:find("own school", 1, true), "Ink's mark: they fire on their own school")
+        t.ok(require("pool").text("sepia_spit", nil, 1):find("own school", 1, true), "Ink's mark: they fire on their own school")
     end,
 }

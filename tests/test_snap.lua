@@ -208,8 +208,9 @@ return {
     -- (Its "bite" to the player, 2026-12-04, the owner: "Rename 'snap' to 'bite'".)
     ["the Eel's first pick of a run always offers a card shaping its bite"] = function(t)
         local function shapes(id)
-            local own = Pool.def(id).alt and Pool.def(id).alt.harpoon_eel
-            return own and own[1]:lower():find("bite", 1, true) ~= nil
+            -- (its own text for the Eel, or its refund lines: cards.lua)
+            local own = require("lang").has("card." .. id .. ".alt.harpoon_eel.1") or require("cards").REFUND_LINES.harpoon_eel[id]
+            return own and Pool.text(id, "harpoon_eel", 1):lower():find("bite", 1, true) ~= nil
         end
         for seed = 1, 25 do
             local g = Game.new({ seed = seed })
@@ -544,10 +545,10 @@ return {
                 local L = lines[id][k]
                 local own = Pool.text(id, "harpoon_eel", k)
                 if L then
-                    local fig = Cards.dashWords(L[2] * share, L[3] == "pct")
+                    local fig = Cards.dashWords(L.dash * share, L.pct)
                     t.ok(own:find(fig, 1, true), id .. " " .. k .. ": " .. own .. " (" .. fig .. ")")
                 end
-                if id ~= "rebound" then t.eq(Pool.text(id, "spitfin", k), Cards.DEFS[id].text[k], id .. ": the others' as written") end
+                if id ~= "rebound" then t.eq(Pool.text(id, "spitfin", k), require("lang").t("card." .. id .. ".text." .. k), id .. ": the others' as written") end
             end
         end
         t.eq(Pool.text("escape_reflex", "harpoon_eel", 1), "A crack gives you back half a dash.")

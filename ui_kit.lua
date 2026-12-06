@@ -712,16 +712,14 @@ end
 
 -- What a variant does, in words (the pick screen and the views).
 function fx.variantText(v)
-    local V = Cards.VARIANTS[v]
-    if not V then return "" end
-    return V.name .. ": " .. V.job .. "."
+    if not Cards.VARIANTS[v] then return "" end
+    return Cards.variantName(v) .. ": " .. Cards.variantJob(v) .. "."
 end
 
 -- What a variant does, short (the Collection's column).
 function fx.variantShort(v)
-    local V = Cards.VARIANTS[v]
-    if not V then return "" end
-    return V.name .. ": " .. V.short .. "."
+    if not Cards.VARIANTS[v] then return "" end
+    return Cards.variantName(v) .. ": " .. Cards.variantShort(v) .. "."
 end
 
 -- The Collection's marks for the variants found: a dot each, in the
@@ -745,21 +743,21 @@ end
 
 -- The variant's pill at a card's foot (ui.variantMarkY).
 function ui.drawVariantMark(v, cx, y)
-    local V = Cards.VARIANTS[v]
-    if not V then return end
+    if not Cards.VARIANTS[v] then return end
+    local name = Cards.variantName(v)
     local font = fonts.small
-    local w = Say.width(font, V.name) + 24
+    local w = Say.width(font, name) + 24
     local h = Say.height(font) + 8
     local neg = v == "negative"
     love.graphics.setColor(neg and 0.92 or VOID[1], neg and 0.92 or VOID[2], neg and 0.88 or VOID[3], 0.95)
     love.graphics.rectangle("fill", cx - w / 2, y - h / 2, w, h, h / 2, h / 2)
     if v == "holo" then
-        ui.rainbowText(V.name, cx, y - Say.height(font) / 2 + (fonts.pixel and 1 or 0), font, 1, 0.4)
+        ui.rainbowText(name, cx, y - Say.height(font) / 2 + (fonts.pixel and 1 or 0), font, 1, 0.4)
     else
         local c = fx.VARIANT_COLOR[v]
         love.graphics.setFont(font)
         love.graphics.setColor(c[1], c[2], c[3], 1)
-        Say.printf(V.name, cx - w / 2, y - Say.height(font) / 2 + (fonts.pixel and 1 or 0), w, "center")
+        Say.printf(name, cx - w / 2, y - Say.height(font) / 2 + (fonts.pixel and 1 or 0), w, "center")
     end
 end
 

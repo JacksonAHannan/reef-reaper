@@ -88,15 +88,12 @@ local function pick(list, id) return list[hash(id) % #list + 1] end
 
 local function translate()
     local Pool, Inspect, Body = require("pool"), require("inspect"), require("body")
-    local def, text, card, outcome, paneFor = Pool.def, Pool.text, Inspect.card, Inspect.outcome, H.SH.paneFor
-    local names, bodyName = {}, Body.name
+    local name, text, card, outcome, paneFor = Pool.name, Pool.text, Inspect.card, Inspect.outcome, H.SH.paneFor
+    local bodyName = Body.name
     local sideHead = H.SH.SIDE_HEAD
-    Pool.def = function(id)
-        local d = def(id)
-        if not (S and d) then return d end
-        local key = S.label .. id
-        names[key] = names[key] or setmetatable({ name = pick(S.names, id) }, { __index = d })
-        return names[key]
+    Pool.name = function(id)
+        if not S then return name(id) end
+        return pick(S.names, id)
     end
     Pool.text = function(id, ...)
         if not S then return text(id, ...) end

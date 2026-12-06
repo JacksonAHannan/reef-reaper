@@ -380,6 +380,18 @@ function Lang.t(key, params)
     return Lang.fill(s, params)
 end
 
+-- The English text of key, whatever the language: for the rules that read
+-- a card's words (cardfx.lua CardFx.canCause, pool.lua's first-pick
+-- guarantee), which must not change with the language.
+function Lang.english(key, params)
+    local s = template(Lang.FALLBACK, key, params)
+    if not s then
+        Lang.missing[key] = true
+        return key
+    end
+    return Lang.fill(s, params)
+end
+
 -- names, each already in the current language, as one list: "A", "A AND B",
 -- "A, B AND C" ("list.comma" and "list.and"). nil for none.
 function Lang.list(names)

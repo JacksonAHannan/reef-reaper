@@ -197,7 +197,7 @@ function Step.cards()
                     school = { dps = r.school.dps, kps = r.school.kps, dps1 = r.school.dps1 }, by = by }
             end
             local d = Cards.DEFS[id]
-            rows[#rows + 1] = { id = id, name = d.name, part = d.part, family = d.family, rarity = d.rarity, tiers = tiers }
+            rows[#rows + 1] = { id = id, name = require("pool").name(id), part = d.part, family = d.family, rarity = d.rarity, tiers = tiers }
         end
         out[c] = { base = base, buffs = buffs, cards = rows }
         print("cards", c, #rows)

@@ -18,6 +18,7 @@
 local Families = require("families")
 local Body = require("body")
 local Cards = require("cards")
+local Lang = require("lang")
 
 local Pool = {}
 
@@ -53,12 +54,32 @@ function Pool.rarity(id)
     return Pool.def(id).rarity or "common"
 end
 
+-- Where an item's words are in lang/en.lua: "card.<id>", or for a graft
+-- (grafts.lua) "graft.<creature>.<path>[.<variant>]".
+local function words(id)
+    local d = Pool.def(id)
+    if d and d.graft then return "graft." .. d.creature .. "." .. d.path .. (d.variant and ("." .. d.variant) or "") end
+    return "card." .. id
+end
+
+-- An item's name.
+function Pool.name(id) return Lang.t(words(id) .. ".name") end
+
 -- The text of item id at a tier (default I) for a creature (the Eel, the
--- Moray and the Anglerfish read their own for a few).
-function Pool.text(id, creature, tier)
-    local def = Pool.def(id)
-    local list = (def.alt and creature and def.alt[creature]) or def.text
-    return list[tier or 1]
+-- Moray and the Anglerfish read their own for a few: "card.<id>.alt.
+-- <creature>.<tier>", and the Tiger its dash refunds, cards.lua
+-- REFUND_LINES). english: in English, whatever the language (the rules
+-- that read a card's words: cardfx.lua CardFx.canCause, the first-pick
+-- guarantee below). A graft has one text for every tier.
+function Pool.text(id, creature, tier, english)
+    local say = english and Lang.english or Lang.t
+    tier = tier or 1
+    if Pool.def(id).graft then return say(words(id) .. ".text") end
+    local refund = creature and Cards.refundLine(id, creature, tier, say)
+    if refund then return refund end
+    local alt = creature and ("card." .. id .. ".alt." .. creature .. "." .. tier)
+    if alt and Lang.has(alt) then return say(alt) end
+    return say("card." .. id .. ".text." .. tier)
 end
 
 -- A held item's tier: 1-3, or 0 when not held.
@@ -353,11 +374,10 @@ function Pool.offer(rng, state, n, opts)
             local def = Pool.def(id)
             if def.needs == g or def.orNeeds == g then return true end
             -- A new card shapes the Tiger's bite when its own text for the
-            -- Tiger names it (cards.lua alt; not the lines made only for its
+            -- Tiger names it (its own text for the Tiger; not the lines made only for its
             -- dash refunds' figure, cards.lua REFUND_LINES).
-            local own = Cards.live(id) and def.alt and def.alt.harpoon_eel
-            if def.refundOnly and def.refundOnly.harpoon_eel then own = nil end
-            return own and own[1]:lower():find(g, 1, true) ~= nil or false
+            local own = Cards.live(id) and Lang.has("card." .. id .. ".alt.harpoon_eel.1")
+            return own and Pool.text(id, "harpoon_eel", 1, true):lower():find(g, 1, true) ~= nil or false
         end)
     end
     if opts.build and opts.held and next(opts.held) then

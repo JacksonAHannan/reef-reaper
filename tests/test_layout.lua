@@ -88,7 +88,7 @@ return {
         local narrow = setting("SH%.NARROW_W, SH%.TALL_H = (%d+)")
         local wideBy, narrowBy = setting("return w %- %(%(w >= SH%.NARROW_W%) and (%d+) or (%d+)%)")
         local names = {}
-        for _, id in ipairs(Cards.ORDER) do names[#names + 1] = Pool.def(id).name:upper() end
+        for _, id in ipairs(Cards.ORDER) do names[#names + 1] = Pool.name(id):upper() end
         for _, d in ipairs(Fuse.ORDER) do names[#names + 1] = Fuse.name(d):upper() end
         local words = {}
         for _, w in ipairs({ offer, seven, tray }) do

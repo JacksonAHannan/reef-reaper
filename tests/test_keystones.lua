@@ -3,6 +3,11 @@
 -- milestone; and each one doing its job.
 local Game = require("game")
 local Pool = require("pool")
+local function tiers(id)                -- (a card's texts in lang/en.lua: "card.<id>.text.<tier>")
+    local n = 0
+    while require("lang").has("card." .. id .. ".text." .. (n + 1)) do n = n + 1 end
+    return n
+end
 local Keystones = require("keystones")
 local Creatures = require("creatures")
 local RNG = require("rng")
@@ -51,7 +56,7 @@ return {
             local def = Pool.def(id)
             t.ok(def and def.keystone, id)
             t.eq(def.rarity, "keystone", id)
-            t.eq(#def.text, 3, id .. ": three tiers")
+            t.eq(tiers(id), 3, id .. ": three tiers")
             t.ok(count(Pool.ORDER, id), id .. " is in the pool")
         end
     end,

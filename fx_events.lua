@@ -76,7 +76,7 @@ local function handleEvent(e)
         Sound.play("hit", 0.7)
     elseif kind == "swap" then
         -- An organ swapped (body.lua): the new card took the old one's slot and tier.
-        app.toast = { text = Pool.def(e.to).name:upper() .. " " .. ROMAN[e.tier] .. " REPLACES " .. Pool.def(e.from).name:upper(),
+        app.toast = { text = Pool.name(e.to):upper() .. " " .. ROMAN[e.tier] .. " REPLACES " .. Pool.name(e.from):upper(),
             color = AMBER, t0 = now() }
     elseif kind == "rank" then
         ui.tip("families")
@@ -87,8 +87,7 @@ local function handleEvent(e)
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
     elseif kind == "graft" then                      -- a boss's part grafted on (grafts.lua)
-        local d = Pool.def(e.id)
-        app.toast = { text = "GRAFTED: " .. (d and d.name:upper() or "?"), color = AMBER, t0 = now() }
+        app.toast = { text = "GRAFTED: " .. (Pool.def(e.id) and Pool.name(e.id):upper() or "?"), color = AMBER, t0 = now() }
         Sound.play("bombready", 0.8)
         Effects.spawn(x, y, 40, AMBER, 280, 3)
     elseif kind == "bellhit" then                    -- the bell took a hit (graftfx.lua)

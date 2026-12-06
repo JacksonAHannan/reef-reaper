@@ -1198,7 +1198,7 @@ function CardFx.canCause(state, what, provides)
     for id, n in pairs(state.items or {}) do
         local d = Cards.live(id) and Cards.DEFS[id]
         if d and n > 0 and d.requires ~= what then
-            local text = (d.alt and d.alt[state.creatureId] or d.text)[math.min(n, 3)]:lower()
+            local text = require("pool").text(id, state.creatureId, math.min(n, 3), true):lower()
             for _, w in ipairs(CAUSE_WORDS[what] or {}) do
                 if text:find(w, 1, true) then return true end
             end

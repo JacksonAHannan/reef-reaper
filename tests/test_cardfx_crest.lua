@@ -213,10 +213,9 @@ return {
         local plain = Keystones.shieldCost(1, 9)
         Shop.FISH_PRICES = on
         t.eq(plain, 15, "prices by depth alone: the old cost")
-        local text = Pool.def("meat_shield").text
         for tier = 1, 3 do
             for _, w in ipairs({ 1, 12 }) do
-                t.ok(text[tier]:find(Keystones.shieldCost(tier, w) .. " ", 1, true),
+                t.ok(Pool.text("meat_shield", nil, tier):find(Keystones.shieldCost(tier, w) .. " ", 1, true),
                     "tier " .. tier .. "'s text names wave " .. w .. "'s cost, " .. Keystones.shieldCost(tier, w))
             end
         end

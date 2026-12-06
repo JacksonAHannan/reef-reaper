@@ -228,11 +228,12 @@ return {
         local caps, large, small = glyphSet(m, "font_pixel"), glyphSet(m, "font_pixel_large"), glyphSet(m, "font_pixel_small")
         local Cards, Creatures = require("cards"), require("creatures")
         local names, texts = {}, {}
-        for _, def in pairs(Cards.DEFS) do
-            names[#names + 1] = def.name
-            for _, line in ipairs(def.text) do texts[#texts + 1] = line end
-            for _, alt in pairs(def.alt or {}) do
-                for _, line in ipairs(alt) do texts[#texts + 1] = line end
+        local Pool = require("pool")
+        for id in pairs(Cards.DEFS) do
+            names[#names + 1] = Pool.name(id)
+            for k = 1, 3 do
+                texts[#texts + 1] = Pool.text(id, nil, k)
+                for _, c in ipairs(Creatures.ORDER) do texts[#texts + 1] = Pool.text(id, c, k) end
             end
         end
         for _, id in ipairs(Creatures.ORDER) do

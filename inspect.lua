@@ -70,14 +70,14 @@ function Inspect.card(state, id, tier, variant)
     local Shots = state and require("shots")
     local by = Shots and Shots.dormant(state, id, tier, variant)
     if by then
-        local name = Pool.def(by).name:upper()
+        local name = Pool.name(by):upper()
         lines[#lines + 1] = { text = "DORMANT UNDER " .. name .. ": IT NEEDS THE SPIT THAT " .. name
             .. " REPLACES. ITS FAMILY STILL COUNTS.", color = C.coral, dormant = true }
     end
     local sleepers = Shots and Shots.wouldSilence(state, id, variant) or {}
     if #sleepers > 0 then
         local names = {}
-        for _, c in ipairs(sleepers) do names[#names + 1] = Pool.def(c).name:upper() end
+        for _, c in ipairs(sleepers) do names[#names + 1] = Pool.name(c):upper() end
         lines[#lines + 1] = { text = "IT REPLACES YOUR SPIT: " .. table.concat(names, ", ")
             .. ((#names == 1) and " GOES DORMANT." or " GO DORMANT."), color = C.coral, dormant = true }
     end
@@ -90,8 +90,8 @@ function Inspect.card(state, id, tier, variant)
         lines[#lines + 1] = { text = "AT " .. ROMAN[k] .. ": " .. Pool.text(id, creature, k), color = C.dim }
     end
     if variant and Cards.VARIANTS[variant] then
-        local V = Cards.VARIANTS[variant]
-        lines[#lines + 1] = { text = V.name .. ": " .. V.job .. ".", color = C.variant and C.variant[variant] or C.amber }
+        lines[#lines + 1] = { text = Cards.variantName(variant) .. ": " .. Cards.variantJob(variant) .. ".",
+            color = C.variant and C.variant[variant] or C.amber }
     end
     local rule = state and not Pool.held(state, id) and Inspect.partRule(state, slot, variant, out)
     if rule then lines[#lines + 1] = { text = rule, color = C.mint or C.ivory } end
@@ -113,7 +113,7 @@ function Inspect.card(state, id, tier, variant)
         if #lost > 0 then
             local names = {}
             for _, l in ipairs(lost) do names[#names + 1] = l.fam .. " " .. l.step .. ": " .. Families.rankName(l.rule):upper() end
-            lines[#lines + 1] = { text = "SWAPPING " .. Pool.def(out).name:upper() .. " OUT LOSES "
+            lines[#lines + 1] = { text = "SWAPPING " .. Pool.name(out):upper() .. " OUT LOSES "
                 .. table.concat(names, "; AND ") .. ".", color = C.coral }
         end
     end
@@ -136,7 +136,7 @@ function Inspect.card(state, id, tier, variant)
                 if f.a == id or f.b == id then
                     local other = (f.a == id) and f.b or f.a
                     local ta, tb = Fuse.tiers(state, f)
-                    lines[#lines + 1] = { text = "PAIRED WITH " .. Pool.def(other).name:upper() .. ": "
+                    lines[#lines + 1] = { text = "PAIRED WITH " .. Pool.name(other):upper() .. ": "
                         .. Fuse.name(f.duo):upper() .. " AT III + III (NOW " .. ROMAN[math.min(3, ta)] .. " + "
                         .. ROMAN[math.min(3, tb)] .. ").", color = C.amber }
                 end
@@ -148,7 +148,7 @@ function Inspect.card(state, id, tier, variant)
             -- tray or is sold: the two fuse only if another card makes room.)
             local with, instead = {}, nil
             for _, p in ipairs(Fuse.partnersFor(state, id)) do
-                local name, duo = Pool.def(p.partner).name:upper(), Fuse.name(p.duo):upper()
+                local name, duo = Pool.name(p.partner):upper(), Fuse.name(p.duo):upper()
                 if p.partner == out then
                     instead = "TO FUSE WITH YOUR " .. name .. " (" .. duo .. " AT III + III), FREE ANOTHER PLACE FIRST."
                 else with[#with + 1] = "YOUR " .. name .. ": " .. duo end
@@ -167,7 +167,7 @@ function Inspect.card(state, id, tier, variant)
     if #makes > 0 then
         lines[#lines + 1] = { text = "FUSES WITH " .. table.concat(makes, "; WITH ") .. ".", color = C.dim, inspectOnly = true }
     end
-    return { title = def.name:upper() .. ((tier > 1) and (" " .. ROMAN[tier]) or ""),
+    return { title = Pool.name(id):upper() .. ((tier > 1) and (" " .. ROMAN[tier]) or ""),
         color = famColor(fams[1] or "GUT"), sub = sub, lines = lines }
 end
 
@@ -208,7 +208,7 @@ function Inspect.outcome(state, info, id, variant, price)
     end
     local old = Body.replaces(state, id, variant)
     if old then
-        return "ON YOUR " .. name .. ", " .. Pool.def(old).name:upper()
+        return "ON YOUR " .. name .. ", " .. Pool.name(old):upper()
             .. (full and (" IS SOLD (+" .. Shop.sellValue(state, old) .. ")") or " GOES TO THE TRAY"), C.amber
     end
     return "IT GROWS ON YOUR " .. name, C.mint
@@ -224,11 +224,11 @@ function Inspect.fusion(state, f)
     local lines = { { text = Fuse.text(f.duo), color = C.amber } }
     for _, id in ipairs({ f.a, f.b }) do
         local t = Cards.tier(state and state.items or {}, id)
-        lines[#lines + 1] = { text = Pool.def(id).name:upper() .. " " .. (ROMAN[t] or "") .. ": "
+        lines[#lines + 1] = { text = Pool.name(id):upper() .. " " .. (ROMAN[t] or "") .. ": "
             .. Pool.text(id, creature, math.max(1, t)), color = C.ivory }
         local by = state and require("shots").dormant(state, id)
         if by then
-            lines[#lines + 1] = { text = Pool.def(id).name:upper() .. " IS DORMANT UNDER " .. Pool.def(by).name:upper()
+            lines[#lines + 1] = { text = Pool.name(id):upper() .. " IS DORMANT UNDER " .. Pool.name(by):upper()
                 .. "; THE FUSION'S OWN RULE STAYS.", color = C.coral, dormant = true }
         end
     end

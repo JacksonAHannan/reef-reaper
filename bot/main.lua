@@ -721,7 +721,7 @@ function MODES.report(args)
     end
     table.sort(rows, function(a, b) return (a.O / math.max(1e-9, a.E)) < (b.O / math.max(1e-9, b.E)) end)
     for _, r in ipairs(rows) do
-        w(string.format("| %s | %d | %d | %.1f | %.2f |", Pool.def(r.id).name, r.waves, r.O, r.E, r.O / math.max(1e-9, r.E)))
+        w(string.format("| %s | %d | %d | %.1f | %.2f |", Pool.name(r.id), r.waves, r.O, r.E, r.O / math.max(1e-9, r.E)))
     end
     local path = repoRoot() .. "/research/balance-report.md"
     local f = assert(io.open(path, "w"))

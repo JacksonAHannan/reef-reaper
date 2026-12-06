@@ -22,7 +22,7 @@ function R.write(out, read, L, order, Cards)
     local names = {}
     for _, c in ipairs(order) do names[#names + 1] = { id = c, name = Creatures.name(c) } end
     local cardNames = {}
-    for id, d in pairs(Cards.DEFS) do cardNames[id] = d.name end
+    for id in pairs(Cards.DEFS) do cardNames[id] = require("pool").name(id) end
     local settings = { seeds = L.SEEDS, waves = L.WAVES, meatEaten = L.MEAT_EATEN, buffOrder = L.BUFF_ORDER,
         cardWave = L.CARD_WAVE, synergyTier = L.SYNERGY_TIER, cards = L.CARDS, tier = L.TIER,
         pick = (type(L.PICK) == "string") and L.PICK or "listed" }

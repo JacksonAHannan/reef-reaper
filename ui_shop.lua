@@ -402,14 +402,14 @@ end
 function SH.place(h, dk)
     local state = app.game
     local id, tier = SH.heldCard(state, h)
-    local name = Pool.def(id).name:upper()
+    local name = Pool.name(id):upper()
     local ok, a, b, c
     if h.from == "offer" and dk:sub(1, 5) == "slot:" then
         ok, a, b, c = state:shopBuy(h.i)
         if ok then
             local text = name .. " " .. ROMAN[Pool.tier(state, id)]
-            if b == "tray" then text = text .. "; " .. Pool.def(c).name:upper() .. " TO THE TRAY"
-            elseif b == "sold" then text = text .. "; " .. Pool.def(c).name:upper() .. " SOLD" end
+            if b == "tray" then text = text .. "; " .. Pool.name(c):upper() .. " TO THE TRAY"
+            elseif b == "sold" then text = text .. "; " .. Pool.name(c):upper() .. " SOLD" end
             app.toast = { text = text, color = MINT, t0 = now() }
             Sound.play("shieldup")
         end
@@ -426,14 +426,14 @@ function SH.place(h, dk)
     elseif h.from == "tray" and dk:sub(1, 5) == "slot:" then
         ok, a = state:shopFromTray(h.n)
         if ok then
-            app.toast = { text = name .. " GROWN BACK" .. (a and ("; " .. Pool.def(a).name:upper() .. " TO THE TRAY") or ""),
+            app.toast = { text = name .. " GROWN BACK" .. (a and ("; " .. Pool.name(a):upper() .. " TO THE TRAY") or ""),
                 color = MINT, t0 = now() }
             Sound.play("shieldup")
         end
     elseif dk == "sell" then
         local f = h.from == "body" and require("fuse").ofCard(state, h.id)   -- (a fused card sells whole)
-        if f then name = require("fuse").name(f.duo):upper() .. " (" .. Pool.def(f.a).name:upper() .. " + "
-            .. Pool.def(f.b).name:upper() .. ")" end
+        if f then name = require("fuse").name(f.duo):upper() .. " (" .. Pool.name(f.a):upper() .. " + "
+            .. Pool.name(f.b):upper() .. ")" end
         if h.from == "body" then ok, a = state:shopSell(h.id) else ok, a = state:shopSell(nil, h.n) end
         if ok then
             app.toast = { text = "SOLD " .. name .. "  +" .. a .. " MEAT", color = AMBER, t0 = now() }
@@ -598,7 +598,7 @@ function SH.upgrade(key)
     if not (e and e.kind == "body") then SH.deny(key or SH.ui.focus); return end
     local ok, tier = app.game:shopUpgrade(e.id)
     if not ok then SH.deny(e.key); return end
-    app.toast = { text = Pool.def(e.id).name:upper() .. " " .. ROMAN[tier], color = AMBER, t0 = now() }
+    app.toast = { text = Pool.name(e.id):upper() .. " " .. ROMAN[tier], color = AMBER, t0 = now() }
     Sound.play("bombready")
     Effects.spawn(e.x + e.w / 2, e.y + e.h / 2, 24, AMBER, 180, 3, nil, nil, Effects.ui)
 end
@@ -665,7 +665,7 @@ function SH.activate(key)
         local id = state.shop.offers[j]
         if id and state:shopBanish(j) then
             Sound.play("pickup", 0.7)
-            app.toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
+            app.toast = { text = Pool.name(id):upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
         else
             SH.deny(e.key)
         end
@@ -1019,8 +1019,7 @@ function SH.drawMolt(state)
     if t > SH.MOLT_TIME or t < 0 then return end
     local a = math.min(1, t / 0.3) * math.min(1, (SH.MOLT_TIME - t) / 0.6)
     local lines = {}
-    local gd = m.graft and Pool.def(m.graft)
-    if gd then lines[#lines + 1] = { "GRAFTED: " .. gd.name:upper(), AMBER } end
+    if m.graft and Pool.def(m.graft) then lines[#lines + 1] = { "GRAFTED: " .. Pool.name(m.graft):upper(), AMBER } end
     for _, f in ipairs(m.fusions or {}) do
         local D = require("fuse").DUOS[f.duo]
         if D then lines[#lines + 1] = { "FUSED: " .. require("fuse").name(f.duo):upper(), AMBER } end
@@ -1112,7 +1111,7 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     local nameTop = y + h
     if wide then
         local nameW = SH.nameRoom(w)
-        local lines = SH.nameLines(font, def.name:upper(), nameW)
+        local lines = SH.nameLines(font, Pool.name(id):upper(), nameW)
         local nh = Say.height(font)
         local pitch = (#lines > 2) and (nh - 3) or nh        -- (three lines close up)
         -- (A tall card's name stands clear of the frame's foot.)
@@ -1407,7 +1406,7 @@ function SH.paneFor(state, e)
     elseif e.key == "banish" then
         local id = s.offers[SH.ui.lastOffer or 1]
         return { title = "BANISH", color = CORAL, sub = (state.banishes or 0) .. " LEFT THIS RUN",
-            lines = { { text = id and ("Banish " .. Pool.def(id).name .. ", the card last in focus: gone for the rest of the run, a new card in its place.")
+            lines = { { text = id and ("Banish " .. Pool.name(id) .. ", the card last in focus: gone for the rest of the run, a new card in its place.")
                 or "No card to banish.", color = IVORY } } }
     elseif e.kind == "tide" then
         local id = s.tides[e.i]

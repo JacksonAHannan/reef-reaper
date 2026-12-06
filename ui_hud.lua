@@ -711,7 +711,7 @@ function ui.drawFusion(state)
         love.graphics.setFont(fonts.big)
         ui.heading(Fuse.name(f.duo):upper(), 0, 100, VIEW_W, ca, cb, 4)
         love.graphics.setFont(fonts.small)
-        ui.shadowPrintf(Pool.def(f.a).name:upper() .. "  +  " .. Pool.def(f.b).name:upper(), 0, cy + ch / 2 + 26,
+        ui.shadowPrintf(Pool.name(f.a):upper() .. "  +  " .. Pool.name(f.b):upper(), 0, cy + ch / 2 + 26,
             VIEW_W, "center", IVORY, 0.85 * ta)
         love.graphics.setFont(fonts.body)
         ui.shadowPrintf(Fuse.text(f.duo), VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)

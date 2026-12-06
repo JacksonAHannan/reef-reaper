@@ -46,11 +46,11 @@ function ui.writeRunLog(state)
         (run.result == "won") and "won" or "ended", state.wave or 0, run.threat or 0, math.floor(secs / 60), secs % 60,
         run.kills or 0, state.devGod and "  (dev god mode on at the end)" or ""))
     local gd = require("grafts").current(state)
-    line("Graft: " .. (gd and gd.name or "none"))
+    line("Graft: " .. (gd and Pool.name(gd.id) or "none"))
     local cards = {}
     for _, id in ipairs(ui.heldItems(state)) do
         local v = state.variants and state.variants[id]
-        cards[#cards + 1] = Pool.def(id).name .. " " .. (ROMAN[Pool.tier(state, id)] or "") .. (v and (" (" .. v .. ")") or "")
+        cards[#cards + 1] = Pool.name(id) .. " " .. (ROMAN[Pool.tier(state, id)] or "") .. (v and (" (" .. v .. ")") or "")
     end
     line("Cards: " .. ((#cards > 0) and table.concat(cards, ", ") or "none"))
     local SB = require("statbuffs")
@@ -159,7 +159,7 @@ function ui.damageShares(state)
             local fam = src:match("^rank:(%u+)$")
             local rule = fam and Families.RANKS[fam] and Families.RANKS[fam][2]
             local name = (rule and Families.rankName(rule):upper()) or SOURCE_NAMES[src]
-                or (Pool.def(src) and Pool.def(src).name:upper()) or src:upper()
+                or (Pool.def(src) and Pool.name(src):upper()) or src:upper()
             rest[#rest + 1] = { name, pct }
         end
     end
@@ -346,7 +346,7 @@ local function drawSummaryBody(state, x, y, w, h)
     elseif #reached > 0 then
         local m = reached[1]
         local line = "MILESTONE: " .. Milestones.name(m):upper() .. ((m.cores > 0) and ("  +" .. m.cores .. " PEARLS") or "")
-        if m.keystone then line = line .. "  OPENS " .. Pool.def(m.keystone).name:upper() end
+        if m.keystone then line = line .. "  OPENS " .. Pool.name(m.keystone):upper() end
         if m.perk then line = line .. "  OPENS " .. Milestones.perkName(m.perk):upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))

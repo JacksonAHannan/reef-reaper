@@ -198,7 +198,7 @@ local function draftActivate(which)
             draftUI.pulse[i] = 1
             ui.spin = 1.0
             Sound.play("pickup", 0.7)
-            app.toast = { text = Pool.def(id).name:upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
+            app.toast = { text = Pool.name(id):upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
         else
             deny(DRAFT_BANISH)
         end
@@ -694,7 +694,7 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, v
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
     local frame = ui.frameFor(id)
-    local title = def.name .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
+    local title = Pool.name(id) .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_TEXT[rarity] or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
         title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
@@ -713,7 +713,7 @@ end
 function ui.variantMarkRect(v, cx, y)
     local V = Cards.VARIANTS[v]
     local font = fonts.small
-    local w, h = Say.width(font, V and V.name or "") + 24, Say.height(font) + 8
+    local w, h = Say.width(font, V and Cards.variantName(v) or "") + 24, Say.height(font) + 8
     return { cx - w / 2, y - h / 2, cx + w / 2, y + h / 2 }
 end
 
@@ -828,7 +828,7 @@ function ui.variantChips(it, x, y, w, measure)
     local chipH, gap = lh + 8, 5
     local cx, cy = x, y
     for k, key in ipairs(ui.COLL_VARIANTS) do
-        local name = (key == "base") and "BASE" or Cards.VARIANTS[key].name:upper()
+        local name = (key == "base") and "BASE" or Cards.variantName(key):upper()
         local cw = Say.width(font, name) + 28
         if cx > x and cx + cw > x + w then cx, cy = x, cy + chipH + gap end
         if not measure then
@@ -873,7 +873,7 @@ local function drawItemCard(state, i, id)
     local v0 = state.draft and state.draft.variants and state.draft.variants[i]
     local old = Body.replaces(state, id, v0)
     if old then
-        note, noteColor, noteAlpha = "REPLACES " .. Pool.def(old).name:upper() .. " " .. ROMAN[Pool.tier(state, old)], CORAL, 0.9
+        note, noteColor, noteAlpha = "REPLACES " .. Pool.name(old):upper() .. " " .. ROMAN[Pool.tier(state, old)], CORAL, 0.9
     end
     -- A card that ranks a family up says so (the item overhaul's preview):
     -- "VENOM 2: VIRULENCE".
@@ -895,11 +895,11 @@ local function drawItemCard(state, i, id)
     if note == "NEW" then
         if id == "twin_cannons" then
             for sid in pairs(require("shots").NOT_GLOB) do
-                if Pool.held(state, sid) then note, noteColor, noteAlpha = "SHAPES YOUR " .. Pool.def(sid).name:upper(), MINT, 0.8 end
+                if Pool.held(state, sid) then note, noteColor, noteAlpha = "SHAPES YOUR " .. Pool.name(sid):upper(), MINT, 0.8 end
             end
         elseif require("shots").NOT_GLOB[id] then
             local by = Pool.held(state, "twin_cannons") and "twin_cannons"
-            if by then note, noteColor, noteAlpha = "SHAPED BY " .. Pool.def(by).name:upper(), MINT, 0.8 end
+            if by then note, noteColor, noteAlpha = "SHAPED BY " .. Pool.name(by):upper(), MINT, 0.8 end
         end
     end
     -- Its variant and tier (game.lua dressOffers): a levelled-up card says so.
