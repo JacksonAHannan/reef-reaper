@@ -30,6 +30,18 @@ function Fit.cut(font, text, w, k)
     return text
 end
 
+-- A note that must stay on one line (a card's footnote) in a room w wide:
+-- its full text when squeezing it to the floor holds it, else its short form
+-- (a rank's "BLOOD 2" for "BLOOD 2: BLOOD FRENZY") under the same rule, else
+-- whichever is left, to be cut. Returns the text to draw (ui.fitPrintf
+-- squeezes or cuts it) and which it is: "full", "short" or "cut".
+function Fit.note(font, full, short, w)
+    local function holds(s) return Say.width(font, s) * Fit.MIN_FIT <= w end
+    if holds(full) then return full, "full" end
+    if short and holds(short) then return short, "short" end
+    return short or full, "cut"
+end
+
 -- Text in a box w wide, h tall: returns k (the squeeze, 1 when it wraps to
 -- fit as it is), its wrapped lines at that squeeze, and the text to draw
 -- (cut at its last whole line with "..." when even the least squeeze does

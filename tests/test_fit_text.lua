@@ -38,6 +38,22 @@ return {
         t.eq(Fit.cut(f2, "ÀÉÎÕÜÀÉÎÕÜ", 60, 1), "ÀÉÎ...")
     end,
 
+    -- (A card's footnote, a family rank's: always one line, W38.)
+    ["a one-line note keeps its full text while squeezing holds it, then its short form, then is cut"] = function(t)
+        -- 10 px a letter, the least squeeze 0.62: a text holds in w if it is at most w / 6.2 letters.
+        local full, short = "ABCDEFGHIJ: KLMNOPQRS", "ABCDEFGHIJ"        -- 21 and 10 letters
+        local text, kind = Fit.note(font, full, short, 400)
+        t.eq(text, full); t.eq(kind, "full", "room to spare")
+        text, kind = Fit.note(font, full, short, 21 * 10 * Fit.MIN_FIT + 1)
+        t.eq(text, full); t.eq(kind, "full", "squeezed to the least")
+        text, kind = Fit.note(font, full, short, 21 * 10 * Fit.MIN_FIT - 1)
+        t.eq(text, short); t.eq(kind, "short", "the full text is too long even squeezed")
+        text, kind = Fit.note(font, full, short, 10 * 10 * Fit.MIN_FIT - 1)
+        t.eq(text, short); t.eq(kind, "cut", "even the short form is too long: it is cut")
+        text, kind = Fit.note(font, full, nil, 21 * 10 * Fit.MIN_FIT - 1)
+        t.eq(text, full); t.eq(kind, "cut", "no short form: the text is cut")
+    end,
+
     ["a block wraps if it can, squeezes when it must, and is cut at a whole line when nothing helps"] = function(t)
         local k, lines, shown = Fit.block(font, "ONE TWO THREE", 100, 40)
         t.eq(k, 1); t.eq(#lines, 2); t.eq(shown, "ONE TWO THREE", "the text untouched when it fits")

@@ -3064,6 +3064,7 @@ return {
         ["card.note.new"] = "NEW",
         ["card.note.replaces"] = "REPLACES {card} {tier}",
         ["card.note.rank"] = "{family} {step}: {rank}",
+        ["card.note.rank_short"] = "{family} {step}",
         ["card.note.shapes"] = "SHAPES YOUR {card}",
         ["card.note.shaped_by"] = "SHAPED BY {card}",
         ["card.cut"] = "{text}...",

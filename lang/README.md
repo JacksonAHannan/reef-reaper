@@ -79,6 +79,7 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `card.<id>.alt.<creature>.<tier>` | a card's text for one creature | `Pool.text` |
 | `card.<id>.refund.<creature>.<tier>` | a creature's dash-refund line, `{dash}` from `dash.*` | `Cards.refundLine` |
 | `card.<id>.short.<tier>` | a card's text in fewer words, for the four-card pick | `Pool.short` |
+| `card.note.rank_short` | a family rank's footnote without the rank's name ("BLOOD 2"), for a card too narrow for the whole | `ui.drawItemFace` |
 | `card.<id>.short.<creature>.<tier>` | the same for a creature that reads its own text (`alt`, `refund`; `{dash}` where its refund line has it) | `Pool.short` |
 | `variant.<key>.name` / `job` / `short` | a card's variant | `Cards.variantName` … |
 | `graft.<creature>.<path>[.<variant>].name` / `text` | a graft | `Pool.name`, `Pool.text` |
@@ -167,7 +168,12 @@ Add one when a translation's text is cut there. A creature that reads its own
 text for the card (`alt`, `refund`) takes its own short,
 `card.<id>.short.<creature>.<tier>`, with `{dash}` where its refund line has
 it. In English every card's text fits the four-card pick, with a variant's
-pill or without, and `tests/test_loc.lua` fails on a cut one.
+pill or without, and `tests/test_loc.lua` fails on a cut one. The footnote
+that counts on one line there is always one: a family rank's
+(`card.note.rank`, "BLOOD 2: BLOOD FRENZY") is squeezed to its line, and where
+that would pass the least squeeze (62%) it takes `card.note.rank_short`
+("BLOOD 2": the family and step, without the rank's name), then is cut
+(`Fit.note`). The whole is in the card's inspect pane.
 
 **Labels and footers** (W34, 2026-12-06): every other screen's text meets a
 translation's length by rule, in `ui_kit.lua` (the measuring is `fit.lua`):

@@ -338,6 +338,44 @@ everything.]]
         end
     end,
 
+    -- (W38: a family rank's footnote, "BLOOD 2: BLOOD FRENZY", took two lines on
+    -- a narrow card while the fit counted one, so a variant's 8-line text was
+    -- still cut by a line. It is one line now on every pick card: squeezed to
+    -- its least, else its short form "BLOOD 2" (card.note.rank_short), else
+    -- cut; the whole is in the card's inspect pane.)
+    ["every family rank's footnote is one line on a pick card, in English and 30% longer"] = function(t)
+        local Fit = require("tools.loc.fit")
+        local G = Fit.geometry(root())
+        local sets = { cards = {}, grafts = {}, stats = {} }
+        local en, long = Fit.measure(root(), G, sets, 0), Fit.measure(root(), G, sets, 0.3)
+        for _, name in ipairs({ "rank note, pick", "rank note, pick4" }) do
+            t.ok(en[name].total >= 18, name .. ": every family's ranks: " .. en[name].total)
+            t.eq(en[name].over, 0, name .. " in English: " .. table.concat(en[name].list, "; "))
+            t.eq(long[name].over, 0, name .. " at +30%: " .. table.concat(long[name].list, "; "))
+        end
+        -- The narrow card keeps the whole of the shorter ones and gives up the
+        -- rank's name on the rest (the words: "BLOOD 2").
+        local how = en["rank note, pick4"].how
+        t.ok(how.short > 0 and how.short + how.squeezed + how.as_is == en["rank note, pick4"].total, "pick4 splits all three ways")
+        t.eq(how.cut, 0)
+        Lang.setLanguage("en")
+        for _, n in ipairs(Fit.rankNotes()) do
+            t.ok(#n.short < #n.text, n.text .. " has a shorter form: " .. n.short)
+            t.ok(n.text:sub(1, #n.short) == n.short, n.short .. " is the start of " .. n.text)
+        end
+    end,
+
+    ["a family rank's footnote reaches the card as one line, through the fit"] = function(t)
+        local S = love.filesystem.load("source.lua")()
+        local cards = S.read("ui_cards.lua")
+        t.ok(cards:find('noteShort = Lang.t("card.note.rank_short", words)', 1, true), "the pick builds the short form")
+        t.ok(cards:find("if oneLine then note = ui.fitNote(fonts.small, note, noteShort, w - 36) end", 1, true), "and the face fits it")
+        t.ok(cards:find("if note and not oneLine then", 1, true), "the text's room counts one line for it")
+        t.ok(cards:find('ui.fitPrintf(text, x + 18, y + foot - Say.height(fonts.small), w - 36, "center")', 1, true),
+            "and the footnote draws it on its line, squeezed")
+        t.ok(Lang.has("card.note.rank_short"), "the short form is in lang/en.lua")
+    end,
+
     ["a card's short text is its own at that tier, for the narrow pick only"] = function(t)
         -- The numbers in a text as a set ("1.5", "40"; a full stop ending a
         -- sentence is not part of one).

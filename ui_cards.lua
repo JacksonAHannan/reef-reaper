@@ -618,7 +618,7 @@ function ui.cardArt(id)
 end
 
 local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, text, tags, note, art, h, id, tier,
-    variant)
+    variant, oneLine)
     h = h or CARD_H
     drawFrame(frame, x, y, w, h, 1)
     if id then ui.drawTierMark(id, tier, x, y, w, h) end   -- (a stat upgrade has no tier)
@@ -675,8 +675,9 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
     -- 2026-11-29: "the item text always overlaps"). A text too long for the
     -- room under the tier pips starts higher, in the pips' place (a new item
     -- is always tier I); returns whether it did.
+    -- (A one-line note, a family rank's, is fitted to its line: footnote().)
     local noteLines = 1
-    if note then
+    if note and not oneLine then
         local _, nl = Say.wrap(fonts.small, note, w - 36)
         noteLines = #nl
     end
@@ -716,11 +717,17 @@ function ui.cutText(lines, n, width, font)
     return table.concat(out, "\n")
 end
 
-local function footnote(x, y, w, text, color, alpha, h, variant)
+local function footnote(x, y, w, text, color, alpha, h, variant, oneLine)
     -- Anchored to the card's foot, above its variant's label; long ones take
-    -- two lines.
+    -- two lines, but a one-line note (a family rank's, already fitted) is
+    -- squeezed to its line, never wrapped.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(color, alpha or 1))
+    if oneLine then
+        local foot = Sprites.cardFoot(h or CARD_H, Say.height(fonts.small), variant)
+        ui.fitPrintf(text, x + 18, y + foot - Say.height(fonts.small), w - 36, "center")
+        return
+    end
     local _, lines = Say.wrap(fonts.small, text, w - 36)
     local foot = Sprites.cardFoot(h or CARD_H, Say.height(fonts.small), variant)
     Say.printf(text, x + 18, y + foot - #lines * Say.height(fonts.small), w - 36, "center")
@@ -739,7 +746,7 @@ end
 -- icon), name, tier pips and text at its tier, and its footnote. Returns its
 -- frame. The pick and the Collection draw it (its variant comes from the
 -- layer: fx.CARD_SHADER).
-function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant, h)
+function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant, h, noteShort)
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
     local frame = ui.frameFor(id)
@@ -748,12 +755,18 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, v
     -- one (pool.lua Pool.short; the owner's L6), its whole text in the pane.
     local creature = state and state.creatureId
     local text = (w <= ui.DRAFT_NARROW_W and Pool.short(id, creature, tier)) or Pool.text(id, creature, tier)
+    -- A note with a short form (a family rank's "BLOOD 2: BLOOD FRENZY" and
+    -- "BLOOD 2") is always one line, which the text's room counts on
+    -- (fit.lua Fit.note; tools/loc fit): squeezed, else its short form, else
+    -- cut. Its whole is in the card's inspect pane.
+    local oneLine = note and noteShort and true or nil
+    if oneLine then note = ui.fitNote(fonts.small, note, noteShort, w - 36) end
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_COLOR[rarity] and Lang.t("rarity." .. rarity) or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
         title, text, ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
-        id, tier, variant)
+        id, tier, variant, oneLine)
     if not high then drawTierPips(x, y, w, tier) end
-    if note then footnote(x, y, w, note, noteColor, noteAlpha, h, variant) end
+    if note then footnote(x, y, w, note, noteColor, noteAlpha, h, variant, oneLine) end
     return frame
 end
 
@@ -920,6 +933,7 @@ local function drawItemCard(state, i, id)
     local def = Pool.def(id)
     local new = Lang.t("card.note.new")
     local note, noteColor, noteAlpha = new, IVORY, 0.6
+    local noteShort                                  -- the rank note's short form (ui.drawItemFace)
     -- A slot card names its slot, or what it replaces (body.lua).
     local Body = require("body")
     local slot = Body.slot(id)
@@ -939,8 +953,9 @@ local function drawItemCard(state, i, id)
             for _, step in ipairs(Families.RANK_STEPS) do
                 local r = Families.RANKS[f][step]
                 if r and n < step and n + w >= step then
-                    note, noteColor, noteAlpha = Lang.t("card.note.rank", { family = Lang.upper(Families.name(f)), step = step,
-                        rank = Lang.upper(Families.rankName(r)) }), AMBER, 0.75 + 0.25 * ui.wave(5)
+                    local words = { family = Lang.upper(Families.name(f)), step = step, rank = Lang.upper(Families.rankName(r)) }
+                    note, noteColor, noteAlpha = Lang.t("card.note.rank", words), AMBER, 0.75 + 0.25 * ui.wave(5)
+                    noteShort = Lang.t("card.note.rank_short", words)
                 end
             end
         end
@@ -962,7 +977,8 @@ local function drawItemCard(state, i, id)
     local variant = d and d.variants and d.variants[i]
     local tier = (d and d.tiers and d.tiers[i]) or 1
     local x, y = cardX(i), draftUI.cardY
-    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, variant, draftUI.cardH)
+    ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, variant, draftUI.cardH,
+        noteShort)
     -- ...and its variant on the foot, above the tier ornament.
     if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, ui.variantMarkY(y, draftUI.cardH)) end
 end
