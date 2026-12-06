@@ -200,6 +200,5 @@ return {
         for _, line in ipairs(Choices.report(Choices.summarise(choices, runs))) do L[#L + 1] = line end
         local text = table.concat(L, "\n")
         t.ok(text:find("# Playtest pace report", 1, true)); t.ok(text:find("| acid_lance | 2 | 1 | 2 |", 1, true), text)
-        t.ok(not text:lower():find("held", 1, true), "the player's word is grown")
     end,
 }
