@@ -13,6 +13,7 @@ local Cards = require("cards")
 local Pool = require("pool")
 local Util = require("util")
 local Effects = require("effects")
+local Lang = require("lang")
 local VIEW_W, VIEW_H, VOID, IVORY, MINT = app.VIEW_W, app.VIEW_H, app.VOID, app.IVORY, app.MINT
 local CORAL, AMBER, PANEL, RULE, VIOLET, tint = app.CORAL, app.AMBER, app.PANEL, app.RULE, app.VIOLET, app.tint
 local now, ROMAN, ART_SCALE, ART_W, ART_H, fx = app.now, app.ROMAN, app.ART_SCALE, app.ART_W, app.ART_H, app.fx
@@ -353,8 +354,9 @@ function ui.heading(text, x, y, w, c, c2, amp)
     for pass = 1, 4 do
         local cx = x0
         if pass == 2 or pass == 3 then love.graphics.setBlendMode(splitBlend) end
-        for i = 1, #text do
-            local ch = text:sub(i, i)
+        local i = 0
+        for ch in text:gmatch(Lang.UTF8) do           -- (by letter: an accented one is two bytes or more)
+            i = i + 1
             local dy = motion and math.floor(math.sin(t * 5 + i * 0.55) * amp + 0.5) or 0
             if ch ~= " " then
                 if pass == 1 then

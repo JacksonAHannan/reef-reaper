@@ -15,6 +15,7 @@ local Creatures = require("creatures")
 local Waves = require("waves")
 local Pool = require("pool")
 local Clarity = require("clarity")
+local Lang = require("lang")
 local VOID, IVORY, MINT, CORAL, AMBER, now = app.VOID, app.IVORY, app.MINT, app.CORAL, app.AMBER, app.now
 local fx, ui, fonts = app.fx, app.ui, app.fonts
 
@@ -407,8 +408,9 @@ function fx.drawFeastStream(x, y)
         love.graphics.setFont(fonts.small)
         local tx = Say.width(fonts.hud, text) + 10
         local ty = math.floor((Say.height(fonts.hud) - Say.height(fonts.small)) / 2) + (fonts.pixel and 3 or 0)
-        for k = 1, #tag do
-            local ch = tag:sub(k, k)
+        local k = 0
+        for ch in tag:gmatch(Lang.UTF8) do            -- (by letter: an accented one is two bytes or more)
+            k = k + 1
             local r, g, b = fx.rainbow((motion and t * 2.5 or 0) + k * 0.09 + i * 0.3)
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.8 * a)
             Say.print(ch, tx + 2, ty + 2)

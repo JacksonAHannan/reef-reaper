@@ -17,6 +17,7 @@ local Cards = require("cards")
 local Traits = require("traits")
 local Threat = require("threat")
 local Kit = require("ui_kit")
+local Lang = require("lang")
 local VIEW_W, VIEW_H, VOID, IVORY, MINT = app.VIEW_W, app.VIEW_H, app.VOID, app.IVORY, app.MINT
 local CORAL, AMBER, PANEL, VIOLET, tint, now = app.CORAL, app.AMBER, app.PANEL, app.VIOLET, app.tint, app.now
 local ROMAN, fx, ui, fonts = app.ROMAN, app.fx, app.ui, app.fonts
@@ -148,9 +149,11 @@ function ui.rainbowText(text, cx, y, font, alpha, speed)
     local t = motion and now() or 0
     local w = Say.width(font, text)
     local x = math.floor(cx - w / 2)
-    for k = 1, #text do
-        local ch = text:sub(k, k)
-        local r, g, b = fx.rainbow(k / #text * 0.8 + t * (speed or 0.6))
+    local n, k = 0, 0
+    for _ in text:gmatch(Lang.UTF8) do n = n + 1 end
+    for ch in text:gmatch(Lang.UTF8) do               -- (by letter: an accented one is two bytes or more)
+        k = k + 1
+        local r, g, b = fx.rainbow(k / n * 0.8 + t * (speed or 0.6))
         local dy = motion and math.floor(math.sin(t * 9 + k * 0.7) * 3 + 0.5) or 0
         love.graphics.setColor(0, 0, 0, 0.7 * (alpha or 1))
         Say.print(ch, x + 2, y + dy + 2)
