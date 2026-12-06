@@ -37,6 +37,30 @@
 --           mAway: pauses longer than AWAY s (their count, and their
 --           seconds, which are inside pause too): away from the keyboard,
 --           not deciding. A record from before this has no m: not recorded.
+--
+-- The choices (playtest/choices-v1.csv; 2026-12-05, for the outside
+-- playtest: the waves' log told nothing of what was picked). game.lua and
+-- shop.lua add a row (run.choices) for each option put before the player as
+-- it leaves them, and for what was done there:
+--   wave    the wave last begun
+--   at      shop; molt (the shop after a molt); spoils; keystone (a boss's
+--           keystone pick); stat (a level's stat pick); graft, or another
+--           pick screen's kind; tide; descent; fusion
+--   event   taken: buy, tray (bought into the tray), pick. Not taken: skip
+--           (the screen left or rerolled, or another taken), banish.
+--           Done: upgrade, sell, reroll; fuse (a pair fused)
+--   id      the card, stat, graft, water, stop or duo
+--   tier, variant   the card's
+--   price   meat: an offer's price, an upgrade's cost, a sale's pay, a reroll's cost
+--   purse   meat in hand after it
+--   note    buy: the card it moved off its part (id:tray or id:sold);
+--           sell: "tray" for a spare; tide: the water's route theme;
+--           fuse: its two cards
+-- Offers still on screen when a run is left have no row.
+--
+-- The run's row ends with cheats (yes when the F1 cheats were on at any time
+-- in the run, or something they leave on was: PaceLog.cheat) and release
+-- (yes for a store build, build.lua).
 
 local PaceLog = {}
 
@@ -58,9 +82,12 @@ PaceLog.COLUMNS = { "date", "build", "seed", "creature", "threat", "speed", "wav
 PaceLog.RUN_COLUMNS = { "date", "build", "seed", "creature", "threat", "speed", "result", "wave", "time", "kills",
     "layers", "cause", "cards", "endless",
     -- (appended 2026-12-05: real seconds; the share in percent)
-    "combat", "menus", "paused", "menuShare", "away", "mAway" }
+    "combat", "menus", "paused", "menuShare", "away", "mAway", "cheats", "release" }
+PaceLog.CHOICE_COLUMNS = { "date", "build", "seed", "creature", "threat", "wave", "at", "event", "id", "tier",
+    "variant", "price", "purse", "note" }
 PaceLog.WAVES_FILE = "playtest/waves-v" .. PaceLog.VERSION .. ".csv"
 PaceLog.RUNS_FILE = "playtest/runs-v" .. PaceLog.VERSION .. ".csv"
+PaceLog.CHOICES_FILE = "playtest/choices-v" .. PaceLog.VERSION .. ".csv"
 
 local function cur(state) local run = state and state.run; return run and run.paceCur end
 
@@ -143,6 +170,60 @@ PaceLog.dealt = adder("dealt")
 PaceLog.mended = adder("mended")
 PaceLog.blocked = adder("blocked")
 PaceLog.warded = adder("warded")
+
+-- ---------------------------------------------------------------------------
+-- Choices and cheats
+-- ---------------------------------------------------------------------------
+
+-- One row. c (optional): id, tier, variant, price, note.
+function PaceLog.choice(state, at, event, c)
+    local run = state and state.run
+    if not run then return end
+    c = c or {}
+    run.choices = run.choices or {}
+    run.choices[#run.choices + 1] = { wave = state.wave or 0, at = at, event = event, id = c.id, tier = c.tier,
+        variant = c.variant, price = c.price, purse = state.purse or 0, note = c.note }
+end
+
+-- The shop's screen, as at names it.
+function PaceLog.shopAt(shop)
+    if not shop then return "shop" end
+    if shop.spoils then return shop.keystones and "keystone" or "spoils" end
+    return shop.molt and "molt" or "shop"
+end
+
+-- The shop's offer i, as it is now.
+function PaceLog.shopOffer(state, i, event, price, note)
+    local s = state.shop
+    PaceLog.choice(state, PaceLog.shopAt(s), event,
+        { id = s.offers[i], tier = s.tiers[i], variant = s.variants[i], price = price, note = note })
+end
+
+-- A pick screen's offer i (state.draft).
+function PaceLog.draftOffer(state, i, event)
+    local d = state.draft
+    PaceLog.choice(state, d.kind, event,
+        { id = d.offers[i], tier = d.tiers and d.tiers[i], variant = d.variants and d.variants[i] })
+end
+
+-- Its offers go untaken (but the one taken).
+function PaceLog.draftPass(state, taken)
+    for i = 1, #state.draft.offers do
+        if i ~= taken then PaceLog.draftOffer(state, i, "skip") end
+    end
+end
+
+-- A screen of one choice among ids (the tide, the descent's stop): i picked.
+function PaceLog.pickOne(state, at, ids, i, notes)
+    for k, id in ipairs(ids) do
+        PaceLog.choice(state, at, (k == i) and "pick" or "skip", { id = id, note = notes and notes[k] })
+    end
+end
+
+-- A cheat was on in this run (main.lua, each frame one is).
+function PaceLog.cheat(state)
+    if state and state.run then state.run.cheats = true end
+end
 
 -- ---------------------------------------------------------------------------
 -- Real time by screen (main.lua ui.paceScreen, once a frame)
@@ -252,6 +333,23 @@ end
 
 function PaceLog.header() return table.concat(PaceLog.COLUMNS, ",") end
 function PaceLog.runHeader() return table.concat(PaceLog.RUN_COLUMNS, ",") end
+function PaceLog.choiceHeader() return table.concat(PaceLog.CHOICE_COLUMNS, ",") end
+
+-- The run's choices as CSV lines, from row `from` on. meta as for waveRows.
+function PaceLog.choiceRows(run, meta, from)
+    local rows = {}
+    local list = run and run.choices or {}
+    for i = from or 1, #list do
+        local cells = {}
+        for k, c in ipairs(PaceLog.CHOICE_COLUMNS) do
+            local v = list[i][c]
+            if k <= 5 then v = meta[c] end
+            cells[k] = fmt(v)
+        end
+        rows[#rows + 1] = table.concat(cells, ",")
+    end
+    return rows
+end
 
 -- The run's waves as CSV lines, from wave record `from` on (1 when nil).
 -- meta: date, build, seed, creature, threat.
@@ -280,13 +378,14 @@ function PaceLog.waveRows(run, meta, from)
 end
 
 -- The run as one CSV line. meta as above, plus result, wave, time, kills,
--- cause, cards (how many), endless.
+-- cause, cards (how many), endless, release.
 function PaceLog.runRow(run, meta)
     local layers = 0
     for _, w in ipairs(run and run.waves or {}) do layers = layers + w.layers end
     local v = {}
     for k, x in pairs(meta) do v[k] = x end
     v.layers = layers
+    v.cheats = (run and run.cheats) and "yes" or "no"
     for k, x in pairs(PaceLog.totals(run) or {}) do v[k] = x end
     local cells = {}
     for i, c in ipairs(PaceLog.RUN_COLUMNS) do cells[i] = fmt(v[c]) end

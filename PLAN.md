@@ -1376,6 +1376,8 @@ The owner: "Evaluate the item-evolution-body part-family mechanics ... give sugg
 
 - [x] **C6: a saved run the build can't read is kept.** It was deleted, and the only word of it was a dev-mode note no player saw. Now `RunSave.check`, at launch and when CONTINUE fails, moves it to `run-unreadable-<stamp>.sav` (copied, read back, then removed) and the title says so until a button there is pressed. If it can't be moved it is left alone, and no run is saved over it. `RunSave.VERSION` is 2 (the state has moved since v0.11-playtest), so a run saved by an earlier build is set aside, not continued. When to bump it: `runsave.lua`'s head and HANDOVER. Erasing progress leaves the kept files alone.
 
+- [x] **C9: the choices and the cheats are logged.** For the outside playtest, `playtest/choices-v1.csv` gets a row for every option put before the player as it leaves them (bought, picked, banished or passed over) in shops, boss spoils, the keystone pick, stat picks, grafts, the tide and the descent's stop, and for upgrades, sales, rerolls and fusions. `runs-v1.csv` gains two columns at its end, `cheats` and `release`; the other columns and `waves-v1.csv` are as they were. `PaceReport.cmd` does not summarise the choices yet.
+
 ## Next step
 
 Updated 2026-11-29 (reconciled with the repo). Commit IDs from before the history rewrite (2026-11-29) no longer exist; the tags are current.

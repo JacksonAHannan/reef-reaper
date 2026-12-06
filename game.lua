@@ -3370,6 +3370,7 @@ local function applyUpgrades(state)
     Game.feat(state, "fused", f.duo)
     local x, y = playerCenter(state)
     emit(state, "fusion", x, y, { duo = f.duo, slot = f.slot, a = f.a, b = f.b })
+    PaceLog.choice(state, "fusion", "fuse", { id = f.duo, note = f.a .. "+" .. f.b })
   end
   -- Family ranks (traits.lua; the item overhaul) first: some change stats.
   for _, r in ipairs(Traits.refreshRanks(state)) do
@@ -3648,6 +3649,7 @@ function Game:chooseDescent(i)
   if state.mode ~= "descent" then return false end
   local id = state.descentOffer and state.descentOffer[i]
   if not id then return false end
+  PaceLog.pickOne(state, "descent", state.descentOffer, i)
   require("descent").apply(state, id)
   state.descentOffer = nil
   local x, y = playerCenter(state)
@@ -3662,6 +3664,7 @@ function Game:chooseTide(i)
   if state.mode ~= "tide" then return false end
   local id = state.tideOffer and state.tideOffer[i]
   if not id then return false end
+  PaceLog.pickOne(state, "tide", state.tideOffer, i, state.tideRoutes)
   Game.setTide(state, id)
   local R = state.tideRules
   state.rerolls = state.rerolls + R.rerolls
@@ -4027,6 +4030,8 @@ function Game:draftPick(i)
   local d = state.draft
   local id = d.offers[i]
   if not id then return false end
+  PaceLog.draftOffer(state, i, "pick")                 -- (the choices log: playtest/choices-v1.csv)
+  PaceLog.draftPass(state, i)
   if d.kind == "graft" then
     -- A boss's part, grafted on (grafts.lua; its rules, graftfx.lua).
     require("grafts").take(state, id)
@@ -4092,6 +4097,8 @@ function Game:draftUpgrade(id)
   if state.mode ~= "draft" or state.draft.kind == "stat" or state.draft.kind == "graft" then return false end   -- (cards upgrade in the shop; a boss's parts are taken)
   if not Pool.upgrade(state, id) then return false end
   local d = state.draft
+  PaceLog.draftPass(state)
+  PaceLog.choice(state, d.kind, "upgrade", { id = id, tier = Pool.tier(state, id) })
   markPassed(state, d.offers)
   if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
   state.run.upgrades[#state.run.upgrades + 1] = id
@@ -4113,6 +4120,8 @@ function Game:draftReroll()
   if state.draft.kind == "graft" then return false end   -- (a boss's parts are what they are)
   state.rerolls = state.rerolls - 1
   local d = state.draft
+  PaceLog.draftPass(state)
+  PaceLog.choice(state, d.kind, "reroll")
   if d.kind == "stat" then                        -- new stat upgrades, no variants or tiers
     d.offers = offersFor(state, "stat", d.offers)
     return true
@@ -4138,6 +4147,7 @@ function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end
   local d = state.draft
+  PaceLog.draftPass(state)
   markPassed(state, d.offers)
   local reward = state:skipReward()
   if d.kind == "item" or d.kind == "stat" then
@@ -4162,6 +4172,7 @@ function Game:draftBanish(i)
   if not Game.opened(state, "banish") then return false end
   state.banishes = state.banishes - 1
   state.banished[d.offers[i]] = true
+  PaceLog.draftOffer(state, i, "banish")
   local new = offersFor(state, d.kind, d.offers, 1)[1]
   if new then
     d.offers[i] = new

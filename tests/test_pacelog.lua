@@ -12,6 +12,22 @@ local function fakeState(wave)
     return { wave = wave or 3, run = {}, spec = { theme = "" } }
 end
 
+-- A run's choice rows from row `from` on, as "at event id".
+local function chosen(g, from)
+    local out = {}
+    local list = g.run.choices or {}
+    for i = from or 1, #list do out[#out + 1] = list[i].at .. " " .. list[i].event .. " " .. tostring(list[i].id) end
+    return out
+end
+local function tally(g, from)
+    local n = {}
+    for i = from or 1, #(g.run.choices or {}) do
+        local r = g.run.choices[i]
+        n[r.at .. " " .. r.event] = (n[r.at .. " " .. r.event] or 0) + 1
+    end
+    return n
+end
+
 return {
     ["a wave's record: its time, the tail after its last fish, the waiting on spawns, the longest stretch without a kill"] = function(t)
         local s = fakeState(3)
@@ -287,6 +303,142 @@ return {
         PaceLog.observe(watch, s, false, 95)
         t.eq(PaceLog.parse(PaceLog.header() .. "\n" .. PaceLog.waveRows(s.run, meta)[1])[1].fight, "")
         t.eq(PaceLog.parse(PaceLog.runHeader() .. "\n" .. PaceLog.runRow(s.run, meta))[1].combat, "")
+    end,
+
+    ["every shop offer ends in one row: bought, banished or passed over, with what was done there"] = function(t)
+        local Shop = require("shop")
+        local g = H.started(5)
+        g.purse, g.banishes, g.run.choices = 100000, 1, nil
+        Shop.open(g)
+        local size = #g.shop.offers
+        local first, price = g.shop.offers[1], Shop.offerPrice(g, 1)
+        t.ok(g:shopBuy(1), "bought")
+        local r = g.run.choices[1]
+        t.eq(r.at .. " " .. r.event .. " " .. r.id, "shop buy " .. first)
+        t.eq(r.price, price); t.eq(r.purse, 100000 - price); t.eq(r.wave, 1); t.ok(r.tier >= 1)
+        local gone = g.shop.offers[1]
+        t.ok(g:shopBanish(1), "banished")
+        t.eq(chosen(g, 2)[1], "shop banish " .. gone)
+        local row = { unpack(g.shop.offers) }
+        local cost = Shop.rerollCost(g)
+        t.ok(g:shopReroll(), "rerolled")
+        local rows = chosen(g, 3)
+        t.eq(#rows, #row + 1)
+        for i, id in ipairs(row) do t.eq(rows[i], "shop skip " .. id) end
+        t.eq(rows[#rows], "shop reroll nil"); t.eq(g.run.choices[#g.run.choices].price, cost)
+        local n = #g.run.choices
+        t.ok(g:shopUpgrade(first), "upgraded")
+        t.eq(chosen(g, n + 1)[1], "shop upgrade " .. first)
+        t.eq(g.run.choices[n + 1].tier, require("pool").tier(g, first))
+        local ok, value = g:shopSell(first)
+        t.ok(ok, "sold")
+        t.eq(chosen(g, n + 2)[1], "shop sell " .. first); t.eq(g.run.choices[n + 2].price, value)
+        local left = #g.shop.offers
+        n = #g.run.choices
+        local waters = { g.shop.tides[1], g.shop.tides[2] }
+        t.ok(g:shopLeave(2), "left by the second water")
+        local c = tally(g, n + 1)
+        t.eq(c["shop skip"], left)
+        t.eq(c["tide pick"], 1); t.eq(c["tide skip"], 1)
+        t.eq(chosen(g, #g.run.choices)[1], "tide pick " .. waters[2])
+        -- (The first deal's offers, each once: one bought, one banished and the
+        -- rest passed at the reroll; the second deal passed on leaving.)
+        c = tally(g)
+        t.eq(c["shop buy"] + c["shop banish"], 2)
+        t.eq(c["shop skip"], #row + left)
+        t.eq(#row, size - 1)
+    end,
+
+    ["a boss's spoils and keystone pick: the one taken, the rest passed over"] = function(t)
+        local Shop = require("shop")
+        local g = H.started(5)
+        g.run.choices = nil
+        Shop.openSpoils(g)
+        local n = #g.shop.offers
+        t.ok(g:shopBuy(1), "taken")
+        local c = tally(g)
+        t.eq(c["spoils buy"], 1); t.eq(c["spoils skip"], n - 1)
+        t.ok(g:shopLeave(), "on")
+        t.eq(tally(g)["spoils skip"], n - 1, "nothing more to pass")
+        g = H.started(5)
+        g.run.choices, g.ranks, g.run.bosses = nil, { ACID = 4 }, 2
+        g.keystoneSpoils = true
+        Shop.openSpoils(g)
+        t.ok(g.shop.keystones, "a keystone pick")
+        n = #g.shop.offers
+        t.ok(g:shopLeave(), "left untaken")
+        t.eq(tally(g)["keystone skip"], n)
+    end,
+
+    ["pick screens, the descent's stop and a fusion are logged"] = function(t)
+        local g = H.started(5)
+        g.run.choices = nil
+        H.toDraft(g, nil, 1)
+        t.eq(g.draft.kind, "stat")
+        local offers = { unpack(g.draft.offers) }
+        g.rerolls = 1
+        t.ok(g:draftReroll(), "rerolled")
+        local c = tally(g)
+        t.eq(c["stat skip"], #offers); t.eq(c["stat reroll"], 1)
+        local n, now = #g.run.choices, { unpack(g.draft.offers) }
+        t.ok(g:draftPick(2), "picked")
+        c = tally(g, n + 1)
+        t.eq(c["stat pick"], 1); t.eq(c["stat skip"], #now - 1)
+        t.eq(chosen(g, n + 1)[1], "stat pick " .. now[2])
+        -- A graft is a pick screen of its own kind.
+        g.mode, g.draft = "draft", { kind = "graft", offers = require("grafts").offers(g, 1), variants = {}, tiers = {} }
+        local graft = g.draft.offers[1]
+        n = #g.run.choices
+        t.ok(g:draftPick(1), "grafted")
+        t.eq(chosen(g, n + 1)[1], "graft pick " .. graft)
+        -- The descent's stop.
+        g.mode, g.descentOffer = "descent", require("descent").offer(g, g.draftRng)
+        local stops = { unpack(g.descentOffer) }
+        n = #g.run.choices
+        t.ok(g:chooseDescent(2), "stopped")
+        t.eq(chosen(g, n + 2)[1], "descent pick " .. stops[2])
+        t.eq(chosen(g, n + 1)[1], "descent skip " .. stops[1])
+        -- A fusion, as its second card reaches III.
+        g = H.started(6)
+        H.give(g, "venom_streamers"); H.give(g, "acid_lance")
+        H.upgrade(g, "venom_streamers"); H.upgrade(g, "venom_streamers"); H.upgrade(g, "acid_lance")
+        t.eq(tally(g)["fusion fuse"], nil)
+        H.upgrade(g, "acid_lance")
+        t.eq(tally(g)["fusion fuse"], 1)
+        for _, r in ipairs(g.run.choices) do
+            if r.event == "fuse" then t.eq(r.id, "caustic_rot"); t.eq(r.note, "acid_lance+venom_streamers") end
+        end
+    end,
+
+    ["the choices are written as rows, each once, and kept by a mid-run save"] = function(t)
+        local Shop = require("shop")
+        local g = H.started(5)
+        g.run.choices, g.purse = nil, 1000
+        Shop.open(g)
+        t.ok(g:shopBuy(1))
+        t.ok(g:shopLeave(1))
+        local meta = { date = "2026-12-05 12:00", build = "dev", seed = 5, creature = "spitfin", threat = 0 }
+        local rows = PaceLog.choiceRows(g.run, meta)
+        t.eq(#rows, #g.run.choices)
+        t.eq(#PaceLog.choiceRows(g.run, meta, #rows), 1, "from a row on")
+        local back = PaceLog.parse(PaceLog.choiceHeader() .. "\n" .. table.concat(rows, "\n"))
+        t.eq(back[1].seed, 5); t.eq(back[1].creature, "spitfin"); t.eq(back[1].at, "shop"); t.eq(back[1].event, "buy")
+        t.eq(back[1].id, g.run.choices[1].id); t.eq(back[1].price, g.run.choices[1].price)
+        local loaded = RunSave.load(assert(RunSave.snapshot(g, "wave", "test")), Game)
+        t.eq(#loaded.run.choices, #rows)
+    end,
+
+    ["a run with the F1 cheats, and a store build, say so on the run's row"] = function(t)
+        local s = fakeState(1)
+        local meta = { date = "2026-12-05 12:00", build = "dev", seed = 1, creature = "moray", threat = 0, release = "no" }
+        local function row() return PaceLog.parse(PaceLog.runHeader() .. "\n" .. PaceLog.runRow(s.run, meta))[1] end
+        t.eq(row().cheats, "no"); t.eq(row().release, "no")
+        PaceLog.cheat(s)
+        meta.release = "yes"
+        t.eq(row().cheats, "yes"); t.eq(row().release, "yes")
+        -- The columns before them are as they were.
+        t.eq(PaceLog.RUN_COLUMNS[#PaceLog.RUN_COLUMNS - 2], "mAway")
+        PaceLog.cheat(nil); PaceLog.cheat({})
     end,
 
     ["a death ends the wave's record as died"] = function(t)

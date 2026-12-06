@@ -260,6 +260,13 @@ send nothing.
   (`pacelog.lua`). `PaceReport.cmd` sums every logged run (and any folder
   named, a friend's) into `research/playtest-report.md`. With the F1 cheats
   on, a PACE line shows the wave's numbers as it plays.
+  `playtest/choices-v1.csv` beside them records the choices: every offer in a
+  shop, boss spoils, keystone pick, stat pick, graft, tide and descent stop,
+  with whether it was taken, banished or passed over, and the upgrades,
+  sales, rerolls and fusions (its columns: the head of `pacelog.lua`; join it
+  to `runs-v1.csv` by date, seed and creature). The report does not read it
+  yet. A run's row ends with `cheats` (the F1 cheats were on in it) and
+  `release` (a store build).
 - **Frame benchmark:** `Bench.cmd` times the last commit's frames in a few
   representative scenes (wave 12, a boss, the shop); `tools/bench/main.lua`
   lists what it measures and its switches.

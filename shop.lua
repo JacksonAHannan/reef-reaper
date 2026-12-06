@@ -44,6 +44,7 @@
 
 local Pool = require("pool")
 local Body = require("body")
+local PaceLog = require("pacelog")                 -- (what was taken and what was not: playtest/choices-v1.csv)
 
 local Shop = {}
 
@@ -147,9 +148,15 @@ local function spoilsOpen(state)
 end
 Shop.spoilsOpen = spoilsOpen
 
+-- Every offer still in the row goes untaken (the choices log).
+local function passAll(state)
+    for i = 1, #state.shop.offers do PaceLog.shopOffer(state, i, "skip", Shop.offerPrice(state, i)) end
+end
+
 -- One taken (a card, or a grown card's free upgrade): the rest go.
 local function takeSpoils(state)
     local s = state.shop
+    passAll(state)
     s.taken = true
     s.offers, s.variants, s.tiers, s.gifts = {}, {}, {}, {}
 end
@@ -271,6 +278,7 @@ function Shop.buy(state, i)
     grow(state, id, tier, variant, price)
     if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
     state.run.picks[#state.run.picks + 1] = id
+    PaceLog.shopOffer(state, i, "buy", price, old and (old .. ":" .. fate))
     dropOffer(s, i)
     if s.spoils then takeSpoils(state) end
     B.apply(state)
@@ -291,6 +299,7 @@ function Shop.buyToTray(state, i)
     state.tray[#state.tray + 1] = { id = id, tier = tier, variant = variant, paid = price }
     if variant then state.run.variants[#state.run.variants + 1] = { id = id, variant = variant } end
     state.run.picks[#state.run.picks + 1] = id
+    PaceLog.shopOffer(state, i, "tray", price)
     dropOffer(s, i)
     if s.spoils then takeSpoils(state) end
     local x, y = B.playerCenter(state)
@@ -314,31 +323,39 @@ end
 function Shop.sell(state, id, n)
     if state.mode ~= "shop" then return false end
     local v
+    local function sold(card, tier, variant, value, note)       -- (the choices log)
+        PaceLog.choice(state, PaceLog.shopAt(state.shop), "sell",
+            { id = card, tier = tier, variant = variant, price = value, note = note })
+    end
+    local spare, gone
     if n then
         local rec = state.tray and state.tray[n]
         if not rec then return false end
         v = Shop.sellValue(state, rec.id, rec.paid)
         table.remove(state.tray, n)
-        id = rec.id
+        id, spare, gone = rec.id, "tray", { rec }
     else
         if not (id and Pool.held(state, id)) then return false end
         -- A fused card sells whole: both its cards, and the fusion ends.
         local f = require("fuse").ofCard(state, id)
         local ids = f and { f.a, f.b } or { id }
-        v = 0
+        v, gone = 0, {}
         for _, k in ipairs(ids) do
             local rec = ungrow(state, k)
+            gone[#gone + 1] = rec
             v = v + Shop.sellValue(state, k, rec.paid)
         end
         B.apply(state)
         if f then
             addPurse(state, v)
+            for _, rec in ipairs(gone) do sold(rec.id, rec.tier, rec.variant, Shop.sellValue(state, rec.id, rec.paid)) end
             local x, y = B.playerCenter(state)
             B.emit(state, "shopsell", x, y, { id = id, value = v, duo = f.duo, a = f.a, b = f.b })
             return true, v
         end
     end
     addPurse(state, v)
+    sold(id, gone[1].tier, gone[1].variant, v, spare)
     local x, y = B.playerCenter(state)
     B.emit(state, "shopsell", x, y, { id = id, value = v })
     return true, v
@@ -381,6 +398,8 @@ function Shop.upgrade(state, id)
     state.paid = state.paid or {}
     state.paid[id] = (state.paid[id] or Shop.price(state, id, 1)) + cost
     state.run.upgrades[#state.run.upgrades + 1] = id
+    PaceLog.choice(state, PaceLog.shopAt(state.shop), "upgrade",
+        { id = id, tier = Pool.tier(state, id), variant = state.variants and state.variants[id], price = cost })
     B.apply(state)
     return true, Pool.tier(state, id)
 end
@@ -396,6 +415,8 @@ function Shop.reroll(state)
     if (state.purse or 0) < cost then return false end
     state.purse = state.purse - cost
     s.rerolls = s.rerolls + 1
+    passAll(state)
+    PaceLog.choice(state, PaceLog.shopAt(s), "reroll", { price = cost })
     Shop.deal(state, s.offers)
     return true
 end
@@ -409,6 +430,7 @@ function Shop.banish(state, i)
     state.banished = state.banished or {}
     local id = s.offers[i]
     state.banished[id] = true
+    PaceLog.shopOffer(state, i, "banish", Shop.offerPrice(state, i))
     local new = B.offers(state, 1, s.offers)[1]
     if new then
         s.offers[i] = new
@@ -426,6 +448,7 @@ function Shop.leave(state, i)
     if state.mode ~= "shop" then return false end
     if state.shop and state.shop.spoils then
         -- A boss's spoils: on (the molt's shop, the shop, then the tide).
+        passAll(state)
         state.shop = nil
         B.continue(state)
         return true
@@ -437,6 +460,7 @@ function Shop.leave(state, i)
     state.shopLeaveNext = nil
     state.pendingTides = tides
     state.pendingRoutes = state.shop and state.shop.routes
+    if state.shop then passAll(state) end
     state.shop, state.shopSlots = nil, nil
     state.shopDone = true
     B.continue(state)

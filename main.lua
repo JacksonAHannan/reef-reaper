@@ -2059,6 +2059,7 @@ function ui.writeRunLog(state)
     pcall(love.filesystem.write, "lastrun.txt", table.concat(L, "\n") .. "\n")
     local meta = { date = os.date("%Y-%m-%d %H:%M"), build = require("version"), seed = state.runSeed or "",
         creature = state.creatureId, threat = run.threat or 0, result = run.result or "quit", wave = state.wave or 0,
+        release = require("build").release and "yes" or "no",
         time = math.floor((run.time or 0) * 10 + 0.5) / 10, kills = run.kills or 0,
         cause = (run.result == "dead") and Game.causeCode(run.cause) or "", cards = #ui.heldItems(state),
         endless = state.endless and "yes" or "", speed = settings.gameSpeed or 1 }
@@ -2073,6 +2074,8 @@ function ui.writeRunLog(state)
         -- at its end, with only its new waves.)
         append(PaceLog.WAVES_FILE, PaceLog.header(), PaceLog.waveRows(run, meta, (run.paceWritten or 0) + 1))
         run.paceWritten = #(run.waves or {})
+        append(PaceLog.CHOICES_FILE, PaceLog.choiceHeader(), PaceLog.choiceRows(run, meta, (run.choicesWritten or 0) + 1))
+        run.choicesWritten = #(run.choices or {})
         append(PaceLog.RUNS_FILE, PaceLog.runHeader(), { PaceLog.runRow(run, meta) })
     end)
 end
@@ -18027,7 +18030,7 @@ function ui.devKey(key)
         -- Squid (the final), from the next of their fights (boss.lua).
         local Boss = require("boss")
         local on = not (Boss.GULPER and Boss.DREAD)
-        Boss.GULPER, Boss.DREAD = on, on
+        Boss.GULPER, Boss.DREAD, ui.devReworks = on, on, on
         label = on and "BOSS REWORKS ON: THE GULPER AND THE DREAD SQUID (THEIR NEXT FIGHTS)" or "BOSS REWORKS OFF"
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
@@ -18760,6 +18763,8 @@ end
 function ui.paceScreen()
     ui.paceWatch = ui.paceWatch or {}
     require("pacelog").observe(ui.paceWatch, game, ui.body.open, love.timer.getTime())
+    -- (the F1 cheats, and what they leave on: the run's row says so)
+    if ui.dev or ui.devAllCreatures or ui.devReworks or (game and game.devGod) then require("pacelog").cheat(game) end
 end
 
 function love.update(dt)
