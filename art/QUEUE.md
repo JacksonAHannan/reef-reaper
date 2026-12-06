@@ -3170,6 +3170,36 @@ with the music. Bosses go further.
      sheet (or a shader), so which is the owner's call. Pounding Heart's
      beat already draws as the pixel blood ring (Effects.rings); a cue of
      its own needs a look decided (a lub-dub double pulse, a heart mark).
+   - Progress (2026-12-06, ART4): **the Shadow Twin, Husk Pod's husk and
+     Pounding Heart's beat drawn** as marks with no creature in them, so
+     one sheet serves every creature and the owner's per-creature question
+     never comes up: the code keeps drawing your creature tinted as it does
+     now and lays these over it. One sheet `cardfx_marks`
+     (`art/pxo/cardfx_marks.pxo`, layers `body` and `glow`), 32x32 frames,
+     pivot (16,16) at the centre, each with its `_glow`: `twin_wisps` 3
+     looping (167 ms; ink curling round the double, heavier below where it
+     drags, violet lights on the crest), `twin_burst` 3 once (60, 90, 140
+     ms; an ink blot cracked with light, a broken splash ring, droplets),
+     `husk_crack` 3 progress frames (a hairline, a split with acid light, wide
+     open with spores lifting off) and `beat` 4 once (100, 150, 100, 250 ms;
+     the heart mark lit in a tight ring, the ring swelling, the heart lit
+     again in a second ring, a last faint ring). Preview over stand-in
+     copies: research/art4-marks/preview.png.
+     For the code (not wired here; each wants a look in play):
+     Shadow Twin, fx_arsenal.lua where cf.twin is drawn: draw `twin_wisps`
+     at cf.twin before the ink-tinted copy (body about 0.8, glow added about
+     0.6, frame by time). At III, where the twin bursts, add
+     `Effects.addSprite("cardfx_marks", "twin_burst", x, y, false, 0, { glow = 0.9 })`
+     as fx_events.lua does for "bubble_pop". Husk Pod, the same function's
+     husk loop: after each pale copy draw `husk_crack`, frame 1, 2 or 3 by
+     how much of H.husk.delay has passed (1 - h.t / delay in thirds; for
+     III's second wait use H.husk.again), with its glow added. Pounding
+     Heart, fx_events.lua "beat": `Effects.addSprite("cardfx_marks",
+     "beat", x, y, false, 0, { glow = 0.9 })` in place of (or beside) the
+     Effects.addRing, keeping the sound; scale with opts.k if 64 px reads
+     small next to the old 88 px ring. Weak spots: the wisps read as a ring
+     round the double more than as smoke; the cracks are drawn to sit on a
+     body 14 px wide, so on the Medusa's bell they may need opts.k.
 11. [ ] **The bosses' area effects in the pixel style** (the owner picked it,
    2026-12-01; STYLE.md "Effects and area attacks"): main.lua still drew
    the marks (fx.drawBossMarks), the painted lanes (fx.drawBossLanes, the

@@ -127,6 +127,8 @@ return {
     { name = "tiger_gorge", tier = 1, group = "effects" },
     -- The cards' small parts that were stand-ins in code (art/QUEUE.md job 7), hand-drawn
     { name = "cardfx_bits", tier = 1, group = "effects" },
+    -- ...and their marks: the Shadow Twin's ink, Husk Pod's cracks, Pounding Heart's beat
+    { name = "cardfx_marks", tier = 1, group = "effects" },
 
     { name = "scrap", tier = 1, group = "pickups" },
     { name = "core", tier = 1, group = "pickups" },

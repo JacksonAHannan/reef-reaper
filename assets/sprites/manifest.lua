@@ -3701,6 +3701,56 @@ return {
             },
         },
     },
+    cardfx_marks = {
+        image = "cardfx_marks.png",
+        frameW = 32,
+        frameH = 32,
+        pivot = { 16, 16 },
+        anims = {
+            beat = {
+                row = 3,
+                frames = 4,
+                durations = { 100, 150, 100, 250 },
+            },
+            beat_glow = {
+                row = 7,
+                frames = 4,
+                durations = { 100, 150, 100, 250 },
+            },
+            husk_crack = {
+                row = 2,
+                frames = 3,
+                durations = { 167, 167, 167 },
+            },
+            husk_crack_glow = {
+                row = 6,
+                frames = 3,
+                durations = { 167, 167, 167 },
+            },
+            twin_burst = {
+                row = 1,
+                frames = 3,
+                durations = { 60, 90, 140 },
+            },
+            twin_burst_glow = {
+                row = 5,
+                frames = 3,
+                durations = { 60, 90, 140 },
+            },
+            twin_wisps = {
+                row = 0,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+            twin_wisps_glow = {
+                row = 4,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+        },
+    },
     scrap = {
         image = "scrap.png",
         frameW = 7,
