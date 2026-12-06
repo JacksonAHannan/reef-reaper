@@ -288,7 +288,7 @@ return {
         ["key.*"] = { note = "A key's name in the prompts, small caps. Keep it short: footers drop prompts when long.", max = 12, font = "caps" },
         ["prompt.*"] = { note = "Two keys for one thing: {a} or {b} (prompt.or), or either of two (prompt.either, a slash).", max = 30,
             sample = { a = "ENTER", b = "R" } },
-        ["pad.*.*"] = { note = "A controller button's name as printed on it (Xbox: letters; PlayStation: the shapes' names). Usually left as the button says.", max = 10, font = "caps" },
+        ["pad.*.*"] = { note = "A controller button's name as printed on it (Xbox and Steam Deck: letters and L1, R1, L2, R2; PlayStation: the shapes' names). Usually left as the button says.", max = 10, font = "caps" },
     },
 
     strings = {
@@ -2902,5 +2902,16 @@ return {
         ["pad.playstation.menu"] = "OPTIONS",
         ["pad.playstation.view"] = "SHARE",
         ["pad.playstation.shoulders"] = "L1/R1",
+        ["pad.deck.a"] = "A",
+        ["pad.deck.b"] = "B",
+        ["pad.deck.x"] = "X",
+        ["pad.deck.y"] = "Y",
+        ["pad.deck.leftshoulder"] = "L1",
+        ["pad.deck.rightshoulder"] = "R1",
+        ["pad.deck.lefttrigger"] = "L2",
+        ["pad.deck.righttrigger"] = "R2",
+        ["pad.deck.menu"] = "MENU",
+        ["pad.deck.view"] = "VIEW",
+        ["pad.deck.shoulders"] = "L1/R1",
     },
 }

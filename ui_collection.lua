@@ -475,7 +475,7 @@ function ui.drawRecordsFooter(x, y, w, h)
     local kb = app.lastDevice ~= "gamepad"
     local back = kb and Controls.key("esc") or pr.back
     local group = kb and Lang.t("hint.next_group", { key = Controls.key("tab") })
-        or Lang.t("hint.group", { key = Controls.PAD_NAMES[(pr == Controls.PROMPTS.playstation) and "playstation" or "xbox"].shoulders })
+        or Lang.t("hint.group", { key = Controls.padNamesOf(pr).shoulders })
     local page = kb and ((ui.recordsPage() == 2)
         and Lang.t("records.hint.both_kb", { page = Lang.t("records.hint.page_kb"), scroll = Lang.t("records.hint.scroll_kb") })
         or Lang.t("records.hint.page_kb")) or Lang.t("records.hint.pad")
@@ -777,7 +777,7 @@ function ui.drawCollection()
         local kb = app.lastDevice ~= "gamepad"
         local words = { i = C.index, n = #items, browse = Controls.key(kb and "arrows" or "d_pad"), back = back, variant = variantKey,
             group = kb and Lang.t("hint.next_group", { key = Controls.key("tab") })
-                or Lang.t("hint.group", { key = Controls.PAD_NAMES[(p == Controls.PROMPTS.playstation) and "playstation" or "xbox"].shoulders }) }
+                or Lang.t("hint.group", { key = Controls.padNamesOf(p).shoulders }) }
         Say.printf(Lang.t(C.held and "collection.footer.held" or (variantKey and "collection.footer.variant") or "collection.footer", words),
             x + 20, y + h - 40, w - 40, "center")
     end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)

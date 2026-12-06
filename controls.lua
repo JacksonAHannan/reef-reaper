@@ -68,7 +68,7 @@ function Controls.button(button, mode)
 end
 
 -- Prompt text per input family: PROMPTS[family][what] ("keyboard", "xbox",
--- "playstation"; take, dash, pause ...), worked out when read: the key and
+-- "playstation", "deck"; take, dash, pause ...), worked out when read: the key and
 -- button names from lang/en.lua ("key.<name>", "pad.<family>.<button>"),
 -- the keyboard's play keys from its bindings and the pad's from its map
 -- (Controls.prompt). RT/R2 also dash and LT/L2 also bomb; they are left
@@ -84,7 +84,7 @@ local PAD_FIXED = { pause = "menu", restart = "menu", take = "a", reroll = "x", 
     inspect = "y", upgrade = "x", putBack = "b", back = "b" }
 local keyboardPrompt, padPrompt                     -- (below, with the bindings and the pad's map)
 Controls.PROMPTS = {}
-for _, fam in ipairs({ "keyboard", "xbox", "playstation" }) do
+for _, fam in ipairs({ "keyboard", "xbox", "playstation", "deck" }) do
     Controls.PROMPTS[fam] = setmetatable({}, { __index = function(_, what)
         if fam == "keyboard" then return keyboardPrompt(what) end
         return padPrompt(fam, what)
@@ -278,7 +278,7 @@ Controls.PAD_SWAPPED = { a = "jaw", b = "dash", x = "none", y = "body", leftshou
 -- ("pad.<family>.<button>": a, b, x, y, the shoulders and triggers; menu
 -- and view, its Start and View buttons; shoulders, both shoulders at once).
 Controls.PAD_NAMES = {}
-for _, fam in ipairs({ "xbox", "playstation" }) do
+for _, fam in ipairs({ "xbox", "playstation", "deck" }) do
     Controls.PAD_NAMES[fam] = setmetatable({}, { __index = function(_, b) return Lang.t("pad." .. fam .. "." .. b) end })
 end
 Controls.padMap = {}
@@ -362,14 +362,44 @@ function Controls.padActions(rt, lt)
     return d, b
 end
 
--- Which prompt family suits a controller, from the name the OS reports.
-function Controls.family(name)
+-- A controller's vendor and product ids, from the 32 hex characters
+-- Joystick:getGUID reports (SDL's form: bus, then the ids little-endian, each
+-- followed by two zero bytes). nil, nil where the GUID carries none (a
+-- checksum form, or not a GUID).
+function Controls.guidIds(guid)
+    local g = tostring(guid or ""):lower()
+    if #g ~= 32 or g:find("%X") or g:sub(5, 8) ~= "0000" or g:sub(13, 16) ~= "0000" then return nil, nil end
+    return tonumber(g:sub(11, 12) .. g:sub(9, 10), 16), tonumber(g:sub(19, 20) .. g:sub(17, 18), 16)
+end
+
+-- Which prompt family suits a controller, from the name the OS reports, its
+-- GUID, and onDeck (whether the machine is a Steam Deck: app.lua app.onDeck).
+-- The Deck's own controller says so, as "Steam Deck" (SDL's hidapi driver,
+-- vendor 0x28de, product 0x1205) when Steam Input is off. Under Steam's
+-- input (the way a Steam game runs on a Deck) every pad, the Deck's too, is
+-- the "Steam Virtual Gamepad" (0x28de, 0x11ff), which says nothing of the
+-- machine behind it: it takes the Deck's labels only where onDeck. Anything
+-- else is Xbox's.
+function Controls.family(name, guid, onDeck)
     local n = (name or ""):lower()
     if n:find("ps%d") or n:find("playstation") or n:find("dualshock")
         or n:find("dualsense") or n:find("wireless controller") then
         return "playstation"
     end
+    local vid, pid = Controls.guidIds(guid)
+    if n:find("steam%sdeck") or (vid == 0x28de and pid == 0x1205) then return "deck" end
+    local virtual = n:find("steam%svirtual%sgamepad") or (vid == 0x28de and pid == 0x11ff)
+    if virtual and onDeck then return "deck" end
     return "xbox"
+end
+
+-- The button names of the family the prompts table p belongs to (Xbox's for
+-- the keyboard's: the callers use it only on a pad).
+function Controls.padNamesOf(p)
+    for fam, tbl in pairs(Controls.PROMPTS) do
+        if tbl == p and Controls.PAD_NAMES[fam] then return Controls.PAD_NAMES[fam] end
+    end
+    return Controls.PAD_NAMES.xbox
 end
 
 Controls.setKeys({})

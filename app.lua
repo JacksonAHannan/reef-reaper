@@ -109,9 +109,19 @@ function app.prompts()
     return Controls.PROMPTS[app.lastDevice == "gamepad" and app.padFamily or "keyboard"]
 end
 
+-- Whether this machine is a Steam Deck: Steam sets SteamDeck=1 in the
+-- environment of what it runs there; failing that, a desktop of 1280x800 (the
+-- Deck's own screen; an external display is another size).
+function app.onDeck()
+    if os.getenv("SteamDeck") == "1" then return true end
+    local ok, w, h = pcall(love.window.getDesktopDimensions, 1)
+    return ok and w == 1280 and h == 800
+end
+
 function app.useGamepad(joystick)
     app.lastDevice = "gamepad"
-    app.padFamily = Controls.family(joystick:getName())
+    local okGuid, guid = pcall(joystick.getGUID, joystick)
+    app.padFamily = Controls.family(joystick:getName(), okGuid and guid or nil, app.onDeck())
     app.lastPad = joystick
 end
 

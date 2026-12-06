@@ -106,6 +106,12 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |
 
+The on-screen prompts name the buttons of the pad in use: Xbox's (A, LB, RB, START),
+PlayStation's (CROSS, L1, R1, OPTIONS) or the Steam Deck's (A, L1, R1, MENU, VIEW). The
+Deck's controller is told by its name (Steam Deck, with Steam Input off) or, under Steam
+Input, where the machine is a Deck (Steam's SteamDeck=1, or a 1280x800 desktop); anything
+else is Xbox's.
+
 You spit automatically, at the nearest enemy. Each creature plays differently: some don't spit at
 all and kill by dashing, biting or with an orbiting lure.
 

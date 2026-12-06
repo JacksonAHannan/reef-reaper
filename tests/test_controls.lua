@@ -75,10 +75,62 @@ return {
         t.eq(Controls.family("DualSense Wireless Controller"), "playstation")
         t.eq(Controls.family("Xbox Series X Controller"), "xbox")
         t.eq(Controls.family(nil), "xbox")
-        for _, fam in ipairs({ "keyboard", "xbox", "playstation" }) do
+        for _, fam in ipairs({ "keyboard", "xbox", "playstation", "deck" }) do
             local p = Controls.PROMPTS[fam]
             for _, k in ipairs({ "move", "dash", "bomb", "bombShort", "pause", "start", "restart" }) do
                 t.ok(type(p[k]) == "string", fam .. "." .. k)
+            end
+        end
+    end,
+
+    -- (The Steam Deck, 2026-12-06, W32. LOVE 11.5 bundles SDL 2.28: the Deck's
+    -- own controller is "Steam Deck", vendor 0x28de, product 0x1205; under
+    -- Steam's input every pad is the "Steam Virtual Gamepad", 0x28de, 0x11ff.)
+    ["a GUID's vendor and product ids are read from SDL's form"] = function(t)
+        local vid, pid = Controls.guidIds("03000000de2800000512000011010000")
+        t.eq(vid, 0x28de); t.eq(pid, 0x1205)
+        vid, pid = Controls.guidIds("03000000de280000ff11000000007700")
+        t.eq(vid, 0x28de); t.eq(pid, 0x11ff)
+        t.eq((Controls.guidIds("030000005e0400008e02000014010000")), 0x045e)
+        t.eq((Controls.guidIds("not a guid")), nil)
+        t.eq((Controls.guidIds(nil)), nil)
+        t.eq((Controls.guidIds("0300a1c85e040000000000000000a1c8")), nil, "a checksum form has no ids")
+    end,
+
+    ["the Deck's own controller gets the Deck's labels, by name or by ids"] = function(t)
+        t.eq(Controls.family("Steam Deck"), "deck")
+        t.eq(Controls.family("Steam Deck Controller"), "deck")
+        t.eq(Controls.family("Controller", "03000000de2800000512000011010000"), "deck")
+    end,
+
+    ["the Steam Virtual Gamepad takes the Deck's labels only on a Deck"] = function(t)
+        local guid = "03000000de280000ff11000000007700"
+        t.eq(Controls.family("Steam Virtual Gamepad", guid, true), "deck")
+        t.eq(Controls.family("Xbox 360 Controller", guid, true), "deck", "by its ids when the name is the emulated pad's")
+        t.eq(Controls.family("Steam Virtual Gamepad", guid, false), "xbox", "a PC under Steam Input")
+        t.eq(Controls.family("Steam Virtual Gamepad"), "xbox")
+        t.eq(Controls.family("Xbox Series X Controller", "030000005e040000130b000001050000", true), "xbox", "a real Xbox pad on a Deck's dock")
+        t.eq(Controls.family("DualSense Wireless Controller", "03000000de280000ff11000000007700", true), "playstation")
+    end,
+
+    ["the Deck's prompts read as the Deck labels its buttons"] = function(t)
+        local p = Controls.PROMPTS.deck
+        t.eq(p.take, "A"); t.eq(p.back, "B"); t.eq(p.reroll, "X"); t.eq(p.inspect, "Y")
+        t.eq(p.pause, "MENU"); t.eq(p.settings, "VIEW")
+        t.eq(p.dash, "A / R1"); t.eq(p.bomb, "B / L1")
+        t.eq(Controls.PAD_NAMES.deck.shoulders, "L1/R1")
+        t.eq(Controls.PAD_NAMES.deck.lefttrigger, "L2"); t.eq(Controls.PAD_NAMES.deck.righttrigger, "R2")
+        t.eq(Controls.padNamesOf(Controls.PROMPTS.deck).shoulders, "L1/R1")
+        t.eq(Controls.padNamesOf(Controls.PROMPTS.playstation).shoulders, "L1/R1")
+        t.eq(Controls.padNamesOf(Controls.PROMPTS.xbox).shoulders, "LB/RB")
+        t.eq(Controls.padNamesOf(Controls.PROMPTS.keyboard).shoulders, "LB/RB", "the keyboard's callers never read it; Xbox's is the fallback")
+    end,
+
+    ["every family names every button the prompts use"] = function(t)
+        for _, fam in ipairs({ "xbox", "playstation", "deck" }) do
+            for _, b in ipairs({ "a", "b", "x", "y", "leftshoulder", "rightshoulder", "lefttrigger", "righttrigger",
+                "menu", "view", "shoulders" }) do
+                t.ok(Controls.PAD_NAMES[fam][b] ~= "pad." .. fam .. "." .. b, fam .. " lacks " .. b)
             end
         end
     end,
