@@ -69,7 +69,7 @@ local function waveFish(w, z)
             kinds[slot.type] = k
         end
     end
-    local budget = math.floor(spec.budget * (rules.budget or 1) + 0.5)
+    local budget = math.floor(spec.budget * (rules.budget or 1) * (rules.fish or 1) + 0.5)   -- (the Threat's fish too)
     local per = (count > 0) and budget / count or 0
     return { budget = budget, hp = hp * per, meat = meat * per, avgHp = (count > 0) and hp / count or 0,
         kinds = kinds }
@@ -82,8 +82,8 @@ local function levelsByWave()
     for _, w in ipairs(L.WAVES) do
         out[w] = level - 1
         xp = xp + waveFish(w, 0).meat * L.MEAT_EATEN
-        while xp >= Game.levelNeed(level, w) do
-            xp = xp - Game.levelNeed(level, w)
+        while xp >= Game.levelNeed(level, w, 0) do                -- (Threat 0's: its fish and its level cost both 0.70)
+            xp = xp - Game.levelNeed(level, w, 0)
             level = level + 1
         end
     end
