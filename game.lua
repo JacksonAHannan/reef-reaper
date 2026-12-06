@@ -1246,7 +1246,7 @@ local function alienIndex(aliens, a)
   return k
 end
 
-local splashList, splashStamp = {}, 0
+local splashList = {}
 local function byGridIndexDesc(x, y) return x.gridIndex > y.gridIndex end
 
 -- Skewer: a hit splashes acid on every other enemy near the one hit. Only
@@ -1255,7 +1255,11 @@ local function byGridIndexDesc(x, y) return x.gridIndex > y.gridIndex end
 local function splashAcid(state, target, damage)
   local R = CardFx.SKEWER_RADIUS
   local r2 = R * R
-  splashStamp = splashStamp + 1
+  -- (The stamp is the run's own, saved with it: a counter of the whole
+  -- program stamped a fish with a number a run loaded in another process
+  -- would count up to again, and that fish then missed one splash.)
+  state.splashStamp = (state.splashStamp or 0) + 1
+  local splashStamp = state.splashStamp
   local n = 0
   local cols, counts, cells = grid.cols, grid.counts, grid.cells
   local c0, c1 = cellSpan(target.cx - R, 2 * R, cols)

@@ -269,4 +269,33 @@ return {
             t.eq(Shop.upgradeCost(g, "caustic_spit"), cost(g, 0.5), "II: half")
         end)
     end,
+
+    -- (W35's QA sweep: Skewer's splash marked each fish it reached with a
+    -- number counted by the whole program, outside the run. A run saved and
+    -- loaded in another process, whose count began again at 0, could meet a
+    -- fish already marked with the number it was on, and the fish missed that
+    -- splash; and two runs of one process were not alike.)
+    ["Skewer: a splash marks fish with the run's own count, the same in any run that does the same"] = function(t)
+        crest(function()
+            local function splashed()
+                local s = with("skewer", 2)
+                local hit, beside = fish(s, 300, 150, 500), fish(s, 330, 150, 500)
+                s.bullets = { { x = hit.cx - 2, y = hit.cy - 2, w = 4, h = 4, owner = "player", vx = 0, vy = 0, damage = 5,
+                    hits = {}, pierce = 1000 } }
+                s:update(DT, {})
+                t.ok(beside.hp < 500, "splashed")
+                return s, beside
+            end
+            local s1, b1 = splashed()
+            local s2, b2 = splashed()
+            t.eq(b2.splashStamp, b1.splashStamp, "the second run's fish is marked as the first run's was")
+            t.eq(s1.splashStamp, 1, "the first splash of a run is its first")
+            t.eq(s2.splashStamp, 1, "and of the second run too")
+            -- and a run goes on counting from where it was saved
+            local RunSave = require("runsave")
+            local text = assert(RunSave.snapshot(s2, "wave", "test"))
+            local back = assert(RunSave.load(text, Game))
+            t.eq(back.splashStamp, 1, "the count is saved with the run")
+        end)
+    end,
 }
