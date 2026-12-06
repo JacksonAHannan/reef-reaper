@@ -72,11 +72,21 @@ variant.skewer = 2
         t.eq(q.best.score, 4321)
     end,
 
-    ["the payout counts waves, bosses, every 25 fish and a win"] = function(t)
+    ["the payout counts waves, bosses, every 65 fish and a win"] = function(t)
+        t.eq(Save.KILLS_PER_CORE, 65)
         t.eq(Save.payout(run()), 0)
-        t.eq(Save.payout(run({ waves = 3, kills = 49 })), 3 * Save.CORES_PER_WAVE + 1)
-        t.eq(Save.payout(run({ waves = 12, bosses = 3, kills = 500, result = "won" })),
-            12 * Save.CORES_PER_WAVE + 3 * Save.CORES_PER_BOSS + 20 + Save.CORES_FOR_WIN)
+        t.eq(Save.payout(run({ waves = 3, kills = 129 })), 3 * Save.CORES_PER_WAVE + 1)
+        t.eq(Save.payout(run({ waves = 12, bosses = 3, kills = 650, result = "won" })),
+            12 * Save.CORES_PER_WAVE + 3 * Save.CORES_PER_BOSS + 10 + Save.CORES_FOR_WIN)
+    end,
+
+    -- The pace table brought a winning run's waves from about 2,800 fish to
+    -- about 7,200 (the lab, 2026-12-05); a Threat 0 win pays about what it did
+    -- at 25 fish a Pearl.
+    ["a Threat 0 win pays about what it did before the longer waves"] = function(t)
+        local was = 12 * 2 + 3 * 8 + math.floor(2795 / 25) + 20                  -- 179
+        local now = Save.payout(run({ waves = 12, bosses = 3, kills = 7203, result = "won" }))
+        t.ok(math.abs(now - was) <= 0.05 * was, "was " .. was .. ", now " .. now)
     end,
 
     ["a run banks its cores and counts, and reports the records it beat"] = function(t)

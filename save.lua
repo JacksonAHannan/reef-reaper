@@ -42,9 +42,11 @@ end
 -- stays, so profiles keep their balance).
 -- Cores by progress (PLAN.md, "Failed-run payout"): each cleared wave, each
 -- beaten boss, every KILLS_PER_CORE fish eaten, and a win. Estimates, to
--- balance once the Workshop gives Cores a price. (The scrap conversion in
+-- balance once the Workshop gives Cores a price. (KILLS_PER_CORE was 25 until
+-- the pace table's longer waves brought about 2.6x the fish, 2026-12-05: at 65
+-- a Threat 0 win pays about what it did.) (The scrap conversion in
 -- the original plan has no counterpart now that meat is experience.)
-Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 25, 20
+Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 65, 20
 
 -- threat: the highest Threat level open (a win at a level opens the next).
 -- allOpen: 1 for a profile from before the systems opened in steps.
