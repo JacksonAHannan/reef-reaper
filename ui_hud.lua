@@ -14,6 +14,7 @@ local Controls = require("controls")
 local Pool = require("pool")
 local Families = require("families")
 local Kit = require("ui_kit")
+local Lang = require("lang")
 local VIEW_W, VIEW_H, HUD_H, FOOT_H, VOID = app.VIEW_W, app.VIEW_H, app.HUD_H, app.FOOT_H, app.VOID
 local IVORY, MINT, CORAL, AMBER, PANEL, RULE = app.IVORY, app.MINT, app.CORAL, app.AMBER, app.PANEL, app.RULE
 local tint, now, fx, ui, SH, fonts, prompts = app.tint, app.now, app.fx, app.ui, app.SH, app.fonts, app.prompts
@@ -464,7 +465,13 @@ local function drawFooter(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(1, 1, 1, 1)
     local squeeze = ui.footerSqueeze or 1
-    if squeeze < 1 then
+    -- The settings and the Collection print their own prompts: the screen's
+    -- under them (TAB WORKSHOP, Y on a pad) named keys that do something else
+    -- there, so the strip keeps only the build (the Steam Deck audit).
+    local quiet = ui.settingsOpen or ui.collection.open
+    if quiet then
+        -- (no prompts)
+    elseif squeeze < 1 then
         love.graphics.print(ui.footerText, 12, fonts.pixel and 9 or 11, 0, squeeze, 1)
     else
         love.graphics.printf(ui.footerText, 0, fonts.pixel and 9 or 11, W, "center")
@@ -477,7 +484,7 @@ local function drawFooter(state)
         for _, part in ipairs(ui.footerText) do if type(part) == "string" then plain[#plain + 1] = part end end
         local font = love.graphics.getFont()
         local left = (W - font:getWidth(table.concat(plain))) / 2
-        if left > font:getWidth(ui.buildText) + 36 then          -- (only clear of the prompts: a big HUD has no room)
+        if quiet or left > font:getWidth(ui.buildText) + 36 then          -- (only clear of the prompts: a big HUD has no room)
             love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.35)
             love.graphics.print(ui.buildText, 12, fonts.pixel and 9 or 11)
         end
@@ -708,7 +715,8 @@ function ui.drawFusion(state)
         ui.shadowPrintf(D.text, VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)
         if k > 1.0 then
             love.graphics.setFont(fonts.small)
-            ui.shadowPrintf("ANY KEY", 0, VIEW_H - FOOT_H - 34, VIEW_W, "center", IVORY, 0.5 + 0.3 * ui.wave(2))
+            ui.shadowPrintf(Lang.t(app.lastDevice == "gamepad" and "prompt.any_button" or "prompt.any_key"),
+                0, VIEW_H - FOOT_H - 34, VIEW_W, "center", IVORY, 0.5 + 0.3 * ui.wave(2))
         end
     end
     -- Its pixels.

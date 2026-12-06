@@ -12,6 +12,7 @@ local Workshop = require("workshop")
 local Creatures = require("creatures")
 local Milestones = require("milestones")
 local Kit = require("ui_kit")
+local Lang = require("lang")
 local VIEW_W, VIEW_H, IVORY, MINT, CORAL = app.VIEW_W, app.VIEW_H, app.IVORY, app.MINT, app.CORAL
 local AMBER, tint, now, ui, fonts, prompts = app.AMBER, app.tint, app.now, app.ui, app.fonts, app.prompts
 local rumble = app.rumble
@@ -101,7 +102,10 @@ ui.SETTING = {
             end
             return "nosave"
         end },
-    fullscreen = { label = "FULLSCREEN", help = "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
+    fullscreen = { label = "FULLSCREEN",
+        help = function()          -- (a pad has no F11)
+            return Lang.t(app.lastDevice == "gamepad" and "setting.fullscreen.help_pad" or "setting.fullscreen.help")
+        end,
         value = function() return onOff(app.settings.fullscreen) end,
         change = function() app.settings.fullscreen = not app.settings.fullscreen; ui.applyFullscreen() end },
     hudScale = { label = "HUD SCALE", help = "Size of the HUD, footer and in-play messages.",
@@ -187,10 +191,14 @@ function ui.keysToSettings()
     for _, a in ipairs(Controls.KEY_ACTIONS) do app.settings[Settings.KEY_FIELD[a]] = Controls.keys[a] end
 end
 for _, a in ipairs(Controls.KEY_ACTIONS) do
+    local moving = (a == "up" or a == "down" or a == "left" or a == "right")
     ui.SETTING["key_" .. a] = { label = Controls.KEY_LABELS[a],
-        help = (a == "up" or a == "down" or a == "left" or a == "right")
-            and "Enter, then the new key (Esc keeps it). The arrows always move too."
-            or "Enter, then the new key (Esc keeps it). A key another action has: the two swap.",
+        -- (Binding a key needs a keyboard: on a pad the row says so and is dimmed, the Steam Deck audit.)
+        help = function()
+            if app.lastDevice == "gamepad" then return Lang.t("setting.key.help_pad") end
+            return Lang.t(moving and "setting.key.help_move" or "setting.key.help")
+        end,
+        enabled = function() return app.lastDevice ~= "gamepad" end,
         value = function(id)
             if ui.settingsCapture == id then return "PRESS A KEY" end
             return Controls.keyName(Controls.keys[a])
@@ -566,7 +574,7 @@ function ui.drawCredits()
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        love.graphics.printf(((app.lastDevice ~= "gamepad") and "ANY KEY" or p.back) .. "  BACK", x, y + h - 40, w, "center")
+        love.graphics.printf(((app.lastDevice ~= "gamepad") and Lang.t("prompt.any_key") or p.back) .. "  BACK", x, y + h - 40, w, "center")
     end, nil, nil, nil, 0, ui.pop(ui.creditsT0), 0, 0.6)
 end
 

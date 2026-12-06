@@ -56,6 +56,15 @@ return {
     },
 
     strings = {
+        -- Prompts that follow the device in use, and settings help for a pad
+        -- (the Steam Deck audit, 2026-12-05).
+        ["prompt.any_key"] = "ANY KEY",
+        ["prompt.any_button"] = "ANY BUTTON",
+        ["setting.fullscreen.help_pad"] = "Fill the screen, keeping the picture's shape: bars where the screen is not 16:9.",
+        ["setting.key.help"] = "Enter, then the new key (Esc keeps it). A key another action has: the two swap.",
+        ["setting.key.help_move"] = "Enter, then the new key (Esc keeps it). The arrows always move too.",
+        ["setting.key.help_pad"] = "Binding a key needs a keyboard. The CONTROLLER tab sets the buttons.",
+
         ["family.venom.name"] = "Venom",
         ["family.acid.name"] = "Acid",
         ["family.light.name"] = "Light",
@@ -162,7 +171,7 @@ return {
         ["setting.credits.label"] = "CREDITS",
         ["setting.credits.help"] = "Who made the game, and with what.",
         ["setting.fullscreen.label"] = "FULLSCREEN",
-        ["setting.fullscreen.help"] = "Fill the screen: menus and text grow with it. (F11, Alt+Enter)",
+        ["setting.fullscreen.help"] = "Fill the screen, keeping the picture's shape: bars where the screen is not 16:9. (F11, Alt+Enter)",
         ["setting.hud_scale.label"] = "HUD SCALE",
         ["setting.hud_scale.help"] = "Size of the HUD, footer and in-play messages.",
         ["setting.music_volume.label"] = "MUSIC VOLUME",
