@@ -44,5 +44,5 @@ return {
     ["ui_shop.lua"] = 18,
     ["ui_summary.lua"] = 10,
     ["ui_title.lua"] = 2,
-    ["ui_workshop.lua"] = 43,
+    ["ui_workshop.lua"] = 4,
 }
