@@ -216,6 +216,14 @@ The most useful notes are:
   copy the report, or O to open its folder, and send it with a note of what
   you were doing.
 
+## Achievements
+
+The game keeps 44 achievements, worked out from your profile, so one you had
+already earned counts the first time you start a build that has them. They show
+nowhere in the game yet: they are there for a store release, which sends them to
+the store (`achievements.lua`, `platform.lua`). The builds here need no store and
+send nothing.
+
 ## Running from source
 
 - **Windows:** `Play.cmd` runs the game and `Test.cmd` runs the headless tests.
