@@ -86,7 +86,7 @@ try {
                         $want.Bytes[$i + 1] -ne $got.Bytes[$i + 1] -or $want.Bytes[$i + 2] -ne $got.Bytes[$i + 2])) { $off++ }
             }
         }
-        Check ($off -eq 0) "exe icon at ${size}: the neon R ($off pixels differ)"
+        Check ($off -eq 0) "exe icon at ${size}: the two Rs ($off pixels differ)"
         $bmp.Dispose()
         [void][ReefCheck.Shell]::DestroyIcon($handles[0])
     }

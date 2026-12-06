@@ -9,7 +9,7 @@
 #                order matters: rewriting the resources of an exe that already
 #                has the game appended would drop the game.)
 # The icon is packed from the committed pictures in the .love (art job 34,
-# the neon R): 16, 32, 48 and 64 as drawn, and 256 as the 64 at 4x, nearest.
+# the two overlapping Rs): 16, 32, 48 and 64 as drawn, and 256 as the 64 at 4x, nearest.
 # The resources are written by rcedit (https://github.com/electron/rcedit, MIT),
 # a build tool only: downloaded once from its GitHub release into
 # runtime\tools\rcedit (ignored by git, never shipped) and run only when it
