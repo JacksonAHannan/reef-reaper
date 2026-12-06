@@ -528,13 +528,17 @@ end
 -- STRAGGLE.WAIT s, they leave them and come for the creature, crawling at
 -- STRAGGLE.CRAWL px/s. A champion keeps its own moves.
 -- The pacing proposal's switches (W5, 2026-12-05; research/pacing-proposal.md,
--- local; the defaults are the rule as built, for the owner to pick):
+-- local):
 --   STILL  true: the clock waits for still water (any fish diving, swimming
---          in or back restarts it; measured, that is 75% of a wave's tail,
---          so the rule almost never fires). false: it counts whenever few
+--          in or back restarts it; measured, that was 75% of a wave's tail,
+--          so the rule almost never fired). false: it counts whenever few
 --          enough fish are left; the ones holding their places then come.
 --   SHARE  the count rises to this share of the wave's places (0: N alone).
-Swarm.STRAGGLE = { N = 3, WAIT = 12, CRAWL = 110, STILL = true, SHARE = 0 }
+-- The owner's pick (2026-12-05, the proposal's A2): STILL off, WAIT 2 s (was
+-- 12), SHARE 0.1, CRAWL 220 px/s (was 110): the last tenth of a wave comes
+-- for the creature 2 s after the count drops (with STILL on and SHARE 0 the
+-- rule is as first built).
+Swarm.STRAGGLE = { N = 3, WAIT = 2, CRAWL = 220, STILL = false, SHARE = 0.1 }
 local function stragglers(state, dt)
   local G = Swarm.STRAGGLE
   if (state.budgetLeft or 0) > 0 or state.boss then state.straggleT = 0; return end

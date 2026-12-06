@@ -352,12 +352,13 @@ return {
     end,
     -- The pacing proposal's switches (W5, 2026-12-05): STILL off counts
     -- while another fish is on the move; SHARE raises the count with the
-    -- wave's places. Their defaults keep the rule as built.
+    -- wave's places. The owner's pick (A2): STILL off, WAIT 2, SHARE 0.1, CRAWL 220.
     ["stragglers: STILL off counts while a fish is on the move; SHARE raises the count"] = function(t)
         local Swarm = require("swarm")
         local G = Swarm.STRAGGLE
-        t.eq(G.STILL, true, "default: the clock waits for still water")
-        t.eq(G.SHARE, 0, "default: N alone")
+        t.eq(G.STILL, false, "the owner's pick: the clock counts while fish move")
+        t.near(G.SHARE, 0.1, 1e-9, "the owner's pick: up to a tenth of the wave")
+        t.eq(G.WAIT, 2); t.eq(G.CRAWL, 220)
         local function scene(n)
             local g = H.startAtWave(4)
             local formed = H.settle(g)
@@ -371,6 +372,7 @@ return {
         end
         local was = { STILL = G.STILL, SHARE = G.SHARE }
         local ok, err = pcall(function()
+            G.STILL, G.SHARE = true, 0                       -- (the rule as first built)
             -- One fish crawling at the creature, one holding its place.
             local g, keep = scene(2)
             keep[2].state, keep[2].crawl = "crawling", 1    -- (slow: still on its way)
