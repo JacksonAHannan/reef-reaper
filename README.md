@@ -200,7 +200,7 @@ them:
 | F8 | Game speed |
 | F9 | +500 Pearls (saved) |
 | F10 | Unlock every creature, keystone, milestone perk and system (this session) |
-| F11 | Summon the jellyfish boss here |
+| F12 | Turn the boss reworks (the gulper and the Dread Squid) on or off, from their next fights |
 
 Try a run without them first. Use them to reach later depths and bosses
 quickly.
