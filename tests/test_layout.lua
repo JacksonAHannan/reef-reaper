@@ -237,4 +237,26 @@ return {
             t.ok(bottom <= VIEW_H - 14, id .. "'s panel ends at " .. bottom)
         end
     end,
+
+    -- (W32, 2026-12-06: RECORDS' ACHIEVEMENTS page shows each badge, 64 px, beside its
+    -- name and its words; the words keep to the badge's height.)
+    ["every achievement's name and words fit their cell beside the badge, the words in two lines"] = function(t)
+        local Achievements = require("achievements")
+        local small = font("font_pixel_small")
+        local cols, icon, row, gap, tick, pad = setting("ui%.ACH = { cols = (%d+), icon = (%d+), row = (%d+), gap = (%d+), tick = (%d+), pad = (%d+) }")
+        local w = setting("local w, h = (%d+), 560")
+        local areaW = w - 80 - 10 - 8
+        local textW = math.floor(areaW / cols) - icon - gap - tick - pad
+        t.ok(textW >= 200, "the text room is " .. textW)
+        t.eq(icon, 64, "a badge's sheet is 64 px, drawn one pixel to a pixel")
+        -- name, a gap, two lines of words: inside the cell, and the badge inside its row
+        t.ok(small.height + 3 + 2 * (small.height + 1) <= row, "a cell's words fit its row")
+        t.ok(icon + 3 <= row, "the badge fits its row")
+        for _, a in ipairs(Achievements.LIST) do
+            local name = Achievements.name(a):upper()
+            t.ok(small.width(name) <= textW, name .. " is " .. small.width(name) .. " of " .. textW .. " (it would be squeezed)")
+            local lines = small.lines(Achievements.desc(a), textW)
+            t.ok(lines <= 2, a.id .. "'s words take " .. lines .. " lines in " .. textW)
+        end
+    end,
 }

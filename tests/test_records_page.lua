@@ -45,4 +45,20 @@ return {
         local draw = c:sub(c:find("function ui.drawAchievements", 1, true), c:find("function ui.drawRecordsFooter", 1, true))
         t.ok(draw:find("love.graphics.line", 1, true) and draw:find('rectangle("line"', 1, true), "a box, ticked when done")
     end,
+
+    -- (W32, 2026-12-06: a badge beside each name, art/QUEUE.md job 39.)
+    ["every achievement has a badge in the sprites, drawn whole-pixel, and an unearned one dimmed by alpha"] = function(t)
+        local manifest = S.read("assets/sprites/manifest.lua")
+        local from = manifest:find("achievement_icons = {", 1, true)
+        t.ok(from, "the sheet is in the manifest")
+        local sheet = manifest:sub(from, (manifest:find("\n    },\n", from, true)) or #manifest)
+        t.ok(sheet:find("frameW = 64", 1, true) and sheet:find("frameH = 64", 1, true), "64 x 64 badges")
+        for _, a in ipairs(Achievements.LIST) do
+            t.ok(sheet:find("\n            " .. a.id .. " = {", 1, true), a.id .. " has no badge")
+        end
+        local c = S.read("ui_collection.lua")
+        local draw = c:sub(c:find("function ui.drawAchievements", 1, true), c:find("function ui.drawRecordsFooter", 1, true))
+        t.ok(draw:find('drawTopLeftAt("achievement_icons", a.id, 1, cx, cy + 3, 1, got and 1 or 0.5)', 1, true),
+            "one screen pixel to a sheet pixel, dimmed by alpha until earned")
+    end,
 }

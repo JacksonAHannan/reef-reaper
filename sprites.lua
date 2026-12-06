@@ -333,6 +333,16 @@ function Sprites:drawTopLeft(name, animName, frame, left, top, flip, alpha)
     end
 end
 
+-- Draw one frame with its top-left corner at (left, top) at scale screen
+-- pixels to a sheet pixel, not the game's Sprites.SCALE: for art that is
+-- shown small (the achievement badges, 64 px, one pixel to a pixel at scale 1).
+function Sprites:drawTopLeftAt(name, animName, frame, left, top, scale, alpha)
+    local e = self.entities[name]
+    local a = e.anims[animName]
+    setDrawColor(self, alpha)
+    love.graphics.draw(e.image, a.quads[frame] or a.quads[1], left, top, 0, scale, scale)
+end
+
 -- Draw one frame scaled by k around its anchor (for glow halos, and the
 -- rigged bosses' pieces). flipX mirrors it across its anchor's column,
 -- flipY across its row (before rot: a piece pointing along +x turned to

@@ -379,7 +379,17 @@ end
 -- buttons under the tabs (a click) or LEFT/RIGHT (a key, the D-pad); nothing
 -- on either page waits on the pointer.
 ui.RECORDS_PAGES = { "stats", "achievements" }
-local ACH_COLS = 1
+-- The achievements page: a grid of cells, each a badge (the sprites entity
+-- achievement_icons, 64 px, art/QUEUE.md job 39) with its name and its words
+-- beside it. The badge is drawn one sheet pixel to a screen pixel (every
+-- pixel whole; at the game's 3 px to an art pixel it would be 192 px), a cell
+-- is as tall as the badge and a gap, and two columns keep about as many
+-- achievements on a page as the plain list did (10 against 11).
+-- icon: the badge's size; row: a cell's height; gap: between the badge and
+-- the text; tick: the done box's width with its gap; pad: the text's right edge.
+ui.ACH = { cols = 2, icon = 64, row = 70, gap = 10, tick = 26, pad = 8 }
+local ACH_COLS = ui.ACH.cols
+
 function ui.recordsPage() return ui.collection.recPage == 2 and 2 or 1 end
 
 -- The page buttons; their rects are kept for the mouse.
@@ -407,7 +417,7 @@ end
 -- The rows an ACHIEVEMENTS page shows at once, and the most it scrolls.
 function ui.achLayout(x, y, w, h)
     local top, bottom = y + 144, y + h - 52
-    local per = Say.height(fonts.small) + 11
+    local per = ui.ACH.row
     local rows = math.max(1, math.floor((bottom - top) / per))
     local total = math.ceil(#Achievements.LIST / ACH_COLS)
     return top, bottom, per, rows, math.max(0, total - rows)
@@ -425,34 +435,52 @@ function ui.drawAchievements(x, y, w, h)
     local p = ui.profile or {}
     local top, bottom, per, rows, most = ui.achLayout(x, y, w, h)
     C.achScroll = math.max(0, math.min(most, math.floor(C.achScroll or 0)))
+    local A = ui.ACH
     local lx = x + 40
     local trackW = 10
     local areaW = w - 80 - trackW - 8
-    local colW = areaW
+    local cellW = math.floor(areaW / A.cols)
+    local textW = cellW - A.icon - A.gap - A.tick - A.pad
+    local art = app.sprites and app.sprites:has("achievement_icons") and app.sprites or nil
     love.graphics.setColor(0, 0, 0, 0.25)
     love.graphics.rectangle("fill", lx - 10, top - 6, areaW + 20, bottom - top + 6, 8, 8)
-    local nameW = 290
-    local descW = colW - 26 - nameW - 16
+    love.graphics.setFont(fonts.small)
+    local smallH = Say.height(fonts.small)
     for r = 0, rows - 1 do
-        local a = Achievements.LIST[C.achScroll + r + 1]
-        if a then
-            local cy = top + r * per
-            local got = Achievements.unlocked(p, a.id)
-            -- The state is a mark and a colour, never the colour alone: a ticked
-            -- box when done, an empty one when not.
-            love.graphics.setColor(tint(got and MINT or IVORY, got and 1 or 0.45))
-            love.graphics.rectangle("line", lx + 0.5, cy + 3.5, 15, 15)
-            if got then
-                love.graphics.setLineWidth(2)
-                love.graphics.line(lx + 4, cy + 11, lx + 7, cy + 15, lx + 13, cy + 7)
-                love.graphics.setLineWidth(1)
+        for c = 0, A.cols - 1 do
+            local a = Achievements.LIST[(C.achScroll + r) * A.cols + c + 1]
+            if a then
+                local cx, cy = lx + c * cellW, top + r * A.row
+                local got = Achievements.unlocked(p, a.id)
+                -- The badge, whole pixels; one not earned yet is dimmed (alpha: it
+                -- shows the dark water behind it), an earned one full.
+                if art and art:has("achievement_icons", a.id) then
+                    art:drawTopLeftAt("achievement_icons", a.id, 1, cx, cy + 3, 1, got and 1 or 0.5)
+                end
+                -- The words, as a block as tall as the badge: the name on the first line,
+                -- its words under it (two lines at most; the test in test_layout fits them).
+                local tx = cx + A.icon + A.gap
+                local name, desc = Achievements.name(a):upper(), Achievements.desc(a)
+                local _, lines = Say.wrap(fonts.small, desc, textW)
+                local block = smallH + 3 + math.min(2, #lines) * (smallH + 1)
+                local ty = cy + 3 + math.floor((A.icon - block) / 2)
+                -- The state is a mark and a colour, never the colour alone: a ticked
+                -- box when done, an empty one when not.
+                love.graphics.setColor(tint(got and MINT or IVORY, got and 1 or 0.45))
+                love.graphics.rectangle("line", tx + 0.5, ty + 3.5, 15, 15)
+                if got then
+                    love.graphics.setLineWidth(2)
+                    love.graphics.line(tx + 4, ty + 11, tx + 7, ty + 15, tx + 13, ty + 7)
+                    love.graphics.setLineWidth(1)
+                end
+                love.graphics.setColor(tint(got and AMBER or IVORY, got and 1 or 0.75))
+                Say.print(name, tx + A.tick, ty, 0,
+                    math.min(1, (textW) / math.max(1, Say.width(fonts.small, name))), 1)
+                love.graphics.setColor(tint(IVORY, got and 0.75 or 0.62))
+                for k = 1, math.min(2, #lines) do
+                    Say.print(lines[k], tx + A.tick, ty + smallH + 3 + (k - 1) * (smallH + 1))
+                end
             end
-            love.graphics.setFont(fonts.small)
-            love.graphics.setColor(tint(got and AMBER or IVORY, got and 1 or 0.75))
-            local name, desc = Achievements.name(a):upper(), Achievements.desc(a)
-            Say.print(name, lx + 26, cy, 0, math.min(1, nameW / math.max(1, Say.width(fonts.small, name))), 1)
-            love.graphics.setColor(tint(IVORY, got and 0.75 or 0.62))
-            Say.print(desc, lx + 26 + nameW + 16, cy, 0, math.min(1, descW / math.max(1, Say.width(fonts.small, desc))), 1)
         end
     end
     -- The scroll track: the thumb, and (a click) a page up or down.
