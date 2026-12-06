@@ -15,7 +15,7 @@ with the music. Bosses go further.
 
 ## Open
 
-37. [ ] **Pixel glyphs for translation** (2026-12-05, readiness A5; W11's
+37. [x] **Pixel glyphs for translation** (2026-12-05, readiness A5; W11's
    count in research/localisation-feasibility.md 2.1: the accented Latin,
    Cyrillic and typographic punctuation German, French, Spanish,
    Brazilian Portuguese, Indonesian, Swahili and Russian need; 72 in the
@@ -35,8 +35,13 @@ with the music. Bosses go further.
      in the game's own fonts (ui_kit.lua buildFonts), wrapped at the
      game's line height: nothing crosses the line above (an ImageFont
      glyph can't); in the caps font an accent sits right under the line
-     above's baseline row, as every capital's top already does. Next:
-     `font_pixel_large` (the same 72, 2x and shaded like bone).
+     above's baseline row, as every capital's top already does.
+   - Progress (2026-12-05, ART3): **`font_pixel_large` drawn** (the commit
+     that adds this line): the same 72 at 2x with the ASCII glyphs' rounded
+     corners, bone bands by row and slate shadow; a 4-row accent over a
+     10-row body. Checked in a scratch render through Sprites:font (French,
+     German, Spanish, Russian, tinted): the accents stay inside their line.
+     All three fonts are done; the code notes below remain.
    - For the code (not art): Lang.canDraw is still nil (lang.lua: main.lua
      should set it from the fonts' hasGlyphs, so the pseudo-language
      accents only what draws); tests/test_layout.lua's font() and

@@ -13842,14 +13842,14 @@ return {
     },
     font_pixel_large = {
         image = "font_pixel_large.png",
-        frameW = 641,
+        frameW = 1477,
         frameH = 15,
         anims = {
             strip = { row = 0, frames = 1 },
         },
         extraSpacing = 2,
         glyphHeight = 15,
-        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-+/()%#*<>=_&[]|$",
+        glyphs = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:;!?'\"-+/()%#*<>=_&[]|$ÀÁÂÃÄÆÇÈÉÊËÍÎÏÑÓÔÕÖŒÙÚÛÜŸАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ„“”‚‘’«»–—…¿¡№",
     },
     logo = {
         image = "logo.png",
