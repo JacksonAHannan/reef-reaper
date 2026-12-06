@@ -4,6 +4,8 @@
 -- Button names are SDL's (LOVE's gamepad API): "a" is the bottom face button
 -- (Xbox A, PlayStation Cross), "b" the right one (Xbox B, PlayStation Circle).
 
+local Lang = require("lang")
+
 local Controls = {}
 
 Controls.DEADZONE = 0.25       -- stick travel ignored around the centre
@@ -104,8 +106,8 @@ Controls.PROMPTS = {
 -- left). The arrows, Enter, Esc and the menus' letters never move (FIXED),
 -- so no binding can lock a player out of the menus.
 Controls.KEY_ACTIONS = { "up", "down", "left", "right", "dash", "jaw", "pause", "body", "mute" }
-Controls.KEY_LABELS = { up = "MOVE UP", down = "MOVE DOWN", left = "MOVE LEFT", right = "MOVE RIGHT",
-    dash = "DASH", jaw = "JAW", pause = "PAUSE", body = "YOUR BODY", mute = "MUTE" }
+-- A play action's name (the KEYBOARD tab's rows): lang/en.lua "control.key.<action>".
+function Controls.actionName(a) return Lang.t("control.key." .. a) end
 Controls.CANON = { up = "w", down = "s", left = "a", right = "d", pause = "p", body = "i", mute = "m" }
 Controls.KEY_DEFAULTS = { up = "@w", down = "@s", left = "@a", right = "@d", dash = "shift", jaw = "space",
     pause = "p", body = "i", mute = "m" }
@@ -257,7 +259,8 @@ end
 -- old PAD LAYOUT's SWAPPED.
 Controls.PAD_BUTTONS = { "a", "b", "x", "y", "leftshoulder", "rightshoulder", "lefttrigger", "righttrigger" }
 Controls.PAD_ACTIONS = { "dash", "jaw", "body", "none" }
-Controls.PAD_ACTION_NAMES = { dash = "DASH", jaw = "JAW", body = "YOUR BODY", none = "NOTHING" }
+-- What a button does, by name (the CONTROLLER tab's values): "control.pad.<action>".
+function Controls.padActionName(act) return Lang.t("control.pad." .. act) end
 Controls.PAD_DEFAULT = { a = "dash", b = "jaw", x = "none", y = "body", leftshoulder = "jaw", rightshoulder = "dash",
     lefttrigger = "jaw", righttrigger = "dash" }
 Controls.PAD_SWAPPED = { a = "jaw", b = "dash", x = "none", y = "body", leftshoulder = "dash", rightshoulder = "jaw",

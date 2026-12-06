@@ -12,7 +12,7 @@ return {
     ["boss.lua"] = 2,
     ["cardfx.lua"] = 7,
     ["cards.lua"] = 496,
-    ["controls.lua"] = 72,
+    ["controls.lua"] = 59,
     ["crash.lua"] = 25,
     ["crestfx.lua"] = 7,
     ["eel.lua"] = 1,

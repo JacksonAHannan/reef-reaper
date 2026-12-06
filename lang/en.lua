@@ -135,6 +135,8 @@ return {
         ["notice.save.aside"] = { note = "On the title. {name} is a file name.", max = 200, width = 788, lines = 4, font = "small",
             sample = { name = "run-unreadable-20261205-120000.txt" } },
         ["notice.save.stuck"] = { note = "On the title.", max = 200, width = 788, lines = 4, font = "small" },
+        ["control.key.*"] = { note = "A play action, as a row of the keyboard settings (the key bound to it on the right).", max = 20, width = 420, font = "caps" },
+        ["control.pad.*"] = { note = "What a controller button does in play, as a settings value. YOUR BODY opens the body view; the Jaw is the creature's second attack.", max = 14, width = 300, font = "caps" },
     },
 
     strings = {
@@ -2161,5 +2163,20 @@ return {
         -- A saved run this build cannot continue (ui_menus.lua ui.checkSavedRun), on the title.
         ["notice.save.aside"] = "YOUR SAVED RUN CAN'T BE READ BY THIS VERSION OF THE GAME, SO IT CAN'T BE CONTINUED. IT WAS NOT DELETED: IT IS KEPT IN THE SAVE FOLDER AS {name}.",
         ["notice.save.stuck"] = "YOUR SAVED RUN CAN'T BE READ OR MOVED ASIDE. IT IS LEFT AS IT IS, AND NEW RUNS ARE NOT SAVED UNTIL THE GAME CAN MOVE IT.",
+
+        -- The play actions (controls.lua): the KEYBOARD tab's rows and what a button does.
+        ["control.key.up"] = "MOVE UP",
+        ["control.key.down"] = "MOVE DOWN",
+        ["control.key.left"] = "MOVE LEFT",
+        ["control.key.right"] = "MOVE RIGHT",
+        ["control.key.dash"] = "DASH",
+        ["control.key.jaw"] = "JAW",
+        ["control.key.pause"] = "PAUSE",
+        ["control.key.body"] = "YOUR BODY",
+        ["control.key.mute"] = "MUTE",
+        ["control.pad.dash"] = "DASH",
+        ["control.pad.jaw"] = "JAW",
+        ["control.pad.body"] = "YOUR BODY",
+        ["control.pad.none"] = "NOTHING",
     },
 }

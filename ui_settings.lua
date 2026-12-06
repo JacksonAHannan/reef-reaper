@@ -196,7 +196,7 @@ function ui.keysToSettings()
 end
 for _, a in ipairs(Controls.KEY_ACTIONS) do
     local moving = (a == "up" or a == "down" or a == "left" or a == "right")
-    ui.SETTING["key_" .. a] = { label = Controls.KEY_LABELS[a],
+    ui.SETTING["key_" .. a] = { label = function() return Controls.actionName(a) end,
         -- (Binding a key needs a keyboard: on a pad the row says so and is dimmed, the Steam Deck audit.)
         help = function()
             if app.lastDevice == "gamepad" then return Lang.t("setting.key.help_pad") end
@@ -233,7 +233,7 @@ for _, b in ipairs(Controls.PAD_BUTTONS) do
     ui.SETTING["pad_" .. b] = {
         label = Controls.PAD_NAMES.xbox[b] .. " / " .. Controls.PAD_NAMES.playstation[b],
         help = function() return Lang.t("setting.pad.help") end,
-        value = function() return Controls.PAD_ACTION_NAMES[Controls.padMap[b]] end,
+        value = function() return Controls.padActionName(Controls.padMap[b]) end,
         change = function(dir)
             Controls.stepPadAction(b, dir)
             app.settings.padMap = Controls.padMapText(Controls.padMap)
@@ -282,6 +282,7 @@ end
 function ui.settingLabel(id)
     local S = ui.SETTING[id]
     if S.key then return Lang.t("setting." .. S.key .. ".label") end
+    if type(S.label) == "function" then return S.label() end
     return S.label
 end
 function ui.settingsTabLabel(tb) return Lang.t("settings.tab." .. tb.key) end
