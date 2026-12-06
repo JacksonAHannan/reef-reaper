@@ -20,10 +20,16 @@
 -- included) over the wave's level cost: the levels it is worth. (Kills, chain
 -- and play time are what the count thresholds of milestones.lua and
 -- achievements.lua are set from.)
+--
+-- At a Threat level (threat, the 4th word of the command: P.THREAT, 5, by
+-- default): the base game's fish are 0.70 of the wave table's at Threat 0,
+-- rising to 1.00 at Threat 5 (threat.lua Threat.fishFactor; the owner,
+-- 2026-12-06), so the table is the Threat 5 numbers and the fit is made there.
 
 local P = {}
 
 P.DT = 1 / 120
+P.THREAT = 5                                     -- (the table's own numbers: the fish factor is 1)
 P.CAP = 400
 P.HOLD, P.HOLD_AURA = 0.8, 0.7
 P.DASH_EVERY, P.DASH_WEAPON = 1.2, 0.35
@@ -31,11 +37,12 @@ P.DASH_EVERY, P.DASH_WEAPON = 1.2, 0.35
 local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
 
 -- A run at the start of wave w (plain: no theme) with build { cards, buffs, levels }.
-local function start(creature, w, build, seed)
+local function start(creature, w, build, seed, threat)
     local Game, Pool, StatBuffs, Cards, Waves = require("game"), require("pool"), require("statbuffs"),
         require("cards"), require("waves")
     local g = Game.new({ seed = seed })
     g:setCreature(creature)
+    g:setThreat(threat or P.THREAT)
     g:keypressed("return")
     g.mode, g.wave, g.bullets = "draft", w - 1, {}
     g.levelsBanked, g.bossPickDue = 0, false
@@ -66,9 +73,10 @@ local function start(creature, w, build, seed)
 end
 
 -- One wave. Returns { time, cleared, tail, kills, chain, play, meat, levels }.
-function P.wave(creature, w, build, seed)
+function P.wave(creature, w, build, seed, threat)
     local Game, Creatures = require("game"), require("creatures")
-    local g = start(creature, w, build, seed)
+    threat = threat or P.THREAT
+    local g = start(creature, w, build, seed, threat)
     local p, W = g.player, g.world
     local def = Creatures.get(creature)
     local every = (def.weapon == "none" and not def.aura and not def.jawWeapon) and P.DASH_WEAPON or P.DASH_EVERY
@@ -118,7 +126,7 @@ function P.wave(creature, w, build, seed)
     local meat = (g.meat or 0) - meat0
     return { time = t, cleared = cleared, tail = tail, kills = kills, meat = meat,
         chain = g.run.bestChain or 0, play = (g.run.time or 0) - play0,
-        levels = meat / Game.levelNeed(1, w) }
+        levels = meat / Game.levelNeed(1, w, threat) }
 end
 
 return P

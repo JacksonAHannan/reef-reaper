@@ -12,7 +12,9 @@
 --   lovec lab time                 time one measurement
 --   lovec lab probe <creature> <wave> [card:tier ...]
 --   lovec lab pace fit [procs]     fit the wave budget table (Step.pace says how)
---   lovec lab pace [mid|bare|strong] [procs]   the waves' lengths at the table
+--   lovec lab pace [mid|bare|strong] [procs] [threat]   the waves' lengths at the table
+--                                  (at Threat 5 unless given: the table's own fish; 0 is
+--                                  the base game's 0.70 of them, threat.lua fishFactor)
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -474,7 +476,7 @@ function Step.pacerun(i, of)
             for _, w in ipairs(L.WAVES) do
                 local build = paceBuild(try.build, c, w, ladder, cardsData, levels)
                 local runs = {}
-                for _, seed in ipairs(L.SEEDS) do runs[#runs + 1] = P.wave(c, w, build, seed) end
+                for _, seed in ipairs(L.SEEDS) do runs[#runs + 1] = P.wave(c, w, build, seed, try.threat) end
                 out[c][tostring(w)] = { runs = runs, levels = levels[w] }
             end
         end
@@ -493,8 +495,8 @@ end
 -- The table tried across procs processes: per wave, the creatures' times
 -- (each averaged over the seeds) and their median, range, tail, kills, longest
 -- chain, play time and levels the wave is worth.
-local function paceTry(tbl, build, procs)
-    write("pace_try.json", J.encode({ table = tbl, build = build }))
+local function paceTry(tbl, build, procs, threat)
+    write("pace_try.json", J.encode({ table = tbl, build = build, threat = threat }))
     parallel("pacerun", procs)
     local by = {}
     for i = 1, procs do
@@ -567,14 +569,14 @@ local function tableLine(tbl)
     return "Waves.BUDGET_BY_WAVE = { " .. table.concat(parts, ", ") .. " }"
 end
 
-function Step.pace(mode, procs)
+function Step.pace(mode, procs, threat)
     if type(mode) == "number" then mode, procs = nil, mode end
-    mode, procs = mode or "mid", tonumber(procs) or 6
+    mode, procs, threat = mode or "mid", tonumber(procs) or 6, tonumber(threat) or 5
     local now = {}
     for i, w in ipairs(L.WAVES) do now[i] = Waves.budgetMul(w) end
     if mode ~= "fit" then
-        local rows = paceTry(now, mode, procs)
-        pacePrint(rows, mode)
+        local rows = paceTry(now, mode, procs, threat)
+        pacePrint(rows, mode .. ", Threat " .. threat)
         write("pace-" .. mode .. ".json", J.encode(rows))
         return
     end
@@ -582,7 +584,8 @@ function Step.pace(mode, procs)
     -- secant), from the table as it stands and one scaled by target / time,
     -- until each median lands in L.PACE_BAND (or L.PACE_ROUNDS tries).
     local target, lo, hi = L.PACE_TARGET, L.PACE_BAND[1], L.PACE_BAND[2]
-    local tries = { { tbl = now, rows = paceTry(now, "mid", procs) } }
+    threat = 5                                          -- (the table is the Threat 5 numbers: the fish factor is 1)
+    local tries = { { tbl = now, rows = paceTry(now, "mid", procs, threat) } }
     pacePrint(tries[1].rows, "mid")
     for round = 2, L.PACE_ROUNDS do
         local last, prev = tries[#tries], tries[#tries - 1]
@@ -603,7 +606,7 @@ function Step.pace(mode, procs)
         end
         if done then break end
         print(string.format("try %d: %s", round, tableLine(tbl)))
-        tries[#tries + 1] = { tbl = tbl, rows = paceTry(tbl, "mid", procs) }
+        tries[#tries + 1] = { tbl = tbl, rows = paceTry(tbl, "mid", procs, threat) }
         pacePrint(tries[#tries].rows, "mid")
     end
     local best = tries[#tries]
@@ -621,7 +624,7 @@ function love.load(args)
     os.execute('mkdir "' .. OUT:gsub("/", "\\") .. '" 2>nul')
     local mode = args[1] or "time"
     if Step[mode] then
-        Step[mode](args[2] and tonumber(args[2]) or args[2], args[3] and tonumber(args[3]))
+        Step[mode](args[2] and tonumber(args[2]) or args[2], args[3] and tonumber(args[3]), args[4] and tonumber(args[4]))
     elseif mode == "time" then
         local t0 = love.timer.getTime()
         local r = M.measure("spitfin", 4, { cards = {} }, "school")
