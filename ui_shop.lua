@@ -2190,7 +2190,7 @@ end
 function SH.routeBelow(s)
     for i, tide in ipairs(s.tides or {}) do
         local route = s.routes and s.routes[i] and Waves.THEMES[s.routes[i]]
-        if route and 32 + Say.width(fonts.hud, ui.TIDES.name(tide)) + 10 + Say.width(fonts.small, route.name) > SH.TIDE_W - 10 then
+        if route and 32 + Say.width(fonts.hud, ui.TIDES.name(tide)) + 10 + Say.width(fonts.small, Waves.themeName(s.routes[i])) > SH.TIDE_W - 10 then
             return true
         end
     end
@@ -2472,8 +2472,9 @@ function ui.drawShop(state)
             local below = SH.routeBelow(s)
             if route then
                 love.graphics.setColor(tint(AMBER, 1))
-                if below then Say.print(route.name, el.x + 32, el.y + 29)
-                else Say.print(route.name, el.x + el.w - 10 - Say.width(fonts.small, route.name), el.y + 10) end
+                local rn = Waves.themeName(s.routes[el.i])
+                if below then Say.print(rn, el.x + 32, el.y + 29)
+                else Say.print(rn, el.x + el.w - 10 - Say.width(fonts.small, rn), el.y + 10) end
             end
             local danger = Lang.t("tide.line.danger", { danger = ui.TIDES.dangerShort(s.tides[el.i]) })
             local _, dl = Say.wrap(fonts.small, danger, el.w - 16)

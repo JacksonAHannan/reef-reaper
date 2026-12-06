@@ -3,6 +3,7 @@
 -- its sounds, particles, rings, texts and screens. Split from main.lua
 -- (2026-12-05); its functions fill app.fx and app.ui.
 
+local Waves = require("waves")
 local Boss = require("boss")
 local Champions = require("champions")
 local Families = require("families")
@@ -605,7 +606,7 @@ local function handleEvent(e)
         app.toast = { text = Descent.name(e.id), color = AMBER, t0 = now() }
         Sound.play("pickup")
     elseif kind == "biome" then                         -- (a new depth's first wave: waves.lua Waves.BIOMES)
-        fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
+        fx.themeBanner = { name = Waves.biomeName(e.id), blurb = Waves.biomeBlurb(e.id), t0 = now() }
         Sound.play("tell_pulse", 0.7)
     elseif kind == "carcassbite" then                   -- (a dash bite into the Whale Fall: attackers.lua)
         fx.carcassBite = now()
@@ -804,7 +805,7 @@ local function handleEvent(e)
                 art = art, rot = rot }
         end
     elseif kind == "theme" then                         -- a themed wave begins (waves.lua THEMES): its banner
-        fx.themeBanner = { name = e.name, blurb = e.blurb, t0 = now() }
+        fx.themeBanner = { name = Waves.themeName(e.id), blurb = Waves.themeBlurb(e.id), t0 = now() }
         Sound.play("tell_pulse", 0.8)
     elseif kind == "wave" then
         Sound.motherActive = false                         -- a crossing mothership leaves with the wave

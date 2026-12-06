@@ -34,6 +34,8 @@
 -- screen (user decision). divers is unused since schools replaced single
 -- dives.
 
+local Lang = require("lang")
+
 local Waves = {}
 
 Waves.COL_PITCH = 54
@@ -198,39 +200,33 @@ end
 -- theme.by[sector] holds what changes with depth; letters as LETTER.
 Waves.THEMED = { [2] = true, [3] = true, [6] = true, [7] = true, [10] = true, [11] = true }
 Waves.THEMES = {
-    ring = { name = "THE RING", shape = "ring", sectors = { 1 }, budget = 0.8,
-        blurb = "A school circles you and closes in. Dash through a gap.",
+    ring = { shape = "ring", sectors = { 1 }, budget = 0.8,
         by = { { rings = { { n = 14, r = 230, types = "D" }, { n = 10, r = 160, types = "V" } } },
                { rings = { { n = 16, r = 240, types = "DL" }, { n = 12, r = 170, types = "VVP" } } },
                { rings = { { n = 18, r = 250, types = "DLD" }, { n = 14, r = 180, types = "VVS" } } } },
         fire = 1.0, dive = 2.5 },                                  -- (it holds its ring: its shots and its closing are the threat)
-    bloom = { name = "JELLY BLOOM", shape = "ball", sectors = { 1 }, budget = 0.85, only = "DVJW",   -- (jellies only, the rows it is given too)
-        blurb = "Jellies only, in a spinning bloom. Their rings ripple out.",
+    bloom = { shape = "ball", sectors = { 1 }, budget = 0.85, only = "DVJW",   -- (jellies only, the rows it is given too)
         by = { { rings = { { n = 5, r = 42, types = "W" }, { n = 10, r = 88, types = "J" }, { n = 15, r = 134, types = "DV" } }, pulse = 3.6 },
                { rings = { { n = 6, r = 44, types = "W" }, { n = 12, r = 92, types = "JD" }, { n = 18, r = 140, types = "DV" } }, pulse = 3.2 },
                { rings = { { n = 6, r = 46, types = "WJ" }, { n = 14, r = 96, types = "JD" }, { n = 20, r = 146, types = "DVD" } }, pulse = 3.0 } },
         fire = 1.5 },
-    pack = { name = "PREDATOR PACK", shape = "pincer", sectors = { 2, 3 }, budget = 0.7,
-        blurb = "They hunt you from both walls and above.",
+    pack = { shape = "pincer", sectors = { 2, 3 }, budget = 0.7,
         by = { nil,
                { layout = { ".H..A..H." }, flank = { "PV", "VV", "PV", "VV", "PV" }, hook = 3.6, ambush = 6.0 },
                { layout = { "AH.EAE.HA" }, flank = { "PVV", "VVP", "PVV", "VVP", "PVV" }, hook = 3.2, ambush = 5.0, coil = 5.0 } },
         dive = 0.75 },
-    minefield = { name = "MINEFIELD", shape = "top", sectors = { 1 }, budget = 0.55,
-        blurb = "Mines drift down through the schools. Mind the rings.",
+    minefield = { shape = "top", sectors = { 1 }, budget = 0.55,
         by = { { layout = { "B.B.B.B.B", ".D.D.D.D.", "DDDDDDDDD" }, mine = 2.4 },
                { layout = { "B.BOB.B.B", ".BLB.BLB.", "DDDDDDDDD", "VVVVVVVVV" }, mine = 2.0 } },
         fire = 1.4 },
-    spawning = { name = "SPAWNING RUN", shape = "top", sectors = { 3 }, budget = 0.75,
-        blurb = "Brooders lay fry as fast as you eat. Rich in meat.",
+    spawning = { shape = "top", sectors = { 3 }, budget = 0.75,
         by = { nil,
                { layout = { "YY.YY.YY", "DDDDDDDD", "VVVVVVVV" }, brood = true },
                { layout = { "YYY.YY.YYY", "DDDDDDDDDD", "VVVVVVVVVV", "DDDDDDDDDD" }, brood = true } } },
     -- (The second batch, 2026-12-04.) From Below: every flight rises from
     -- under the seabed, through the creature's water (swarm.lua
     -- Swarm.RISE_WARN warns it longer, at the bottom edge).
-    rise = { name = "FROM BELOW", shape = "top", entry = "rise", sectors = { 1, 3 }, budget = 0.8,
-        blurb = "Schools rise from the deep behind you. Watch the seabed.",
+    rise = { shape = "top", entry = "rise", sectors = { 1, 3 }, budget = 0.8,
         by = { { layout = { "DDDDDDDDD", "VVVVVVVVV", "DDDDDDDDD" } },
                { layout = { "PDPDPDPDP", "VVVVVVVVV", "LLLLLLLLL", "VVVVVVVVV" } },
                { layout = { "SPDPSPDPS", "VVVVVVVVVVV", "LLLLLLLLLLL", "VVVVVVVVVVV" } } },
@@ -244,8 +240,7 @@ Waves.THEMES = {
     -- a formation of shooters above the eight as well, a chain more, chains
     -- 1 s apart; its budget a plain wave's at least, as every theme's:
     -- Waves.PARITY.)
-    conga = { name = "THE CONGA", shape = "conga", sectors = { 1, 2 }, budget = 1.0,
-        blurb = "Chains wind through the water. Cut one and it splits.",
+    conga = { shape = "conga", sectors = { 1, 2 }, budget = 1.0,
         by = { { chains = { "DDDDDDDDDD", "VVVVVVVVVV", "DDVDDVDDVD" }, layout = { "V.VVVV.V", "DDDDDDDD" }, congaFire = 2.8 },
                { chains = { "PDDVDDVDDVDD", "PVVDVVDVVDVV", "PDDLDDLDDLDD", "PVVLVVLVVLVV" },
                  layout = { "S.LLLLLL.S", "VVVVVVVVVV", "DDDDDDDDDD" }, congaFire = 2.4 },
@@ -253,28 +248,24 @@ Waves.THEMES = {
                  layout = { "SS.LLLL.SS", "VVVVVVVVVV", "DDDDDDDDDD" }, congaFire = 2.1 } } },
     -- Shield Wall: a front line of Shieldbacks (K) screening the shooters
     -- behind; spit glances off, so bite through.
-    shieldwall = { name = "SHIELD WALL", shape = "top", sectors = { 2, 3 }, budget = 0.75,
-        blurb = "Shieldbacks screen the shooters. Bite through the wall.",
+    shieldwall = { shape = "top", sectors = { 2, 3 }, budget = 0.75,
         by = { nil,
                { layout = { "S.OS..SO.S", "VVVVVVVVVV", "K.KK.KK.KK" }, snipe = 3.0, lob = 4.5 },
                { layout = { "SSOSCCSOSS", "VVVVVVVVVV", "VVVVVVVVVV", "KKKK.KKKKK" }, snipe = 2.7, lob = 4.0 } },
         fire = 1.3 },
     -- The Convoy: laden carriers cross with their escorts (attackers.lua
     -- Attackers.CONVOY); eat one before it gets away for its hold.
-    convoy = { name = "THE CONVOY", shape = "top", sectors = { 2 }, budget = 0.6,
-        blurb = "Laden carriers cross with their escorts. Catch one before it gets away.",
+    convoy = { shape = "top", sectors = { 2 }, budget = 0.6,
         by = { nil,
                { layout = { "S.S..S.S", "VVVVVVVV", "DDDDDDDD" }, convoy = { n = 2, escort = "DDDDDD" } },
                { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL" }, convoy = { n = 3, escort = "PDVDPDVD" } } } },
     -- The Vent Field: vents across the seabed erupt in turn (attackers.lua
     -- Attackers.VENT); the fish are scalded too.
-    vents = { name = "VENT FIELD", shape = "top", sectors = { 3 }, budget = 0.75,
-        blurb = "Vents erupt from the seabed. Watch for the rumble; lead the fish through.",
+    vents = { shape = "top", sectors = { 3 }, budget = 0.75,
         by = { nil,
                { layout = { "S.S..S.S", "VVVVVVVV", "DDDDDDDD", "VVVVVVVV" }, vents = { n = 3, every = 2.6 } },
                { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL", "VVVVVVVVVV" }, vents = { n = 4, every = 2.1 } } } },
-    lanterns = { name = "LANTERN GAUNTLET", shape = "top", sectors = { 2 }, budget = 0.9,
-        blurb = "Lantern shoals screen the snipers behind them.",
+    lanterns = { shape = "top", sectors = { 2 }, budget = 0.9,
         by = { nil,
                { layout = { "S.S.SS.S.S", "LLLLLLLLLL", "LLLLLLLLLL", "LLLLLLLLLL" }, snipe = 3.0 },
                { layout = { "SS.S.SS.S.SS", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL", "LLLLLLLLLLLL" }, snipe = 2.6 } } },
@@ -283,8 +274,7 @@ Waves.THEMES = {
     -- their places to feed on it, every whalefall.every s, staying feed s,
     -- and come away full (twice the meat); a dash bite into the carcass
     -- tears meat from it (attackers.lua Attackers.WHALE).
-    whalefall = { name = "WHALE FALL", shape = "top", sectors = { 3 }, budget = 0.8,
-        blurb = "Fish feed on a whale carcass, worth twice the meat there. Dash low over it to bite.",
+    whalefall = { shape = "top", sectors = { 3 }, budget = 0.8,
         by = { nil, nil,
                { layout = { "SOS..SOS", "VVVVVVVVVV", "DDDDDDDDDD", "LLLLLLLLLL" }, whalefall = { every = 1.6, feed = 4.0 } } } },
     -- Ghost Net (2026-12-05, the owner: "Do 5 next", the events brainstorm):
@@ -292,8 +282,7 @@ Waves.THEMES = {
     -- Attackers.NET). Fish it sweeps up are stuck in it, easy meat that still
     -- holds the wave; inside it the creature is slowed; a dash tears a hole
     -- through it, and frees the fish caught there.
-    ghostnet = { name = "GHOST NET", shape = "top", sectors = { 2 }, budget = 0.8,
-        blurb = "A lost net sinks. Fish caught in it are stuck; it slows you. A dash tears it, and frees them.",
+    ghostnet = { shape = "top", sectors = { 2 }, budget = 0.8,
         by = { nil,
                { layout = { "S.LLLLLL.S", "VVVVVVVVVV", "DDDDDDDDDD" }, net = true },
                { layout = { "SS.LLLL.SS", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" }, net = true } } },
@@ -301,8 +290,7 @@ Waves.THEMES = {
     -- brainstorm): columns of bubbles rise from the seabed (attackers.lua
     -- Attackers.SEEP). A dash into one rides it up, further and untouchable;
     -- a fish swimming through one (out of its place) is slowed.
-    seeps = { name = "COLD SEEP", shape = "top", sectors = { 3 }, budget = 0.8,
-        blurb = "Bubbles rise from the seabed. Dash into a column to ride it up; fish in it slow.",
+    seeps = { shape = "top", sectors = { 3 }, budget = 0.8,
         by = { nil, nil,
                { layout = { "SOS..SOS", "VVVVVVVVVV", "LLLLLLLLLL", "DDDDDDDDDD" }, seeps = { n = 3 } } } },
     -- The Sardine Run (2026-12-05, the owner: "Do 5 next", the events
@@ -310,8 +298,7 @@ Waves.THEMES = {
     -- Attackers.SARDINE), a meat each and outside the formation, so the wave
     -- never waits for it; touched, each fry rams as any fish does, so the
     -- ball is eaten by dashing through it.
-    sardines = { name = "SARDINE RUN", shape = "top", sectors = { 1 }, budget = 0.7,
-        blurb = "A bait ball turns mid-water. Dash through it for a mouthful; don't swim into it.",
+    sardines = { shape = "top", sectors = { 1 }, budget = 0.7,
         by = { { layout = { "VVVVVVVV", "DDDDDDDD" }, sardines = { n = 32, r = 74 } },
                { layout = { "H.VVVV.H", "DDDDDDDD", "VVVVVVVV" }, sardines = { n = 40, r = 82 } },
                { layout = { "H.SVVS.H", "DDDDDDDDDD", "VVVVVVVVVV" }, sardines = { n = 48, r = 90 } } } },
@@ -319,11 +306,14 @@ Waves.THEMES = {
 -- The biomes (2026-12-05, the owner's pick from the PLAN's proposal, step
 -- A): each depth its own themed waves (THEMES' sectors) and a banner as it
 -- opens (swarm.lua spawnWave, the first wave of each depth).
-Waves.BIOMES = {
-    { name = "THE KELP SHALLOWS", blurb = "Sunlight through the kelp: rings, blooms, mines, chains and bait balls." },
-    { name = "THE LANTERN TWILIGHT", blurb = "Below the light every fish is a lantern: shoals, packs, convoys and what drifts down." },
-    { name = "THE VENT ABYSS", blurb = "Vents and seeps on the seabed, and whatever sinks to it." },
-}
+Waves.BIOMES = { "kelp_shallows", "lantern_twilight", "vent_abyss" }
+
+-- A theme's and a biome's banner words (lang/en.lua "theme.<id>.*" and
+-- "biome.<id>.*").
+function Waves.themeName(id) return Lang.t("theme." .. id .. ".name") end
+function Waves.themeBlurb(id) return Lang.t("theme." .. id .. ".blurb") end
+function Waves.biomeName(id) return Lang.t("biome." .. id .. ".name") end
+function Waves.biomeBlurb(id) return Lang.t("biome." .. id .. ".blurb") end
 Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy",
     "vents", "whalefall", "sardines", "seeps", "ghostnet" }
 
@@ -565,7 +555,7 @@ function Waves.parity(spec, T)
 end
 
 function Waves.themed(spec, src, T, by, k, id)
-    spec.theme, spec.themeName, spec.shape, spec.entry = id, T.name, T.shape, T.entry
+    spec.theme, spec.shape, spec.entry = id, T.shape, T.entry
     spec.budget = math.floor(spec.budget * (T.budget or 1) + 0.5)
     if T.fire then spec.fire = spec.fire * T.fire end
     if T.dive then spec.dive = spec.dive * T.dive end

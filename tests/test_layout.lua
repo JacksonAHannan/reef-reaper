@@ -122,8 +122,8 @@ return {
         local w = math.floor((vr - gx - setting("SH%.TIDE_W = math%.floor%(%(SH%.VR %- SH%.GRID_X %- (%d+)%) / 2%)")) / 2)
         local h = setting("SH%.TIDE_Y, SH%.TIDE_H = %d+, (%d+)")
         local below = setting("local dy = below and (%d+) or %d+")
-        for _, theme in pairs(Waves.THEMES) do
-            t.ok(32 + small.width(theme.name) <= w - 10, theme.name)
+        for id in pairs(Waves.THEMES) do
+            t.ok(32 + small.width(Waves.themeName(id)) <= w - 10, Waves.themeName(id))
         end
         local Lang = require("lang")
         for id in pairs(Tides.DEFS) do

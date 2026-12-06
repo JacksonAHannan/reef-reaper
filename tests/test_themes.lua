@@ -76,7 +76,7 @@ return {
 
     ["a theme keeps its wave's pace and takes its own shape and fish"] = function(t)
         local plain, ring = Waves.build(2), Waves.build(2, "ring")
-        t.eq(ring.themeName, "THE RING"); t.eq(ring.shape, "ring")
+        t.eq(ring.theme, "ring"); t.eq(Waves.themeName(ring.theme), "THE RING"); t.eq(ring.shape, "ring")
         t.near(ring.dive, plain.dive * Waves.THEMES.ring.dive, 1e-9, "its wave's dives, as its theme scales them (the Ring holds)")
         t.near(ring.mine or 0, plain.mine or 0, 1e-9, "the rest of its wave's pace")
         local n = 0
@@ -443,9 +443,9 @@ return {
             g.run.themes = {}
             Swarm.spawnWave(g)
             local name
-            for _, ev in ipairs(g.events) do if ev.kind == "biome" then name = ev.name end end
+            for _, ev in ipairs(g.events) do if ev.kind == "biome" then name = Waves.biomeName(ev.id) end end
             if n == 1 or n == 5 or n == 9 then
-                t.eq(name, Waves.BIOMES[Waves.sector(n)].name, "wave " .. n)
+                t.eq(name, Waves.biomeName(Waves.BIOMES[Waves.sector(n)]), "wave " .. n)
             else
                 t.eq(name, nil, "wave " .. n)
             end

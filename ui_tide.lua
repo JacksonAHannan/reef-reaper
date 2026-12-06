@@ -80,11 +80,12 @@ function ui.drawTide(state)
         if route then
             local top = cy + dy - h * sc / 2 - 16                   -- (clear of the card and its lights as it lifts and swells)
             love.graphics.setFont(fonts.small)
-            local _, bl = Say.wrap(fonts.small, route.blurb, w + 40)
+            local rid = state.tideRoutes[i]
+            local _, bl = Say.wrap(fonts.small, Waves.themeBlurb(rid), w + 40)
             local by = top - #bl * Say.height(fonts.small)
-            ui.shadowPrintf(route.blurb, x - 20, by, w + 40, "center", IVORY, 0.8 * back)
+            ui.shadowPrintf(Waves.themeBlurb(rid), x - 20, by, w + 40, "center", IVORY, 0.8 * back)
             love.graphics.setFont(fonts.mid)
-            ui.shadowPrintf(route.name, x - 20, by - Say.height(fonts.mid) - 4, w + 40, "center", AMBER, back)
+            ui.shadowPrintf(Waves.themeName(rid), x - 20, by - Say.height(fonts.mid) - 4, w + 40, "center", AMBER, back)
         end
         if focused then ui.lumenRim(cx, cy + dy, w * sc, h * sc, 0.5 + 0.5 * f) end
         ui.menuRects["tide" .. i] = { cx = cx, cy = cy + dy, hw = w * sc / 2, hh = h * sc / 2 }
