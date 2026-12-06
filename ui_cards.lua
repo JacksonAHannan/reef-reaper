@@ -795,7 +795,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
         gap, y, wonLines, head = 2, py + 2, 1, won and 26 or 0
     end
     if won then
-        ui.drawBadge(it.badge, sx + 11, y + 11, 11)
+        ui.drawBadge(it.badge, sx + 11, y + 11, 11, true)
         local bc = fx.THREAT_COLORS[Threat.ZONES[Threat.clamp(it.badge)].zone]
         love.graphics.setColor(bc[1], bc[2], bc[3], 1)
         love.graphics.setFont(font)                    -- (the badge leaves its own small one set)

@@ -545,7 +545,7 @@ function ui.drawCollection()
                 end
                 if shaded then love.graphics.setShader() end
                 if on then ui.lumenRim(cx, cy, cell - 12, cell - 12, 0.9) end
-                if it.badge then ui.drawBadge(it.badge, cx + cell / 2 - 15, cy - cell / 2 + 14, 10) end
+                if it.badge then ui.drawBadge(it.badge, cx + cell / 2 - 15, cy - cell / 2 + 14, 10, true) end
                 if it.variants then ui.drawVariantDots(it.variants, cx, cy + cell / 2 - 9) end
                 C.cellRects[i] = { cx - cell / 2, cy - cell / 2, cell, cell }
             end

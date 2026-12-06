@@ -444,7 +444,7 @@ local function drawTitle(state, out)
     love.graphics.setFont(nameFont)
     love.graphics.setColor(tint(IVORY, locked and 0.55 or 1))
     love.graphics.print(c.name:upper(), lx, ly)
-    if badge then ui.drawBadge(badge, lx + nameFont:getWidth(c.name:upper()) + 22, ly + nameFont:getHeight() / 2, 12) end
+    if badge then ui.drawBadge(badge, lx + nameFont:getWidth(c.name:upper()) + 30, ly + nameFont:getHeight() / 2, 15) end
     ly = ly + nameFont:getHeight() + G
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.85))
@@ -574,7 +574,7 @@ function ui.drawRoster(state, x, y, w, out)
             love.graphics.pop()
         end
         local badge = ui.creatureBadge(id)
-        if badge then ui.drawBadge(badge, sx + slotW - 20, y + 18, 10) end
+        if badge then ui.drawBadge(badge, sx + slotW - 22, y + 20, 15) end
         ui.rosterRects[i] = { cx = cx, cy = cy, hw = slotW / 2, hh = h / 2 }
         -- Hovered (the mouse): an UPGRADES button into this creature's
         -- Workshop (the user's playtest notes, 2026-11-29).
@@ -612,9 +612,13 @@ fx.THREAT_COLORS = { [0] = IVORY, hex("#5AB4F5"), VIOLET, CORAL, AMBER }
 -- The hand-drawn badges (zone_badges_small 20 px, zone_badges_large 30 px,
 -- shown 1:1 like the card art), a frame a zone; the zone's initial is
 -- printed on the badge's dark plate, in the zone's colour. A plain pill
--- r tall-half until the art loads.
+-- r tall-half until the art loads. Where the letters would be tiny (r under
+-- 14: the small sheet's 5 px caps, 0.6 mm on a 7-inch screen) the callers draw
+-- the badge bare (no letters): the frame is a zone's own, and the name of the
+-- depth is written where there is room (the Steam Deck audit, the owner's pick:
+-- a large badge on the roster and by the name, no tiny letters on grids).
 ui.ZONE_FRAME = { [0] = "sunlight", "twilight", "midnight", "abyssal", "hadal" }
-function ui.drawBadge(level, cx, cy, r)
+function ui.drawBadge(level, cx, cy, r, bare)
     level = Threat.clamp(level)
     local zone = Threat.ZONES[level].zone               -- (the zone's badge and colour; its I or II printed: "MII")
     local c = fx.THREAT_COLORS[zone]
@@ -623,6 +627,7 @@ function ui.drawBadge(level, cx, cy, r)
     if app.sprites and app.sprites.entities[sheet] then
         local x, y = math.floor(cx + 0.5), math.floor(cy + 0.5)
         app.sprites:drawScaled(sheet, "zones", app.sprites:named(sheet, "zones", ui.ZONE_FRAME[zone]), x, y, 0, 1 / Sprites.SCALE, 1)
+        if bare then return end
         -- (The pixel font at the badge's own scale, 1x or 2x, to fit its plate.)
         local k = (r >= 14) and 2 or 1
         ui.badgeFonts = ui.badgeFonts or {}
@@ -639,6 +644,7 @@ function ui.drawBadge(level, cx, cy, r)
     love.graphics.rectangle("fill", cx - hw - 2, cy - r - 2, 2 * hw + 4, 2 * r + 4, r + 2, r + 2)
     love.graphics.setColor(c[1], c[2], c[3], 1)
     love.graphics.rectangle("fill", cx - hw, cy - r, 2 * hw, 2 * r, r, r)
+    if bare then return end
     love.graphics.setFont(font)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
     love.graphics.print(label, math.floor(cx - font:getWidth(label) / 2 + 0.5),
