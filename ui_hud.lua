@@ -211,7 +211,7 @@ local function drawHUD(state)
     local lp = motion and (1 + 0.5 * fx.lvPop) or 1
     Say.print(lvText, x, ty + capsH / 2, 0, lp, lp, 0, capsH / 2)
     x = x + Say.width(fonts.hud, lvWidest) + 10
-    local need = Game.levelNeed(state.level or 1, state.wave)
+    local need = Game.levelNeed(state.level or 1, state.wave, state.threat or 0)
     local fill = math.max(0, math.min(1, (state.xp or 0) / need))
     if fill < fx.barShown - 0.02 then fx.barShown = fill end     -- a level up empties it at once
     fx.barShown = fx.barShown + (fill - fx.barShown) * 0.25

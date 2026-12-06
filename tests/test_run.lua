@@ -51,7 +51,7 @@ return {
             "every level of a wave costs the same (so more meat is that much more growth)")
         t.eq(w2, 112); t.eq(w12, 432,
             "and more each wave deeper, as the shop's prices (the owner's pick, 2026-12-01)")
-        local need = Game.levelNeed(1, g.wave)
+        local need = Game.levelNeed(1, g.wave, g.threat)
         for _ = 1, need - 1 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
         t.eq(g.level, 1); t.eq(g.xp, need - 1)
         g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})

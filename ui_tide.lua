@@ -120,7 +120,7 @@ function ui.drawDescentCard(id, x, y, w, h, focused, d)
         app.sprites:draw("descent_events", "scene", frame, x + w / 2, y + 104 + 42, false, 1, 0)
         pic = ui.DESCENT_PIC
     end
-    for _, r in ipairs({ { Lang.t("descent.card.gain"), Descent.gainText(id, d), MINT, 112 + pic },
+    for _, r in ipairs({ { Lang.t("descent.card.gain"), Descent.gainText(id, d, app.game and app.game.threat or 0), MINT, 112 + pic },
         { Lang.t("descent.card.cost"), Descent.cost(id), CORAL, 222 + pic } }) do
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(r[3], 0.95))

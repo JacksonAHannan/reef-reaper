@@ -96,14 +96,14 @@ return {
         g.shields, g.purse = 1, 10
         Descent.apply(g, "whalefall")
         t.eq(g.shields, g.stats.shieldMax, "every layer mended")
-        t.eq(g.purse, 10 + Descent.meat("whalefall", 2), "a feast of meat, by the depth left")
+        t.eq(g.purse, 10 + Descent.meat("whalefall", 2, g.threat), "a feast of meat, by the depth left")
         g = fresh()
         Descent.apply(g, "nursery")
         t.eq(g.freeUpgrades, 1, "a free upgrade kept")
         g = fresh()
         local purse = g.purse
         Descent.apply(g, "wreck")
-        t.eq(g.purse, purse + Descent.meat("wreck", 2), "a hoard")
+        t.eq(g.purse, purse + Descent.meat("wreck", 2, g.threat), "a hoard")
         t.eq(g.descentElites, Descent.WRECK_ELITES, "two more elites for the next wave")
         g = fresh()
         g.shields = 2

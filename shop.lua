@@ -98,8 +98,18 @@ local function waveFactor(n)
     return d
 end
 
--- What the PRICE numbers are multiplied by in the shop after wave.
-function Shop.priceFactor(wave)
+-- What the PRICE numbers are multiplied by in the shop after wave. At a
+-- Threat level (threat; a run's state.threat), times its fish factor
+-- (threat.lua Threat.fishFactor: the fish a wave holds, so the meat it
+-- brings, are x0.70 at Threat 0 up to x1.00 at Threat 5, the owner,
+-- 2026-12-06), so a run's meat buys about what it did: it scales every price
+-- alike, so the never-falling fit below is the same.
+function Shop.priceFactor(wave, threat)
+    local mul = (threat and Shop.FISH_PRICES) and require("threat").fishFactor(threat) or 1
+    return mul * Shop.basePriceFactor(wave)
+end
+
+function Shop.basePriceFactor(wave)
     wave = math.max(1, wave or 1)
     local at = math.min(wave, Shop.FIT_WAVES)
     local logs = {}
@@ -121,15 +131,15 @@ end
 
 -- The wave's fish scale as the shop prices it: for the meat that grows along
 -- with the prices (descent.lua's stops, keystones.lua's Meat Shield).
-function Shop.fishScale(wave)
+function Shop.fishScale(wave, threat)
     wave = math.max(1, wave or 1)
-    return Shop.priceFactor(wave) / (1 + Shop.DEPTH * (wave - 1))
+    return Shop.priceFactor(wave, threat) / (1 + Shop.DEPTH * (wave - 1))
 end
 
 -- An offer's price: its rarity's, by depth, its tier and its variant.
 function Shop.price(state, id, tier, variant)
     local base = Shop.PRICE[Pool.rarity(id)] or Shop.PRICE.common
-    local p = base * Shop.priceFactor(state.wave) * Shop.TIER_COST[math.max(1, math.min(Pool.MAX_TIER, tier or 1))]
+    local p = base * Shop.priceFactor(state.wave, state.threat or 0) * Shop.TIER_COST[math.max(1, math.min(Pool.MAX_TIER, tier or 1))]
     if variant then p = p * Shop.VARIANT_PRICE end
     return math.floor(p + 0.5)
 end
@@ -138,7 +148,7 @@ end
 function Shop.upgradeCost(state, id)
     local t = Pool.tier(state, id)
     if t < 1 or t >= Pool.MAX_TIER then return nil end
-    return math.floor(Shop.PRICE[Pool.rarity(id)] * Shop.priceFactor(state.wave) * t * require("cardfx").upgradeMul(state, id) + 0.5)   -- (Twin Maws II)
+    return math.floor(Shop.PRICE[Pool.rarity(id)] * Shop.priceFactor(state.wave, state.threat or 0) * t * require("cardfx").upgradeMul(state, id) + 0.5)   -- (Twin Maws II)
 end
 
 -- What selling a card brings: SELL of what it cost (paid), or of its price.
@@ -446,7 +456,7 @@ function Shop.upgrade(state, id)
 end
 
 function Shop.rerollCost(state)
-    return math.floor((Shop.REROLL + Shop.STEP * ((state.shop and state.shop.rerolls) or 0)) * Shop.priceFactor(state.wave) + 0.5)
+    return math.floor((Shop.REROLL + Shop.STEP * ((state.shop and state.shop.rerolls) or 0)) * Shop.priceFactor(state.wave, state.threat or 0) + 0.5)
 end
 
 function Shop.reroll(state)

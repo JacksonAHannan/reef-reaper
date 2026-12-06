@@ -555,8 +555,11 @@ Game.SPARE_SHARD_MEAT = SPARE_SHARD_MEAT
 -- The pace table (waves.lua Waves.BUDGET_BY_WAVE; the owner, 2026-12-05):
 -- a wave holding x times the fish brings x times the meat, so its levels
 -- cost x times as much (Waves.fishScale) and come at about the waves they did.
-function Game.levelNeed(n, wave)
-  return math.floor(LEVEL_MEAT * (1 + LEVEL_DEPTH * math.max(0, (wave or 1) - 1)) * Waves.fishScale(wave or 1) + 0.5)
+-- At a Threat level (threat: a run's state.threat) its fish factor too (threat.lua
+-- Threat.fishFactor: the base game's wave holds 0.70 of the fish, the owner,
+-- 2026-12-06), so the levels come at the waves they did.
+function Game.levelNeed(n, wave, threat)
+  return math.floor(LEVEL_MEAT * (1 + LEVEL_DEPTH * math.max(0, (wave or 1) - 1)) * Waves.fishScale(wave or 1, threat) + 0.5)
 end
 
 -- ---------------------------------------------------------------------------
@@ -1319,8 +1322,8 @@ local function gainMeat(state, amount)
   state.meat = state.meat + whole
   state.xp = state.xp + whole
   state.purse = (state.purse or 0) + whole          -- currency too (shop.lua)
-  while state.xp >= Game.levelNeed(state.level, state.wave) do
-    state.xp = state.xp - Game.levelNeed(state.level, state.wave)
+  while state.xp >= Game.levelNeed(state.level, state.wave, state.threat or 0) do
+    state.xp = state.xp - Game.levelNeed(state.level, state.wave, state.threat or 0)
     state.level = state.level + 1
     state.levelsBanked = state.levelsBanked + 1
     local x, y = playerCenter(state)

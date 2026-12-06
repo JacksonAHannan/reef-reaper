@@ -36,9 +36,10 @@ end
 
 -- A wave's price for amount (wave 1 meat, before depth): at the wave's
 -- factor, by depth and, as Shop.FISH_PRICES is on, by its fish, never falling
--- (shop.lua Shop.priceFactor; its own tests below).
+-- (shop.lua Shop.priceFactor; its own tests below), at Threat 0, where a
+-- run starts: the fish factor (threat.lua; 2026-12-06) in it.
 local function priced(amount, wave)
-    return math.floor(amount * Shop.priceFactor(wave or 1) + 0.5)
+    return math.floor(amount * Shop.priceFactor(wave or 1, 0) + 0.5)
 end
 
 -- A wave's own factor, before the shop keeps prices from falling.
@@ -277,10 +278,29 @@ return {
 
     ["a common card after each of the run's waves"] = function(t)
         local g = inShop({ "barracuda_fang" })
+        -- Threat 5 and up, the wave table's own numbers: as they were
         local want = { 245, 306, 340, 421, 421, 421, 421, 421, 421, 440, 440, 440 }
+        g.threat = 5
         for w = 1, 12 do
             g.wave = w
-            t.eq(Shop.price(g, "barracuda_fang", 1), want[w], "wave " .. w)
+            t.eq(Shop.price(g, "barracuda_fang", 1), want[w], "Threat 5, wave " .. w)
+        end
+        -- Threat 0 (the base game's 0.70 of the fish; the owner, 2026-12-06): 0.70 of them
+        local base0 = { 171, 214, 238, 294, 294, 294, 294, 294, 294, 308, 308, 308 }
+        g.threat = 0
+        for w = 1, 12 do
+            g.wave = w
+            t.eq(Shop.price(g, "barracuda_fang", 1), base0[w], "Threat 0, wave " .. w)
+        end
+        -- (every Threat's own: the fish factor ramps 0.70 .. 1.00 by Threat 5)
+        g.wave = 1
+        local prev = 0
+        for level = 0, 9 do
+            g.threat = level
+            local p = Shop.price(g, "barracuda_fang", 1)
+            t.ok(p >= prev, "dearer or level with the Threat, " .. level)
+            t.near(p / 245, require("threat").fishFactor(level), 0.01, "its fish factor, Threat " .. level)
+            prev = p
         end
     end,
 
@@ -288,7 +308,7 @@ return {
         local Waves = require("waves")
         t.eq(Shop.FISH_PRICES, true, "on in the game")
         local g = inShop({ "barracuda_fang" })
-        g.wave = 5
+        g.wave, g.threat = 5, 5                                -- (Threat 5: the fish factor is 1)
         local was, on = Waves.BUDGET_BY_WAVE, Shop.FISH_PRICES
         local function at(tbl, fish)
             Waves.BUDGET_BY_WAVE, Shop.FISH_PRICES = tbl, fish

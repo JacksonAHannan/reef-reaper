@@ -36,12 +36,13 @@ Descent.ORDER = { "whalefall", "nursery", "wreck", "shrine", "pearlbed" }
 -- How much meat an event pays after the bosses beaten (d): WHALE or WRECK a
 -- depth, grown by the fish scale the shop prices by at that boss's wave
 -- (shop.lua Shop.fishScale; a boss every BOSS_EVERY waves, game.lua's), so
--- the hoard buys what it did before the waves brought more fish.
+-- the hoard buys what it did before the waves brought more fish. At a Threat
+-- level (threat), as the prices are, times its fish factor (threat.lua).
 Descent.BOSS_EVERY = 4
-function Descent.meat(id, d)
+function Descent.meat(id, d, threat)
     local base = (id == "whalefall" and Descent.WHALE) or (id == "wreck" and Descent.WRECK)
     if not base then return 0 end
-    return math.floor(base * d * require("shop").fishScale(d * Descent.BOSS_EVERY) + 0.5)
+    return math.floor(base * d * require("shop").fishScale(d * Descent.BOSS_EVERY, threat) + 0.5)
 end
 
 -- Three events for state, from rng (the draft's).
@@ -62,11 +63,11 @@ function Descent.apply(state, id)
     local d = math.max(1, state.run and state.run.bosses or 1)
     if id == "whalefall" then
         state.shields = state.stats.shieldMax
-        state.purse = (state.purse or 0) + Descent.meat(id, d)
+        state.purse = (state.purse or 0) + Descent.meat(id, d, state.threat or 0)
     elseif id == "nursery" then
         state.freeUpgrades = (state.freeUpgrades or 0) + 1
     elseif id == "wreck" then
-        state.purse = (state.purse or 0) + Descent.meat(id, d)
+        state.purse = (state.purse or 0) + Descent.meat(id, d, state.threat or 0)
         state.descentElites = (state.descentElites or 0) + Descent.WRECK_ELITES
     elseif id == "shrine" then
         state.shields = math.max(1, state.shields - 1)
@@ -82,9 +83,9 @@ function Descent.name(id) return Lang.t("descent." .. id .. ".name") end
 function Descent.cost(id) return Lang.t("descent." .. id .. ".cost") end
 
 -- What a card's GAIN row says with its numbers (for d bosses beaten).
-function Descent.gainText(id, d)
+function Descent.gainText(id, d, threat)
     if id == "whalefall" or id == "wreck" then
-        return Lang.t("descent." .. id .. ".gain", { meat = Descent.meat(id, d) })
+        return Lang.t("descent." .. id .. ".gain", { meat = Descent.meat(id, d, threat) })
     end
     if id == "pearlbed" then return Lang.t("descent.pearlbed.gain", { count = Descent.PEARLS }) end
     return Lang.t("descent." .. id .. ".gain")

@@ -263,7 +263,7 @@ return {
             local plain = with("caustic_spit", 1)
             -- (the price at the wave's factor, shop.lua, then halved)
             local function cost(s, mul)
-                return math.floor(Shop.PRICE[Pool.rarity("caustic_spit")] * Shop.priceFactor(s.wave) * mul + 0.5)
+                return math.floor(Shop.PRICE[Pool.rarity("caustic_spit")] * Shop.priceFactor(s.wave, s.threat) * mul + 0.5)
             end
             t.eq(Shop.upgradeCost(plain, "caustic_spit"), cost(plain, 1), "plain: the whole price")
             t.eq(Shop.upgradeCost(g, "caustic_spit"), cost(g, 0.5), "II: half")
