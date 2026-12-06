@@ -31,13 +31,15 @@ with the music. Bosses go further.
      win_moray, win_medusa, win_deepshell, win_angler (one template: amber
      rays and a small fang crown round the creature's own sprite) and
      every_predator (all six in two rows).
-   - Still to draw (30): twilight_win, rising_tide, abyssal_win, deep_wakes,
-     the_bottom, devourer, bottomless, feast, unbroken, quick_kill,
+   - Batch 3, the depth wins (done, 2026-12-06): twilight_win, rising_tide,
+     abyssal_win, deep_wakes, the_bottom, one depth gauge (the five zones
+     lit down to the depth won, an arrow there) beside the zone's own badge
+     with its letters drawn on the plate.
+   - Still to draw (25): devourer, bottomless, feast, unbroken, quick_kill,
      old_hunter, endless_16, endless_24, family_ties, pure_blood,
      all_families, pearls_1000, pearls_10000, fully_grown, second_skin,
      first_variant, all_variants, cards_seen, cards_won, field_notes,
-     whole_book, all_champions, first_fusion, flawless_boss, whaler. The
-     depth wins could share one depth-gauge motif.
+     whole_book, all_champions, first_fusion, flawless_boss, whaler.
    - For the owner: achievements.lua lists 44, readiness A4 and O9 say 43.
      The locked state: if the store needs its own locked image, the owner
      picks whether that is drawn or a greyed copy of the badge.

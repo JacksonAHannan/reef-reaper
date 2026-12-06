@@ -5374,8 +5374,18 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            abyssal_win = {
+                row = 16,
+                frames = 1,
+                durations = { 167 },
+            },
             apex = {
                 row = 6,
+                frames = 1,
+                durations = { 167 },
+            },
+            deep_wakes = {
+                row = 17,
                 frames = 1,
                 durations = { 167 },
             },
@@ -5404,8 +5414,23 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            rising_tide = {
+                row = 15,
+                frames = 1,
+                durations = { 167 },
+            },
+            the_bottom = {
+                row = 18,
+                frames = 1,
+                durations = { 167 },
+            },
             third_depth = {
                 row = 5,
+                frames = 1,
+                durations = { 167 },
+            },
+            twilight_win = {
+                row = 14,
                 frames = 1,
                 durations = { 167 },
             },
