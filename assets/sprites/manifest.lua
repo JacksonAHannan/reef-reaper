@@ -5384,6 +5384,11 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            all_variants = {
+                row = 36,
+                frames = 1,
+                durations = { 167 },
+            },
             apex = {
                 row = 6,
                 frames = 1,
@@ -5391,6 +5396,16 @@ return {
             },
             bottomless = {
                 row = 21,
+                frames = 1,
+                durations = { 167 },
+            },
+            cards_seen = {
+                row = 37,
+                frames = 1,
+                durations = { 167 },
+            },
+            cards_won = {
+                row = 38,
                 frames = 1,
                 durations = { 167 },
             },
@@ -5434,8 +5449,18 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            first_fusion = {
+                row = 39,
+                frames = 1,
+                durations = { 167 },
+            },
             first_giant = {
                 row = 3,
+                frames = 1,
+                durations = { 167 },
+            },
+            first_variant = {
+                row = 35,
                 frames = 1,
                 durations = { 167 },
             },

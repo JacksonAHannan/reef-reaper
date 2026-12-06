@@ -48,8 +48,13 @@ with the music. Bosses go further.
      pearls_10000 (a heap of pearls), fully_grown (the Workshop's bone ring,
      every knuckle lit, round the Spitfin), second_skin (the Spitfin beside
      its shed skin).
-   - Still to draw (9): first_variant, all_variants, cards_seen, cards_won,
-     field_notes, whole_book, all_champions, first_fusion, flawless_boss.
+   - Batch 6, the cards row (done, 2026-12-06): first_variant (a
+     gold-framed card glowing, amber rays), all_variants (four small cards
+     in the GLOWING, NACRE, IRIDESCENT and ABYSSAL looks), cards_seen (a
+     watching eye over three cards), cards_won (a trophy case of cards on
+     two shelves), first_fusion (two cards streaming into one).
+   - Still to draw (4): field_notes, whole_book, all_champions,
+     flawless_boss.
    - For the owner: achievements.lua lists 44, readiness A4 and O9 say 43.
      The locked state: if the store needs its own locked image, the owner
      picks whether that is drawn or a greyed copy of the badge.
