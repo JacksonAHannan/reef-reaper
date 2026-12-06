@@ -1023,6 +1023,22 @@ local function drawBullets(state)
     end
 end
 
+-- In the Deep Dark the creature's hunting spores (CardFx.spores: b.spore) are
+-- drawn again over the dark, with the allies' light (fx.drawAllyLight; art
+-- job 35), so the brood is seen working in it.
+function fx.drawSporesLit(state)
+    local bullets = state.bullets
+    if not (bullets and app.sprites) then return end
+    local globAlpha = fx.shotLevel().globAlpha
+    for i = 1, #bullets do
+        local b = bullets[i]
+        if b.spore and b.owner ~= "alien" then
+            local art, rot = globPose(b)
+            app.sprites:draw(art, "fly", 1, b.x + b.w / 2, b.y + b.h / 2, false, globAlpha, rot)
+        end
+    end
+end
+
 return {
     poolHash = poolHash,
     drawBullets = drawBullets,

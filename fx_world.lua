@@ -1122,6 +1122,7 @@ local function drawWorld(state)
     fx.ownEnd(own)
     fx.drawDepthLight(state)                          -- the depths darken; the lights cut them
     if fx.dark > 0.01 then fx.drawDark(state) end
+    if shown then fx.drawAllyLight(state) end         -- (the allies' light over the dark: art job 35)
     local marked = shown and not ui.win.home
     if marked then fx.drawCreatureMarker(state, "body") end   -- (over every effect and the dark)
     if shown then fx.drawChitinPips(state) end        -- (under what can hurt you)

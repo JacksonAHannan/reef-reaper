@@ -78,14 +78,67 @@ function fx.drawFamiliars(state)
     end
 end
 
+-- The creature's allies lit for the dark (art job 35, the owner: "creatures
+-- spawning from the player ... need their own glow art for dark levels"). The
+-- familiars, hatchlings, lice, halo jellies and anemones are drawn with the
+-- world, before the depth light and the Deep Dark, so beyond the creature's own
+-- pool they went dim or black. Their `idle_glow` (a mint lit contour with amber
+-- eyes) is drawn again over the dark, additively, at the frame, place and
+-- heading their bodies have, as fx.drawEnemyGlow does the fish's; so are the
+-- risen (fx.drawThralls) and, in the Deep Dark, the creature's hunting spores.
+-- Nothing when the water is lit (the bodies' own glow is drawn then).
+function fx.drawAllyLight(state)
+    if not (app.sprites and state.player) then return end
+    local dark = fx.dark > 0.01
+    if not dark and (fx.ambient or 1) > 0.985 then return end
+    local t = now()
+    local function glow(name, x, y, heading)
+        if not app.sprites:has(name, "idle_glow") then return end
+        app.sprites:draw(name, "idle_glow", app.sprites:frameAt(name, "idle", t), x, y, false, 0.9, heading)
+    end
+    love.graphics.setBlendMode("add")
+    local f = state.familiars
+    if f then
+        if f.remora then glow("remora", f.remora.x, f.remora.y, f.remora.aim + math.pi / 2) end
+        if f.pilot then glow("pilot_fish", f.pilot.x, f.pilot.y, 0) end
+        if f.bait then
+            for _, fish in ipairs(f.bait.fish) do glow("bait_fish", fish.x, fish.y, fish.heading or 0) end
+        end
+    end
+    local S = state.arsenal
+    if S then
+        for _, an in ipairs(S.anemones) do glow("anemone_sprout", an.x, an.y, 0) end
+        for _, o in ipairs(S.orbit) do
+            if o.kind ~= "shard" and o.kind ~= "bubble" then glow("halo_jelly", o.x, o.y, 0) end
+        end
+        for _, h in ipairs(S.hatch) do glow("hatchling", h.x, h.y, h.heading or 0) end
+        for _, l in ipairs(S.lice) do glow("louse", l.x, l.y, l.heading or 0) end
+    end
+    love.graphics.setBlendMode("alpha")
+    fx.drawThralls(state)
+    if dark then fx.drawSporesLit(state) end
+end
+
 -- Phase 5 (arsenal.lua). On the sea floor ("ground", under the fish):
 -- anemones, mines, quills, decoys, vents, whirlpools. Over the creature:
 -- auras, orbiters, hatchlings, lice, tendrils, the cloak and the Leviathan.
 fx.INK = { 0.16, 0.1, 0.24 }
 fx.BURST_COLOR = { roe = { 1, 0.6, 0.25 }, decoy = { 0.42, 0.3, 0.6 }, mine = VIOLET, bloom = VIOLET,
     scent = GORE.blood }
+-- A risen fish's halo (art job 35: `risen_glow`, small, medium, large) by its
+-- art's hitbox, as the sheet was drawn: the longer side up to 7 px small, up
+-- to 14 medium, else large.
+function fx.risenSize(name)
+    local e = app.sprites.entities[name]
+    local hb = e and e.meta and e.meta.hitbox
+    local m = hb and math.max(hb.w, hb.h) or (e and math.max(e.w, e.h)) or 14
+    return (m <= 7) and "small" or ((m <= 14) and "medium" or "large")
+end
+
 -- Thrall (keystone): each risen fish is its own kind, drawn as a mint ghost
--- of itself, facing its prey, fading as its time runs out.
+-- of itself, facing its prey, fading as its time runs out, with a halo of
+-- soul-light over it (`risen_glow`) so any kind reads as risen. Drawn again
+-- over the dark (fx.drawAllyLight).
 function fx.drawThralls(state)
     local S = state.keystone
     if not (S and app.sprites and #S.thralls > 0) then return end
@@ -115,6 +168,14 @@ function fx.drawThralls(state)
         end
     end
     app.sprites.tint = nil
+    if app.sprites:has("risen_glow", "medium") then
+        local ft = app.settings.reducedMotion and 0 or now()
+        for _, h in ipairs(S.thralls) do
+            local size = fx.risenSize(fx.formArt({ type = h.type, form = h.form }))
+            app.sprites:draw("risen_glow", size, app.sprites:frameAt("risen_glow", size, ft), h.x, h.y, false,
+                0.9 * math.min(1, h.life / 1.0), 0)
+        end
+    end
     love.graphics.setBlendMode("alpha")
 end
 
