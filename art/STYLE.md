@@ -3269,6 +3269,14 @@ rebuilding the item set, so it may be redesigned.
     the split; one bursting in an acid splash on a spadefish 30x20, tall
     and banded with lobed fins trailing, on the left, and one on a grunt
     18x9 on the right).
+    cuttle_ghost (`card_hd_32` frame 8; toxic_hide's scute, the same
+    rows, as an ink double: `glow_mid` rim, `glow_dark` bevels,
+    `glow_deep` face, `shaft` and `void` shade; a dashed `glow_light`
+    echo of a crack down its face; ink billows `glow_mid` to `shaft`
+    tearing off its edges; shots from both sides striking it in
+    `magenta` and `magenta_light` sparks, fired by a squirrelfish 32x13,
+    spiny and big-eyed, on the left and a slim wrasse 22x7 on the
+    right).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

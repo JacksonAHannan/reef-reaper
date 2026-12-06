@@ -880,7 +880,6 @@ Cards.DEFS = {
     },
     cuttle_ghost = {
         name = "Cuttle Ghost", part = "HIDE", family = "INK", rarity = "rare",
-        art = "cuttle_decoy",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack leaves an ink double where you were; fish aim at it for 2 s.",
             "A crack leaves an ink double where you were; fish aim at it for 3 s.",

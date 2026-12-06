@@ -1350,6 +1350,14 @@ with the music. Bosses go further.
      spadefish and a grunt. Icon: the pale split husk, spores flying off.
      Its fish measure 0.44. Weakest: the husk's ivory face is the
      brightest thing on the plate; the split is a plain V.
+   - Progress (2026-12-05): **cuttle_ghost done** (`card_hd_32` frame 8,
+     `icons_items` frame 315, its `art =` removed; the commit that adds
+     this line). The scute as a dark ink double, a dashed pale crack
+     echo down its face, ink billows tearing off it, shots from a
+     squirrelfish and a wrasse striking it in pink sparks. Icon: the
+     dark ink scute, its pale crack echo, an ink curl and a pink spark.
+     Its fish measure 0.32. Weakest: the double reads as a dark gem
+     more than as ink; the icon reads as a dark orb.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

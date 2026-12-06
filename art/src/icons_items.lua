@@ -237,6 +237,7 @@
 --   static_hide      a scute split by a bolt-shaped crack, sparks round it
 --   brood_hide       a scute hatched open, a hatchling bursting out
 --   husk_pod         a pale split husk, acid spores bursting out of it
+--   cuttle_ghost     a dark ink double of the scute, struck by a shot
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -356,6 +357,7 @@ return {
             "static_hide",
             "brood_hide",
             "husk_pod",
+            "cuttle_ghost",
         }, frames = {
             {
                 "................",
@@ -6007,6 +6009,24 @@ return {
                 "..5788866666665.",
                 "...57866666665..",
                 "....555555555...",
+                "................",
+            },
+            {
+                "................",
+                "..........kk....",
+                ".........k..k...",
+                "kk..llllllll....",
+                "..klkkkkkkkjl...",
+                "..lkkjjjnjj99l..",
+                ".lkkjjjjjjj999l.",
+                "lkkjjjjnjjj9999l",
+                "lkjjjjnjjjj9999l",
+                "ljjjjjjjjj99999l",
+                "ljjjjjnjjj99999l",
+                ".ljjjjjnj99999lH",
+                "..ljjjjjj9999lIH",
+                ".k.ljjjjj999l.H.",
+                "....llllllll....",
                 "................",
             },
         } },
