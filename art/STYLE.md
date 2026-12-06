@@ -3334,6 +3334,14 @@ rebuilding the item set, so it may be redesigned.
     curling off in `coral_dark`; a blenny 16x6 darting off on the right,
     `steel` streaks behind it). Blood Pulse already shows a heart in pulse
     arcs, so this one swells instead.
+    coral_heart (`card_hd_33` frame 4; the heart in bone: `bone_warm` lit
+    edge, `ivory` shine, `haze` flesh, `steel` band and groove, `slate`
+    rim; pink coral grown over its right shoulder and side, knobbed,
+    `coral` over `coral_mid` and `coral_dark`, `coral_light` polyps,
+    cracked through in `void`; spines thrown out of the crack, `steel`
+    base, `haze` shaft, `ivory` tip, one striking a chromis 12x6 low on
+    the right; a tilefish 30x11 on the left, its long dorsal and anal fins
+    rayed in `glow_deep` and `glow_mid`).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

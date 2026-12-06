@@ -1008,7 +1008,6 @@ Cards.DEFS = {
     },
     coral_heart = {
         name = "Coral Heart", part = "HEART", family = "SHELL", rarity = "rare",
-        art = "hollow_bones",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 20 s, a coral layer grows over you: an extra chitin layer until it cracks.",
             "Every 16 s, a coral layer grows over you: an extra chitin layer until it cracks.",

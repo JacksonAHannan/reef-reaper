@@ -1395,6 +1395,15 @@ with the music. Bosses go further.
      its back. Icon: the coral heart, its dashed echo. Its fish measure 0.56.
      Weakest: the bites read as pink nubs at 1:1; the echo is faint; the
      bream's stripe and spots were added to keep its measure under 0.6.
+   - Progress (2026-12-05): **coral_heart done** (`card_hd_33` frame 4,
+     `icons_items` frame 321, its `art =` removed; the commit that adds this
+     line). The heart in bone, pink coral grown over its right side, cracked,
+     spines thrown out, one striking a chromis; a tilefish on the left. Icon:
+     the pale heart, coral over its right side, a spine thrown. Its fish
+     measure 0.51. **Job 4's cards all have their own pictures now** (`grep
+     -nE '^\s+art = "' cards.lua` finds none); left: the owner's look in
+     play, then tick the job. Weakest: the coral covers only a shoulder; the
+     spines are small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card
