@@ -29,7 +29,8 @@ local drawItemIcon, drawPanel = Kit.drawItemIcon, Kit.drawPanel
 -- Every creature, item and evolution, browsable: a grid of icons and the
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
-ui.COLLECTION_TABS = { "CREATURES", "ITEMS", "FAMILIES", "MILESTONES", "FISH", "RECORDS" }
+-- (Ids: each tab's words, "collection.tab.<id>".)
+ui.COLLECTION_TABS = { "creatures", "items", "families", "milestones", "fish", "records" }
 ui.collection = { open = false, tab = 1, index = 1, scroll = 0, variant = 1 }
 -- The items tab shows each item's card (the user, 2026-11-29: "The cards
 -- should also be part of the collection"), in the variant chosen here.
@@ -59,8 +60,9 @@ end
 
 -- The Collection's tabs and entries: held mode has its own.
 function ui.collTabs()
-    return ui.collection.held and { "YOUR ITEMS" } or ui.COLLECTION_TABS
+    return ui.collection.held and { "your_items" } or ui.COLLECTION_TABS
 end
+function ui.collTabLabel(id) return Lang.t("collection.tab." .. id) end
 function ui.collList()
     local C = ui.collection
     if C.held then return ui.heldEntries() end
@@ -83,18 +85,19 @@ function ui.heldEntries()
             local def = Pool.def(id)
             local tier = Pool.tier(state, id)
             local text = Pool.text(id, creature, tier)
-            if tier < Pool.MAX_TIER then text = text .. "\nAt III: " .. Pool.text(id, creature, Pool.MAX_TIER) end
+            if tier < Pool.MAX_TIER then text = Lang.t("collection.text_iii", { text = text, iii = Pool.text(id, creature, Pool.MAX_TIER) }) end
             local note
             local v = state.variants and state.variants[id]
             if v then note = fx.variantText(v):upper() end
-            out[#out + 1] = { name = (v and (Cards.variantName(v) .. " ") or "") .. Pool.name(id):upper() .. " " .. (ROMAN[tier] or ""),
+            local words = { variant = v and Cards.variantName(v), name = Lang.upper(Pool.name(id)), tier = ROMAN[tier] or "" }
+            out[#out + 1] = { name = Lang.t(v and "collection.held_name.variant" or "collection.held_name", words),
                 text = text, note = note, id = id, tier = tier, variant = v,
                 atIII = (tier < Pool.MAX_TIER) and Pool.text(id, creature, Pool.MAX_TIER) or nil,
                 tags = ui.cardFamilies(id), icon = function(cx, cy) drawItemIcon(state, id, cx, cy, 1) end }
         end
     end
     if #out == 0 then
-        out[1] = { name = "NO ITEMS YET", text = "Level up to take your first.", icon = function() end }
+        out[1] = { name = Lang.t("collection.no_items"), text = Lang.t("collection.no_items.text"), icon = function() end }
     end
     return out
 end
@@ -128,20 +131,20 @@ function ui.collectionItems(tab)
         local n, total = 0, #Fishbook.ORDER + #Fishbook.CHAMPIONS
         for _, kind in ipairs(Fishbook.ORDER) do if met(Fishbook.key(kind)) then n = n + 1 end end
         for _, id in ipairs(Fishbook.CHAMPIONS) do if met(Fishbook.champKey(id)) then n = n + 1 end end
-        local note = "MET " .. n .. " OF " .. total .. "."
+        local note = Lang.t("collection.fish.met", { n = n, total = total })
         for _, kind in ipairs(Fishbook.ORDER) do
             local seen = met(Fishbook.key(kind))
-            out[#out + 1] = { name = seen and Game.fishName(kind):upper() or "???",
-                text = seen and Fishbook.text(kind) or "Not met yet. Once a run meets this fish, it joins the book.",
+            out[#out + 1] = { name = seen and Lang.upper(Game.fishName(kind)) or "???",
+                text = seen and Fishbook.text(kind) or Lang.t("collection.fish.unmet"),
                 note = note, locked = not seen,
                 icon = function(cx, cy, a) ui.fishIcon(kind, cx, cy, a, not seen) end }
         end
         for _, id in ipairs(Fishbook.CHAMPIONS) do
             local D = Champions.DEFS[id]
             local seen = met(Fishbook.champKey(id))
-            out[#out + 1] = { name = seen and Champions.name(id) or "??? (A CHAMPION)",
-                text = seen and (Champions.blurb(id) .. " Spit barely scratches a champion; your dash bites go through.")
-                    or "Not met yet. Each depth's champion waits at the end of its third wave.",
+            out[#out + 1] = { name = seen and Champions.name(id) or Lang.t("collection.champion.unmet_name"),
+                text = seen and Lang.t("collection.champion.text", { blurb = Champions.blurb(id) })
+                    or Lang.t("collection.champion.unmet"),
                 note = note, locked = not seen,
                 icon = function(cx, cy, a) ui.fishIcon(D.type, cx, cy, a, not seen, "champ_" .. id) end }
         end
@@ -152,8 +155,8 @@ function ui.collectionItems(tab)
             local c = Creatures.get(id)
             local locked = app.game and app.game.unlocked and not app.game.unlocked[id]
             -- Its badge (the highest Threat won) shows on the card, with its line.
-            out[#out + 1] = { name = Creatures.name(id):upper(), text = Creatures.blurb(id),
-                note = locked and ("LOCKED. TO UNLOCK: " .. Creatures.unlockText(id)) or nil, locked = locked,
+            out[#out + 1] = { name = Lang.upper(Creatures.name(id)), text = Creatures.blurb(id),
+                note = locked and Lang.t("collection.creature.locked", { how = Creatures.unlockText(id) }) or nil, locked = locked,
                 badge = (not locked) and ui.creatureBadge(id) or nil,
                 icon = function(cx, cy)
                     local art = c.art
@@ -173,10 +176,10 @@ function ui.collectionItems(tab)
         local seenN = 0
         for _, id in ipairs(Pool.ORDER) do if seenCard(id) then seenN = seenN + 1 end end
         local noVariants = (ui.closedSystems() or {}).variants
-        local unseenNote = "SEEN " .. seenN .. " OF " .. #Pool.ORDER .. " CARDS."
+        local unseenNote = Lang.t("collection.cards.seen", { n = seenN, total = #Pool.ORDER })
         for _, id in ipairs(Pool.ORDER) do
           if not seenCard(id) then
-            out[#out + 1] = { name = "???", text = "Not seen yet. Once a run offers you this card, it joins the Collection.",
+            out[#out + 1] = { name = "???", text = Lang.t("collection.cards.unseen"),
                 note = unseenNote, unseen = true,
                 icon = function(cx, cy, a)
                     a = a or 1
@@ -197,16 +200,18 @@ function ui.collectionItems(tab)
             if def.keystone then
                 local m = Milestones.forKeystone(id)
                 local open = m and ui.profile and Milestones.done(ui.profile, m)
-                local fam = def.family and Families.name(def.family):upper()
-                note = "KEYSTONE: in a boss's spoils, one a run" .. (fam and
-                    (", once you have grown " .. fam .. " (RANK 4 FROM THE SECOND BOSS).") or ".")
-                    .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. Milestones.name(m):upper() .. ".") or "")
-                extra = "KEYSTONE: from a boss, one a run" .. (fam and (", with " .. fam) or "") .. "."
-                    .. ((m and not open) and (" OPENS WITH " .. Milestones.name(m):upper() .. ".") or "")
+                local fam = def.family and Lang.upper(Families.name(def.family))
+                note = Lang.t(fam and "collection.keystone.note.family" or "collection.keystone.note", { family = fam })
+                extra = Lang.t(fam and "collection.keystone.extra.family" or "collection.keystone.extra", { family = fam })
+                if m and not open then
+                    local milestone = Lang.upper(Milestones.name(m))
+                    note = Lang.t("collection.keystone.note.opens", { note = note, milestone = milestone })
+                    extra = Lang.t("collection.keystone.extra.opens", { extra = extra, milestone = milestone })
+                end
             end
             local found = {}
             for _, v in ipairs(Cards.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
-            out[#out + 1] = { name = Pool.name(id):upper(), text = Pool.text(id, nil, 1) .. "\nAt III: " .. Pool.text(id, nil, 3),
+            out[#out + 1] = { name = Lang.upper(Pool.name(id)), text = Lang.t("collection.text_iii", { text = Pool.text(id, nil, 1), iii = Pool.text(id, nil, 3) }),
                 badge = ui.profile and ui.profile.badge and ui.profile.badge[id], variants = (not noVariants) and found or nil,
                 id = id, tier = 1, atIII = Pool.text(id, nil, 3), extra = extra,
                 note = note, tags = ui.cardFamilies(id), icon = function(cx, cy, a) drawItemIcon(nil, id, cx, cy, a or 1) end }
@@ -220,14 +225,25 @@ function ui.collectionItems(tab)
             local have, goal = 0, m.goal
             if p then have, goal = Milestones.progress(p, m) end
             local opens = Milestones.opensText(m)
-            local reward = ((m.cores > 0) and ("+" .. m.cores .. " PEARLS") or "")
-                .. (opens and (((m.cores > 0) and "; " or "") .. "OPENS " .. opens
-                    .. (((ui.closedSystems() or {})[m.opens[1]]) and "" or " (OPEN)")) or "")
-                .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.name(m.keystone):upper()) or "")
-                .. (m.family and ("; OPENS " .. Families.name(m.family):upper() .. "'S " .. Milestones.familySize(m.family)
-                    .. " EXPANSION CARDS" .. ((ui.profile and Milestones.familyOpen(ui.profile, m.family)) and " (OPEN)" or "")) or "")
-                .. (m.perk and ("; OPENS THE " .. Milestones.perkName(m.perk):upper() .. ": " .. Milestones.perkText(m.perk)) or "")
-            local note = done and ("DONE.  " .. reward) or (have .. " / " .. goal .. ".  " .. reward)
+            -- (Its rewards, each its own words, joined by "collection.reward.join".)
+            local parts = {}
+            if m.cores > 0 then parts[#parts + 1] = Lang.t("collection.reward.pearls", { n = m.cores }) end
+            if opens then
+                parts[#parts + 1] = Lang.t(((ui.closedSystems() or {})[m.opens[1]]) and "collection.reward.opens"
+                    or "collection.reward.opens_open", { what = opens })
+            end
+            if m.keystone then parts[#parts + 1] = Lang.t("collection.reward.keystone", { card = Lang.upper(Pool.name(m.keystone)) }) end
+            if m.family then
+                parts[#parts + 1] = Lang.t((ui.profile and Milestones.familyOpen(ui.profile, m.family)) and "collection.reward.expansion_open"
+                    or "collection.reward.expansion", { family = Lang.upper(Families.name(m.family)), n = Milestones.familySize(m.family) })
+            end
+            if m.perk then
+                parts[#parts + 1] = Lang.t("collection.reward.perk", { perk = Lang.upper(Milestones.perkName(m.perk)), text = Milestones.perkText(m.perk) })
+            end
+            local reward = ""
+            for k, s in ipairs(parts) do reward = (k == 1) and s or Lang.t("collection.reward.join", { head = reward, tail = s }) end
+            local note = done and Lang.t("collection.milestone.done", { reward = reward })
+                or Lang.t("collection.milestone.progress", { have = have, goal = goal, reward = reward })
             out[#out + 1] = { name = Milestones.name(m):upper(), text = Milestones.text(m), note = note, locked = not done,
                 icon = function(cx, cy)
                     local k = goal > 0 and math.min(1, have / goal) or 0
@@ -254,24 +270,25 @@ function ui.collectionItems(tab)
             local lines = {}
             for _, step in ipairs(Families.RANK_STEPS) do
                 local r = Families.RANKS[tag][step]
-                if r then lines[#lines + 1] = step .. ". " .. Families.rankName(r) .. ": " .. Families.rankText(r) end
+                if r then lines[#lines + 1] = Lang.t("collection.family.rank", { step = step, rank = Families.rankName(r), text = Families.rankText(r) }) end
             end
-            local note = "GROW " .. tag .. " ITEMS TO RANK UP."
+            -- (Its note: each piece's words take the note so far as {note}.)
+            local note = Lang.t("collection.family.grow", { family = Lang.upper(Families.name(tag)) })
             local E = Families.EACH[tag]                  -- (its bonus for each card grown: Venom's commons)
-            if E then note = note .. " " .. Families.each(tag, "short") end
-            if app.game and app.game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. n end
+            if E then note = Lang.t("collection.family.each", { note = note, each = Families.each(tag, "short") }) end
+            if app.game and app.game.mode ~= "title" and n > 0 then note = Lang.t("collection.family.this_run", { note = note, n = n }) end
             local size = Milestones.familySize(tag)
             local open = ui.profile and Milestones.familyOpen(ui.profile, tag)
             if open then
-                note = note .. "\n\nITS " .. size .. " EXPANSION CARDS: OPEN."
+                note = Lang.t("collection.family.expansion_open", { note = note, n = size })
             elseif ui.profile then
-                note = note .. "\n\nITS " .. size .. " EXPANSION CARDS OPEN AT RANK " .. Milestones.EXPANSION_RANK
-                    .. " IN A RUN (YOUR BEST: " .. ((ui.profile.famBest or {})[tag] or 0) .. "), OR FOR "
-                    .. Milestones.EXPANSION_PRICE .. " PEARLS IN THE WORKSHOP."
+                note = Lang.t("collection.family.expansion", { note = note, n = size, rank = Milestones.EXPANSION_RANK,
+                    best = (ui.profile.famBest or {})[tag] or 0, price = Milestones.EXPANSION_PRICE })
             end
             -- (Its note goes under the grid, beside the rules, which fill the
             -- panel: side, drawCollection.)
-            out[#out + 1] = { name = Families.name(tag):upper(), text = table.concat(lines, "\n"), side = note,
+            local fname = Lang.upper(Families.name(tag))
+            out[#out + 1] = { name = fname, text = table.concat(lines, "\n"), side = note,
                 sideColor = open and MINT or AMBER, tags = { tag },
                 icon = function(cx, cy)
                     local c = ui.TAG_COLOR[tag] or IVORY
@@ -280,7 +297,7 @@ function ui.collectionItems(tab)
                     love.graphics.setColor(c[1], c[2], c[3], 1)
                     love.graphics.circle("line", cx, cy, 20, 20)
                     love.graphics.setFont(fonts.small)
-                    Say.printf(tag:sub(1, 1), cx - 20, cy - Say.height(fonts.small) / 2, 40, "center")
+                    Say.printf(fname:match(Lang.UTF8) or "", cx - 20, cy - Say.height(fonts.small) / 2, 40, "center")   -- (its name's first letter)
                 end }
         end
         -- The fusions after them (fuse.lua; the owner, 2026-12-04: "a fusion
@@ -289,9 +306,10 @@ function ui.collectionItems(tab)
         local noFusions = (ui.closedSystems() or {}).fusions
         if noFusions then                                  -- (not open yet: the milestone to reach for them)
             local m = Milestones.opener("fusions")
-            out[#out + 1] = { name = "FUSIONS", text = "Two cards of the right families in one part can fuse into one.",
-                side = "FUSIONS OPEN WITH THE MILESTONE " .. Milestones.name(m):upper() .. ": " .. Milestones.text(m):upper(),
-                sideColor = AMBER, locked = true, note = "OPENS WITH " .. Milestones.name(m):upper() .. ": " .. Milestones.text(m):upper(),
+            local words = { milestone = Lang.upper(Milestones.name(m)), text = Lang.upper(Milestones.text(m)) }
+            out[#out + 1] = { name = Lang.t("collection.fusions"), text = Lang.t("collection.fusions.text"),
+                side = Lang.t("collection.fusions.side", words),
+                sideColor = AMBER, locked = true, note = Lang.t("collection.fusions.note", words),
                 icon = function(cx, cy)
                     love.graphics.setColor(tint(RULE, 1))
                     love.graphics.setLineWidth(4)
@@ -306,8 +324,7 @@ function ui.collectionItems(tab)
             local D = Fuse.DUOS[id]
             local f1, f2 = D.fams[1], D.fams[2]
             out[#out + 1] = { name = Fuse.name(id):upper(), text = Fuse.text(id),
-                side = "A FUSION: A " .. Families.name(f1):upper() .. " CARD AND A " .. Families.name(f2):upper()
-                    .. " CARD IN ONE PART FUSE ONCE BOTH ARE AT III. THEY TAKE ONE PLACE, AND THE PART GROWS ONE FREE.",
+                side = Lang.t("collection.fusion.side", { a = Lang.upper(Families.name(f1)), b = Lang.upper(Families.name(f2)) }),
                 sideColor = AMBER, tags = { f1, f2 },
                 icon = function(cx, cy)
                     for k, f in ipairs({ f1, f2 }) do
@@ -457,12 +474,14 @@ function ui.drawRecordsFooter(x, y, w, h)
     local pr = prompts()
     local kb = app.lastDevice ~= "gamepad"
     local back = kb and "ESC" or pr.back
-    local group = kb and "TAB  NEXT GROUP" or ((pr == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
-    local page = kb and (Lang.t("records.hint.page_kb") .. (ui.recordsPage() == 2 and ("   " .. Lang.t("records.hint.scroll_kb")) or ""))
-        or Lang.t("records.hint.pad")
+    local group = kb and Lang.t("hint.next_group", { key = "TAB" })
+        or Lang.t("hint.group", { key = (pr == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB" })
+    local page = kb and ((ui.recordsPage() == 2)
+        and Lang.t("records.hint.both_kb", { page = Lang.t("records.hint.page_kb"), scroll = Lang.t("records.hint.scroll_kb") })
+        or Lang.t("records.hint.page_kb")) or Lang.t("records.hint.pad")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.printf(page .. "   " .. group .. "   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
+    Say.printf(Lang.t("records.footer", { page = page, group = group, back = back }), x + 20, y + h - 40, w - 40, "center")
 end
 
 function ui.drawRecords(x, y, w, h)
@@ -489,13 +508,15 @@ function ui.drawRecords(x, y, w, h)
         return hy + Say.height(fonts.hud) + 6
     end
     -- Lifetime: two columns of totals.
-    local cy = heading("LIFETIME", lx, top)
+    local cy = heading(Lang.t("records.lifetime"), lx, top)
+    local function label(id) return Lang.t("records.stat." .. id) end
     local stats = {
-        { "RUNS", p.runs or 0 }, { "WINS", p.wins or 0 },
-        { "BOSSES", p.bosses or 0 }, { "FISH", p.fish or 0 },
-        { "PEARLS", p.coresEarned or 0 }, { "BEST WAVE", best.wave or 0 },
-        { "BEST CHAIN", best.chain or 0 }, { "BEST TIME", ((best.winTime or 0) > 0) and mmss(best.winTime) or "-" },
-        { "ENDLESS", ((best.endless or 0) > 0) and ("WAVE " .. best.endless) or "-" }, { "DEPTH", Threat.name(p.threat or 0):upper() },
+        { label("runs"), p.runs or 0 }, { label("wins"), p.wins or 0 },
+        { label("bosses"), p.bosses or 0 }, { label("fish"), p.fish or 0 },
+        { label("pearls"), p.coresEarned or 0 }, { label("best_wave"), best.wave or 0 },
+        { label("best_chain"), best.chain or 0 }, { label("best_time"), ((best.winTime or 0) > 0) and mmss(best.winTime) or "-" },
+        { label("endless"), ((best.endless or 0) > 0) and Lang.t("records.wave", { wave = best.endless }) or "-" },
+        { label("depth"), Lang.upper(Threat.name(p.threat or 0)) },
     }
     love.graphics.setFont(fonts.small)
     local half = math.floor((colW - 14) / 2)
@@ -511,10 +532,10 @@ function ui.drawRecords(x, y, w, h)
     -- Each creature played: runs, wins, best wave.
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(MINT, 1))
-    Say.print("CREATURES", lx, cy)
+    Say.print(Lang.t("records.creatures"), lx, cy)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    Say.printf("RUNS  WINS  BEST", lx, cy + Say.height(fonts.hud) - Say.height(fonts.small), colW - 10, "right")
+    Say.printf(Lang.t("records.creatures.columns"), lx, cy + Say.height(fonts.hud) - Say.height(fonts.small), colW - 10, "right")
     cy = cy + Say.height(fonts.hud) + 6
     local any = false
     for _, id in ipairs(Creatures.ORDER) do
@@ -522,7 +543,7 @@ function ui.drawRecords(x, y, w, h)
         if c and (c.runs or 0) > 0 and cy + lineH <= bottom then
             any = true
             love.graphics.setColor(tint(IVORY, 0.85))
-            Say.print(Creatures.name(id):upper(), lx, cy)
+            Say.print(Lang.upper(Creatures.name(id)), lx, cy)
             love.graphics.setColor(tint(AMBER, 1))
             Say.printf(string.format("%d  %4d  %4d", c.runs or 0, c.wins or 0, c.bestWave or 0), lx, cy, colW - 10, "right")
             cy = cy + lineH
@@ -530,33 +551,33 @@ function ui.drawRecords(x, y, w, h)
     end
     if not any then
         love.graphics.setColor(tint(IVORY, 0.5))
-        Say.print("None yet.", lx, cy)
+        Say.print(Lang.t("records.creatures.none"), lx, cy)
     end
     -- The last runs, newest first: the creature and how it ended, then the
     -- day, the depth and the time.
-    local ry = heading("RECENT RUNS", rx, top)
+    local ry = heading(Lang.t("records.recent"), rx, top)
     love.graphics.setFont(fonts.small)
     local per = 2 * lineH + 6
     local runs = ui.recentRuns(math.max(1, math.floor((bottom - ry) / per)))
     if #runs == 0 then
         love.graphics.setColor(tint(IVORY, 0.5))
-        Say.printf("None yet: every run you finish or leave is kept here.", rx, ry, colW, "left")
+        Say.printf(Lang.t("records.recent.none"), rx, ry, colW, "left")
     end
     for _, r in ipairs(runs) do
         local wave = tonumber(r.wave) and tostring(r.wave) or "?"           -- (a row from another column order)
         local def = Creatures.DEFS[tostring(r.creature)]
-        local name = def and Creatures.name(def.id):upper() or tostring(r.creature):upper()
-        local ended = (r.result == "won") and "WON"
-            or ((r.endless == "yes") and ("ENDLESS, WAVE " .. wave))
-            or ((r.result == "dead") and ("DIED AT WAVE " .. wave))
-            or ("LEFT AT WAVE " .. wave)
+        local name = def and Lang.upper(Creatures.name(def.id)) or tostring(r.creature):upper()
+        local ended = Lang.t((r.result == "won") and "records.run.won"
+            or ((r.endless == "yes") and "records.run.endless")
+            or ((r.result == "dead") and "records.run.died")
+            or "records.run.left", { wave = wave })
         love.graphics.setColor(tint(IVORY, 0.95))
         Say.print(name, rx, ry)
         love.graphics.setColor(tint((r.result == "won") and MINT or ((r.result == "dead") and CORAL or IVORY), 1))
         Say.printf(ended, rx, ry, colW, "right")
         local date = tostring(r.date or ""):match("^%d+%-(%d+%-%d+ %d+:%d+)") or tostring(r.date or "")
         love.graphics.setColor(tint(IVORY, 0.5))
-        Say.print(date .. "   " .. Threat.name(tonumber(r.threat) or 0):upper(), rx, ry + lineH)
+        Say.print(Lang.t("records.run.when", { date = date, depth = Lang.upper(Threat.name(tonumber(r.threat) or 0)) }), rx, ry + lineH)
         Say.printf(mmss(r.time), rx, ry + lineH, colW, "right")
         ry = ry + per
     end
@@ -570,7 +591,7 @@ function ui.drawCollection()
     ui.layer("collection", x, y, w, h, function()
         drawPanel(x, y, w, h)
         love.graphics.setFont(fonts.mid)
-        ui.heading(C.held and "THIS RUN" or "COLLECTION", x, y + 26, w, AMBER, CORAL, 3)
+        ui.heading(Lang.t(C.held and "collection.title.held" or "collection.title"), x, y + 26, w, AMBER, CORAL, 3)
         -- Tabs.
         local tx = x + 40
         local nTabs = #ui.collTabs()
@@ -578,11 +599,12 @@ function ui.drawCollection()
         -- One font for every tab: the small caps once any label is too wide
         -- (five tabs since the milestones), as the cards' long names do.
         local tabFont = fonts.hud
-        for _, name in ipairs(ui.collTabs()) do
-            if Say.width(fonts.hud, name) > tw - 10 then tabFont = fonts.small end
+        for _, id in ipairs(ui.collTabs()) do
+            if Say.width(fonts.hud, ui.collTabLabel(id)) > tw - 10 then tabFont = fonts.small end
         end
         C.tabRects = {}
-        for i, name in ipairs(ui.collTabs()) do
+        for i, id in ipairs(ui.collTabs()) do
+            local name = ui.collTabLabel(id)
             local bx = tx + (i - 1) * (tw + 10)
             local on = C.tab == i
             ui.button(on and "focus" or "normal", bx, y + 66, tw, 36)
@@ -597,7 +619,7 @@ function ui.drawCollection()
             C.tabRects[i] = { bx, y + 66, tw, 36 }
         end
         -- RECORDS: its own page (ui.drawRecords), no grid.
-        if not C.held and ui.COLLECTION_TABS[C.tab] == "RECORDS" then
+        if not C.held and ui.COLLECTION_TABS[C.tab] == "records" then
             C.cellRects, C.variantRects = {}, {}
             ui.drawRecords(x, y, w, h)
             return
@@ -620,7 +642,7 @@ function ui.drawCollection()
         local variantNote
         if noVariants then
             local m = Milestones.opener("variants")
-            variantNote = "CARD VARIANTS OPEN WITH THE MILESTONE " .. Milestones.name(m):upper() .. ": " .. Milestones.text(m):upper()
+            variantNote = Lang.t("collection.variants.shut", { milestone = Lang.upper(Milestones.name(m)), text = Lang.upper(Milestones.text(m)) })
         end
         local chipsH = chipsOn and ui.variantChips(nil, gx, 0, cols * cell, true)
             or (variantNote and (#select(2, Say.wrap(fonts.small, variantNote, cols * cell)) * Say.height(fonts.small) + 8)) or 0
@@ -742,22 +764,21 @@ function ui.drawCollection()
             if it.badge then
                 local bc = fx.THREAT_COLORS[Threat.ZONES[Threat.clamp(it.badge)].zone]
                 love.graphics.setColor(bc[1], bc[2], bc[3], 1)
-                Say.printf("BEST WIN: " .. Threat.name(it.badge):upper(), px + 16, ty, pw - 32, "center")
+                Say.printf(Lang.t("collection.best_win", { depth = Lang.upper(Threat.name(it.badge)) }), px + 16, ty, pw - 32, "center")
             end
         end
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        local back = (app.lastDevice == "keyboard") and (C.held and "I OR ESC" or "ESC") or p.back
+        local back = (app.lastDevice == "keyboard") and (C.held and Lang.t("collection.back_held_kb") or "ESC") or p.back
         local variantKey = (not C.held and ui.collLayoutTab() == 2 and not noVariants)
-            and (((app.lastDevice == "keyboard") and "V" or p.inspect) .. "  VARIANT   ") or ""   -- (p.inspect: the Y button's name)
+            and ((app.lastDevice == "keyboard") and "V" or p.inspect) or nil   -- (p.inspect: the Y button's name)
         -- (A pad browses on the D-pad and changes group on the shoulders.)
         local kb = app.lastDevice ~= "gamepad"
-        local browse = kb and "ARROWS" or "D-PAD"
-        local group = kb and "TAB  NEXT GROUP" or ((p == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
-        Say.printf(string.format(C.held and "%d / %d      %s  BROWSE   %s  RESUME"
-            or "%d / %d      %s  BROWSE   %s%s   %s  BACK", C.index, #items, browse,
-            C.held and back or variantKey, C.held and "" or group, C.held and "" or back),
+        local words = { i = C.index, n = #items, browse = kb and "ARROWS" or "D-PAD", back = back, variant = variantKey,
+            group = kb and Lang.t("hint.next_group", { key = "TAB" })
+                or Lang.t("hint.group", { key = (p == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB" }) }
+        Say.printf(Lang.t(C.held and "collection.footer.held" or (variantKey and "collection.footer.variant") or "collection.footer", words),
             x + 20, y + h - 40, w - 40, "center")
     end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)
 end
@@ -767,7 +788,7 @@ function ui.collectionKey(key)
     local n = math.max(1, #ui.collList())             -- (RECORDS has no grid: nothing to move through)
     local cols = ui.collGrid(ui.collLayoutTab())
     local moved = true
-    local records = not C.held and ui.COLLECTION_TABS[C.tab] == "RECORDS"
+    local records = not C.held and ui.COLLECTION_TABS[C.tab] == "records"
     if records and (key == "left" or key == "a" or key == "right" or key == "d") then
         C.recPage = ((key == "left" or key == "a") and 1 or 2)
     elseif records and (key == "up" or key == "w" or key == "down" or key == "s") then
@@ -816,7 +837,7 @@ function ui.collectionHit(mx, my)
     for i, r in pairs(C.tabRects or {}) do
         if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "tab", i end
     end
-    if not C.held and ui.COLLECTION_TABS[C.tab] == "RECORDS" then
+    if not C.held and ui.COLLECTION_TABS[C.tab] == "records" then
         for i, r in pairs(C.pageRects or {}) do
             if vx >= r[1] and vx <= r[1] + r[3] and vy >= r[2] and vy <= r[2] + r[4] then return "recpage", i end
         end

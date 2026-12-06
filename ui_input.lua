@@ -116,7 +116,7 @@ end
 -- The wheel scrolls the Collection's grid.
 function love.wheelmoved(dx, dy)
     if app.game and ui.collection.open and dy ~= 0 then
-        if not ui.collection.held and ui.COLLECTION_TABS[ui.collection.tab] == "RECORDS" then
+        if not ui.collection.held and ui.COLLECTION_TABS[ui.collection.tab] == "records" then
             if ui.recordsPage() == 2 then ui.scrollAchievements(-dy) end
         else
             ui.collection.scroll = (ui.collection.scroll or 0) - dy

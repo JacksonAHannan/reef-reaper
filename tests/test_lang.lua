@@ -153,7 +153,8 @@ return {
     ["the pseudo-language brackets, accents and lengthens by about a third"] = function(t)
         fresh()
         t.ok(Lang.setLanguage("qps"))
-        local function length(s) local n = 0; for _ in s:gmatch(Lang.UTF8) do n = n + 1 end; return n end
+        -- (Its letters: a newline is layout, and lang.lua neither counts nor grows it.)
+        local function length(s) local n = 0; for ch in s:gmatch(Lang.UTF8) do if ch ~= "\n" then n = n + 1 end end; return n end
         local en = Lang.data("en").strings
         local seen = 0
         for key, entry in pairs(en) do
