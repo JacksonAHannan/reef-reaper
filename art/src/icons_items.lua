@@ -228,6 +228,7 @@
 --   brood_eye        a mint eyeball with an acid slit iris, three eggs at its foot
 --   nautilus_eye     a striped nautilus shell, its coral hood and pinhole eye
 --   acid_bloat       a coral stomach full of glowing acid, dripping
+--   storm_gut        a violet thunderhead, a bolt striking down out of it
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -338,6 +339,7 @@ return {
             "brood_eye",
             "nautilus_eye",
             "acid_bloat",
+            "storm_gut",
         }, frames = {
             {
                 "................",
@@ -5828,6 +5830,24 @@ return {
                 ".....rrrrrr.....",
                 "........d.......",
                 "........e.......",
+            },
+            {
+                "....hhhh........",
+                "..hhiihhg..hhh..",
+                ".hiihhgggghiihg.",
+                ".hihggggggghhggg",
+                "hhhggggw7wgggggg",
+                "hhggggw7wggggggg",
+                ".gggggw77777wgg.",
+                ".ggggggggw7wggg.",
+                "..gggggggw7wgg..",
+                "....ggggw7wgg...",
+                "........w7w.....",
+                ".......w7w......",
+                ".......x7.......",
+                "......x7........",
+                "......x.........",
+                "................",
             },
         } },
     },

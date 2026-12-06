@@ -734,7 +734,6 @@ Cards.DEFS = {
     },
     storm_gut = {
         name = "Storm Gut", part = "BELLY", family = "LIGHT", rarity = "epic",
-        art = "electric_organ",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 12th kill sets off a storm: fish within 150 px are paralysed 1 s and take a hit.",
             "Every 9th kill sets off a storm: fish within 150 px are paralysed 1 s and take a hit.",

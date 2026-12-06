@@ -3164,6 +3164,17 @@ rebuilding the item set, so it may be redesigned.
     `mint_dark` cores and a hole eaten into its flank, its eye crossed
     out, the pool glowing on the seabed with bubbles rising; a live fish
     28x10 corroding in the haze on the right).
+    storm_gut (a storm in the gut on the emblem layer: a thunderhead 40 px
+    across filling the dish, a violet_dark mass under five billows lit
+    `violet` and `violet_light` from the upper left, `violet_deep`
+    underneath; a bolt 3 px wide, an `ivory` core in `amber` edges,
+    striking down from over the top rim in three jogs; two forks of
+    1-px `amber_light`, jagged in steps, not straight lines (straight
+    ones read as cracks), out over both rims; on the atmosphere layer
+    the forks arc on to the fish: a sweetlips 36x14 and a small fish on
+    the left joined by a chain arc, a fish 28x10 on the right, each
+    paralysed, a `glow_light` flash down the flank and `amber_light`
+    crackle dotted round its outline).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

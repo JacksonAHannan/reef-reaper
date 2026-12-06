@@ -1276,6 +1276,14 @@ with the music. Bosses go further.
      dripping. Its fish measure 0.53. Weakest: the gas region is a
      large flat dark area with a near-vertical right edge; the fish's pits
      are small.
+   - Progress (2026-12-05): **storm_gut done** (`card_hd_31` frame 9,
+     `icons_items` frame 306, its `art =` removed; the commit that adds
+     this line). A storm in the gut: a violet thunderhead filling the
+     dish, a bolt striking down through it and forking out over both
+     rims, the forks arcing on to three paralysed fish, flashed white and
+     crackling, an arc chaining on. Icon: the thunderhead with a bolt
+     striking down out of it. Its fish measure 0.49. Weakest: it reads as
+     a storm cloud more than a gut (no organ in it); the forks are thin.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card
