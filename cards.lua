@@ -692,7 +692,6 @@ Cards.DEFS = {
     },
     nautilus_eye = {
         name = "Nautilus Eye", part = "EYES", family = "SHELL", rarity = "rare",
-        art = "plated_hide",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "You deal 10% more for each chitin layer you have.",
             "You deal 10% more for each chitin layer you have, and you have one more layer.",

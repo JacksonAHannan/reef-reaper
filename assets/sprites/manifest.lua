@@ -3904,7 +3904,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 303,
+                frames = 304,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -4209,6 +4209,7 @@ return {
                     "stonefish_gaze",
                     "fever_sight",
                     "brood_eye",
+                    "nautilus_eye",
                 },
             },
         },
@@ -5038,8 +5039,16 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 6,
-                names = { "killing_beat", "pearl_heart", "clam_heart", "stonefish_gaze", "fever_sight", "brood_eye" },
+                frames = 7,
+                names = {
+                    "killing_beat",
+                    "pearl_heart",
+                    "clam_heart",
+                    "stonefish_gaze",
+                    "fever_sight",
+                    "brood_eye",
+                    "nautilus_eye",
+                },
             },
         },
     },

@@ -1257,6 +1257,15 @@ with the music. Bosses go further.
      eggs at its foot. Its fish measure 0.41. Weakest: the eye sits left
      of centre, leaving the dish's upper right empty; the spore ball is
      half under the right arm; the hatchlings are small.
+   - Progress (2026-12-05): **nautilus_eye done** (`card_hd_31` frame 7,
+     `icons_items` frame 304, its `art =` removed; the commit that adds
+     this line). A nautilus in the dish, its bone shell striped amber,
+     its coral hood and lensless pinhole eye out over the rim, tentacles
+     reaching; a grouper struck on the flank by a shell shot and a
+     goatfish chipped the same way. Icon: the striped shell, the hood
+     and pinhole eye. Its fish measure 0.50. Weakest: the stripes still
+     read a little like wheel spokes; the grouper's dorsal is half under
+     the left arm; the shell's shaded half reads grey.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

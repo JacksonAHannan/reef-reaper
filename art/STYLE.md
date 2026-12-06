@@ -3136,6 +3136,19 @@ rebuilding the item set, so it may be redesigned.
     `ivory` fangs), `coral_mid` and `coral_dark` blood at each bite; on
     the right a dead jack belly-up, its pale belly to the light and X
     eyes, an acid spore ball bursting from it, motes drifting up).
+    nautilus_eye (a nautilus 35 px across on the emblem layer, its shell
+    a disc lit from the upper left, `ivory`, `bone_warm`, `haze` and
+    `steel` to the lower right, rimmed `amber_dark`, over the ring's
+    right side; tiger stripes from the rim inward on the older half,
+    `amber_mid` with an `amber_dark` trailing edge, a pixel wider at the
+    rim so they taper like flames, not spokes; the navel and the inner
+    lip curling round it in `amber_dark`; a coral hood (`coral_dark`
+    rim, `coral` lit, `coral_light` spots) and body over the aperture,
+    out past the rim on the left, the lensless pinhole eye a void pit in
+    an `ivory` ring; 1-px `coral` tentacles with `coral_light` tips
+    reaching over the rim; a grouper 36x14 struck on the flank by a shell
+    shot, a `bone_warm` and `ivory` star with `amber_dark` chips, more
+    chips flung up; a goatfish 30x10 chipped the same way on the right).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

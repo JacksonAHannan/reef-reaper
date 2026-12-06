@@ -226,6 +226,7 @@
 --   stonefish_gaze   a violet slit eye hooded in warty rust-and-amber skin
 --   fever_sight      a bloodshot eye, a magenta-ringed dilated pupil, heat rising
 --   brood_eye        a mint eyeball with an acid slit iris, three eggs at its foot
+--   nautilus_eye     a striped nautilus shell, its coral hood and pinhole eye
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -334,6 +335,7 @@ return {
             "stonefish_gaze",
             "fever_sight",
             "brood_eye",
+            "nautilus_eye",
         }, frames = {
             {
                 "................",
@@ -5788,6 +5790,24 @@ return {
                 ".......ABdwAACBA",
                 ".......ABBBAABwA",
                 "........AAA..AA.",
+            },
+            {
+                "................",
+                ".......uuuuu....",
+                ".....uu7v8v8uu..",
+                "....u77v88v88vu.",
+                "....u778v888v6u.",
+                "..rrrrr88888v66u",
+                ".rsstsr88888666u",
+                "rsssssr888u6666u",
+                "r70rrrr88866665u",
+                "r00rrru86666655u",
+                ".rrrrru6666555u.",
+                "s.s.su66655555u.",
+                ".s.s.uu55555uu..",
+                "t..t...uuuuu....",
+                "................",
+                "................",
             },
         } },
     },
