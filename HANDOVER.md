@@ -5,8 +5,8 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 ## Where things stand
 
 - **Repo:** branch `phase-3b-predator`; `origin` is at `421c0e8` (the v0.11 playtest build). Everything since is local. Pushes and releases wait for the owner's go-ahead.
-- **Tests:** 1402 pass at `355df09` (2026-12-06 morning).
-- **Screen walk:** clean at `5c98f70` (the last change a screen could show), both all open and `WALK_FRESH=1`. Release check: PACKAGE CHECK CLEAN, release and playtest, at `5c98f70`.
+- **Tests:** 1434 pass at `2a20de1` (2026-12-06).
+- **Screen walk:** clean at `2a20de1`, both all open and `WALK_FRESH=1` (the agents' `WALK_LANG=qps` walks clean too). Release check: PACKAGE CHECK CLEAN, release and playtest, at `d99906b` (the agents' at `2a20de1`).
 - **The owner's delegation (2026-12-05, 22:00):** until the owner is back, agents' questions are decided by the orchestrator's recommendation and logged on the board under "Decided overnight", for the owner to review. Push, tag and release still need the owner.
 - **Working tree:** clean of tracked edits (no art agent is running). Untracked files that must never be committed: `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, and `.claude/`.
 
@@ -33,8 +33,9 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 
 ## Running or queued (see BOARD.md for the live state)
 
-- **W27 Part 2** (Opus, running): strings into lang/en.lua and all text through one module (Lang.canDraw from the fonts, so the pseudo-language uses the new accents; languages switched through `Text.setLanguage` by name, which the release gate looks for). Also W28's two bugs: HUNT AGAIN after a win skips the new-run reset (the "arena shrunk" report), and CONTINUE then HUNT AGAIN keeps the saved run's old Workshop trees.
-- **After Part 2** (queued on the board): the UI polish lane (the title's depth column overlap, the settings hint on a pad, a Deck glyph family, "Rift Gulper" in Gulper's Bane's text); the language menu and card layout room (L5); the achievement icons beside their names in RECORDS; Fusion Pixel and CJK (L4).
+- **Merged since the morning:** W27 Part 2 (all player text through say.lua and lang/en.lua; HUNT AGAIN after a win resets; a run after a continued one gets the profile's Workshop); W32 (the title's depth column, a Steam Deck prompt family, achievement badges in RECORDS, Gulper's Bane's text without the boss's name); W33 (the LANGUAGE row, the settings hint on a pad, cards two lines taller with cut text and the full text in a widening inspect pane).
+- **W34** (Sonnet, running): every screen fits the pseudo-language (the settings tab strip, the four-card pick's buttons and the HUD footer overflow today), and the last strings (crash screen, boss-move causes, per-language hyphenation).
+- **Next:** a QA sweep on the final HEAD (bot crashes, save round-trips, walks in qps); short texts for the ~84 cards cut on the four-card pick with a variant (owner or translators); Fusion Pixel and CJK (L4) and translations after content lock.
 - **Art waiting on the owner's picks:** the capsule concept before the full Steam set (A3); a look for the Shadow Twin, Husk Pod and the Pounding Heart cue (job 7); ART2's open items (the exe icon's pink bands, the drone thrall's pinkish body, Storm Gut reading as a cloud); redraws of the weakest achievement icons if wanted.
 
 ## Waiting on the owner
