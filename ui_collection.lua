@@ -432,10 +432,10 @@ function ui.drawAchievements(x, y, w, h)
             end
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(got and AMBER or IVORY, got and 1 or 0.75))
-            local name = a.name:upper()
+            local name, desc = Achievements.name(a):upper(), Achievements.desc(a)
             Say.print(name, lx + 26, cy, 0, math.min(1, nameW / math.max(1, Say.width(fonts.small, name))), 1)
             love.graphics.setColor(tint(IVORY, got and 0.75 or 0.62))
-            Say.print(a.desc, lx + 26 + nameW + 16, cy, 0, math.min(1, descW / math.max(1, Say.width(fonts.small, a.desc))), 1)
+            Say.print(desc, lx + 26 + nameW + 16, cy, 0, math.min(1, descW / math.max(1, Say.width(fonts.small, desc))), 1)
         end
     end
     -- The scroll track: the thumb, and (a click) a page up or down.

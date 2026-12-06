@@ -11,8 +11,8 @@ return {
         t.ok(#Achievements.LIST >= 40, "the list is the whole store's")
         local seen = {}
         for _, a in ipairs(Achievements.LIST) do
-            t.ok(type(a.name) == "string" and a.name ~= "", a.id .. " has a name")
-            t.ok(type(a.desc) == "string" and a.desc ~= "", a.id .. " has words")
+            t.ok(Achievements.name(a) ~= "" and not Lang.missing["achievement." .. a.id .. ".name"], a.id .. " has a name")
+            t.ok(Achievements.desc(a) ~= "" and not Lang.missing["achievement." .. a.id .. ".desc"], a.id .. " has words")
             t.ok(not a.hidden, a.id .. " is not hidden: the page shows every one")
             t.ok(not seen[a.id], a.id .. " twice")
             seen[a.id] = true
