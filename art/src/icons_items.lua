@@ -243,6 +243,7 @@
 --                      growing round it
 --   acid_rain        a mint heart, acid drops falling on it
 --   spore_storm      a lime heart grown with spore pods, a ring of spores round it
+--   pounding_heart   a coral heart, a pale dashed echo of it swelling out
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -367,6 +368,7 @@ return {
             "nacre_bulwark",
             "acid_rain",
             "spore_storm",
+            "pounding_heart",
         }, frames = {
             {
                 "................",
@@ -6109,6 +6111,24 @@ return {
                 "...CBBBAABB.....",
                 "....CBBBB.......",
                 "...C.BB.....C...",
+            },
+            {
+                "................",
+                ".......rrr......",
+                "...rrr.rpr.hhh..",
+                "...rpr.srr.hfh..",
+                "...srr.srr.hgg..",
+                "...ssrrrqrrrrr.t",
+                "t.sstrrrqrrqqqr.",
+                ".ssttrrrqqqqqqr.",
+                ".sstrrqrqqqqqqr.",
+                ".ssrrqrqqqqqqqr.",
+                "..ssqrrqqqqqrr..",
+                "..srrrqqqqqqr.t.",
+                ".t.srrqqqqqr....",
+                "...srrrqqrr..t..",
+                "..t.srrrr.......",
+                ".....rr.........",
             },
         } },
     },

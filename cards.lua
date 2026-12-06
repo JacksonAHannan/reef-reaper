@@ -992,7 +992,6 @@ Cards.DEFS = {
     },
     pounding_heart = {
         name = "Pounding Heart", part = "HEART", family = "BLOOD", rarity = "rare",
-        art = "adrenal_core",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 6 s your heart pounds; a dash bite in the next second hits three times as hard.",
             "Every 5 s your heart pounds; a dash bite in the next second hits three times as hard.",

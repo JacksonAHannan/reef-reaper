@@ -3323,6 +3323,17 @@ rebuilding the item set, so it may be redesigned.
     snapper 30x12 on the left, banded three times in `glow_dark`, in
     `mint_light` and `acid` sparks; a goby 14x6 low on the right keeping
     clear).
+    pounding_heart (`card_hd_33` frame 3; the heart in coral flesh as
+    plague_heart's, the plague gone: `coral` lit edge, `coral_light` shine,
+    `coral_mid` flesh, `coral_dark` band and groove, `coral_deep` rim, the
+    vena cava violet; mid-beat, a dashed `coral_light` echo of its outline
+    two pixels out; the dash as three speed lines, `coral_light` to
+    `coral_dark`, from the rim to a sea bream 30x12 on the left, a
+    `glow_dark` lateral stripe and `glow_light` spots on it, with three
+    bites torn out of its back, `coral_mid` and `coral` in each, blood
+    curling off in `coral_dark`; a blenny 16x6 darting off on the right,
+    `steel` streaks behind it). Blood Pulse already shows a heart in pulse
+    arcs, so this one swells instead.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
