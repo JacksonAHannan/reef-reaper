@@ -79,7 +79,9 @@ return {
 
     ["the packaging puts the notices into both downloads"] = function(t)
         local cmd = read("Package.cmd")
-        t.ok(cmd:find('HEAD ":(glob)*.lua" assets THIRD-PARTY-NOTICES.txt', 1, true), "into the .love")
+        -- (Whatever else the archive line packs.)
+        local archive = cmd:match("git archive %-%-format=zip[^\r\n]*") or ""
+        t.ok(archive:find(" THIRD-PARTY-NOTICES.txt", 1, true), "into the .love: " .. archive)
         t.ok(cmd:find("-Notices dist\\ReefReaper\\THIRD-PARTY-NOTICES.txt", 1, true), "and beside the exe")
     end,
 }
