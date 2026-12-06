@@ -212,9 +212,16 @@ local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
 -- do (LEVEL_DEPTH a wave after the first: 80 at wave 1, 432 at wave 12);
 -- the Moray's Jaw kills pay plain meat; Hungrier stops at 5 stacks; the
 -- chain's meat at x1.5.
+-- Then the owner, 2026-12-06, playtesting the gentler start: "Raise the base
+-- rate at which you level up with meat, players should get two level ups
+-- after wave 1." Wave 1's meat (at Threat 0, 105 fish) was worth 1.2-1.5
+-- levels of the Spitfin at 80 (the lab's beginner yardstick, a new profile's
+-- first run, both skills); at 44 it is worth 2.1-2.8, two levels. The whole
+-- curve follows (every level 0.55 as dear: 44 at wave 1, 238 at wave 12, before
+-- the fish scale).
 -- Rerolls are a per-run supply. Bosses arrive in Phase 4; until then
 -- clearing wave 12 wins.
-local LEVEL_MEAT = 80
+local LEVEL_MEAT = 44
 local LEVEL_DEPTH = 0.4                  -- (as the shop's prices: shop.lua Shop.DEPTH)
 -- Bites. A fish the Jaw devours drops JAW_MEAT times its meat. A dash bite
 -- eats the fish whole (the user's call, 2026-11-28: a bigger reward for the

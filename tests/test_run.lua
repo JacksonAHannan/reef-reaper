@@ -47,19 +47,39 @@ return {
         local n1, n2, n9 = Game.levelNeed(1, 1), Game.levelNeed(2, 1), Game.levelNeed(9, 1)
         local w2, w12 = Game.levelNeed(1, 2), Game.levelNeed(30, 12)
         Waves.BUDGET_BY_WAVE = table_
-        t.eq(n1, 80); t.eq(n2, 80); t.eq(n9, 80,
+        t.eq(n1, 44); t.eq(n2, 44); t.eq(n9, 44,
             "every level of a wave costs the same (so more meat is that much more growth)")
-        t.eq(w2, 112); t.eq(w12, 432,
+        t.eq(w2, 62); t.eq(w12, 238,
             "and more each wave deeper, as the shop's prices (the owner's pick, 2026-12-01)")
         local need = Game.levelNeed(1, g.wave, g.threat)
         for _ = 1, need - 1 do g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {}) end
         t.eq(g.level, 1); t.eq(g.xp, need - 1)
         g.pickups = { H.meatOnPlayer(g) }; g:update(DT, {})
-        t.eq(g.level, 2, "the 80th piece levels up")
+        t.eq(g.level, 2, "the 44th piece levels up")
         t.eq(g.levelsBanked, 1)
         t.ok(H.hasEvent(g, "levelup"), "levelup event")
         t.eq(g.mode, "playing", "the level waits for the wave's end")
         t.eq(g.meat, need, "every piece eaten is meat to spend too")
+    end,
+
+    ["two levels from wave 1's meat (the owner, 2026-12-06), at Threat 0 and at Threat 5"] = function(t)
+        -- The meat a new profile's first wave brought in the lab's beginner
+        -- yardstick (`lovec lab beginner`, the Spitfin, both skills, at the
+        -- level cost of 80 meat: 1.15 to 1.52 levels of wave 1's 158 meat).
+        -- A Threat's fish bring that much meat in proportion to their number.
+        local Threat = require("threat")
+        local fewest, most = 1.15 * 158, 1.52 * 158
+        for _, threat in ipairs({ 0, 5 }) do
+            local scale = Threat.fishFactor(threat) / Threat.fishFactor(0)
+            for _, meat in ipairs({ fewest, most }) do
+                local g = quiet(H.started(1))
+                g.threat = threat
+                g.stats.meatMult, g.threatRules.meat, g.tideRules.meat = 1, 1, 1
+                Game.gainMeat(g, math.floor(meat * scale))
+                t.eq(g.levelsBanked, 2, string.format("Threat %d: %d meat is two levels of wave 1", threat, math.floor(meat * scale)))
+                t.eq(g.level, 3)
+            end
+        end
     end,
 
     ["every kill drops meat; a dash bite eats the fish whole for four times its meat"] = function(t)

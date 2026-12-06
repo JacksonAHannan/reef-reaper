@@ -87,7 +87,7 @@ return {
     ["a level costs the wave's fish scale times as much"] = function(t)
         local Game = require("game")
         for w = 1, 13 do
-            t.eq(Game.levelNeed(1, w), math.floor(80 * (1 + 0.4 * (w - 1)) * Waves.fishScale(w) + 0.5), "wave " .. w)
+            t.eq(Game.levelNeed(1, w), math.floor(44 * (1 + 0.4 * (w - 1)) * Waves.fishScale(w) + 0.5), "wave " .. w)
         end
         for _, w in ipairs({ 1, 5, 12 }) do
             local b1, _, n1 = withTable(flat(1), w)
