@@ -61,40 +61,39 @@ end
 -- by purpose, familiar labels, the current tab always in sight, every input
 -- able to reach every part): GAME, VIDEO, AUDIO, CONTROLS, ACCESSIBILITY.
 -- Tab and Q/E (PageUp/PageDown; a pad's LB/RB; a click) change the tab, the
--- Collection's own keys for its groups. Each row is ui.SETTING[id]: its
--- label, its help line, value() (the text at its right; nil for a button
--- row, drawn centred), and change(dir) (dir 1: right or Enter; -1: left; it
+-- Collection's own keys for its groups. Each row is ui.SETTING[id]: its key
+-- (its label and help line: lang/en.lua "setting.<key>.label" and ".help";
+-- or its own label, and help as a function), value() (the text at its
+-- right; nil for a button row, drawn centred), and change(dir) (dir 1: right or Enter; -1: left; it
 -- returns "nosave" when it saves nothing or plays its own sound).
-local function onOff(v) return v and "ON" or "OFF" end
-local function pct(v) return string.format("%d%%", math.floor((v or 1) * 100 + 0.5)) end
+local function onOff(v) return Lang.t(v and "setting.value.on" or "setting.value.off") end
+local function pct(v) return Lang.t("setting.value.percent", { n = math.floor((v or 1) * 100 + 0.5) }) end
 ui.SETTING = {
-    aimAssist = { label = "DASH AIM ASSIST", help = "Your dash bends a little toward the fish most in line with it.",
+    aimAssist = { key = "aim_assist",
         value = function() return onOff(app.settings.aimAssist ~= false) end,
         change = function()
             app.settings.aimAssist = (app.settings.aimAssist == false)
             if app.game then app.game:setAimAssist(app.settings.aimAssist) end
         end },
-    tips = { label = "TIPS", help = "A short note the first time each part of the game appears.",
+    tips = { key = "tips",
         value = function() return onOff(app.settings.tips ~= false) end,
         change = function()
             app.settings.tips = (app.settings.tips == false)
             if not app.settings.tips then ui.tipNow, ui.tipQueue = nil, {} end
         end },
-    credits = { label = "CREDITS", help = "Who made the game, and with what.",
+    credits = { key = "credits",
         change = function(dir) if dir == 1 then ui.openCredits() end; return "nosave" end },
-    erase = { label = "ERASE PROGRESS",
+    erase = { key = "erase",
         help = function()
             -- What the erase did, for a few seconds after (the owner's list: a
             -- confirmation a player sees, not only one with the cheats on).
             local n = ui.eraseNote
             if n and now() - n.t0 < ui.ERASE_NOTE_SECONDS then return Lang.t(n.key) end
-            if not ui.settingEnabled("erase") then return "Only from the title screen, between runs." end
-            if ui.eraseArmed and now() - ui.eraseArmed < 3 then
-                return "All Pearls, unlocks, records and cards found go. Press again."
-            end
-            return "Start afresh: every Pearl, unlock, record and card found. Asks twice."
+            if not ui.settingEnabled("erase") then return Lang.t("setting.erase.help_title_only") end
+            if ui.eraseArmed and now() - ui.eraseArmed < 3 then return Lang.t("setting.erase.help_armed") end
+            return Lang.t("setting.erase.help")
         end,
-        label2 = function() return (ui.eraseArmed and now() - ui.eraseArmed < 3) and "PRESS AGAIN TO ERASE" or nil end,
+        label2 = function() return (ui.eraseArmed and now() - ui.eraseArmed < 3) and Lang.t("setting.erase.again") or nil end,
         enabled = function() return app.game ~= nil and app.game.mode == "title" end,
         change = function(dir)
             if dir ~= 1 then return "nosave" end
@@ -107,21 +106,22 @@ ui.SETTING = {
             end
             return "nosave"
         end },
-    fullscreen = { label = "FULLSCREEN",
+    fullscreen = { key = "fullscreen",
         help = function()          -- (a pad has no F11)
             return Lang.t(app.lastDevice == "gamepad" and "setting.fullscreen.help_pad" or "setting.fullscreen.help")
         end,
         value = function() return onOff(app.settings.fullscreen) end,
         change = function() app.settings.fullscreen = not app.settings.fullscreen; ui.applyFullscreen() end },
-    hudScale = { label = "HUD SCALE", help = "Size of the HUD, footer and in-play messages.",
+    hudScale = { key = "hud_scale",
         value = function() return pct(app.settings.hudScale) end,
         change = function(dir) app.settings.hudScale = Settings.stepScale(app.settings.hudScale, dir) end },
-    motion = { label = "MOTION", help = "How much the screen shakes and the cards spring and sway.",
+    motion = { key = "motion",
         value = function() return pct(app.settings.motion) end,
         change = function(dir) app.settings.motion = Settings.stepMotion(app.settings.motion, dir) end },
-    music = { label = "MUSIC",
+    music = { key = "music",
         help = function()
-            return Settings.musicStyle(app.settings.music) .. (ui.musicPreview and "  (playing now)" or "  (left/right to hear each)")
+            return Lang.t(ui.musicPreview and "setting.music.help_playing" or "setting.music.help",
+                { style = Settings.musicStyle(app.settings.music) })
         end,
         value = function() return Settings.musicName(app.settings.music) end,
         change = function(dir)
@@ -131,56 +131,55 @@ ui.SETTING = {
             Sound.restartMusic()
             ui.musicPreview = true
         end },
-    musicVol = { label = "MUSIC VOLUME", help = "How loud the music plays.",
+    musicVol = { key = "music_volume",
         value = function() return pct(app.settings.musicVol) end,
         change = function(dir)
             app.settings.musicVol = Settings.stepVolume(app.settings.musicVol, dir)
             Sound.setVolumes(app.settings.musicVol, app.settings.sfxVol)
         end },
-    sfxVol = { label = "EFFECTS VOLUME", help = "How loud every sound effect plays.",
+    sfxVol = { key = "effects_volume",
         value = function() return pct(app.settings.sfxVol) end,
         change = function(dir)
             app.settings.sfxVol = Settings.stepVolume(app.settings.sfxVol, dir)
             Sound.setVolumes(app.settings.musicVol, app.settings.sfxVol)
         end },
-    rumble = { label = "RUMBLE", help = "Controller: the pad shakes when you are hit, at the Jaw and at big moments.",
+    rumble = { key = "rumble",
         value = function() return onOff(app.settings.rumble ~= false) end,
         change = function()
             app.settings.rumble = (app.settings.rumble == false)
             if app.settings.rumble then rumble(0.5, 0.5, 0.18)         -- (a taste of it, on a pad)
             elseif app.lastPad and app.lastPad:isConnected() then pcall(app.lastPad.setVibration, app.lastPad) end
         end },
-    reducedMotion = { label = "REDUCED MOTION", help = "No shake, flashes or camera glide; still menus.",
+    reducedMotion = { key = "reduced_motion",
         value = function() return onOff(app.settings.reducedMotion) end,
         change = function() app.settings.reducedMotion = not app.settings.reducedMotion end },
-    reduceFlash = { label = "FLASHES", help = "Reduced: softer screen flashes and slower colour changes.",
-        value = function() return app.settings.reduceFlash and "REDUCED" or "FULL" end,
+    reduceFlash = { key = "flashes",
+        value = function() return Lang.t(app.settings.reduceFlash and "setting.value.reduced" or "setting.value.full") end,
         change = function() app.settings.reduceFlash = not app.settings.reduceFlash end },
-    shotContrast = { label = "ENEMY SHOTS", help = "How hard enemy shots stand out: darker rings round them, quieter shots of yours.",
-        value = function() return Settings.SHOT_CONTRAST[app.settings.shotContrast or 1] or "STANDARD" end,
+    shotContrast = { key = "enemy_shots",
+        value = function() return Lang.t("setting.value." .. (Settings.SHOT_CONTRAST[app.settings.shotContrast or 1] or "standard")) end,
         change = function(dir) app.settings.shotContrast = Settings.stepContrast(app.settings.shotContrast, dir) end },
-    colourblind = { label = "FAMILY COLOURS",
-        help = "COLOURBLIND: the seven families in colours chosen to stay apart with every common colour blindness.",
-        value = function() return app.settings.colourblind and "COLOURBLIND" or "STANDARD" end,
+    colourblind = { key = "family_colours",
+        value = function() return Lang.t(app.settings.colourblind and "setting.value.colourblind" or "setting.value.standard") end,
         change = function()
             app.settings.colourblind = not app.settings.colourblind
             ui.applyFamilyColours()
         end },
     -- The creature's readability (clarity.lua; 2026-12-05, the owner's
     -- pick), each its own switch, on by default; drawn in code (stand-ins).
-    creatureMarker = { label = "CREATURE MARKER", help = "A mint outline on your creature over every effect, and a core over shots too. (A trial look.)",
+    creatureMarker = { key = "creature_marker",
         value = function() return onOff(app.settings.creatureMarker) end,
         change = function() app.settings.creatureMarker = not app.settings.creatureMarker end },
-    fadeOwnFx = { label = "YOUR EFFECTS NEAR YOU", help = "Your own pools, bursts, rings and spores thin out close to your creature. Enemy shots never fade. (A trial look.)",
-        value = function() return app.settings.fadeOwnFx and "FADED" or "FULL" end,
+    fadeOwnFx = { key = "your_effects",
+        value = function() return Lang.t(app.settings.fadeOwnFx and "setting.value.faded" or "setting.value.full") end,
         change = function() app.settings.fadeOwnFx = not app.settings.fadeOwnFx end },
-    chitinPips = { label = "CHITIN AT YOUR CREATURE", help = "Your chitin layers as pips over your creature: faint, lit by a hit or low chitin. (A trial look.)",
+    chitinPips = { key = "chitin_pips",
         value = function() return onOff(app.settings.chitinPips) end,
         change = function() app.settings.chitinPips = not app.settings.chitinPips end },
-    gameSpeed = { label = "GAME SPEED", help = "The whole game slowed, the swarm and you alike: more time to see and react.",
+    gameSpeed = { key = "game_speed",
         value = function() return pct(app.settings.gameSpeed) end,
         change = function(dir) app.settings.gameSpeed = Settings.stepSpeed(app.settings.gameSpeed, dir) end },
-    back = { label = "BACK", help = "",
+    back = { key = "back", help = "",
         change = function()
             ui.settingsOpen, ui.musicPreview, ui.eraseArmed = false, false, nil
             Sound.play("pickup")
@@ -205,7 +204,7 @@ for _, a in ipairs(Controls.KEY_ACTIONS) do
         end,
         enabled = function() return app.lastDevice ~= "gamepad" end,
         value = function(id)
-            if ui.settingsCapture == id then return "PRESS A KEY" end
+            if ui.settingsCapture == id then return Lang.t("setting.value.press_key") end
             return Controls.keyName(Controls.keys[a])
         end,
         change = function(dir, id)
@@ -220,7 +219,7 @@ for _, a in ipairs(Controls.KEY_ACTIONS) do
             return true
         end }
 end
-ui.SETTING.keysReset = { label = "RESET KEYS", help = "Every key back to its first: WASD, Shift, Space, P, I, M.",
+ui.SETTING.keysReset = { key = "reset_keys",
     change = function(dir)
         if dir ~= 1 then return "nosave" end
         Controls.applyKeys({})
@@ -233,7 +232,7 @@ ui.SETTING.keysReset = { label = "RESET KEYS", help = "Every key back to its fir
 for _, b in ipairs(Controls.PAD_BUTTONS) do
     ui.SETTING["pad_" .. b] = {
         label = Controls.PAD_NAMES.xbox[b] .. " / " .. Controls.PAD_NAMES.playstation[b],
-        help = "What this button does in play (the menus keep their own).",
+        help = function() return Lang.t("setting.pad.help") end,
         value = function() return Controls.PAD_ACTION_NAMES[Controls.padMap[b]] end,
         change = function(dir)
             Controls.stepPadAction(b, dir)
@@ -241,7 +240,7 @@ for _, b in ipairs(Controls.PAD_BUTTONS) do
             ui.footerKey = nil                                     -- (the prompts read the new map)
         end }
 end
-ui.SETTING.padReset = { label = "RESET BUTTONS", help = "Every button back to its first: A and RB dash, B and LB the Jaw, Y YOUR BODY.",
+ui.SETTING.padReset = { key = "reset_buttons",
     change = function(dir)
         if dir ~= 1 then return "nosave" end
         Controls.setPadMap({})
@@ -252,15 +251,16 @@ ui.SETTING.padReset = { label = "RESET BUTTONS", help = "Every button back to it
         return "nosave"
     end }
 
+-- The tabs: each one's words, lang/en.lua "settings.tab.<key>" (ui.settingsTabLabel).
 ui.SETTINGS_TABS = {
-    { label = "GAME", rows = { "aimAssist", "tips", "credits", "erase", "back" } },
-    { label = "VIDEO", rows = { "fullscreen", "hudScale", "motion", "back" } },
-    { label = "AUDIO", rows = { "music", "musicVol", "sfxVol", "back" } },
-    { label = "KEYBOARD", rows = { "key_up", "key_down", "key_left", "key_right", "key_dash", "key_jaw", "key_pause",
+    { key = "game", rows = { "aimAssist", "tips", "credits", "erase", "back" } },
+    { key = "video", rows = { "fullscreen", "hudScale", "motion", "back" } },
+    { key = "audio", rows = { "music", "musicVol", "sfxVol", "back" } },
+    { key = "keyboard", rows = { "key_up", "key_down", "key_left", "key_right", "key_dash", "key_jaw", "key_pause",
         "key_body", "key_mute", "keysReset", "back" } },
-    { label = "CONTROLLER", rows = { "pad_a", "pad_b", "pad_x", "pad_y", "pad_leftshoulder", "pad_rightshoulder",
+    { key = "controller", rows = { "pad_a", "pad_b", "pad_x", "pad_y", "pad_leftshoulder", "pad_rightshoulder",
         "pad_lefttrigger", "pad_righttrigger", "rumble", "padReset", "back" } },
-    { label = "ACCESSIBILITY", rows = { "reducedMotion", "reduceFlash", "shotContrast", "colourblind", "gameSpeed",
+    { key = "accessibility", rows = { "reducedMotion", "reduceFlash", "shotContrast", "colourblind", "gameSpeed",
         "creatureMarker", "fadeOwnFx", "chitinPips", "back" } },
 }
 ui.SETTINGS_W, ui.SETTINGS_H = 960, 688
@@ -278,12 +278,21 @@ function ui.settingEnabled(id)
     return not (S and S.enabled) or S.enabled()
 end
 
+-- A row's label: its key's words, or its own (the keys' and buttons' rows).
+function ui.settingLabel(id)
+    local S = ui.SETTING[id]
+    if S.key then return Lang.t("setting." .. S.key .. ".label") end
+    return S.label
+end
+function ui.settingsTabLabel(tb) return Lang.t("settings.tab." .. tb.key) end
+
 -- The help line under the rows.
 function ui.settingHelp(id)
     local S = ui.SETTING[id]
     if not S then return "" end
     if type(S.help) == "function" then return S.help() end
-    return S.help or ""
+    if S.help then return S.help end                                  -- (BACK's: none)
+    return S.key and Lang.t("setting." .. S.key .. ".help") or ""
 end
 
 function ui.openSettings()
@@ -366,12 +375,12 @@ end
 function ui.settingsTabRects(x, y)
     local pad, gap = 9, 6
     local total = 0
-    for _, tb in ipairs(ui.SETTINGS_TABS) do total = total + Say.width(fonts.hud, tb.label) + 2 * pad end
+    for _, tb in ipairs(ui.SETTINGS_TABS) do total = total + Say.width(fonts.hud, ui.settingsTabLabel(tb)) + 2 * pad end
     total = total + gap * (#ui.SETTINGS_TABS - 1)
     local cx, out = x + (ui.SETTINGS_W - total) / 2, {}
     local th = Say.height(fonts.hud) + 12
     for i, tb in ipairs(ui.SETTINGS_TABS) do
-        local tw = Say.width(fonts.hud, tb.label) + 2 * pad
+        local tw = Say.width(fonts.hud, ui.settingsTabLabel(tb)) + 2 * pad
         out[i] = { cx, y + ui.SETTINGS_TABS_Y, tw, th }
         cx = cx + tw + gap
     end
@@ -382,7 +391,7 @@ function ui.drawSettingsBody(x, y)
     local w, h = ui.SETTINGS_W, ui.SETTINGS_H
     drawPanel(x, y, w, h)
     love.graphics.setFont(fonts.mid)
-    ui.heading("SETTINGS", x, y + 34, w, AMBER, CORAL, 3)
+    ui.heading(Lang.t("settings.title"), x, y + 34, w, AMBER, CORAL, 3)
 
     -- The tabs: the current one lit, the rest dim.
     love.graphics.setFont(fonts.hud)
@@ -390,7 +399,7 @@ function ui.drawSettingsBody(x, y)
         local on = i == ui.settingsTab
         ui.button(on and "focus" or "normal", r[1], r[2], r[3], r[4])
         love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.6))
-        Say.printf(ui.SETTINGS_TABS[i].label, r[1], r[2] + math.floor((r[4] - Say.height(fonts.hud)) / 2), r[3], "center")
+        Say.printf(ui.settingsTabLabel(ui.SETTINGS_TABS[i]), r[1], r[2] + math.floor((r[4] - Say.height(fonts.hud)) / 2), r[3], "center")
     end
 
     local rowW, rowH = w - 120, ui.SETTINGS_PITCH - 4
@@ -406,12 +415,12 @@ function ui.drawSettingsBody(x, y)
         love.graphics.setFont(fonts.hud)
         local value = ui.settingValue(id)
         if not value then
-            local label = (S.label2 and S.label2()) or S.label
+            local label = (S.label2 and S.label2()) or ui.settingLabel(id)
             love.graphics.setColor(tint((S.label2 and S.label2()) and CORAL or IVORY, enabled and 1 or 0.5))
             Say.printf(label, rx, ty, rowW, "center")
         else
             love.graphics.setColor(tint(IVORY, 1))
-            Say.print(S.label, rx + 18, ty)
+            Say.print(ui.settingLabel(id), rx + 18, ty)
             Say.printf(value, rx, ty, rowW - 46, "right")
             love.graphics.setColor(tint(AMBER, focused and 1 or 0.6))
             Say.print("<", rx + rowW - 46 - Say.width(fonts.hud, value) - 28, ty)
@@ -427,8 +436,7 @@ function ui.drawSettingsBody(x, y)
     local back = kb and "ESC" or p.back
     local tabs = kb and "Q/E" or ((p == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB")
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. tabs .. "  TAB   " .. back .. "  BACK",
-        x + 20, y + h - 56, w - 40, "center")
+    Say.printf(Lang.t("settings.footer", { tabs = tabs, back = back }), x + 20, y + h - 56, w - 40, "center")
 end
 
 -- The mouse in the settings (2026-12-05: the panel was keys and pad only,
@@ -511,18 +519,20 @@ end
 
 -- Credits (the GAME tab's CREDITS; the owner, 2026-12-05: credited as
 -- Ulysses Bloom, the studio Ulysses Bloom Studios): a panel over the
--- settings; any key, button or click closes it.
+-- settings; any key, button or click closes it. Each line: its words (key:
+-- lang/en.lua; text: the game's and the studio's names, as they are) and
+-- its kind.
 ui.CREDITS = {
-    { "REEF REAPER", "big" },
-    { "A GAME BY ULYSSES BLOOM", "head" },
-    { "ULYSSES BLOOM STUDIOS", "studio" },
-    { "" },
-    { "MADE WITH", "label" }, { "LOVE, the free 2D game framework (love2d.org), under the zlib licence" },
-    { "SOUND EFFECTS", "label" }, { "Kenney's CC0 packs (kenney.nl), processed, and synthesised for the game" },
-    { "MUSIC", "label" }, { "Written for the game in Strudel (strudel.cc); the bosses' layers in LMMS (lmms.io)" },
-    { "REFERENCE", "label" }, { "Deep-sea photographs in the public domain and under Creative Commons" },
-    { "" },
-    { "THANK YOU FOR PLAYING", "head" },
+    { text = "REEF REAPER", kind = "big" },
+    { key = "credits.by", kind = "head" },
+    { text = "ULYSSES BLOOM STUDIOS", kind = "studio" },
+    { text = "" },
+    { key = "credits.made_with.label", kind = "label" }, { key = "credits.made_with.text" },
+    { key = "credits.sound.label", kind = "label" }, { key = "credits.sound.text" },
+    { key = "credits.music.label", kind = "label" }, { key = "credits.music.text" },
+    { key = "credits.reference.label", kind = "label" }, { key = "credits.reference.text" },
+    { text = "" },
+    { key = "credits.thanks", kind = "head" },
 }
 function ui.openCredits()
     ui.creditsOpen, ui.creditsT0 = true, now()
@@ -547,7 +557,7 @@ function ui.drawCredits()
             return Say.height(font) * math.max(1, #lines)
         end
         for _, line in ipairs(ui.CREDITS) do
-            local text, kind = line[1], line[2]
+            local text, kind = line.key and Lang.t(line.key) or line.text, line.kind
             if kind == "big" then
                 love.graphics.setFont(fonts.big)
                 local bh = Say.height(fonts.big)
@@ -584,7 +594,8 @@ function ui.drawCredits()
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        Say.printf(((app.lastDevice ~= "gamepad") and Lang.t("prompt.any_key") or p.back) .. "  BACK", x, y + h - 40, w, "center")
+        Say.printf(Lang.t("prompt.back", { key = (app.lastDevice ~= "gamepad") and Lang.t("prompt.any_key") or p.back }),
+            x, y + h - 40, w, "center")
     end, nil, nil, nil, 0, ui.pop(ui.creditsT0), 0, 0.6)
 end
 

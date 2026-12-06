@@ -164,4 +164,28 @@ return {
         s.colourblind = true
         t.eq(Settings.parse(Settings.serialize(s)).colourblind, true)
     end,
+
+    -- (The panel and the credits are drawn only in the game: these read
+    -- ui_settings.lua for the keys its rows, tabs and credits name.)
+    ["every settings row, tab, value and credits line has its words in English"] = function(t)
+        local Lang = require("lang")
+        local S = love.filesystem.load("source.lua")()
+        local text = S.read("ui_settings.lua")
+        local rows, n = text:sub(text:find("ui.SETTING = {", 1, true), text:find("ui.SETTINGS_W", 1, true)), 0
+        for key in rows:gmatch('key = "([%w_]+)"') do
+            n = n + 1
+            local label = (key:find("^[a-z]+$") and rows:find('{ key = "' .. key .. '", rows', 1, true))
+                and ("settings.tab." .. key) or ("setting." .. key .. ".label")
+            t.ok(Lang.has(label), label)
+        end
+        t.ok(n >= 28, "the rows and tabs: " .. n)
+        for key in text:gmatch('Lang%.t%("([%w_.]+)"') do
+            if not key:find("%.$") then t.ok(Lang.has(key), key) end          -- (a key built from parts: below)
+        end
+        for key in text:gmatch('key = "(credits%.[%w_.]+)"') do t.ok(Lang.has(key), key) end
+        for _, step in ipairs(Settings.SHOT_CONTRAST) do t.ok(Lang.has("setting.value." .. step), step) end
+        for _, m in ipairs(Settings.MUSIC) do
+            t.ok(Lang.has("music." .. m.id .. ".name") and Lang.has("music." .. m.id .. ".style"), m.id)
+        end
+    end,
 }

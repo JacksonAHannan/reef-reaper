@@ -41,6 +41,7 @@
 --                  older file without them gets them on).
 
 local Controls = require("controls")
+local Lang = require("lang")
 local Settings = {}
 -- Each keyboard action's field.
 Settings.KEY_FIELD = { up = "keyUp", down = "keyDown", left = "keyLeft", right = "keyRight", dash = "keyDash",
@@ -59,13 +60,14 @@ Settings.HUD_SCALES = { 1, 1.25, 1.5 }
 Settings.MOTION_STEPS = { 0, 0.25, 0.5, 0.75, 1 }
 
 -- The songs (assets/music/<id>.wav), in the order the MUSIC option cycles;
--- the chosen one plays on every screen, the title too.
+-- the chosen one plays on every screen, the title too. Their names and
+-- styles: lang/en.lua "music.<id>.*".
 Settings.MUSIC = {
-    { id = "frenzy",   name = "BLOOD IN THE WATER", style = "Triumphant synth anthem, 140 BPM" },
-    { id = "neon",     name = "NEON ABYSS",     style = "Darksynth drive, 138 BPM" },
-    { id = "lumen",    name = "LUMEN DRIFT",    style = "Liquid drum & bass, 172 BPM" },
-    { id = "tidal",    name = "TIDAL RAVE",     style = "Euphoric trance, 140 BPM" },
-    { id = "shallows", name = "SHALLOWS",       style = "The original dreamy techno, 126 BPM" },
+    { id = "frenzy" },
+    { id = "neon" },
+    { id = "lumen" },
+    { id = "tidal" },
+    { id = "shallows" },
 }
 
 local function musicIndex(id)
@@ -76,11 +78,11 @@ local function musicIndex(id)
 end
 
 function Settings.musicName(id)
-    return Settings.MUSIC[musicIndex(id) or 1].name
+    return Lang.t("music." .. Settings.MUSIC[musicIndex(id) or 1].id .. ".name")
 end
 
 function Settings.musicStyle(id)
-    return Settings.MUSIC[musicIndex(id) or 1].style
+    return Lang.t("music." .. Settings.MUSIC[musicIndex(id) or 1].id .. ".style")
 end
 
 -- The song dir steps away in MUSIC (1 = next), wrapping round.
@@ -107,7 +109,7 @@ end
 
 -- How strongly enemy shots stand out (main.lua fx.SHOT_LEVELS): research/
 -- projectile-clarity.md, R9.
-Settings.SHOT_CONTRAST = { "STANDARD", "CLEAR", "HIGH CONTRAST" }
+Settings.SHOT_CONTRAST = { "standard", "clear", "high_contrast" }     -- (their words: lang/en.lua "setting.value.<step>")
 
 -- The contrast step dir away (1 = more), stopping at the ends.
 function Settings.stepContrast(current, dir)
