@@ -3393,8 +3393,21 @@ local function applyUpgrades(state)
   state.jawMaws = creatureDef.jawWeapon and require("body").maws(state) or nil   -- (the Moray's kills a charge)
   state.snapMaws = creatureDef.dashBurst and require("body").maws(state) or nil   -- (the Eel's snaps a dash)
   local s = state.stats
+  -- A new layer of chitin arrives filled. A layer given up with its card (the
+  -- tray, a sale, a swap) leaves with it, the empty ones first, and comes back
+  -- as it left (state.layersBare): a card moved out and back mends nothing,
+  -- and a sale leaves no more chitin than there is room for. (A spare layer
+  -- over the most stays.)
   if before and s.shieldMax > before.shieldMax then
-    state.shields = math.min(s.shieldMax, state.shields + s.shieldMax - before.shieldMax)
+    local gained = s.shieldMax - before.shieldMax
+    local bare = math.min(gained, state.layersBare or 0)
+    if bare > 0 then state.layersBare = state.layersBare - bare end
+    state.shields = math.min(s.shieldMax, state.shields + gained - bare)
+  elseif before and s.shieldMax < before.shieldMax then
+    local lost = before.shieldMax - s.shieldMax
+    local bare = math.min(lost, math.max(0, before.shieldMax - state.shields))
+    if bare > 0 then state.layersBare = (state.layersBare or 0) + bare end
+    state.shields = state.shields - (lost - bare)
   end
   if before and state.dashCharges then
     if s.dashCharges > before.dashCharges then
@@ -3406,6 +3419,15 @@ local function applyUpgrades(state)
       table.remove(regen, Game.slowestDashRegen(state))
     end
   end
+end
+
+-- A lasting change (a level's stat, a boss's graft) is no card given up: a
+-- layer it adds arrives filled, and one it takes leaves no empty place.
+local function applyLasting(state)
+  local bare = state.layersBare
+  state.layersBare = nil
+  applyUpgrades(state)
+  state.layersBare = bare
 end
 
 -- Whether the run under way has system (milestones.lua: a new profile meets
@@ -3854,7 +3876,7 @@ function Game:start(seed)
   state.draftRng = RNG.new(state.runSeed * 31 + 7)
   state.upgrades, state.items, state.passed, state.bossPickDue = {}, {}, {}, false
   state.tiers = {}
-  state.stats = nil
+  state.stats, state.layersBare = nil, nil
   applyUpgrades(state)
   state.threatRules = require("threat").rules(state.threat)
   state.run = newRun()
@@ -4037,11 +4059,11 @@ function Game:draftPick(i)
     require("grafts").take(state, id)
     require("graftfx").setup(state)
     state.graftThisBoss = id                          -- (the molt's moment names it)
-    applyUpgrades(state)
+    applyLasting(state)
     state.shields = math.min(state.shields, state.stats.shieldMax)   -- (a bell's layer goes as it grows)
     state.run.grafts = state.run.grafts or {}
     state.run.grafts[#state.run.grafts + 1] = id
-    applyUpgrades(state)
+    applyLasting(state)
     local x, y = playerCenter(state)
     emit(state, "graft", x, y, { id = id })
     continuePicks(state)
@@ -4053,7 +4075,7 @@ function Game:draftPick(i)
     state.levelsBanked = math.max(0, state.levelsBanked - 1)
     state.run.stats = state.run.stats or {}
     state.run.stats[#state.run.stats + 1] = id
-    applyUpgrades(state)
+    applyLasting(state)
     local x, y = playerCenter(state)
     emit(state, "statbuff", x, y, { stat = id })
     continuePicks(state)
