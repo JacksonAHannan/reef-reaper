@@ -171,6 +171,22 @@ with the music. Bosses go further.
      code. The Coiler's body draws `coiler_body_adult` / `_elder` when a
      sheet of that name is drawn, else `coiler_body`. Left: the owner sees
      them in play.
+   - Progress (2026-12-05, ART3, readiness A2): **Coiler bodies drawn**:
+     `coiler_body_adult` (the base's ring with a magenta_dark chevron
+     across it, pointing at the head like the adult head's; it flares
+     magenta at the light's peak and fades magenta_mid, so a magenta pulse
+     runs down the coil with the blue; the tail's taper carries a second
+     chevron and a magenta spark before the lit tip) and
+     `coiler_body_elder` (the wine band grown a row broader, a slate scar
+     in the band above it; an elder's light, two flank pixels at rest, the
+     rim glow_dark as the light passes, the flanks glow_mid at its peak;
+     the tail tip lit only glow_mid), both to coiler_body's contract (5x8,
+     pivot 2,2, faces up, link 4, segment 4 frames 120/100/140/100 and
+     tail 1 frame 167, each with `_glow`). fx_enemies.lua fx.coilBody
+     already draws them: checked in a scratch render of a coiling Coiler
+     in each form (juvenile base, adult and elder each with its own body).
+     Weak spot: the elder's scar is one slate pixel a ring and reads only
+     close up; the elder reads as darker and dimmer rather than scarred.
 
 35. [ ] **The creature's own spawn, lit for the dark depths** (2026-12-05,
    the owner: "creatures spawning from the player, like brood or undead,

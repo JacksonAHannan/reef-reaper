@@ -70,6 +70,8 @@ return {
     { name = "eray_elder", tier = 1, group = "enemies" },
     { name = "coiler_adult", tier = 1, group = "enemies" },
     { name = "coiler_elder", tier = 1, group = "enemies" },
+    { name = "coiler_body_adult", tier = 1, group = "enemies" },
+    { name = "coiler_body_elder", tier = 1, group = "enemies" },
     { name = "wrasse_adult", tier = 1, group = "enemies" },
     { name = "wrasse_elder", tier = 1, group = "enemies" },
     -- The champions, one a depth (2026-12-04, art/QUEUE.md job 25), hand-drawn at their own size

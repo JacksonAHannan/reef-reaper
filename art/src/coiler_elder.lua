@@ -13,7 +13,7 @@
 --          ember_light)
 --   idle   4 frames (300, 120, 160, 320) and rear 3 frames (200, 200, 300,
 --          once), as the base
--- Its body stays coiler_body's (main.lua draws no form of it).
+-- Its body is coiler_body_elder's (fx_enemies.lua fx.coilBody).
 -- Same contract as coiler: frame 13x18, hitbox 1,2 11x11, anchor (6.5, 7.5),
 -- the neck's end 10 art px behind the anchor.
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/coiler_elder.pxo is the master copy
