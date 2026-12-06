@@ -2,6 +2,7 @@
 -- from main.lua (2026-12-05); its functions fill app.ui.
 
 local Dev = require("dev")
+local Say = require("say")
 local app = require("app")
 local Game = require("game")
 local Save = require("save")
@@ -63,12 +64,12 @@ function ui.drawDev()
     end
     local line = table.concat(parts, "   ")
     love.graphics.setFont(fonts.small)
-    local w, lh = fonts.small:getWidth(line), fonts.small:getHeight()
+    local w, lh = Say.width(fonts.small, line), Say.height(fonts.small)
     local x, y = math.floor((VIEW_W - w) / 2), VIEW_H - 52
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
     love.graphics.rectangle("fill", x - 8, y - 4, w + 16, lh + 8)
     love.graphics.setColor(tint(VIOLET, 1))
-    love.graphics.print(line, x, y)
+    Say.print(line, x, y)
     local n = ui.devNote
     if n and now() - n.t0 < 1.6 then
         ui.shadowPrintf(n.text, 0, y - lh - 12, VIEW_W, "center", VIOLET, 1)
@@ -82,13 +83,13 @@ function ui.drawDev()
         local pace = string.format("PACE  WAVE %d %s  TIME %s  TAIL %s  WAIT %s  KILLS/S %.2f  NO-KILL %.0fs  LAYERS %d  LEFT %d",
             w.wave, (w.theme ~= "" and w.theme:upper() or "PLAIN"), ms(w.time), ms(w.tail), ms(w.wait),
             (w.time > 0) and (w.kills / w.time) or 0, w.gap, w.layers, app.game.budgetLeft or 0)
-        local pw = fonts.small:getWidth(pace)
+        local pw = Say.width(fonts.small, pace)
         local px = math.floor((VIEW_W - pw) / 2)
         local py = y - lh - 12 - ((n and now() - n.t0 < 1.6) and (lh + 8) or 0)
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
         love.graphics.rectangle("fill", px - 8, py - 4, pw + 16, lh + 8)
         love.graphics.setColor(tint(MINT, 1))
-        love.graphics.print(pace, px, py)
+        Say.print(pace, px, py)
     end
 end
 

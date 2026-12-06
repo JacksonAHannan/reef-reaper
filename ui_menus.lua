@@ -3,6 +3,7 @@
 -- pause menu, with their keys. Split from main.lua (2026-12-05); its
 -- functions fill app.ui.
 
+local Say = require("say")
 local app = require("app")
 local Sprites = require("sprites")
 local RunSave = require("runsave")
@@ -156,8 +157,8 @@ ui.menuRects = {}         -- [key] = { cx, cy, hw, hh } on screen, for the mouse
 -- A button's width for its label (and its confirm question): the lamp,
 -- the label and margins.
 function ui.bigButtonW(b, min)
-    local w = fonts.mid:getWidth(b.label)
-    if b.confirm then w = math.max(w, fonts.mid:getWidth(b.confirm)) end
+    local w = Say.width(fonts.mid, b.label)
+    if b.confirm then w = math.max(w, Say.width(fonts.mid, b.confirm)) end
     return math.max(min or 0, w + 62)
 end
 
@@ -169,12 +170,12 @@ function ui.drawBigButton(b, x, y, w, h, focused, armed)
     local label = armed and b.confirm or b.label
     love.graphics.setFont(fonts.mid)
     local lx, lw = x + 34, w - 46
-    local ty = math.floor(y + (h - fonts.mid:getHeight()) / 2) + (fonts.pixel and 3 or 0)
+    local ty = math.floor(y + (h - Say.height(fonts.mid)) / 2) + (fonts.pixel and 3 or 0)
     local shake = (armed and not app.settings.reducedMotion) and math.floor(2 * math.sin(now() * 40) + 0.5) or 0
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
-    love.graphics.printf(label, lx + shake + 3, ty + 3, lw, "center")
+    Say.printf(label, lx + shake + 3, ty + 3, lw, "center")
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(label, lx + shake, ty, lw, "center")
+    Say.printf(label, lx + shake, ty, lw, "center")
 end
 
 -- A button drawn at its centre: its lamp's halo (breathing with the music,
@@ -254,8 +255,8 @@ function ui.drawMainMenu(state)
     else
         love.graphics.setFont(fonts.big)
         love.graphics.setColor(tint(MINT, 1))
-        love.graphics.printf("REEF REAPER", 0, top, VIEW_W, "center")
-        top = top + fonts.big:getHeight()
+        Say.printf("REEF REAPER", 0, top, VIEW_W, "center")
+        top = top + Say.height(fonts.big)
     end
     love.graphics.setFont(fonts.small)
     ui.shadowPrintf("A small predator in a sea of them. Eat everything.", 0, top + 6, VIEW_W, "center", IVORY, 0.8)
@@ -392,8 +393,8 @@ function ui.drawSaveNotice(y)
     if not ui.saveNotice then return end
     local font = fonts.small
     local w = 820
-    local _, lines = font:getWrap(ui.saveNotice, w - 32)
-    local h = #lines * font:getHeight() + 24
+    local _, lines = Say.wrap(font, ui.saveNotice, w - 32)
+    local h = #lines * Say.height(font) + 24
     local x = (VIEW_W - w) / 2
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.95)
     love.graphics.rectangle("fill", x, y - h, w, h, 6, 6)
@@ -401,7 +402,7 @@ function ui.drawSaveNotice(y)
     love.graphics.rectangle("line", x + 0.5, y - h + 0.5, w - 1, h - 1, 6, 6)
     love.graphics.setFont(font)
     love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
-    love.graphics.printf(ui.saveNotice, x + 16, y - h + 12, w - 32, "center")
+    Say.printf(ui.saveNotice, x + 16, y - h + 12, w - 32, "center")
 end
 
 function ui.menuActivate(id)

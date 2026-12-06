@@ -3,6 +3,7 @@
 -- progress, and the credits. Split from main.lua (2026-12-05); its
 -- functions fill app.ui.
 
+local Say = require("say")
 local app = require("app")
 local Settings = require("settings")
 local Controls = require("controls")
@@ -365,12 +366,12 @@ end
 function ui.settingsTabRects(x, y)
     local pad, gap = 9, 6
     local total = 0
-    for _, tb in ipairs(ui.SETTINGS_TABS) do total = total + fonts.hud:getWidth(tb.label) + 2 * pad end
+    for _, tb in ipairs(ui.SETTINGS_TABS) do total = total + Say.width(fonts.hud, tb.label) + 2 * pad end
     total = total + gap * (#ui.SETTINGS_TABS - 1)
     local cx, out = x + (ui.SETTINGS_W - total) / 2, {}
-    local th = fonts.hud:getHeight() + 12
+    local th = Say.height(fonts.hud) + 12
     for i, tb in ipairs(ui.SETTINGS_TABS) do
-        local tw = fonts.hud:getWidth(tb.label) + 2 * pad
+        local tw = Say.width(fonts.hud, tb.label) + 2 * pad
         out[i] = { cx, y + ui.SETTINGS_TABS_Y, tw, th }
         cx = cx + tw + gap
     end
@@ -389,7 +390,7 @@ function ui.drawSettingsBody(x, y)
         local on = i == ui.settingsTab
         ui.button(on and "focus" or "normal", r[1], r[2], r[3], r[4])
         love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.6))
-        love.graphics.printf(ui.SETTINGS_TABS[i].label, r[1], r[2] + math.floor((r[4] - fonts.hud:getHeight()) / 2), r[3], "center")
+        Say.printf(ui.SETTINGS_TABS[i].label, r[1], r[2] + math.floor((r[4] - Say.height(fonts.hud)) / 2), r[3], "center")
     end
 
     local rowW, rowH = w - 120, ui.SETTINGS_PITCH - 4
@@ -401,32 +402,32 @@ function ui.drawSettingsBody(x, y)
         local enabled = ui.settingEnabled(id)
         ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), rx, ry, rowW, rowH)
         if focused then drawFocus(rx, ry, rowW, rowH) end
-        local ty = ry + math.floor((rowH - fonts.hud:getHeight()) / 2)
+        local ty = ry + math.floor((rowH - Say.height(fonts.hud)) / 2)
         love.graphics.setFont(fonts.hud)
         local value = ui.settingValue(id)
         if not value then
             local label = (S.label2 and S.label2()) or S.label
             love.graphics.setColor(tint((S.label2 and S.label2()) and CORAL or IVORY, enabled and 1 or 0.5))
-            love.graphics.printf(label, rx, ty, rowW, "center")
+            Say.printf(label, rx, ty, rowW, "center")
         else
             love.graphics.setColor(tint(IVORY, 1))
-            love.graphics.print(S.label, rx + 18, ty)
-            love.graphics.printf(value, rx, ty, rowW - 46, "right")
+            Say.print(S.label, rx + 18, ty)
+            Say.printf(value, rx, ty, rowW - 46, "right")
             love.graphics.setColor(tint(AMBER, focused and 1 or 0.6))
-            love.graphics.print("<", rx + rowW - 46 - fonts.hud:getWidth(value) - 28, ty)
-            love.graphics.print(">", rx + rowW - 36, ty)
+            Say.print("<", rx + rowW - 46 - Say.width(fonts.hud, value) - 28, ty)
+            Say.print(">", rx + rowW - 36, ty)
         end
     end
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.75))
-    love.graphics.printf(ui.settingHelp(ui.settingsFocusId()), x + 20, y + h - 112, w - 40, "center")   -- (room for two lines)
+    Say.printf(ui.settingHelp(ui.settingsFocusId()), x + 20, y + h - 112, w - 40, "center")   -- (room for two lines)
     local p = prompts()
     local kb = app.lastDevice ~= "gamepad"
     local back = kb and "ESC" or p.back
     local tabs = kb and "Q/E" or ((p == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB")
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. tabs .. "  TAB   " .. back .. "  BACK",
+    Say.printf("UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   " .. tabs .. "  TAB   " .. back .. "  BACK",
         x + 20, y + h - 56, w - 40, "center")
 end
 
@@ -452,8 +453,8 @@ function ui.settingsHit(mx, my)
     local dir = 1
     local value = ui.settingValue(rows[i])
     if value then
-        local lx = rx + rowW - 46 - fonts.hud:getWidth(value) - 28    -- (the "<", as drawn)
-        if vx >= lx - 10 and vx <= lx + fonts.hud:getWidth("<") + 10 then dir = -1 end
+        local lx = rx + rowW - 46 - Say.width(fonts.hud, value) - 28    -- (the "<", as drawn)
+        if vx >= lx - 10 and vx <= lx + Say.width(fonts.hud, "<") + 10 then dir = -1 end
     end
     return "row", i, dir
 end
@@ -542,14 +543,14 @@ function ui.drawCredits()
         local logo = app.sprites and app.sprites:has("studio_logo") and "studio_logo"
         -- (A line's height: its font's, times the lines it wraps to.)
         local function tall(font, text, width)
-            local _, lines = font:getWrap(text, width)
-            return font:getHeight() * math.max(1, #lines)
+            local _, lines = Say.wrap(font, text, width)
+            return Say.height(font) * math.max(1, #lines)
         end
         for _, line in ipairs(ui.CREDITS) do
             local text, kind = line[1], line[2]
             if kind == "big" then
                 love.graphics.setFont(fonts.big)
-                local bh = fonts.big:getHeight()
+                local bh = Say.height(fonts.big)
                 ui.heading(text, x, cy + math.floor(bh / 2), w, AMBER, CORAL, 3)
                 cy = cy + bh + 34
             elseif kind == "studio" then
@@ -559,31 +560,31 @@ function ui.drawCredits()
                 end
                 love.graphics.setFont(fonts.hud)
                 love.graphics.setColor(tint(MINT, 1))
-                love.graphics.printf(text, x, cy, w, "center")
-                cy = cy + fonts.hud:getHeight() + 8
+                Say.printf(text, x, cy, w, "center")
+                cy = cy + Say.height(fonts.hud) + 8
             elseif kind == "head" then
                 love.graphics.setFont(fonts.mid)
                 love.graphics.setColor(tint(IVORY, 1))
-                love.graphics.printf(text, x, cy, w, "center")
+                Say.printf(text, x, cy, w, "center")
                 cy = cy + tall(fonts.mid, text, w) + 6
             elseif kind == "label" then
                 love.graphics.setFont(fonts.hud)
                 love.graphics.setColor(tint(AMBER, 0.9))
-                love.graphics.printf(text, x, cy, w, "center")
+                Say.printf(text, x, cy, w, "center")
                 cy = cy + tall(fonts.hud, text, w) + 5      -- (clear of the line under it)
             elseif text == "" then
                 cy = cy + 12
             else
                 love.graphics.setFont(fonts.small)
                 love.graphics.setColor(tint(IVORY, 0.8))
-                love.graphics.printf(text, x + 40, cy, w - 80, "center")
+                Say.printf(text, x + 40, cy, w - 80, "center")
                 cy = cy + tall(fonts.small, text, w - 80) + 12
             end
         end
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        love.graphics.printf(((app.lastDevice ~= "gamepad") and Lang.t("prompt.any_key") or p.back) .. "  BACK", x, y + h - 40, w, "center")
+        Say.printf(((app.lastDevice ~= "gamepad") and Lang.t("prompt.any_key") or p.back) .. "  BACK", x, y + h - 40, w, "center")
     end, nil, nil, nil, 0, ui.pop(ui.creditsT0), 0, 0.6)
 end
 

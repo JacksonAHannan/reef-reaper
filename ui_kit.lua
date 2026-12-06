@@ -6,6 +6,7 @@
 -- variants' looks and marks; times as text; the letterbox. Split from
 -- main.lua (2026-12-05); its functions fill app.ui and app.fx.
 
+local Say = require("say")
 local app = require("app")
 local Sprites = require("sprites")
 local Cards = require("cards")
@@ -346,7 +347,7 @@ function ui.heading(text, x, y, w, c, c2, amp)
     c2 = c2 or c
     local r, g, b = c[1] + (c2[1] - c[1]) * mix, c[2] + (c2[2] - c[2]) * mix, c[3] + (c2[3] - c[3]) * mix
     amp = amp or 4
-    local x0 = math.floor(x + (w - font:getWidth(text)) / 2)
+    local x0 = math.floor(x + (w - Say.width(font, text)) / 2)
     local split = motion and (2 + math.floor(1.5 + 1.5 * math.sin(t * 3.7))) or 3
     local splitBlend = ui.splitBlend()
     for pass = 1, 4 do
@@ -358,19 +359,19 @@ function ui.heading(text, x, y, w, c, c2, amp)
             if ch ~= " " then
                 if pass == 1 then
                     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
-                    love.graphics.print(ch, cx + 3, y + dy + 3)
+                    Say.print(ch, cx + 3, y + dy + 3)
                 elseif pass == 2 then
                     love.graphics.setColor(ui.SPLIT_A[1], ui.SPLIT_A[2], ui.SPLIT_A[3], 0.55)
-                    love.graphics.print(ch, cx - split, y + dy)
+                    Say.print(ch, cx - split, y + dy)
                 elseif pass == 3 then
                     love.graphics.setColor(ui.SPLIT_B[1], ui.SPLIT_B[2], ui.SPLIT_B[3], 0.55)
-                    love.graphics.print(ch, cx + split, y + dy)
+                    Say.print(ch, cx + split, y + dy)
                 else
                     love.graphics.setColor(r, g, b, 1)
-                    love.graphics.print(ch, cx, y + dy)
+                    Say.print(ch, cx, y + dy)
                 end
             end
-            cx = cx + font:getWidth(ch)
+            cx = cx + Say.width(font, ch)
         end
         if pass == 2 or pass == 3 then love.graphics.setBlendMode("alpha") end
     end
@@ -456,9 +457,9 @@ end
 -- Text over the playfield or art: a VOID copy 1 art px down-right first.
 function ui.shadowPrintf(text, x, y, limit, align, c, a)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85 * (a or 1))
-    love.graphics.printf(text, x + 3, y + 3, limit, align)
+    Say.printf(text, x + 3, y + 3, limit, align)
     love.graphics.setColor(c[1], c[2], c[3], a or 1)
-    love.graphics.printf(text, x, y, limit, align)
+    Say.printf(text, x, y, limit, align)
 end
 
 -- Card variants (cards.lua VARIANTS; the user's playtest notes, 2026-11-29):
@@ -747,18 +748,18 @@ function ui.drawVariantMark(v, cx, y)
     local V = Cards.VARIANTS[v]
     if not V then return end
     local font = fonts.small
-    local w = font:getWidth(V.name) + 24
-    local h = font:getHeight() + 8
+    local w = Say.width(font, V.name) + 24
+    local h = Say.height(font) + 8
     local neg = v == "negative"
     love.graphics.setColor(neg and 0.92 or VOID[1], neg and 0.92 or VOID[2], neg and 0.88 or VOID[3], 0.95)
     love.graphics.rectangle("fill", cx - w / 2, y - h / 2, w, h, h / 2, h / 2)
     if v == "holo" then
-        ui.rainbowText(V.name, cx, y - font:getHeight() / 2 + (fonts.pixel and 1 or 0), font, 1, 0.4)
+        ui.rainbowText(V.name, cx, y - Say.height(font) / 2 + (fonts.pixel and 1 or 0), font, 1, 0.4)
     else
         local c = fx.VARIANT_COLOR[v]
         love.graphics.setFont(font)
         love.graphics.setColor(c[1], c[2], c[3], 1)
-        love.graphics.printf(V.name, cx - w / 2, y - font:getHeight() / 2 + (fonts.pixel and 1 or 0), w, "center")
+        Say.printf(V.name, cx - w / 2, y - Say.height(font) / 2 + (fonts.pixel and 1 or 0), w, "center")
     end
 end
 
@@ -841,7 +842,7 @@ local function drawIconRow(state, cy, maxW, ids, focusId, share)
     love.graphics.setFont(fonts.small)
     if #ids == 0 then
         love.graphics.setColor(tint(IVORY, 0.6))
-        love.graphics.printf("NO ITEMS YET", 0, cy - 8, VIEW_W, "center")
+        Say.printf("NO ITEMS YET", 0, cy - 8, VIEW_W, "center")
         return
     end
     local step = math.min(76, maxW / #ids)
@@ -852,11 +853,11 @@ local function drawIconRow(state, cy, maxW, ids, focusId, share)
         local maxed = focusId and tier >= Pool.MAX_TIER
         drawItemIcon(state, id, cx, cy, maxed and 0.35 or 1)
         love.graphics.setColor(tint(IVORY, maxed and 0.35 or 0.75))
-        love.graphics.printf(ROMAN[tier] or "", cx - 30, cy + 28, 60, "center")
+        Say.printf(ROMAN[tier] or "", cx - 30, cy + 28, 60, "center")
         if share then
             local pct = share[id]
             love.graphics.setColor(tint(pct and AMBER or IVORY, pct and 1 or 0.35))
-            love.graphics.printf(pct and (pct .. "%") or "-", cx - 34, cy + 44, 68, "center")
+            Say.printf(pct and (pct .. "%") or "-", cx - 34, cy + 44, 68, "center")
         end
         if id == focusId then ui.lumenRim(cx, cy + 6, math.max(40, step - 8), 64, 0.9) end
     end

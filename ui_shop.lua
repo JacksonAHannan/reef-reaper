@@ -34,6 +34,7 @@
 
 local Families = require("families")
 local Traits = require("traits")
+local Say = require("say")
 local app = require("app")
 local Game = require("game")
 local Inspect = require("inspect")
@@ -58,7 +59,6 @@ local drawItemIconPlain, drawHudIcon, hudIconName = Kit.drawItemIconPlain, Kit.d
 SH.Body = require("body")
 -- Text on the shop's cards and panel goes through text.lua: LOVE's own calls
 -- unless a shaped language is on (localisation L1).
-SH.Text = require("text")
 -- The shop is laid out on a 960-wide stage, centred in the 16:9 view (the
 -- 1280 x 720 rebuild): SH.OX its left edge, SH.VR its right.
 -- (The full 16:9 view, the owner 2026-12-01: "The shop is still sized for
@@ -330,7 +330,7 @@ function SH.statsPlace(state)
     local _, shown, rest = SH.shownStats(state)
     local half = math.ceil((#shown + ((#rest > 0) and 1 or 0)) / 2)
     return { key = "stats", kind = "stats", x = SH.STATS_X - 8, y = SH.STATS_Y - 6,
-        w = SH.PANEL_X - 14 - SH.STATS_X + 16, h = half * (fonts.small:getHeight() + 2) + 10 }
+        w = SH.PANEL_X - 14 - SH.STATS_X + 16, h = half * (Say.height(fonts.small) + 2) + 10 }
 end
 
 function SH.find(E, key)
@@ -998,7 +998,7 @@ end
 
 -- A card's name in lines that fit room at full size (inspect.lua nameLines).
 function SH.nameLines(font, name, room)
-    return Inspect.nameLines(function(s) return SH.Text.getWidth(font, s) end, name, room)
+    return Inspect.nameLines(function(s) return Say.width(font, s) end, name, room)
 end
 -- The room a name has on a small card w wide: clear of the frame's sides, a
 -- narrow card's nearer them.
@@ -1029,7 +1029,7 @@ function SH.drawMolt(state)
     local next = Waves.SECTORS[Waves.sector((m.wave or state.wave) + 1)]
     if next then lines[#lines + 1] = { "INTO THE " .. next:upper(), IVORY } end
     local cx = SH.OX + (SH.PANEL_X - SH.OX) / 2
-    local lh = fonts.small:getHeight() + 6
+    local lh = Say.height(fonts.small) + 6
     local h = 64 + #lines * lh
     local y0 = 118
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.82 * a)
@@ -1043,12 +1043,12 @@ function SH.drawMolt(state)
     love.graphics.scale(sc, sc)
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(MINT[1], MINT[2], MINT[3], a)
-    love.graphics.printf("THE MOLT", -200, -fonts.mid:getHeight() / 2, 400, "center")
+    Say.printf("THE MOLT", -200, -Say.height(fonts.mid) / 2, 400, "center")
     love.graphics.pop()
     love.graphics.setFont(fonts.small)
     for i, L in ipairs(lines) do
         love.graphics.setColor(L[2][1], L[2][2], L[2][3], a)
-        love.graphics.printf(L[1], cx - 190, y0 + 54 + (i - 1) * lh, 380, "center")
+        Say.printf(L[1], cx - 190, y0 + 54 + (i - 1) * lh, 380, "center")
     end
 end
 
@@ -1069,7 +1069,7 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     drawFrame(ui.frameFor(id), x, y, w, h, 1)
     ui.drawTierMark(id, tier, x, y, w, h)
     local font = fonts.small
-    local fh = font:getHeight()
+    local fh = Say.height(font)
     love.graphics.setFont(font)
     local wide = w >= 70
     local lay = wide and SH.miniTop(w, h) or "row"
@@ -1080,7 +1080,7 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
     if lay == "stack" then
         if label then
             love.graphics.setColor(tint(labelColor or IVORY, 0.9))
-            SH.Text.printf(label, x, y + 10, w, "center")
+            Say.printf(label, x, y + 10, w, "center")
         end
         ty = y + 10 + 18                             -- (the small caps' own line)
     elseif lay == "icon" then
@@ -1093,33 +1093,33 @@ function SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant)
         gx = x + 31
     elseif wide and label then
         love.graphics.setColor(tint(labelColor or IVORY, 0.9))
-        SH.Text.print(label, x + 9, y + 10)
-        gx = x + 9 + SH.Text.getWidth(font, label) + 5
+        Say.print(label, x + 9, y + 10)
+        gx = x + 9 + Say.width(font, label) + 5
     end
     -- Its family gems, after the part's name (or alone on a narrow card),
     -- while they clear the tier.
     local fams = ui.cardFamilies(id, variant)
-    local room = x + w - 13 - font:getWidth(ROMAN[tier] or "") - 4
+    local room = x + w - 13 - Say.width(font, ROMAN[tier] or "") - 4
     for k, fam in ipairs(fams) do
         local gw = ui.gemsWidth(fams.gems[k])
         if gx + gw > room then break end
         gx = gx + ui.drawGems(fam, fams.gems[k], gx, ty + fh / 2 + 1, 1) + 4
     end
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf(ROMAN[tier] or "", x + 4, ty, w - 13, "right")
+    Say.printf(ROMAN[tier] or "", x + 4, ty, w - 13, "right")
     local nameTop = y + h
     if wide then
         local nameW = SH.nameRoom(w)
         local lines = SH.nameLines(font, def.name:upper(), nameW)
-        local nh = SH.Text.getHeight(font)
+        local nh = Say.height(font)
         local pitch = (#lines > 2) and (nh - 3) or nh        -- (three lines close up)
         -- (A tall card's name stands clear of the frame's foot.)
         nameTop = y + h - ((h >= SH.TALL_H) and 18 or 8) - #lines * pitch
         love.graphics.setColor(tint(IVORY, 0.95))
         for k, line in ipairs(lines) do
-            local lw = SH.Text.getWidth(font, line)
+            local lw = Say.width(font, line)
             local sx = math.min(1, nameW / math.max(1, lw))
-            SH.Text.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * pitch, 0, sx, 1)
+            Say.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * pitch, 0, sx, 1)
         end
     end
     if lay == "icon" then return end
@@ -1167,7 +1167,7 @@ function SH.fusedFace(state, f, x, y, w, h, label)
     end
     ui.drawTierMark(f.a, 3, x, y, w, h)                   -- (III, in its first card's family)
     local font = fonts.small
-    local fh = font:getHeight()
+    local fh = Say.height(font)
     love.graphics.setFont(font)
     local wide = w >= 70
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.75)
@@ -1175,27 +1175,27 @@ function SH.fusedFace(state, f, x, y, w, h, label)
     local gx = x + 9
     if wide and label then
         love.graphics.setColor(tint(ui.TAG_COLOR[D.fams[1]] or IVORY, 0.9))
-        SH.Text.print(label, x + 9, y + 10)
-        gx = x + 9 + SH.Text.getWidth(font, label) + 5
+        Say.print(label, x + 9, y + 10)
+        gx = x + 9 + Say.width(font, label) + 5
     end
-    local room = x + w - 13 - font:getWidth("III") - 4
+    local room = x + w - 13 - Say.width(font, "III") - 4
     for _, fam in ipairs(D.fams) do
         local gw = ui.gemsWidth(1)
         if gx + gw > room then break end
         gx = gx + ui.drawGems(fam, 1, gx, y + 10 + fh / 2 + 1, 1) + 4
     end
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf("III", x + 4, y + 10, w - 13, "right")
+    Say.printf("III", x + 4, y + 10, w - 13, "right")
     local nameTop = y + h
     if wide then
         local lines = SH.nameLines(font, D.name:upper(), SH.nameRoom(w))
-        local nh = SH.Text.getHeight(font)
+        local nh = Say.height(font)
         nameTop = y + h - ((h >= SH.TALL_H) and 18 or 8) - #lines * nh   -- (clear of the tier ornament)
         for k, line in ipairs(lines) do
-            local lw = SH.Text.getWidth(font, line)
+            local lw = Say.width(font, line)
             local sx = math.min(1, SH.nameRoom(w) / math.max(1, lw))
             love.graphics.setColor(tint((k % 2 == 1) and AMBER or IVORY, 0.95))
-            SH.Text.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * nh, 0, sx, 1)
+            Say.print(line, math.floor(x + w / 2 - lw * sx / 2), nameTop + (k - 1) * nh, 0, sx, 1)
         end
     end
     local top = y + fh + 14
@@ -1239,10 +1239,10 @@ end
 -- (a fanned part's edge) is struck through instead.
 function SH.dormantBand(word, x, y, w, h)
     local font = fonts.small
-    local lines = (font:getWidth(word) <= w - 4) and { word } or { word:match("^(%S+) (%S+)$") }
+    local lines = (Say.width(font, word) <= w - 4) and { word } or { word:match("^(%S+) (%S+)$") }
     if #lines == 0 then lines = { word } end
     local widest = 0
-    for _, l in ipairs(lines) do widest = math.max(widest, font:getWidth(l)) end
+    for _, l in ipairs(lines) do widest = math.max(widest, Say.width(font, l)) end
     if widest > w - 2 then
         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
         love.graphics.setLineWidth(3)
@@ -1250,7 +1250,7 @@ function SH.dormantBand(word, x, y, w, h)
         love.graphics.setLineWidth(1)
         return
     end
-    local fh = font:getHeight()
+    local fh = Say.height(font)
     local bh = #lines * fh + 6
     -- (A short card, the tray's: over its top line, clear of its name.)
     local by = (h < SH.TALL_H) and (y + 6) or math.floor(y + h * 0.44 - bh / 2)
@@ -1261,7 +1261,7 @@ function SH.dormantBand(word, x, y, w, h)
     love.graphics.rectangle("line", x + bx + 0.5, by + 0.5, w - 2 * bx - 1, bh - 1)
     love.graphics.setFont(font)
     for i, l in ipairs(lines) do
-        love.graphics.printf(l, x, by + 3 + (i - 1) * fh + (fonts.pixel and 1 or 0), w, "center")
+        Say.printf(l, x, by + 3 + (i - 1) * fh + (fonts.pixel and 1 or 0), w, "center")
     end
 end
 
@@ -1454,9 +1454,9 @@ function SH.paneLayout(state, e, held)
     if app.toast and now() - app.toast.t0 < 2.0 then say = { app.toast.text, app.toast.color or MINT } end
     if not info then return { h = SH.PANE_H, say = say } end
     local tw = SH.PANE_W - 24
-    local _, tl = SH.Text.getWrap(fonts.hud, info.title or "", tw)
-    local _, sl = SH.Text.getWrap(fonts.small, info.sub or "", tw)
-    local titleH = math.max(1, #tl) * SH.Text.getHeight(fonts.hud) + 2
+    local _, tl = Say.wrap(fonts.hud, info.title or "", tw)
+    local _, sl = Say.wrap(fonts.small, info.sub or "", tw)
+    local titleH = math.max(1, #tl) * Say.height(fonts.hud) + 2
     local lines = {}
     for _, l in ipairs(info.lines or {}) do
         if not l.inspectOnly then lines[#lines + 1] = l end
@@ -1467,14 +1467,14 @@ function SH.paneLayout(state, e, held)
     local belowY = SH.belowY(state)
     local below = SH.PANE_Y + max - belowY
     local lay = Inspect.layout({ lines = lines, say = say and { text = say[1], color = say[2] },
-        head = 10 + titleH + #sl * SH.Text.getHeight(fonts.small) + 6, buttons = buttons ~= nil,
-        short = SH.PANE_H, max = max, side = under and max or nil, sideHead = SH.Text.getHeight(fonts.small) + 6,
+        head = 10 + titleH + #sl * Say.height(fonts.small) + 6, buttons = buttons ~= nil,
+        short = SH.PANE_H, max = max, side = under and max or nil, sideHead = Say.height(fonts.small) + 6,
         below = below, fixed = held,
         measure = function(text, level, side)
             local f = fonts[level.font]
             local w = (side == "wide") and SH.WIDE_W or side and SH.SIDE_W or SH.PANE_W
-            local _, wl = SH.Text.getWrap(f, text, w - 24)
-            return #wl * SH.Text.getHeight(f)
+            local _, wl = Say.wrap(f, text, w - 24)
+            return #wl * Say.height(f)
         end })
     -- (A column still too tall for the room there stands on the footer.)
     lay.belowY = lay.below and math.min(belowY, SH.PANE_Y + max - lay.side) or belowY
@@ -1509,7 +1509,7 @@ function SH.buttonWidths(buttons, w)
     local n, out, words, sum, wraps = #buttons, {}, {}, 0, false
     local room = w - (n - 1) * 8
     for k, b in ipairs(buttons) do
-        words[k] = SH.Text.getWidth(fonts.small, b.label)
+        words[k] = Say.width(fonts.small, b.label)
         sum = sum + words[k]
         wraps = wraps or words[k] > math.floor(room / n)
     end
@@ -1538,7 +1538,7 @@ function SH.drawPane(state, lay)
         if say then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(say[2], 1))
-            SH.Text.printf(say[1], x + pad, y + 10, w - 2 * pad, "left")
+            Say.printf(say[1], x + pad, y + 10, w - 2 * pad, "left")
         end
         return
     end
@@ -1547,15 +1547,15 @@ function SH.drawPane(state, lay)
         box(lay.sideX, sideY, lay.sideW, lay.side, true)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.55))
-        SH.Text.printf(SH.SIDE_HEAD, lay.sideX + pad, sideY + 10, lay.sideW - 2 * pad, "left")
+        Say.printf(SH.SIDE_HEAD, lay.sideX + pad, sideY + 10, lay.sideW - 2 * pad, "left")
     end
     local tw = w - 2 * pad
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(c[1], c[2], c[3], 1)
-    SH.Text.printf(info.title or "", x + pad, y + 10, tw, "left")
+    Say.printf(info.title or "", x + pad, y + 10, tw, "left")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.55))
-    SH.Text.printf(info.sub or "", x + pad, y + 10 + lay.titleH, tw, "left")
+    Say.printf(info.sub or "", x + pad, y + 10 + lay.titleH, tw, "left")
     local level = lay.level
     for _, it in ipairs(lay.items) do
         if it.kind == "buttons" then
@@ -1568,7 +1568,7 @@ function SH.drawPane(state, lay)
                 ui.button((not b.ok) and "disabled" or (hot and "focus" or "normal"), bx, by, bw, 28)
                 love.graphics.setFont(fonts.small)
                 love.graphics.setColor(tint(b.ok and IVORY or IVORY, b.ok and 1 or 0.5))
-                SH.Text.printf(b.label, bx, by + (28 - SH.Text.getHeight(fonts.small)) / 2 + (fonts.pixel and 1 or 0), bw, "center")
+                Say.printf(b.label, bx, by + (28 - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), bw, "center")
                 if b.ok then
                     SH.ui.buttons[#SH.ui.buttons + 1] = { x = bx, y = by, w = bw, h = 28, action = b.act }
                 end
@@ -1583,7 +1583,7 @@ function SH.drawPane(state, lay)
             if it.side then lx, ly, lw = lay.sideX, sideY, lay.sideW end
             love.graphics.setFont(fonts[level.font])
             love.graphics.setColor(color[1], color[2], color[3], 1)
-            SH.Text.printf(text, lx + pad, ly + it.y, lw - 2 * pad, "left")
+            Say.printf(text, lx + pad, ly + it.y, lw - 2 * pad, "left")
         end
     end
 end
@@ -1615,14 +1615,14 @@ function SH.drawSlot(state, slot, alpha, highlight, el)
     love.graphics.setFont(fonts.small)
     if w >= 70 then
         love.graphics.setColor(tint(IVORY, (open and 0.7 or 0.4) * alpha))
-        love.graphics.printf(SH.Body.NAME[slot]:upper(), x, y + 10, w, "center")
+        Say.printf(SH.Body.NAME[slot]:upper(), x, y + 10, w, "center")
     end
     if not open then                                       -- (when it opens: its inspect)
         ui.drawLock(x + w / 2, y + h / 2 + 12, CORAL, 0.55 * alpha)
         return
     end
     love.graphics.setColor(tint(IVORY, 0.4 * alpha))
-    love.graphics.printf((w >= 70) and "EMPTY" or "+", x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
+    Say.printf((w >= 70) and "EMPTY" or "+", x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
 end
 
 -- A locked part's mark: a padlock in the art's three-pixel squares, its
@@ -1715,10 +1715,10 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     love.graphics.setFont(fonts.mid)
     local cdef = Creatures.get(state.creatureId)
     love.graphics.setColor(tint(MINT, fade))
-    love.graphics.printf((cdef.name or ""):upper(), SH.OX, 22, SH.PANEL_X - SH.OX, "center")
+    Say.printf((cdef.name or ""):upper(), SH.OX, 22, SH.PANEL_X - SH.OX, "center")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.65 * fade))
-    love.graphics.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
+    Say.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
     -- The slots and their cards (a free place beside a part's cards too);
     -- over a part's cards, its name.
     -- (A free place at the front of a fanned part goes over its cards: below.)
@@ -1737,8 +1737,8 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             love.graphics.setColor(tint(IVORY, 0.6 * fade))
             local nb = badged[slot] or 0                  -- (beside its Abyssal badges: from the left)
             local room = w - nb * (SH.BADGE + 2) - 4
-            love.graphics.printf(SH.Body.NAME[slot]:upper(), x + ((nb > 0) and 4 or 0),
-                y + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, (nb > 0) and room or w, (nb > 0) and "left" or "center")
+            Say.printf(SH.Body.NAME[slot]:upper(), x + ((nb > 0) and 4 or 0),
+                y + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, (nb > 0) and room or w, (nb > 0) and "left" or "center")
         end
     end
     u.fanX = u.fanX or {}
@@ -1846,14 +1846,14 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     for _, o in ipairs(order) do
         local el = o.el
         if (el.side == "left" or el.side == "right") and fade > 0 and not (h and h.key == el.key) then
-            local fh = fonts.small:getHeight()
+            local fh = Say.height(fonts.small)
             local label = ROMAN[Pool.tier(state, el.id)] or ""
-            local lw = fonts.small:getWidth(label)
+            local lw = Say.width(fonts.small, label)
             local kx = math.min(1, (el.w - 4) / math.max(1, lw))
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85 * fade)
             love.graphics.rectangle("fill", el.x + 2, el.y + el.h - fh - 6, el.w - 4, fh + 2, 2, 2)
             love.graphics.setColor(tint(AMBER, fade))
-            love.graphics.print(label, math.floor(el.x + el.w / 2 - lw * kx / 2), el.y + el.h - fh - 5, 0, kx, 1)
+            Say.print(label, math.floor(el.x + el.w / 2 - lw * kx / 2), el.y + el.h - fh - 5, 0, kx, 1)
         end
     end
     for _, el in ipairs(E) do
@@ -1902,7 +1902,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 if not L.done and math.floor(now() / 1.6) % 2 == 1 then
                     label = ROMAN[math.min(3, ta)] .. " + " .. ROMAN[math.min(3, tb)]
                 end
-                local lw = fonts.small:getWidth(label)
+                local lw = Say.width(fonts.small, label)
                 local bx0, by0, bw = SH.slotRect(L.slot)
                 local span = bw - (badged[L.slot] or 0) * (SH.BADGE + 2) - 4
                 local x0 = bx0 + 2
@@ -1913,7 +1913,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92 * fade)
                 love.graphics.rectangle("fill", x0, ly, span, SH.NAME_STRIP - 2, 3, 3)
                 love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
-                love.graphics.print(label, lx, ly + SH.NAME_STRIP / 2 - fonts.small:getHeight() / 2, 0, kx, 1)
+                Say.print(label, lx, ly + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, 0, kx, 1)
             end
         end
     end
@@ -1960,7 +1960,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         L, more = shown, #rest
     end
     love.graphics.setFont(fonts.small)
-    local fh = fonts.small:getHeight() + 2
+    local fh = Say.height(fonts.small) + 2
     local half = math.ceil((#L + ((more > 0) and 1 or 0)) / 2)
     local bx0, bx1 = SH.STATS_X, SH.PANEL_X - 14
     local colW = math.floor((bx1 - bx0 - 16) / 2)
@@ -1976,7 +1976,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         -- columns are tight; the owner, 2026-12-04: text collided here.)
         local label = row[1]
         local shown = (to and to ~= row[2]) and to or row[2]
-        if fonts.small:getWidth(label) + fonts.small:getWidth(shown) + 10 > sw and SH.STAT_SHORT[label] then
+        if Say.width(fonts.small, label) + Say.width(fonts.small, shown) + 10 > sw and SH.STAT_SHORT[label] then
             label = SH.STAT_SHORT[label]
         end
         if to and to ~= row[2] then
@@ -1984,22 +1984,22 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.16 * fade)
             love.graphics.rectangle("fill", sx0 - 6, ry - 1, sw + 12, fh, 3, 3)
             love.graphics.setColor(tint(IVORY, 0.95 * fade))
-            love.graphics.print(label, sx0, ry)
-            local tw = fonts.small:getWidth(to)
-            local k = math.min(1, (sw - fonts.small:getWidth(label) - 10) / tw)
+            Say.print(label, sx0, ry)
+            local tw = Say.width(fonts.small, to)
+            local k = math.min(1, (sw - Say.width(fonts.small, label) - 10) / tw)
             love.graphics.setColor(tint(MINT, fade))
-            love.graphics.print(to, sx0 + sw - tw * k, ry, 0, k, 1)
+            Say.print(to, sx0 + sw - tw * k, ry, 0, k, 1)
         else
             love.graphics.setColor(tint(IVORY, 0.55 * fade))
-            love.graphics.print(label, sx0, ry)
+            Say.print(label, sx0, ry)
             local fl = u0.statFlash[row[1]]
             local lit = fl and (now() - fl.t0) < 0.9
             love.graphics.setColor(tint(lit and (fl.up and MINT or CORAL) or AMBER, fade))
             -- (narrowed to fit beside a long label: the two columns are tight)
-            local vw = fonts.small:getWidth(row[2])
-            local kx = math.min(1, (sw - fonts.small:getWidth(label) - 8) / math.max(1, vw))
+            local vw = Say.width(fonts.small, row[2])
+            local kx = math.min(1, (sw - Say.width(fonts.small, label) - 8) / math.max(1, vw))
             SH.sprung("stat:" .. row[1], sx0 + sw - vw * kx / 2, ry + fh / 2, function()
-                love.graphics.print(row[2], sx0 + sw - vw * kx, ry, 0, kx, 1)
+                Say.print(row[2], sx0 + sw - vw * kx, ry, 0, kx, 1)
             end)
         end
     end
@@ -2009,7 +2009,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             local k = #L + 1
             local col = (k > half) and 1 or 0
             love.graphics.setColor(tint(MINT, (focused and 1 or 0.65) * fade))
-            love.graphics.print("+" .. more .. " MORE", bx0 + col * (colW + 16), sy0 + (k - 1 - col * half) * fh)
+            Say.print("+" .. more .. " MORE", bx0 + col * (colW + 16), sy0 + (k - 1 - col * half) * fh)
         end
         if focused then
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], fade)
@@ -2054,11 +2054,11 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             ui.drawGems(b.fam, 1, math.floor(b.x + (b.w - ui.GEM) / 2), math.floor(b.y + b.h / 2), 0.7 * fade)
         else
             local name, count = SH.famLabel(b.fam), tostring(b.n)
-            local nx, cx, kx = SH.famBadgeText(b.w, fonts.small:getWidth(name), fonts.small:getWidth(count))
+            local nx, cx, kx = SH.famBadgeText(b.w, Say.width(fonts.small, name), Say.width(fonts.small, count))
             love.graphics.setColor(c[1], c[2], c[3], fade)
-            love.graphics.print(name, b.x + nx, b.y + 2, 0, kx, 1)
+            Say.print(name, b.x + nx, b.y + 2, 0, kx, 1)
             love.graphics.setColor(tint(IVORY, fade))
-            love.graphics.print(count, b.x + cx, b.y + 2)
+            Say.print(count, b.x + cx, b.y + 2)
             for k, step in ipairs(Families.RANK_STEPS) do
                 local px = b.x + 6 + (k - 1) * 8                   -- (three pips under the name: 2, 4, 6)
                 local py = b.y + b.h - 7
@@ -2137,7 +2137,7 @@ function ui.drawBody(state)
     local rx, ry = rx0 + 20, 112
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(MINT, 0.9))
-    love.graphics.print("STAT BUFFS", rx, ry)
+    Say.print("STAT BUFFS", rx, ry)
     ry = ry + 34
     local any, col = false, 0
     for _, kind in ipairs(SB.ORDER) do
@@ -2148,11 +2148,11 @@ function ui.drawBody(state)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(MINT, 1))
             local label = SB.def(kind, state).name:upper() .. ((n > 1) and (" x" .. n) or "")
-            love.graphics.print(label, bx, by)
+            Say.print(label, bx, by)
             local info = function() return Inspect.stat(kind, n, false, state) end
-            E[#E + 1] = { key = "stat:" .. kind, x = bx - 4, y = by - 4, w = fonts.small:getWidth(label) + 8,
-                h = fonts.small:getHeight() + 8, info = info }
-            ui.inspectable("stat:" .. kind, bx - 4, by - 4, fonts.small:getWidth(label) + 8, fonts.small:getHeight() + 8, info)
+            E[#E + 1] = { key = "stat:" .. kind, x = bx - 4, y = by - 4, w = Say.width(fonts.small, label) + 8,
+                h = Say.height(fonts.small) + 8, info = info }
+            ui.inspectable("stat:" .. kind, bx - 4, by - 4, Say.width(fonts.small, label) + 8, Say.height(fonts.small) + 8, info)
             col = col + 1
             if col == ui.BUFFS.cols then col, ry = 0, ry + 30 end
         end
@@ -2160,14 +2160,14 @@ function ui.drawBody(state)
     if not any then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.4))
-        love.graphics.print("NONE YET: SKIP A PICK TO TAKE ONE", rx, ry)
+        Say.print("NONE YET: SKIP A PICK TO TAKE ONE", rx, ry)
     end
     if col ~= 0 or not any then ry = ry + 30 end
     -- What is in focus is read out here, below them, not over the window.
     ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0, bottom = VIEW_H - 46 }
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf((app.lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I, ESC OR A RIGHT-CLICK TO CLOSE."
+    Say.printf((app.lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I, ESC OR A RIGHT-CLICK TO CLOSE."
         or ("USE THE D-PAD TO READ EACH ONE.  " .. prompts().back .. " TO CLOSE."),
         rx0, VIEW_H - 40, rw, "center")
     -- The focus follows a mouse that moves (a still one leaves the pad's).
@@ -2188,7 +2188,7 @@ end
 function SH.routeBelow(s)
     for i, tide in ipairs(s.tides or {}) do
         local route = s.routes and s.routes[i] and Waves.THEMES[s.routes[i]]
-        if route and 32 + fonts.hud:getWidth(ui.TIDES.DEFS[tide].name) + 10 + fonts.small:getWidth(route.name) > SH.TIDE_W - 10 then
+        if route and 32 + Say.width(fonts.hud, ui.TIDES.DEFS[tide].name) + 10 + Say.width(fonts.small, route.name) > SH.TIDE_W - 10 then
             return true
         end
     end
@@ -2277,20 +2277,20 @@ function ui.drawShop(state)
         love.graphics.setColor(tint(MINT, 0.8 + 0.2 * ui.wave(3)))
         sub = (frees > 1) and (frees .. " FREE UPGRADES: PICK A GROWN CARD") or "1 FREE UPGRADE: PICK A GROWN CARD"
     end
-    love.graphics.printf(sub, SH.PANEL_X, 48, SH.VR - SH.PANEL_X - 150, "center")
+    Say.printf(sub, SH.PANEL_X, 48, SH.VR - SH.PANEL_X - 150, "center")
     drawHudIcon(hudIconName("meat", "scrap"), SH.VR - 120, 34, 1)
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
     local shown = tostring(math.floor(SH.ui.purseShown or purse))
-    SH.sprung("purse", SH.VR - 104 + fonts.mid:getWidth(shown) / 2, 34, function()
-        love.graphics.print(shown, SH.VR - 104, 34 - fonts.mid:getHeight() / 2)
+    SH.sprung("purse", SH.VR - 104 + Say.width(fonts.mid, shown) / 2, 34, function()
+        Say.print(shown, SH.VR - 104, 34 - Say.height(fonts.mid) / 2)
     end)
     -- The offers.
     local n = #s.offers
     if n == 0 and not s.spoils then
         love.graphics.setFont(fonts.mid)
         love.graphics.setColor(tint(IVORY, 0.45))
-        love.graphics.printf("SOLD OUT", SH.PANEL_X, SH.OFFER_Y + 50, SH.VR - SH.PANEL_X, "center")
+        Say.printf("SOLD OUT", SH.PANEL_X, SH.OFFER_Y + 50, SH.VR - SH.PANEL_X, "center")
     end
     for _, el in ipairs(E) do
         if el.kind == "offer" then
@@ -2339,7 +2339,7 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.55))
             local gift = (s.gifts and (s.gifts[i] or 0) > 0) and " +I" or ""
-            love.graphics.printf((s.spoils and "FREE" or price) .. gift, el.x + 12, ty + (SH.TAG_H - fonts.small:getHeight()) / 2 + (fonts.pixel and 1 or 0),
+            Say.printf((s.spoils and "FREE" or price) .. gift, el.x + 12, ty + (SH.TAG_H - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0),
                 el.w - 24, "center")
         end
     end
@@ -2412,7 +2412,7 @@ function ui.drawShop(state)
                     "TRAY", IVORY, {})
             else
                 love.graphics.setColor(tint(IVORY, awake and 0.55 or 0.3))
-                love.graphics.printf("TRAY", el.x, el.y + el.h / 2 - 8, el.w, "center")
+                Say.printf("TRAY", el.x, el.y + el.h / 2 - 8, el.w, "center")
             end
             if hot then ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.5 + 0.3 * ui.wave(4)) end
         elseif el.kind == "sell" then
@@ -2431,7 +2431,7 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.hud)
             if awake then love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
             else love.graphics.setColor(tint(IVORY, 0.3)) end
-            love.graphics.printf("SELL", el.x, el.y + el.h / 2 - fonts.hud:getHeight() / 2, el.w, "center")
+            Say.printf("SELL", el.x, el.y + el.h / 2 - Say.height(fonts.hud) / 2, el.w, "center")
             if hot then ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.5 + 0.3 * ui.wave(4)) end
         elseif el.kind == "grow" then                         -- the Den's GROW: banked levels glowing
             local focused = u.focus == el.key
@@ -2440,8 +2440,8 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(MINT, 1))
             local nb = state.levelsBanked or 0
-            love.graphics.printf("GROW: " .. nb, el.x + SH.shake(el.key),
-                el.y + (el.h - fonts.small:getHeight()) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
+            Say.printf("GROW: " .. nb, el.x + SH.shake(el.key),
+                el.y + (el.h - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
         elseif el.kind == "btn" then
             local rc = Shop.rerollCost(state)
             local okb = (el.key == "reroll") and (purse >= rc and n > 0) or ((state.banishes or 0) > 0 and n > 0)
@@ -2450,7 +2450,7 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, okb and 1 or 0.6))
             local label = (el.key == "reroll") and ("REROLL " .. rc) or ("BANISH " .. (state.banishes or 0) .. " LEFT")
-            love.graphics.printf(label, el.x + SH.shake(el.key), el.y + (el.h - fonts.small:getHeight()) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
+            Say.printf(label, el.x + SH.shake(el.key), el.y + (el.h - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
         elseif el.kind == "tide" then
             local def = ui.TIDES.DEFS[s.tides[el.i]]
             local ramp = ui.LUMEN[def.lamp]
@@ -2459,9 +2459,9 @@ function ui.drawShop(state)
             ui.drawOrb(ramp, el.x + 10, el.y + 8)
             love.graphics.setFont(fonts.hud)
             love.graphics.setColor(ramp[3][1], ramp[3][2], ramp[3][3], 1)
-            love.graphics.print(def.name, el.x + 32, el.y + 6)
+            Say.print(def.name, el.x + 32, el.y + 6)
             love.graphics.setFont(fonts.small)
-            local fhh = fonts.small:getHeight()
+            local fhh = Say.height(fonts.small)
             -- Before a themed wave each water is a route: its theme on the
             -- title's row (the owner's pick, 2026-12-04).
             -- A theme too long for the title's row at full size takes the
@@ -2470,23 +2470,23 @@ function ui.drawShop(state)
             local below = SH.routeBelow(s)
             if route then
                 love.graphics.setColor(tint(AMBER, 1))
-                if below then love.graphics.print(route.name, el.x + 32, el.y + 29)
-                else love.graphics.print(route.name, el.x + el.w - 10 - fonts.small:getWidth(route.name), el.y + 10) end
+                if below then Say.print(route.name, el.x + 32, el.y + 29)
+                else Say.print(route.name, el.x + el.w - 10 - Say.width(fonts.small, route.name), el.y + 10) end
             end
             local danger = "DANGER: " .. (def.dangerShort or def.danger:upper())
-            local _, dl = fonts.small:getWrap(danger, el.w - 16)
+            local _, dl = Say.wrap(fonts.small, danger, el.w - 16)
             local dy = below and 52 or 34
             love.graphics.setColor(tint(CORAL, 0.95))
-            love.graphics.printf(danger, el.x + 8, el.y + dy, el.w - 16, "left")
+            Say.printf(danger, el.x + 8, el.y + dy, el.w - 16, "left")
             love.graphics.setColor(tint(MINT, 0.95))
-            love.graphics.printf(select(2, ui.tideReward(s.tides[el.i])), el.x + 8, el.y + dy + (below and 1 or 6) + #dl * fhh,
+            Say.printf(select(2, ui.tideReward(s.tides[el.i])), el.x + 8, el.y + dy + (below and 1 or 6) + #dl * fhh,
                 el.w - 16, "left")
         elseif el.kind == "onward" then
             local focused = u.focus == el.key
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)
             love.graphics.setFont(fonts.hud)
             love.graphics.setColor(tint(s.taken and MINT or IVORY, s.taken and 1 or 0.8))
-            love.graphics.printf(s.taken and "GO ON" or "TAKE NOTHING", el.x, el.y + el.h / 2 - fonts.hud:getHeight() / 2,
+            Say.printf(s.taken and "GO ON" or "TAKE NOTHING", el.x, el.y + el.h / 2 - Say.height(fonts.hud) / 2,
                 el.w, "center")
         end
         if sq ~= 1 then love.graphics.pop() end
@@ -2494,7 +2494,7 @@ function ui.drawShop(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
     if not s.spoils then
-        love.graphics.printf(s.routes and "NEXT WAVE: CHOOSE THE ROUTE" or "NEXT WAVE: CHOOSE THE WATER",
+        Say.printf(s.routes and "NEXT WAVE: CHOOSE THE ROUTE" or "NEXT WAVE: CHOOSE THE WATER",
             SH.PANEL_X, SH.TIDE_Y - SH.TIDE_HEAD, SH.VR - SH.PANEL_X, "center")
     end
     if over then SH.drawPane(state, lay) end

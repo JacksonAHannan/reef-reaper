@@ -3,6 +3,7 @@
 -- roster, the difficulty badges, the title reef and logo, and the studio's
 -- splash. Split from main.lua (2026-12-05); its functions fill app.ui.
 
+local Say = require("say")
 local app = require("app")
 local Milestones = require("milestones")
 local Creatures = require("creatures")
@@ -206,7 +207,7 @@ ui.DEPTH_ANIM = { [0] = "sunlight", "twilight", "midnight", "abyssal", "hadal" }
 ui.DEPTH_WATER = { [0] = hex("#5CC2EB"), hex("#2159A0"), hex("#0F1F4D"), hex("#0D0A24"), hex("#07050F") }
 function ui.threatPickLayout(w)
     local open, level = ui.threatOpen(), ui.threatLevel()
-    local smallH = fonts.small:getHeight()
+    local smallH = Say.height(fonts.small)
     local G = ui.THREAT_GAP
     local tw = w - ui.DEPTH_BAND.w - 20
     -- The text column, as lines: { text, font, color, alpha }.
@@ -226,8 +227,8 @@ function ui.threatPickLayout(w)
     -- it reports: the big name's two lines overlapped).
     local textH = 0
     for k, l in ipairs(lines) do
-        local _, wrapped = l[2]:getWrap(l[1], tw)
-        l.wrapped, l.lineH = wrapped, l[2]:getHeight() + ((l[2] == fonts.mid) and 6 or 2)
+        local _, wrapped = Say.wrap(l[2], l[1], tw)
+        l.wrapped, l.lineH = wrapped, Say.height(l[2]) + ((l[2] == fonts.mid) and 6 or 2)
         l.h = #wrapped * l.lineH
         textH = textH + l.h + ((k <= 2) and G or 2)
     end
@@ -239,17 +240,17 @@ end
 function ui.drawThreatPick(x, y, w)
     local L = ui.threatPickLayout(w)
     local level, open = L.level, L.open
-    local smallH = fonts.small:getHeight()
+    local smallH = Say.height(fonts.small)
     local G = ui.THREAT_GAP
     local B = ui.DEPTH_BAND
     local t = now()
     -- The label and the hint.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.print("DEPTH", x, y)
+    Say.print("DEPTH", x, y)
     if open > 0 then
         love.graphics.setColor(tint(AMBER, 0.85))
-        love.graphics.printf((app.lastDevice == "keyboard") and "UP / DOWN" or "D-PAD UP / DOWN", x, y, w, "right")
+        Say.printf((app.lastDevice == "keyboard") and "UP / DOWN" or "D-PAD UP / DOWN", x, y, w, "right")
     end
     y = y + smallH + G
     -- The water column: a band a zone, surface to trench.
@@ -289,11 +290,11 @@ function ui.drawThreatPick(x, y, w)
             if first then
                 local hh = (lv % 2 == 0) and B.h or half
                 love.graphics.setColor(tint(IVORY, 0.4))
-                love.graphics.printf("LOCKED", x, hy + (hh - smallH) / 2, B.w, "center")
+                Say.printf("LOCKED", x, hy + (hh - smallH) / 2, B.w, "center")
             end
         else
             love.graphics.setColor(tint(IVORY, 0.75))
-            love.graphics.print(Threat.ZONES[lv].half, x + 4, hy + (half - smallH) / 2)
+            Say.print(Threat.ZONES[lv].half, x + 4, hy + (half - smallH) / 2)
         end
         if lv % 2 == 1 then                            -- (the line between a zone's I and II)
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45)
@@ -324,7 +325,7 @@ function ui.drawThreatPick(x, y, w)
     for k, l in ipairs(L.lines) do
         love.graphics.setFont(l[2])
         love.graphics.setColor(tint(l[3], l[4]))
-        for m, line in ipairs(l.wrapped) do love.graphics.print(line, tx, ty + (m - 1) * l.lineH) end
+        for m, line in ipairs(l.wrapped) do Say.print(line, tx, ty + (m - 1) * l.lineH) end
         ty = ty + l.h + ((k <= 2) and G or 2)
     end
     love.graphics.setFont(fonts.small)
@@ -356,8 +357,8 @@ local function drawTitle(state, out)
     else
         love.graphics.setFont(fonts.big)
         love.graphics.setColor(tint(MINT, 1))
-        love.graphics.printf("REEF REAPER", 0, top, VIEW_W, "center")
-        top = top + fonts.big:getHeight()
+        Say.printf("REEF REAPER", 0, top, VIEW_W, "center")
+        top = top + Say.height(fonts.big)
     end
     local prof = ui.profile
     if prof and prof.runs > 0 then
@@ -379,7 +380,7 @@ local function drawTitle(state, out)
     local p = prompts()
     local gorge = (c.jaw == "gorge")
     local glob = (c.weapon == "glob")
-    local smallH, midH = fonts.small:getHeight(), fonts.mid:getHeight()
+    local smallH, midH = Say.height(fonts.small), Say.height(fonts.mid)
     local G = ui.THREAT_GAP
     local lineH = smallH + 2
     local w = ui.TITLE_W
@@ -388,8 +389,8 @@ local function drawTitle(state, out)
     local labelW = 96
 
     -- Measure: the left column (name, description, traits, record)...
-    local nameFont = (fonts.big:getWidth(c.name:upper()) <= lw) and fonts.big or fonts.mid
-    local _, blurbLines = fonts.small:getWrap(c.blurb, lw)
+    local nameFont = (Say.width(fonts.big, c.name:upper()) <= lw) and fonts.big or fonts.mid
+    local _, blurbLines = Say.wrap(fonts.small, c.blurb, lw)
     local traits = {
         { glob and "SPIT" or "NO SPIT",
           glob and ("automatic" .. (c.spitNote and (", " .. c.spitNote) or "")) or (c.weaponNote or ""):lower() },
@@ -405,9 +406,9 @@ local function drawTitle(state, out)
     local record = (rec and (rec.runs or 0) > 0)
         and string.format("RUNS %d   WINS %d   BEST WAVE %d", rec.runs or 0, rec.wins or 0, rec.bestWave or 0) or nil
     local badge = ui.creatureBadge(state.creatureId)
-    local leftH = nameFont:getHeight() + G + #blurbLines * smallH + 12
+    local leftH = Say.height(nameFont) + G + #blurbLines * smallH + 12
     for _, r in ipairs(traits) do
-        local _, lines = fonts.small:getWrap(r[2], lw - labelW)
+        local _, lines = Say.wrap(fonts.small, r[2], lw - labelW)
         leftH = leftH + #lines * lineH
     end
     if record then leftH = leftH + 12 + smallH end
@@ -422,7 +423,7 @@ local function drawTitle(state, out)
     local warn = "One hit with no chitin left ends the run." ..
         ((not c.jaw) and "" or (gorge and " A Gorge charge used as you're hit can save you."
             or " A Jaw charge used as you're hit can save you."))
-    local _, warnLines = fonts.small:getWrap(warn, inner)
+    local _, warnLines = Say.wrap(fonts.small, warn, inner)
     local warnH = #warnLines * smallH
     local ctaH = midH + G + (locked and (smallH + 4) or 0)
     local y0 = top + 12
@@ -444,25 +445,25 @@ local function drawTitle(state, out)
     local ly = bodyY
     love.graphics.setFont(nameFont)
     love.graphics.setColor(tint(IVORY, locked and 0.55 or 1))
-    love.graphics.print(c.name:upper(), lx, ly)
-    if badge then ui.drawBadge(badge, lx + nameFont:getWidth(c.name:upper()) + 30, ly + nameFont:getHeight() / 2, 15) end
-    ly = ly + nameFont:getHeight() + G
+    Say.print(c.name:upper(), lx, ly)
+    if badge then ui.drawBadge(badge, lx + Say.width(nameFont, c.name:upper()) + 30, ly + Say.height(nameFont) / 2, 15) end
+    ly = ly + Say.height(nameFont) + G
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.85))
-    love.graphics.printf(c.blurb, lx, ly, lw, "left")
+    Say.printf(c.blurb, lx, ly, lw, "left")
     ly = ly + #blurbLines * smallH + 12
     for _, r in ipairs(traits) do
         love.graphics.setColor(tint(AMBER, 0.9))
-        love.graphics.print(r[1], lx, ly)
+        Say.print(r[1], lx, ly)
         love.graphics.setColor(tint(IVORY, 1))
-        love.graphics.printf(r[2], lx + labelW, ly, lw - labelW, "left")
-        local _, lines = fonts.small:getWrap(r[2], lw - labelW)
+        Say.printf(r[2], lx + labelW, ly, lw - labelW, "left")
+        local _, lines = Say.wrap(fonts.small, r[2], lw - labelW)
         ly = ly + #lines * lineH
     end
     if record then
         ly = ly + 12
         love.graphics.setColor(tint(IVORY, 0.5))
-        love.graphics.print(record, lx, ly)
+        Say.print(record, lx, ly)
     end
 
     -- The right column, behind a bone seam.
@@ -478,7 +479,7 @@ local function drawTitle(state, out)
         ui.placeButton("modify1", b, rx + bw * 0.85 / 2, by, bw, 38, ui.modifyFocus == 1, 0.85, false, 7)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
-        love.graphics.printf(p.workshop, rx, math.floor(by + 22), bw * 0.85, "center")
+        Say.printf(p.workshop, rx, math.floor(by + 22), bw * 0.85, "center")
     end
 
     -- The foot.
@@ -489,14 +490,14 @@ local function drawTitle(state, out)
         ui.heading("LOCKED", x, ctaY, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, 1))
-        love.graphics.printf("TO UNLOCK: " .. c.unlock.text, x, ctaY + midH + G, w, "center")
+        Say.printf("TO UNLOCK: " .. c.unlock.text, x, ctaY + midH + G, w, "center")
     else
         ui.heading("PRESS " .. p.start .. " TO HUNT", x, ctaY, w, AMBER, CORAL, 3)
     end
     if showWarn then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(CORAL, 0.95))
-        love.graphics.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
+        Say.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
     end
     -- On its way from the start screen to its well (ui.drawRoster): over the panel.
     if ui.swimFly and (out or 0) == 0 and app.sprites then drawPlayer(state) end
@@ -588,8 +589,8 @@ function ui.drawRoster(state, x, y, w, out)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(AMBER, 1))
             local label = "UPGRADES"
-            love.graphics.print(label, math.floor(bx + (bw - fonts.small:getWidth(label)) / 2),
-                by + math.floor((bh - fonts.small:getHeight()) / 2) + (fonts.pixel and 1 or 0))
+            Say.print(label, math.floor(bx + (bw - Say.width(fonts.small, label)) / 2),
+                by + math.floor((bh - Say.height(fonts.small)) / 2) + (fonts.pixel and 1 or 0))
             ui.rosterUpRects[i] = { bx, by, bw, bh }
         end
     end
@@ -597,10 +598,10 @@ function ui.drawRoster(state, x, y, w, out)
     love.graphics.setFont(fonts.mid)
     local motion = not app.settings.reducedMotion
     local nudge = motion and math.floor(4 * math.max(0, math.sin(now() * 4)) + 0.5) or 0
-    local ay = y + (h - fonts.mid:getHeight()) / 2
+    local ay = y + (h - Say.height(fonts.mid)) / 2
     love.graphics.setColor(tint(AMBER, 0.6 + 0.4 * ui.wave(4)))
-    love.graphics.print("<", x0 - arrowW + 4 - nudge, ay)
-    love.graphics.print(">", x0 + rowW + arrowW - 4 - fonts.mid:getWidth(">") + nudge, ay)
+    Say.print("<", x0 - arrowW + 4 - nudge, ay)
+    Say.print(">", x0 + rowW + arrowW - 4 - Say.width(fonts.mid, ">") + nudge, ay)
     return y + h
 end
 
@@ -636,11 +637,11 @@ function ui.drawBadge(level, cx, cy, r, bare)
         local font = ui.badgeFonts[k] or fonts.small
         love.graphics.setFont(font)
         love.graphics.setColor(c[1], c[2], c[3], 1)
-        love.graphics.print(label, math.floor(x - font:getWidth(label) / 2 + 0.5), math.floor(y - font:getHeight() / 2 + 0.5))
+        Say.print(label, math.floor(x - Say.width(font, label) / 2 + 0.5), math.floor(y - Say.height(font) / 2 + 0.5))
         return
     end
     local font = (r >= 14) and fonts.hud or fonts.small
-    local hw = math.max(r, font:getWidth(label) / 2 + 5)
+    local hw = math.max(r, Say.width(font, label) / 2 + 5)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
     love.graphics.rectangle("fill", cx - hw - 2, cy - r - 2, 2 * hw + 4, 2 * r + 4, r + 2, r + 2)
     love.graphics.setColor(c[1], c[2], c[3], 1)
@@ -648,8 +649,8 @@ function ui.drawBadge(level, cx, cy, r, bare)
     if bare then return end
     love.graphics.setFont(font)
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 1)
-    love.graphics.print(label, math.floor(cx - font:getWidth(label) / 2 + 0.5),
-        math.floor(cy - font:getHeight() / 2 + (fonts.pixel and 1 or 0) + 0.5))
+    Say.print(label, math.floor(cx - Say.width(font, label) / 2 + 0.5),
+        math.floor(cy - Say.height(font) / 2 + (fonts.pixel and 1 or 0) + 0.5))
 end
 
 -- A creature's badge: the highest Threat it has won at, or nil.
@@ -898,7 +899,7 @@ function ui.drawSplash()
     end
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(IVORY, a))
-    love.graphics.printf("ULYSSES BLOOM STUDIOS", 0, cy, VIEW_W, "center")
+    Say.printf("ULYSSES BLOOM STUDIOS", 0, cy, VIEW_W, "center")
     love.graphics.pop()
 end
 
@@ -933,8 +934,8 @@ function ui.drawFlashNotice()
     local a = math.min(1, (now() - N.t0) / 0.25)
     local w = 780
     local text = Lang.t("notice.flash.body")
-    local _, lines = fonts.body:getWrap(text, w - 80)
-    local h = 36 + fonts.mid:getHeight() + 22 + #lines * fonts.body:getHeight() + 28 + fonts.small:getHeight() + 30
+    local _, lines = Say.wrap(fonts.body, text, w - 80)
+    local h = 36 + Say.height(fonts.mid) + 22 + #lines * Say.height(fonts.body) + 28 + Say.height(fonts.small) + 30
     local x, y = (VIEW_W - w) / 2, math.floor((VIEW_H - h) / 2)
     drawDim(0.72 * a)
     love.graphics.push()
@@ -942,14 +943,14 @@ function ui.drawFlashNotice()
     drawPanel(x, y, w, h)
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, a))
-    love.graphics.printf(Lang.t("notice.flash.title"), x, y + 36, w, "center")
+    Say.printf(Lang.t("notice.flash.title"), x, y + 36, w, "center")
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, a))
-    love.graphics.printf(text, x + 40, y + 36 + fonts.mid:getHeight() + 22, w - 80, "center")
+    Say.printf(text, x + 40, y + 36 + Say.height(fonts.mid) + 22, w - 80, "center")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, (0.75 + 0.2 * ui.wave(2)) * a))
-    love.graphics.printf(Lang.t(app.lastDevice == "gamepad" and "prompt.any_button" or "prompt.any_key"),
-        x, y + h - 30 - fonts.small:getHeight(), w, "center")
+    Say.printf(Lang.t(app.lastDevice == "gamepad" and "prompt.any_button" or "prompt.any_key"),
+        x, y + h - 30 - Say.height(fonts.small), w, "center")
     love.graphics.pop()
 end
 

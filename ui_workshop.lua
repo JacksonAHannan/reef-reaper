@@ -8,6 +8,7 @@ local Creatures = require("creatures")
 local Milestones = require("milestones")
 local Save = require("save")
 local Sound = require("sound")
+local Say = require("say")
 local app = require("app")
 local Kit = require("ui_kit")
 local VIEW_W, VIEW_H, IVORY, MINT, CORAL = app.VIEW_W, app.VIEW_H, app.IVORY, app.MINT, app.CORAL
@@ -143,9 +144,9 @@ function ui.workshopHit(mx, my)
     local w, h = ui.WORKSHOP_W, ui.WORKSHOP_H
     local x, y = (VIEW_W - w) / 2, (VIEW_H - h) / 2
     local families = ui.workshopCreature == "families"
-    if vy >= y + 56 and vy <= y + 68 + fonts.hud:getHeight() then
+    if vy >= y + 56 and vy <= y + 68 + Say.height(fonts.hud) then
         local name = families and "THE FAMILIES" or Creatures.get(ui.workshopCreature or "spitfin").name:upper()
-        local nameW, arrowW = fonts.hud:getWidth(name), fonts.hud:getWidth("<")
+        local nameW, arrowW = Say.width(fonts.hud, name), Say.width(fonts.hud, "<")
         local lx, gx = x + w / 2 - nameW / 2 - 34, x + w / 2 + nameW / 2 + 20
         if vx >= lx - 14 and vx <= lx + arrowW + 14 then return "page", -1 end
         if vx >= gx - 14 and vx <= gx + arrowW + 14 then return "page", 1 end
@@ -197,14 +198,14 @@ function ui.drawFamiliesPage(x, y)
     love.graphics.setFont(fonts.hud)
     local title = "THE FAMILIES"
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(title, x, y + 62, w, "center")
-    local nameW = fonts.hud:getWidth(title)
+    Say.printf(title, x, y + 62, w, "center")
+    local nameW = Say.width(fonts.hud, title)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.print("<", x + w / 2 - nameW / 2 - 34, y + 62)
-    love.graphics.print(">", x + w / 2 + nameW / 2 + 20, y + 62)
+    Say.print("<", x + w / 2 - nameW / 2 - 34, y + 62)
+    Say.print(">", x + w / 2 + nameW / 2 + 20, y + 62)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(string.format("%d PEARLS", prof.cores), x, y + 94, w, "center")
+    Say.printf(string.format("%d PEARLS", prof.cores), x, y + 94, w, "center")
     local order = Families.ORDER
     local n = #order
     local top, gap = y + 120, 4
@@ -215,28 +216,28 @@ function ui.drawFamiliesPage(x, y)
         local focused = ui.workshopFocus == i
         ui.button(focused and "focus" or "normal", rx, ry, rowW, rowH)
         if focused then drawFocus(rx, ry, rowW, rowH) end
-        local ty = ry + math.floor((rowH - fonts.hud:getHeight()) / 2)
+        local ty = ry + math.floor((rowH - Say.height(fonts.hud)) / 2)
         love.graphics.setFont(fonts.hud)
         if i == n + 1 then
             love.graphics.setColor(tint(IVORY, 1))
-            love.graphics.printf("BACK", rx, ty, rowW, "center")
+            Say.printf("BACK", rx, ty, rowW, "center")
         else
             local fam = order[i]
             local c = ui.TAG_COLOR[fam] or IVORY
             love.graphics.setColor(c[1], c[2], c[3], 1)
-            love.graphics.print(Families.NAME[fam]:upper(), rx + 18, ty)
+            Say.print(Families.NAME[fam]:upper(), rx + 18, ty)
             love.graphics.setFont(fonts.small)
             local drop = fonts.pixel and 6 or 2
             if Milestones.familyOpen(prof, fam) then
                 love.graphics.setColor(tint(MINT, 0.85))
-                love.graphics.printf("OPEN", rx, ty + drop, rowW - 18, "right")
+                Say.printf("OPEN", rx, ty + drop, rowW - 18, "right")
             else
                 local afford = prof.cores >= Milestones.EXPANSION_PRICE
                 love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.6))
-                love.graphics.printf(Milestones.EXPANSION_PRICE .. " PEARLS", rx, ty + drop, rowW - 18, "right")
+                Say.printf(Milestones.EXPANSION_PRICE .. " PEARLS", rx, ty + drop, rowW - 18, "right")
             end
             love.graphics.setColor(tint(IVORY, 0.6))
-            love.graphics.printf(Milestones.familySize(fam) .. " CARDS", rx, ty + drop, rowW / 2 + 40, "right")
+            Say.printf(Milestones.familySize(fam) .. " CARDS", rx, ty + drop, rowW / 2 + 40, "right")
             ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
             ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
         end
@@ -259,12 +260,12 @@ function ui.drawFamiliesPage(x, y)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(hc, 0.8))
-    love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
+    Say.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
     local back = (app.lastDevice == "keyboard") and "ESC" or p.back
     local switch = (app.lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf(switch .. "  PAGE   " .. p.take .. "  BUY   " .. back .. "  BACK",
+    Say.printf(switch .. "  PAGE   " .. p.take .. "  BUY   " .. back .. "  BACK",
         x + 20, y + h - 40, w - 40, "center")
 end
 
@@ -293,18 +294,18 @@ function ui.drawWorkshopBody(x, y)
     -- Whose tree: < NAME >, then the Pearls and its prestige.
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.printf(Creatures.get(c).name:upper(), x, y + 62, w, "center")
-    local nameW = fonts.hud:getWidth(Creatures.get(c).name:upper())
+    Say.printf(Creatures.get(c).name:upper(), x, y + 62, w, "center")
+    local nameW = Say.width(fonts.hud, Creatures.get(c).name:upper())
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.print("<", x + w / 2 - nameW / 2 - 34, y + 62)
-    love.graphics.print(">", x + w / 2 + nameW / 2 + 20, y + 62)
+    Say.print("<", x + w / 2 - nameW / 2 - 34, y + 62)
+    Say.print(">", x + w / 2 + nameW / 2 + 20, y + 62)
     love.graphics.setFont(fonts.small)
     local head = string.format("%d PEARLS", prof.cores)
     if prestige > 0 then
         head = head .. string.format("      PRESTIGE %d  (+%d%% POWER)", prestige,
             math.floor(((1 + Workshop.PRESTIGE_POWER) ^ prestige - 1) * 100 + 0.5))
     end
-    love.graphics.printf(head, x, y + 94, w, "center")
+    Say.printf(head, x, y + 94, w, "center")
 
     -- Rows fit the tree: its signature items, the shared eight, PRESTIGE, BACK.
     local n = #order
@@ -322,15 +323,15 @@ function ui.drawWorkshopBody(x, y)
         local enabled = (i ~= n + 1) or complete
         ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), rx, ry, rowW, rowH)
         if focused then drawFocus(rx, ry, rowW, rowH) end
-        local ty = ry + math.floor((rowH - fonts.hud:getHeight()) / 2)
+        local ty = ry + math.floor((rowH - Say.height(fonts.hud)) / 2)
         love.graphics.setFont(fonts.hud)
         love.graphics.setColor(tint(IVORY, enabled and 1 or 0.6))
         if i == n + 2 then
-            love.graphics.printf("BACK", rx, ty, rowW, "center")
+            Say.printf("BACK", rx, ty, rowW, "center")
         elseif i == n + 1 then
             local label = armed and "PRESS AGAIN TO RESET" or "PRESTIGE"
             love.graphics.setColor(tint(armed and CORAL or (complete and AMBER or IVORY), enabled and 1 or 0.6))
-            love.graphics.printf(label, rx, ty, rowW, "center")
+            Say.printf(label, rx, ty, rowW, "center")
             ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
             ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
         else
@@ -340,12 +341,12 @@ function ui.drawWorkshopBody(x, y)
             local afford = cost and prof.cores >= cost
             -- This creature's own items in amber, the shared eight in ivory.
             if Workshop.DEFS[id].signature then love.graphics.setColor(tint(AMBER, 1)) end
-            love.graphics.print(Workshop.DEFS[id].name:upper(), rx + 18, ty)
+            Say.print(Workshop.DEFS[id].name:upper(), rx + 18, ty)
             -- Levels as pips, right to left from the price; the next one
             -- pulses when it is affordable.
             -- The pips end clear of the widest price ("000 PEARLS": the
             -- currency's name grew from CORES).
-            local pipEnd = rx + rowW - 18 - fonts.small:getWidth("000 PEARLS") - 22
+            local pipEnd = rx + rowW - 18 - Say.width(fonts.small, "000 PEARLS") - 22
             for k = 1, max do
                 local kind = (k <= lv) and "filled" or ((k == lv + 1 and afford) and "next" or "empty")
                 ui.pip(kind, pipEnd - (max - k) * 24, ry + rowH / 2)
@@ -353,10 +354,10 @@ function ui.drawWorkshopBody(x, y)
             love.graphics.setFont(fonts.small)
             if not cost then
                 love.graphics.setColor(tint(MINT, 0.85))
-                love.graphics.printf("MAXED", rx, ty + labelDrop, rowW - 18, "right")
+                Say.printf("MAXED", rx, ty + labelDrop, rowW - 18, "right")
             else
                 love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.6))
-                love.graphics.printf(cost .. " PEARLS", rx, ty + labelDrop, rowW - 18, "right")
+                Say.printf(cost .. " PEARLS", rx, ty + labelDrop, rowW - 18, "right")
             end
             ui.rowWash(ui.workshopBought, i, AMBER, rx, ry, rowW, rowH)
             ui.rowWash(ui.workshopDenied, i, CORAL, rx, ry, rowW, rowH)
@@ -380,12 +381,12 @@ function ui.drawWorkshopBody(x, y)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(hc, 0.8))
-    love.graphics.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
+    Say.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
     local back = (app.lastDevice == "keyboard") and "ESC" or p.back
     local switch = (app.lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf(switch .. "  CREATURE   " .. p.take .. "  BUY   " .. back .. "  BACK",
+    Say.printf(switch .. "  CREATURE   " .. p.take .. "  BUY   " .. back .. "  BACK",
         x + 20, y + h - 40, w - 40, "center")
 end
 

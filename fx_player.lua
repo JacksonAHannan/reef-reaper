@@ -4,6 +4,7 @@
 -- creature itself, its dash ghosts and the Jaw. Split from main.lua
 -- (2026-12-05); its functions fill app.fx.
 
+local Say = require("say")
 local app = require("app")
 local Sprites = require("sprites")
 local Families = require("families")
@@ -383,7 +384,7 @@ function fx.drawFeastStream(x, y)
     if #list == 0 then return end
     local motion = not app.settings.reducedMotion
     local t = now()
-    local rowH = fonts.hud:getHeight() + 4
+    local rowH = Say.height(fonts.hud) + 4
     local tag = "X" .. Game.BITE_XP .. " FEAST"
     for i, e in ipairs(list) do
         local age = t - e.t0
@@ -399,21 +400,21 @@ function fx.drawFeastStream(x, y)
         love.graphics.setFont(fonts.hud)
         local text = "+" .. e.n .. " MEAT"
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.8 * a)
-        love.graphics.print(text, 2, 2)
+        Say.print(text, 2, 2)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], a)
-        love.graphics.print(text, 0, 0)
+        Say.print(text, 0, 0)
         -- The tag, each letter its own colour, strobing round the wheel.
         love.graphics.setFont(fonts.small)
-        local tx = fonts.hud:getWidth(text) + 10
-        local ty = math.floor((fonts.hud:getHeight() - fonts.small:getHeight()) / 2) + (fonts.pixel and 3 or 0)
+        local tx = Say.width(fonts.hud, text) + 10
+        local ty = math.floor((Say.height(fonts.hud) - Say.height(fonts.small)) / 2) + (fonts.pixel and 3 or 0)
         for k = 1, #tag do
             local ch = tag:sub(k, k)
             local r, g, b = fx.rainbow((motion and t * 2.5 or 0) + k * 0.09 + i * 0.3)
             love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.8 * a)
-            love.graphics.print(ch, tx + 2, ty + 2)
+            Say.print(ch, tx + 2, ty + 2)
             love.graphics.setColor(r, g, b, a)
-            love.graphics.print(ch, tx, ty)
-            tx = tx + fonts.small:getWidth(ch)
+            Say.print(ch, tx, ty)
+            tx = tx + Say.width(fonts.small, ch)
         end
         love.graphics.pop()
     end
@@ -425,7 +426,7 @@ function fx.drawLevelTexts(state)
     if #fx.levelTexts == 0 then return end
     local motion = not app.settings.reducedMotion
     love.graphics.setFont(fonts.hud)
-    local fh = fonts.hud:getHeight()
+    local fh = Say.height(fonts.hud)
     for _, L in ipairs(fx.levelTexts) do
         local k = (now() - L.t0) / fx.LEVEL_TEXT_TIME
         local sx, sy = fx.toScreen(state, L.wx, L.wy)
@@ -438,20 +439,20 @@ function fx.drawLevelTexts(state)
         local glow = { 0.31, 0.85, 1 }
         local face = { MINT[1] * 0.5 + 0.5, MINT[2] * 0.5 + 0.5, MINT[3] * 0.5 + 0.5 }
         love.graphics.setFont(fonts.hud)
-        local w = fonts.hud:getWidth(text)
+        local w = Say.width(fonts.hud, text)
         love.graphics.push()
         love.graphics.translate(math.floor(x + 0.5), math.floor(y + 0.5))
         love.graphics.scale(pop, pop)
         love.graphics.setBlendMode("add")
         love.graphics.setColor(glow[1], glow[2], glow[3], 0.28 * a)    -- the glow: copies around it
         for _, o in ipairs({ { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 } }) do
-            love.graphics.print(text, -w / 2 + o[1], -fh / 2 + o[2])
+            Say.print(text, -w / 2 + o[1], -fh / 2 + o[2])
         end
         love.graphics.setBlendMode("alpha")
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
-        love.graphics.print(text, -w / 2 + 2, -fh / 2 + 2)
+        Say.print(text, -w / 2 + 2, -fh / 2 + 2)
         love.graphics.setColor(face[1], face[2], face[3], a)
-        love.graphics.print(text, -w / 2, -fh / 2)
+        Say.print(text, -w / 2, -fh / 2)
         love.graphics.pop()
     end
 end

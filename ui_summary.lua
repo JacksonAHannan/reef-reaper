@@ -7,6 +7,7 @@ local Creatures = require("creatures")
 local Pool = require("pool")
 local Families = require("families")
 local Game = require("game")
+local Say = require("say")
 local app = require("app")
 local Save = require("save")
 local Threat = require("threat")
@@ -198,8 +199,8 @@ end
 function ui.summaryLayout(state)
     local L = {}
     L.sub = ui.summarySub(state)
-    local _, subLines = fonts.small:getWrap(L.sub, ui.SUMMARY_W - 48)
-    L.top = ui.SUMMARY_SUB_Y + #subLines * fonts.small:getHeight() + 12
+    local _, subLines = Say.wrap(fonts.small, L.sub, ui.SUMMARY_W - 48)
+    L.top = ui.SUMMARY_SUB_Y + #subLines * Say.height(fonts.small) + 12
     L.items = L.top + 5 * 26 + 16
     L.held = ui.heldItems(state)
     L.share, L.rest = ui.damageShares(state)
@@ -209,7 +210,7 @@ function ui.summaryLayout(state)
     local below = L.share and 66 or 46                -- (an icon's tier and share under its centre)
     -- The systems this run opened take a line of their own above the note.
     L.nowOpen = (ui.bankedRun == state.run and ui.payout and ui.payout.systems) or nil
-    local extra = L.nowOpen and (fonts.small:getHeight() + 6) or 0
+    local extra = L.nowOpen and (Say.height(fonts.small) + 6) or 0
     local function place(pitch)
         L.rowY = {}
         local cy = L.items + ((rows == 1) and 64 or 54)
@@ -217,7 +218,7 @@ function ui.summaryLayout(state)
         local bottom = L.rowY[rows] + below
         L.restY = bottom + 6
         L.noteY = (L.rest and (L.restY + 28) or (bottom + 12)) + extra
-        return L.noteY + fonts.small:getHeight() + 14 + ui.SUMMARY_BTN.lift  -- (the buttons below)
+        return L.noteY + Say.height(fonts.small) + 14 + ui.SUMMARY_BTN.lift  -- (the buttons below)
     end
     local need = place(below + 24)
     if need > ui.SUMMARY_MAX_H and rows > 1 then
@@ -266,7 +267,7 @@ local function drawSummaryBody(state, x, y, w, h)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.78))
     local L = ui.summaryLayout(state)
-    love.graphics.printf(L.sub, x + 24, y + ui.SUMMARY_SUB_Y, w - 48, "center")
+    Say.printf(L.sub, x + 24, y + ui.SUMMARY_SUB_Y, w - 48, "center")
     local top = y + L.top
 
     -- The numbers count up as the summary opens.
@@ -305,17 +306,17 @@ local function drawSummaryBody(state, x, y, w, h)
             local ry = top + (i - 1) * 26
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, 0.66))
-            love.graphics.print(r[1], cx, ry + labelDrop)
+            Say.print(r[1], cx, ry + labelDrop)
             if r[3] then
                 love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-                love.graphics.print("NEW", cx + fonts.small:getWidth(r[1]) + 10, ry + labelDrop)
+                Say.print("NEW", cx + Say.width(fonts.small, r[1]) + 10, ry + labelDrop)
             end
             -- A value too long for its row falls back to its short form.
             local value = r[2]
-            if r[5] and fonts.small:getWidth(r[1]) + 12 + fonts.hud:getWidth(value) > colW then value = r[5] end
+            if r[5] and Say.width(fonts.small, r[1]) + 12 + Say.width(fonts.hud, value) > colW then value = r[5] end
             love.graphics.setFont(fonts.hud)
             love.graphics.setColor(tint(r[4] or (r[3] and AMBER) or IVORY, 1))
-            love.graphics.printf(value, cx, ry, colW, "right")
+            Say.printf(value, cx, ry, colW, "right")
         end
     end
 
@@ -325,7 +326,7 @@ local function drawSummaryBody(state, x, y, w, h)
     -- The damage screen (the design review, 2026-11-30): each item's share
     -- of the run's damage under it, and what wasn't an item on one line.
     local share, rest, held = L.share, L.rest, L.held
-    love.graphics.printf(share and "ITEMS AND THEIR SHARE OF THE DAMAGE" or "ITEMS", x, my, w, "center")
+    Say.printf(share and "ITEMS AND THEIR SHARE OF THE DAMAGE" or "ITEMS", x, my, w, "center")
     for r, cy in ipairs(L.rowY) do
         local i0 = (r - 1) * L.per + 1
         drawIconRow(state, y + cy, w - 80, { unpack(held, i0, math.min(#held, i0 + L.per - 1)) }, nil, share)
@@ -333,7 +334,7 @@ local function drawSummaryBody(state, x, y, w, h)
     if rest then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.8))
-        love.graphics.printf(rest, x + 30, y + L.restY, w - 60, "center")
+        Say.printf(rest, x + 30, y + L.restY, w - 60, "center")
     end
 
     love.graphics.setFont(fonts.small)
@@ -341,7 +342,7 @@ local function drawSummaryBody(state, x, y, w, h)
     local reached = (ui.bankedRun == run and ui.payout and ui.payout.milestones) or {}
     if #opened > 0 then
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + L.noteY, w, "center")
+        Say.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + L.noteY, w, "center")
     elseif #reached > 0 then
         local m = reached[1]
         local line = "MILESTONE: " .. m.name:upper() .. ((m.cores > 0) and ("  +" .. m.cores .. " PEARLS") or "")
@@ -349,17 +350,17 @@ local function drawSummaryBody(state, x, y, w, h)
         if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf(line, x, y + L.noteY, w, "center")
+        Say.printf(line, x, y + L.noteY, w, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
         love.graphics.setColor(tint(CORAL, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        love.graphics.printf(Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
+        Say.printf(Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
             x, y + L.noteY, w, "center")
     end
 
     if L.nowOpen then                                  -- (a new profile's next step: milestones.lua)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(MINT, 1))
-        love.graphics.printf("NOW OPEN FROM YOUR NEXT RUN: " .. L.nowOpen, x, y + L.openY, w, "center")
+        Say.printf("NOW OPEN FROM YOUR NEXT RUN: " .. L.nowOpen, x, y + L.openY, w, "center")
     end
 
     -- The buttons: hunt again, dive deeper (a won run), or back to the title
@@ -376,11 +377,11 @@ local function drawSummaryBody(state, x, y, w, h)
             ui.heading(b[1], bx, by + ui.SUMMARY_BTN.labelY, bw, IVORY, AMBER, 2)
         else
             love.graphics.setColor(tint(IVORY, ready and 0.85 or 0.6))
-            love.graphics.printf(b[1], bx, by + ui.SUMMARY_BTN.labelY, bw, "center")
+            Say.printf(b[1], bx, by + ui.SUMMARY_BTN.labelY, bw, "center")
         end
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, ready and 0.9 or 0.6))
-        love.graphics.printf(b[2], bx, by + ui.SUMMARY_BTN.keyY, bw, "center")
+        Say.printf(b[2], bx, by + ui.SUMMARY_BTN.keyY, bw, "center")
         if focused then ui.lumenRim(bx + bw / 2, by + bh / 2, bw, bh, 1) end
     end
 end
@@ -505,11 +506,11 @@ local function drawWaveClear(state)
     local last = state.wave >= Game.LAST_WAVE
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf(last and "FINAL WAVE CLEARED" or "WAVE CLEARED", x, y + 30, w, "center")
+    Say.printf(last and "FINAL WAVE CLEARED" or "WAVE CLEARED", x, y + 30, w, "center")
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
-    love.graphics.printf("CATCH THE MEAT", x, y + 62, w, "center")
+    Say.printf("CATCH THE MEAT", x, y + 62, w, "center")
     love.graphics.pop()
 end
 

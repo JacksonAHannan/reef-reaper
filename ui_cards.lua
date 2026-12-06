@@ -4,6 +4,7 @@
 -- card, the inspect tooltips and the body screen. Split from main.lua
 -- (2026-12-05); its functions fill app.ui.
 
+local Say = require("say")
 local app = require("app")
 local Game = require("game")
 local Sound = require("sound")
@@ -145,17 +146,17 @@ function ui.rainbowText(text, cx, y, font, alpha, speed)
     love.graphics.setFont(font)
     local motion = not app.settings.reducedMotion
     local t = motion and now() or 0
-    local w = font:getWidth(text)
+    local w = Say.width(font, text)
     local x = math.floor(cx - w / 2)
     for k = 1, #text do
         local ch = text:sub(k, k)
         local r, g, b = fx.rainbow(k / #text * 0.8 + t * (speed or 0.6))
         local dy = motion and math.floor(math.sin(t * 9 + k * 0.7) * 3 + 0.5) or 0
         love.graphics.setColor(0, 0, 0, 0.7 * (alpha or 1))
-        love.graphics.print(ch, x + 2, y + dy + 2)
+        Say.print(ch, x + 2, y + dy + 2)
         love.graphics.setColor(r, g, b, alpha or 1)
-        love.graphics.print(ch, x, y + dy)
-        x = x + font:getWidth(ch)
+        Say.print(ch, x, y + dy)
+        x = x + Say.width(font, ch)
     end
 end
 
@@ -347,8 +348,8 @@ function ui.drawTooltip(info, r)
     local W, pad = 330, 12
     local tw = W - pad * 2
     love.graphics.setFont(fonts.small)
-    local function hgt(text, font) local _, l = font:getWrap(text, tw); return #l * font:getHeight() end
-    local h = pad + fonts.hud:getHeight() + 4 + hgt(info.sub or "", fonts.small) + 8
+    local function hgt(text, font) local _, l = Say.wrap(font, text, tw); return #l * Say.height(font) end
+    local h = pad + Say.height(fonts.hud) + 4 + hgt(info.sub or "", fonts.small) + 8
     for _, l in ipairs(info.lines or {}) do h = h + hgt(l.text, fonts.body) + 6 end
     h = h + pad - 6
     local x = r.x + r.w + 12
@@ -365,17 +366,17 @@ function ui.drawTooltip(info, r)
     local ty = y + pad
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(c[1], c[2], c[3], 1)
-    love.graphics.printf(info.title or "", x + pad, ty, tw, "left")
-    ty = ty + fonts.hud:getHeight() + 4
+    Say.printf(info.title or "", x + pad, ty, tw, "left")
+    ty = ty + Say.height(fonts.hud) + 4
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.55))
-    love.graphics.printf(info.sub or "", x + pad, ty, tw, "left")
+    Say.printf(info.sub or "", x + pad, ty, tw, "left")
     ty = ty + hgt(info.sub or "", fonts.small) + 8
     love.graphics.setFont(fonts.body)
     for _, l in ipairs(info.lines or {}) do
         local lc = l.color or IVORY
         love.graphics.setColor(lc[1], lc[2], lc[3], 1)
-        love.graphics.printf(l.text, x + pad, ty, tw, "left")
+        Say.printf(l.text, x + pad, ty, tw, "left")
         ty = ty + hgt(l.text, fonts.body) + 6
     end
 end
@@ -534,23 +535,23 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     local function width(gap)
         local total = 0
         for k, p in ipairs(parts) do
-            total = total + font:getWidth(p[1]) + ((k > 1) and gap or 0) + (p.gems and (4 + ui.gemsWidth(p.gems)) or 0)
+            total = total + Say.width(font, p[1]) + ((k > 1) and gap or 0) + (p.gems and (4 + ui.gemsWidth(p.gems)) or 0)
         end
         return total
     end
-    local gap = font:getWidth("  ")
-    if width(gap) > w - 48 then gap = font:getWidth(" ") end           -- clear of the frame's border
+    local gap = Say.width(font, "  ")
+    if width(gap) > w - 48 then gap = Say.width(font, " ") end           -- clear of the frame's border
     if width(gap) > w - 48 and #parts > 1 then table.remove(parts, 1) end
     local total = width(gap)
     local px = math.floor(x + (w - total) / 2)
     for k, p in ipairs(parts) do
         if k > 1 then px = px + gap end
         love.graphics.setColor(tint(p[2], p[3]))
-        love.graphics.print(p[1], px, y)
-        px = px + font:getWidth(p[1])
+        Say.print(p[1], px, y)
+        px = px + Say.width(font, p[1])
         if p.gems then
             px = px + 4
-            px = px + ui.drawGems(p.fam, p.gems, px, y + font:getHeight() / 2 + 1, 1)
+            px = px + ui.drawGems(p.fam, p.gems, px, y + Say.height(font) / 2 + 1, 1)
         end
     end
 end
@@ -620,7 +621,7 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
         love.graphics.pop()
         -- A dark band under the rarity and tags, over the art's top edge.
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.72)
-        love.graphics.rectangle("fill", ax, ay, aw, fonts.small:getHeight() + 6)
+        love.graphics.rectangle("fill", ax, ay, aw, Say.height(fonts.small) + 6)
         ui.drawCardLabel(x, y + 20, w, label, labelColor, tags)
         nameY = ay + ah + 10            -- clear of the art (the pixel font draws taller than it reports)
     else
@@ -629,18 +630,18 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
     end
     -- Names wider than the card (CHITINOUS LAYER) drop to the small caps.
     local title = name:upper()
-    local fits = fonts.mid:getWidth(title) <= w - 24
+    local fits = Say.width(fonts.mid, title) <= w - 24
     local font = fits and fonts.mid or fonts.small
     love.graphics.setFont(font)
     love.graphics.setColor(tint(IVORY, 1))
-    local tw = font:getWidth(title)
+    local tw = Say.width(font, title)
     if tw <= w - 24 then
-        love.graphics.printf(title, x + 10, nameY + ((fits or not fonts.pixel) and 0 or 3), w - 20, "center")
+        Say.printf(title, x + 10, nameY + ((fits or not fonts.pixel) and 0 or 3), w - 20, "center")
     else
         -- Too long even small (a long name with its tier, e.g. HEART OF THE
         -- EATEN III): narrowed to one line rather than wrapping onto the text.
         local sx = (w - 24) / tw
-        love.graphics.print(title, math.floor(x + w / 2 - tw * sx / 2), nameY + (fonts.pixel and 3 or 0), 0, sx, 1)
+        Say.print(title, math.floor(x + w / 2 - tw * sx / 2), nameY + (fonts.pixel and 3 or 0), 0, sx, 1)
     end
     -- The text stops clear of the footnote (the user's playtest notes,
     -- 2026-11-29: "the item text always overlaps"). A text too long for the
@@ -648,20 +649,20 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
     -- is always tier I); returns whether it did.
     local noteLines = 1
     if note then
-        local _, nl = fonts.small:getWrap(note, w - 36)
+        local _, nl = Say.wrap(fonts.small, note, w - 36)
         noteLines = #nl
     end
-    local foot = Sprites.cardFoot(h, fonts.small:getHeight(), variant)
-    local function room(top) return foot - noteLines * fonts.small:getHeight() - 8 - top end
-    local _, lines = fonts.body:getWrap(text, w - 36)
-    local high = #lines * fonts.body:getHeight() > room(170)
+    local foot = Sprites.cardFoot(h, Say.height(fonts.small), variant)
+    local function room(top) return foot - noteLines * Say.height(fonts.small) - 8 - top end
+    local _, lines = Say.wrap(fonts.body, text, w - 36)
+    local high = #lines * Say.height(fonts.body) > room(170)
     -- With art, the text follows the name (no pips: a levelled card's name
     -- says its tier); returned as high, so the caller draws no pips.
-    local textTop = art and Sprites.cardTextTop(nameY - y + font:getHeight(), #lines * fonts.body:getHeight(),
-        foot - (note and noteLines * fonts.small:getHeight() or 0)) or (high and 146 or 170)
+    local textTop = art and Sprites.cardTextTop(nameY - y + Say.height(font), #lines * Say.height(fonts.body),
+        foot - (note and noteLines * Say.height(fonts.small) or 0)) or (high and 146 or 170)
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
-    love.graphics.printf(text, x + 18, y + textTop, w - 36, "center")
+    Say.printf(text, x + 18, y + textTop, w - 36, "center")
     return x, y, high or art ~= nil
 end
 
@@ -670,9 +671,9 @@ local function footnote(x, y, w, text, color, alpha, h, variant)
     -- two lines.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(color, alpha or 1))
-    local _, lines = fonts.small:getWrap(text, w - 36)
-    local foot = Sprites.cardFoot(h or CARD_H, fonts.small:getHeight(), variant)
-    love.graphics.printf(text, x + 18, y + foot - #lines * fonts.small:getHeight(), w - 36, "center")
+    local _, lines = Say.wrap(fonts.small, text, w - 36)
+    local foot = Sprites.cardFoot(h or CARD_H, Say.height(fonts.small), variant)
+    Say.printf(text, x + 18, y + foot - #lines * Say.height(fonts.small), w - 36, "center")
 end
 
 -- Tier pips under the name: the tier this card gives pulsing, the rest empty.
@@ -704,14 +705,14 @@ end
 
 -- Where a card face's variant label sits: its centre, on a card h tall at y.
 function ui.variantMarkY(y, h)
-    return y + select(2, Sprites.cardFoot(h, fonts.small:getHeight(), true))
+    return y + select(2, Sprites.cardFoot(h, Say.height(fonts.small), true))
 end
 
 -- The rects of a card's variant pill and FUSION mark (left unshaded).
 function ui.variantMarkRect(v, cx, y)
     local V = Cards.VARIANTS[v]
     local font = fonts.small
-    local w, h = font:getWidth(V and V.name or "") + 24, font:getHeight() + 8
+    local w, h = Say.width(font, V and V.name or "") + 24, Say.height(font) + 8
     return { cx - w / 2, y - h / 2, cx + w / 2, y + h / 2 }
 end
 
@@ -742,16 +743,16 @@ function ui.drawCollCard(it, px, py, pw, ph)
     end, nil, nil, nil, 0, 1, 0, 0.3, found and 1 or 0.4, { variant = v, tx = tx, ty = ty, holes = holes })
     draftUI.held = saved
     local font = fonts.small
-    local lh = font:getHeight()
+    local lh = Say.height(font)
     if not found then
         local label = "NOT FOUND YET"
-        local w, h = font:getWidth(label) + 24, lh + 10
+        local w, h = Say.width(font, label) + 24, lh + 10
         local mx, my = cx0 + CARD_W / 2, cy0 + CARD_H / 2
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92)
         love.graphics.rectangle("fill", mx - w / 2, my - h / 2, w, h, h / 2, h / 2)
         love.graphics.setFont(font)
         love.graphics.setColor(tint(CORAL, 1))
-        love.graphics.printf(label, mx - w / 2, my - lh / 2 + (fonts.pixel and 1 or 0), w, "center")
+        Say.printf(label, mx - w / 2, my - lh / 2 + (fonts.pixel and 1 or 0), w, "center")
     end
     -- The column beside the card, clipped to the panel.
     local sx = cx0 + CARD_W + 14
@@ -765,7 +766,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
     love.graphics.setFont(font)
     local paras, tall = {}, 0
     local function para(text, color, alpha)
-        local _, lines = font:getWrap(text, sw)
+        local _, lines = Say.wrap(font, text, sw)
         paras[#paras + 1] = { text, color, alpha, #lines * lh }
         tall = tall + #lines * lh + 6
     end
@@ -785,7 +786,7 @@ function ui.drawCollCard(it, px, py, pw, ph)
     local won, wonLines, head = nil, 1, 0
     if it.badge then
         won = "BEST WIN: " .. Threat.name(it.badge):upper()
-        wonLines = #select(2, font:getWrap(won, sw - 28))
+        wonLines = #select(2, Say.wrap(font, won, sw - 28))
         head = math.max(28, wonLines * lh + 6)
     end
     -- (A column too tall for its panel: the best win narrowed onto one
@@ -800,16 +801,16 @@ function ui.drawCollCard(it, px, py, pw, ph)
         love.graphics.setColor(bc[1], bc[2], bc[3], 1)
         love.graphics.setFont(font)                    -- (the badge leaves its own small one set)
         if wonLines > 1 then
-            love.graphics.printf(won, sx + 28, y + 11 - lh / 2, sw - 28, "left")
+            Say.printf(won, sx + 28, y + 11 - lh / 2, sw - 28, "left")
         else
-            love.graphics.print(won, sx + 28, y + 11 - lh / 2, 0, math.min(1, (sw - 28) / font:getWidth(won)), 1)
+            Say.print(won, sx + 28, y + 11 - lh / 2, 0, math.min(1, (sw - 28) / Say.width(font, won)), 1)
         end
         y = y + head
     end
     love.graphics.setFont(font)
     for _, p in ipairs(paras) do
         love.graphics.setColor(tint(p[2], p[3] or 1))
-        love.graphics.printf(p[1], sx, y, sw, "left")
+        Say.printf(p[1], sx, y, sw, "left")
         y = y + p[4] + gap
     end
     love.graphics.setScissor(ssx, ssy, ssw, ssh)
@@ -822,12 +823,12 @@ end
 function ui.variantChips(it, x, y, w, measure)
     local C = ui.collection
     local font = fonts.small
-    local lh = font:getHeight()
+    local lh = Say.height(font)
     local chipH, gap = lh + 8, 5
     local cx, cy = x, y
     for k, key in ipairs(ui.COLL_VARIANTS) do
         local name = (key == "base") and "BASE" or Cards.VARIANTS[key].name:upper()
-        local cw = font:getWidth(name) + 28
+        local cw = Say.width(font, name) + 28
         if cx > x and cx + cw > x + w then cx, cy = x, cy + chipH + gap end
         if not measure then
             local on = (C.variant or 1) == k
@@ -845,11 +846,11 @@ function ui.variantChips(it, x, y, w, measure)
             local c = (key == "base" or key == "negative") and IVORY or fx.VARIANT_COLOR[key]
             local ty = cy + 4 + (fonts.pixel and 1 or 0)
             if key == "holo" then
-                ui.rainbowText(name, cx + 8 + font:getWidth(name) / 2, ty, font, have and 1 or 0.45, 0.4)
+                ui.rainbowText(name, cx + 8 + Say.width(font, name) / 2, ty, font, have and 1 or 0.45, 0.4)
             else
                 love.graphics.setFont(font)
                 love.graphics.setColor(c[1], c[2], c[3], (on or have) and 1 or 0.45)
-                love.graphics.print(name, cx + 8, ty)
+                Say.print(name, cx + 8, ty)
             end
             love.graphics.setColor(c[1], c[2], c[3], have and 1 or 0.45)
             love.graphics.circle(have and "fill" or "line", cx + cw - 10, cy + chipH / 2, 3.5, 10)
@@ -925,13 +926,13 @@ function ui.drawStatCard(state, i, kind)
     local ch = changes[1]
     for _, c in ipairs(changes) do if c[1] == S.row then ch = c end end   -- (the row it is named for)
     local room = w - 36
-    local one = ch and fonts.small:getWidth(ch[1] .. "  " .. ch[2] .. " > " .. ch[3]) <= room
+    local one = ch and Say.width(fonts.small, ch[1] .. "  " .. ch[2] .. " > " .. ch[3]) <= room
     -- (Two lines, the stat's name above, only where the text leaves room for
     -- them; else its values alone, on one: the owner, 2026-12-04, text
     -- collided here. drawCardShell starts a tall text at 146.)
-    local lh = fonts.small:getHeight()
-    local _, tl = fonts.body:getWrap(S.text .. ".", room)
-    local bare = ch and not one and 146 + #tl * fonts.body:getHeight() > CARD_H - 20 - 2 * lh - 8
+    local lh = Say.height(fonts.small)
+    local _, tl = Say.wrap(fonts.body, S.text .. ".", room)
+    local bare = ch and not one and 146 + #tl * Say.height(fonts.body) > CARD_H - 20 - 2 * lh - 8
     local note = ch and ((one and ch[1]) or (bare and ch[2]) or (ch[1] .. "\n" .. ch[1]))
         or ((have > 0) and ("YOU HAVE " .. have .. ": ONE MORE") or "NEW")
     drawCardShell(x, y, w, "common", "STAT UPGRADE", MINT,
@@ -946,28 +947,28 @@ function ui.drawStatCard(state, i, kind)
     local ly = y + CARD_H - 20 - ((one or bare) and 1 or 2) * lh
     local vx = x + 18
     if bare then
-        local k = math.min(1, room / fonts.small:getWidth(vals))     -- (narrowed to fit)
+        local k = math.min(1, room / Say.width(fonts.small, vals))     -- (narrowed to fit)
         love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.print(seg, x + w / 2 - fonts.small:getWidth(vals) * k / 2, ly, 0, k, 1)
+        Say.print(seg, x + w / 2 - Say.width(fonts.small, vals) * k / 2, ly, 0, k, 1)
         return
     elseif one then
         love.graphics.setColor(tint(IVORY, 0.7))
-        local lw = fonts.small:getWidth(ch[1] .. "  ")
-        vx = x + w / 2 - (lw + fonts.small:getWidth(vals)) / 2
-        love.graphics.print(ch[1] .. "  ", vx, ly)
+        local lw = Say.width(fonts.small, ch[1] .. "  ")
+        vx = x + w / 2 - (lw + Say.width(fonts.small, vals)) / 2
+        Say.print(ch[1] .. "  ", vx, ly)
         vx = vx + lw
     else
         love.graphics.setColor(tint(IVORY, 0.7))
-        love.graphics.printf(ch[1], x + 18, ly, room, "center")
+        Say.printf(ch[1], x + 18, ly, room, "center")
         ly = ly + lh
-        local k = math.min(1, room / fonts.small:getWidth(vals))     -- (narrowed to fit, rarely: two lines)
-        vx = x + w / 2 - fonts.small:getWidth(vals) * k / 2
+        local k = math.min(1, room / Say.width(fonts.small, vals))     -- (narrowed to fit, rarely: two lines)
+        vx = x + w / 2 - Say.width(fonts.small, vals) * k / 2
         love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.print(seg, vx, ly, 0, k, 1)
+        Say.print(seg, vx, ly, 0, k, 1)
         return
     end
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.print(seg, vx, ly)
+    Say.print(seg, vx, ly)
 end
 
 local function drawButtonFace(which, label, detail, enabled, detailColor, x)
@@ -981,11 +982,11 @@ local function drawButtonFace(which, label, detail, enabled, detailColor, x)
         ui.heading(label, x, by + 7, bw, IVORY, AMBER, 2)
     else
         love.graphics.setColor(tint(IVORY, enabled and 1 or 0.6))
-        love.graphics.printf(label, x, by + 7, bw, "center")
+        Say.printf(label, x, by + 7, bw, "center")
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(detailColor or AMBER, enabled and 1 or 0.85))
-    love.graphics.printf(detail, x, by + 31, bw, "center")
+    Say.printf(detail, x, by + 31, bw, "center")
 end
 
 local function drawButton(which, label, detail, enabled, detailColor)
@@ -1045,7 +1046,7 @@ local function drawDraft(state)
     end
     -- (Clear of the focused card's rim, which rises over the cards' top: the owner,
     -- 2026-12-04, text collided here.)
-    love.graphics.printf(sub, hx, 82, hw, "center")
+    Say.printf(sub, hx, 82, hw, "center")
 
     local t = now()
     -- The focused card is brought forward: bigger, higher, a deeper shadow

@@ -3,6 +3,7 @@
 -- mouse. Split from main.lua (2026-12-05); its functions fill app.ui.
 
 local Sound = require("sound")
+local Say = require("say")
 local app = require("app")
 local Game = require("game")
 local Pool = require("pool")
@@ -188,7 +189,7 @@ function ui.collectionItems(tab)
                     love.graphics.setLineWidth(1)
                     love.graphics.setFont(fonts.mid)
                     love.graphics.setColor(tint(IVORY, 0.55 * a))
-                    love.graphics.printf("?", cx - 24, cy - math.floor(fonts.mid:getHeight() / 2), 48, "center")
+                    Say.printf("?", cx - 24, cy - math.floor(Say.height(fonts.mid) / 2), 48, "center")
                 end }
           else
             local def = Pool.def(id)
@@ -280,7 +281,7 @@ function ui.collectionItems(tab)
                     love.graphics.setColor(c[1], c[2], c[3], 1)
                     love.graphics.circle("line", cx, cy, 20, 20)
                     love.graphics.setFont(fonts.small)
-                    love.graphics.printf(tag:sub(1, 1), cx - 20, cy - fonts.small:getHeight() / 2, 40, "center")
+                    Say.printf(tag:sub(1, 1), cx - 20, cy - Say.height(fonts.small) / 2, 40, "center")
                 end }
         end
         -- The fusions after them (fuse.lua; the owner, 2026-12-04: "a fusion
@@ -299,7 +300,7 @@ function ui.collectionItems(tab)
                     love.graphics.setLineWidth(1)
                     love.graphics.setColor(tint(AMBER, 1))
                     love.graphics.setFont(fonts.small)
-                    love.graphics.printf("+", cx - 10, cy - fonts.small:getHeight() / 2, 20, "center")
+                    Say.printf("+", cx - 10, cy - Say.height(fonts.small) / 2, 20, "center")
                 end }
         end
         for _, id in ipairs(noFusions and {} or Fuse.ORDER) do
@@ -320,7 +321,7 @@ function ui.collectionItems(tab)
                     end
                     love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
                     love.graphics.setFont(fonts.small)
-                    love.graphics.printf("+", cx - 10, cy - fonts.small:getHeight() / 2, 20, "center")
+                    Say.printf("+", cx - 10, cy - Say.height(fonts.small) / 2, 20, "center")
                 end }
         end
     end
@@ -382,7 +383,7 @@ local function drawPageButtons(x, y, w)
         ui.button(on and "focus" or "normal", rx, y + 108, bw, bh)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.7))
-        love.graphics.printf(label, rx, y + 108 + math.floor((bh - fonts.small:getHeight()) / 2), bw, "center")
+        Say.printf(label, rx, y + 108 + math.floor((bh - Say.height(fonts.small)) / 2), bw, "center")
         C.pageRects[i] = { rx, y + 108, bw, bh }
     end
 end
@@ -390,7 +391,7 @@ end
 -- The rows an ACHIEVEMENTS page shows at once, and the most it scrolls.
 function ui.achLayout(x, y, w, h)
     local top, bottom = y + 144, y + h - 52
-    local per = fonts.small:getHeight() + 11
+    local per = Say.height(fonts.small) + 11
     local rows = math.max(1, math.floor((bottom - top) / per))
     local total = math.ceil(#Achievements.LIST / ACH_COLS)
     return top, bottom, per, rows, math.max(0, total - rows)
@@ -433,9 +434,9 @@ function ui.drawAchievements(x, y, w, h)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(got and AMBER or IVORY, got and 1 or 0.75))
             local name = a.name:upper()
-            love.graphics.print(name, lx + 26, cy, 0, math.min(1, nameW / math.max(1, fonts.small:getWidth(name))), 1)
+            Say.print(name, lx + 26, cy, 0, math.min(1, nameW / math.max(1, Say.width(fonts.small, name))), 1)
             love.graphics.setColor(tint(IVORY, got and 0.75 or 0.62))
-            love.graphics.print(a.desc, lx + 26 + nameW + 16, cy, 0, math.min(1, descW / math.max(1, fonts.small:getWidth(a.desc))), 1)
+            Say.print(a.desc, lx + 26 + nameW + 16, cy, 0, math.min(1, descW / math.max(1, Say.width(fonts.small, a.desc))), 1)
         end
     end
     -- The scroll track: the thumb, and (a click) a page up or down.
@@ -462,7 +463,7 @@ function ui.drawRecordsFooter(x, y, w, h)
         or Lang.t("records.hint.pad")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.printf(page .. "   " .. group .. "   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
+    Say.printf(page .. "   " .. group .. "   " .. back .. "  BACK", x + 20, y + h - 40, w - 40, "center")
 end
 
 function ui.drawRecords(x, y, w, h)
@@ -478,15 +479,15 @@ function ui.drawRecords(x, y, w, h)
     local colW = math.floor((w - 100) / 2)
     local rx = lx + colW + 30
     local bottom = y + h - 52
-    local lineH = fonts.small:getHeight() + 3
+    local lineH = Say.height(fonts.small) + 3
     love.graphics.setColor(0, 0, 0, 0.25)
     love.graphics.rectangle("fill", lx - 10, top - 8, colW + 10, bottom - top, 8, 8)
     love.graphics.rectangle("fill", rx - 10, top - 8, colW + 20, bottom - top, 8, 8)
     local function heading(text, hx, hy)
         love.graphics.setFont(fonts.hud)
         love.graphics.setColor(tint(MINT, 1))
-        love.graphics.print(text, hx, hy)
-        return hy + fonts.hud:getHeight() + 6
+        Say.print(text, hx, hy)
+        return hy + Say.height(fonts.hud) + 6
     end
     -- Lifetime: two columns of totals.
     local cy = heading("LIFETIME", lx, top)
@@ -503,34 +504,34 @@ function ui.drawRecords(x, y, w, h)
         local sx = lx + ((i % 2 == 0) and (half + 14) or 0)
         local sy = cy + math.floor((i - 1) / 2) * lineH
         love.graphics.setColor(tint(IVORY, 0.7))
-        love.graphics.print(st[1], sx, sy)
+        Say.print(st[1], sx, sy)
         love.graphics.setColor(tint(AMBER, 1))
-        love.graphics.printf(tostring(st[2]), sx, sy, half, "right")
+        Say.printf(tostring(st[2]), sx, sy, half, "right")
     end
     cy = cy + math.ceil(#stats / 2) * lineH + 12
     -- Each creature played: runs, wins, best wave.
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(MINT, 1))
-    love.graphics.print("CREATURES", lx, cy)
+    Say.print("CREATURES", lx, cy)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    love.graphics.printf("RUNS  WINS  BEST", lx, cy + fonts.hud:getHeight() - fonts.small:getHeight(), colW - 10, "right")
-    cy = cy + fonts.hud:getHeight() + 6
+    Say.printf("RUNS  WINS  BEST", lx, cy + Say.height(fonts.hud) - Say.height(fonts.small), colW - 10, "right")
+    cy = cy + Say.height(fonts.hud) + 6
     local any = false
     for _, id in ipairs(Creatures.ORDER) do
         local c = (p.creature or {})[id]
         if c and (c.runs or 0) > 0 and cy + lineH <= bottom then
             any = true
             love.graphics.setColor(tint(IVORY, 0.85))
-            love.graphics.print(Creatures.get(id).name:upper(), lx, cy)
+            Say.print(Creatures.get(id).name:upper(), lx, cy)
             love.graphics.setColor(tint(AMBER, 1))
-            love.graphics.printf(string.format("%d  %4d  %4d", c.runs or 0, c.wins or 0, c.bestWave or 0), lx, cy, colW - 10, "right")
+            Say.printf(string.format("%d  %4d  %4d", c.runs or 0, c.wins or 0, c.bestWave or 0), lx, cy, colW - 10, "right")
             cy = cy + lineH
         end
     end
     if not any then
         love.graphics.setColor(tint(IVORY, 0.5))
-        love.graphics.print("None yet.", lx, cy)
+        Say.print("None yet.", lx, cy)
     end
     -- The last runs, newest first: the creature and how it ended, then the
     -- day, the depth and the time.
@@ -540,7 +541,7 @@ function ui.drawRecords(x, y, w, h)
     local runs = ui.recentRuns(math.max(1, math.floor((bottom - ry) / per)))
     if #runs == 0 then
         love.graphics.setColor(tint(IVORY, 0.5))
-        love.graphics.printf("None yet: every run you finish or leave is kept here.", rx, ry, colW, "left")
+        Say.printf("None yet: every run you finish or leave is kept here.", rx, ry, colW, "left")
     end
     for _, r in ipairs(runs) do
         local wave = tonumber(r.wave) and tostring(r.wave) or "?"           -- (a row from another column order)
@@ -551,13 +552,13 @@ function ui.drawRecords(x, y, w, h)
             or ((r.result == "dead") and ("DIED AT WAVE " .. wave))
             or ("LEFT AT WAVE " .. wave)
         love.graphics.setColor(tint(IVORY, 0.95))
-        love.graphics.print(name, rx, ry)
+        Say.print(name, rx, ry)
         love.graphics.setColor(tint((r.result == "won") and MINT or ((r.result == "dead") and CORAL or IVORY), 1))
-        love.graphics.printf(ended, rx, ry, colW, "right")
+        Say.printf(ended, rx, ry, colW, "right")
         local date = tostring(r.date or ""):match("^%d+%-(%d+%-%d+ %d+:%d+)") or tostring(r.date or "")
         love.graphics.setColor(tint(IVORY, 0.5))
-        love.graphics.print(date .. "   " .. Threat.name(tonumber(r.threat) or 0):upper(), rx, ry + lineH)
-        love.graphics.printf(mmss(r.time), rx, ry + lineH, colW, "right")
+        Say.print(date .. "   " .. Threat.name(tonumber(r.threat) or 0):upper(), rx, ry + lineH)
+        Say.printf(mmss(r.time), rx, ry + lineH, colW, "right")
         ry = ry + per
     end
     ui.drawRecordsFooter(x, y, w, h)
@@ -579,7 +580,7 @@ function ui.drawCollection()
         -- (five tabs since the milestones), as the cards' long names do.
         local tabFont = fonts.hud
         for _, name in ipairs(ui.collTabs()) do
-            if fonts.hud:getWidth(name) > tw - 10 then tabFont = fonts.small end
+            if Say.width(fonts.hud, name) > tw - 10 then tabFont = fonts.small end
         end
         C.tabRects = {}
         for i, name in ipairs(ui.collTabs()) do
@@ -591,9 +592,9 @@ function ui.drawCollection()
             love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.7))
             -- (A label still too wide for its tab is squeezed to fit, as a
             -- family badge's is.)
-            local lw = font:getWidth(name)
+            local lw = Say.width(font, name)
             local kx = math.min(1, (tw - 8) / math.max(1, lw))
-            love.graphics.print(name, math.floor(bx + (tw - lw * kx) / 2), y + 66 + math.floor((36 - font:getHeight()) / 2), 0, kx, 1)
+            Say.print(name, math.floor(bx + (tw - lw * kx) / 2), y + 66 + math.floor((36 - Say.height(font)) / 2), 0, kx, 1)
             C.tabRects[i] = { bx, y + 66, tw, 36 }
         end
         -- RECORDS: its own page (ui.drawRecords), no grid.
@@ -623,7 +624,7 @@ function ui.drawCollection()
             variantNote = "CARD VARIANTS OPEN WITH THE MILESTONE " .. m.name:upper() .. ": " .. m.text:upper()
         end
         local chipsH = chipsOn and ui.variantChips(nil, gx, 0, cols * cell, true)
-            or (variantNote and (#select(2, fonts.small:getWrap(variantNote, cols * cell)) * fonts.small:getHeight() + 8)) or 0
+            or (variantNote and (#select(2, Say.wrap(fonts.small, variantNote, cols * cell)) * Say.height(fonts.small) + 8)) or 0
         local view = chipsOn and ui.COLL_VARIANTS[C.variant or 1] or "base"
         local rows = math.max(1, math.floor((y + h - 60 - gy - chipsH) / cell))
         local totalRows = math.ceil(#items / cols)
@@ -664,7 +665,7 @@ function ui.drawCollection()
         if focused and focused.side then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(focused.sideColor or IVORY, 0.9))
-            love.graphics.printf(focused.side, gx + 4, gy + math.min(totalRows, rows) * cell + 16, cols * cell - 8, "left")
+            Say.printf(focused.side, gx + 4, gy + math.min(totalRows, rows) * cell + 16, cols * cell - 8, "left")
         end
         -- The scrollbar, when the grid scrolls.
         if totalRows > rows then
@@ -681,7 +682,7 @@ function ui.drawCollection()
         if variantNote then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(AMBER, 0.9))
-            love.graphics.printf(variantNote, gx, y + h - 60 - chipsH + 8, cols * cell, "left")
+            Say.printf(variantNote, gx, y + h - 60 - chipsH + 8, cols * cell, "left")
         end
         -- The focused entry: an item's card, or its own panel.
         local it = items[C.index]
@@ -699,22 +700,22 @@ function ui.drawCollection()
             if it.badge then ui.drawBadge(it.badge, px + pw - 30, y + 150, 15) end
             love.graphics.setFont(fonts.mid)
             love.graphics.setColor(tint(it.locked and IVORY or AMBER, 1))
-            love.graphics.printf(it.name, px + 10, y + 262, pw - 20, "center")
-            local ty = y + 262 + fonts.mid:getHeight() + 6
+            Say.printf(it.name, px + 10, y + 262, pw - 20, "center")
+            local ty = y + 262 + Say.height(fonts.mid) + 6
             if it.tags then
                 ui.drawCardLabel(px, ty, pw, "", IVORY, it.tags)
-                ty = ty + fonts.small:getHeight() + 8
+                ty = ty + Say.height(fonts.small) + 8
             end
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, 0.88))
-            love.graphics.printf(it.text or "", px + 16, ty, pw - 32, "center")
-            local _, lines = fonts.small:getWrap(it.text or "", pw - 32)
-            ty = ty + #lines * fonts.small:getHeight() + 12
+            Say.printf(it.text or "", px + 16, ty, pw - 32, "center")
+            local _, lines = Say.wrap(fonts.small, it.text or "", pw - 32)
+            ty = ty + #lines * Say.height(fonts.small) + 12
             if it.note then
                 love.graphics.setColor(tint(it.locked and CORAL or MINT, 0.95))
-                love.graphics.printf(it.note, px + 16, ty, pw - 32, "center")
-                local _, noteLines = fonts.small:getWrap(it.note, pw - 32)
-                ty = ty + #noteLines * fonts.small:getHeight() + 8
+                Say.printf(it.note, px + 16, ty, pw - 32, "center")
+                local _, noteLines = Say.wrap(fonts.small, it.note, pw - 32)
+                ty = ty + #noteLines * Say.height(fonts.small) + 8
             end
             if it.variants then
                 -- The variants found (apart from its badge): each by name, lit when found.
@@ -724,7 +725,7 @@ function ui.drawCollection()
                 local total = 0
                 for _, v in ipairs(Cards.VARIANT_ORDER) do
                     names[#names + 1] = v
-                    total = total + font:getWidth(Cards.VARIANTS[v].name) + 12
+                    total = total + Say.width(font, Cards.VARIANTS[v].name) + 12
                 end
                 local vx = math.floor(px + (pw - total + 12) / 2)
                 local n = 0
@@ -734,15 +735,15 @@ function ui.drawCollection()
                     local c = fx.VARIANT_COLOR[v]
                     if v == "negative" then c = IVORY end
                     love.graphics.setColor(c[1], c[2], c[3], on and 1 or 0.22)
-                    love.graphics.print(Cards.VARIANTS[v].name, vx, ty)
-                    vx = vx + font:getWidth(Cards.VARIANTS[v].name) + 12
+                    Say.print(Cards.VARIANTS[v].name, vx, ty)
+                    vx = vx + Say.width(font, Cards.VARIANTS[v].name) + 12
                 end
-                ty = ty + font:getHeight() + 6
+                ty = ty + Say.height(font) + 6
             end
             if it.badge then
                 local bc = fx.THREAT_COLORS[Threat.ZONES[Threat.clamp(it.badge)].zone]
                 love.graphics.setColor(bc[1], bc[2], bc[3], 1)
-                love.graphics.printf("BEST WIN: " .. Threat.name(it.badge):upper(), px + 16, ty, pw - 32, "center")
+                Say.printf("BEST WIN: " .. Threat.name(it.badge):upper(), px + 16, ty, pw - 32, "center")
             end
         end
         love.graphics.setFont(fonts.small)
@@ -755,7 +756,7 @@ function ui.drawCollection()
         local kb = app.lastDevice ~= "gamepad"
         local browse = kb and "ARROWS" or "D-PAD"
         local group = kb and "TAB  NEXT GROUP" or ((p == Controls.PROMPTS.playstation) and "L1/R1  GROUP" or "LB/RB  GROUP")
-        love.graphics.printf(string.format(C.held and "%d / %d      %s  BROWSE   %s  RESUME"
+        Say.printf(string.format(C.held and "%d / %d      %s  BROWSE   %s  RESUME"
             or "%d / %d      %s  BROWSE   %s%s   %s  BACK", C.index, #items, browse,
             C.held and back or variantKey, C.held and "" or group, C.held and "" or back),
             x + 20, y + h - 40, w - 40, "center")

@@ -33,6 +33,7 @@ local Clarity = require("clarity")   -- the creature's readability (the chitin p
 -- The presentation's shared state (app.lua): the palette and the view, the
 -- run (app.game), the art (app.sprites), fonts, settings and the namespaces
 -- fx, ui and SH.
+local Say = require("say")
 local app = require("app")
 local VIEW_W, VIEW_H = app.VIEW_W, app.VIEW_H
 local VOID, IVORY, now = app.VOID, app.IVORY, app.now
@@ -454,7 +455,7 @@ function love.draw()
     if app.game then renderWorld(app.game) end
     local scale, offX, offY, scaleY = ui.letterbox()
     ui.screenScale = math.max(scale, scaleY)
-    SH.Text.scale = ui.screenScale
+    Say.setScale(ui.screenScale)
 
     love.graphics.setScissor(offX, offY, math.floor(VIEW_W * scale), math.floor(VIEW_H * scaleY))
     love.graphics.push()

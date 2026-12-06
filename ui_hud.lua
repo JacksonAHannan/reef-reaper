@@ -4,6 +4,7 @@
 -- app.fx.
 
 local Tips = require("tips")
+local Say = require("say")
 local app = require("app")
 local Save = require("save")
 local Game = require("game")
@@ -115,7 +116,7 @@ function ui.drawTip(g)
     if not cur or g.mode == "paused" or ui.settingsOpen or ui.body.open or app.settings.tips == false
         or (ui.tipHidden and g.mode == "shop") then return end
     local d = Tips.DEFS[cur.id]
-    local pad, fh = 12, fonts.small:getHeight()
+    local pad, fh = 12, Say.height(fonts.small)
     local foot = cur.first and "  (Tips can be turned off in the settings.)" or ""
     local a = math.min(1, cur.t / Tips.FADE)
     local life = (g.mode == "playing") and Tips.PLAY_TIME or Tips.MENU_TIME
@@ -127,22 +128,22 @@ function ui.drawTip(g)
     love.graphics.scale(S, S)
     local h
     if stacked then
-        local _, lines = fonts.small:getWrap(cur.text .. foot, w - 2 * pad)
-        h = pad + fonts.hud:getHeight() + 6 + #lines * fh + pad
+        local _, lines = Say.wrap(fonts.small, cur.text .. foot, w - 2 * pad)
+        h = pad + Say.height(fonts.hud) + 6 + #lines * fh + pad
         ui.button("normal", 0, 0, w, h, a)
         love.graphics.setFont(fonts.hud)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], a)
-        love.graphics.print(d.title, pad + 2, pad)
+        Say.print(d.title, pad + 2, pad)
         love.graphics.setFont(fonts.small)
-        love.graphics.printf({ { IVORY[1], IVORY[2], IVORY[3], 0.92 * a }, cur.text, { IVORY[1], IVORY[2], IVORY[3], 0.55 * a }, foot },
-            pad + 2, pad + fonts.hud:getHeight() + 6, w - 2 * pad, "left")
+        Say.printf({ { IVORY[1], IVORY[2], IVORY[3], 0.92 * a }, cur.text, { IVORY[1], IVORY[2], IVORY[3], 0.55 * a }, foot },
+            pad + 2, pad + Say.height(fonts.hud) + 6, w - 2 * pad, "left")
     else
         love.graphics.setFont(fonts.small)
         local head = d.title .. ":  "
-        local _, lines = fonts.small:getWrap(head .. cur.text .. foot, w - 2 * pad)
+        local _, lines = Say.wrap(fonts.small, head .. cur.text .. foot, w - 2 * pad)
         h = #lines * fh + 2 * pad - 2
         ui.button("normal", 0, 0, w, h, a)
-        love.graphics.printf({ { AMBER[1], AMBER[2], AMBER[3], a }, head, { IVORY[1], IVORY[2], IVORY[3], 0.92 * a }, cur.text,
+        Say.printf({ { AMBER[1], AMBER[2], AMBER[3], a }, head, { IVORY[1], IVORY[2], IVORY[3], 0.92 * a }, cur.text,
             { IVORY[1], IVORY[2], IVORY[3], 0.55 * a }, foot }, pad + 2, pad - 1, w - 2 * pad, "left")
     end
     love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.9 * a)            -- (a tip's mark: the mint rule)
@@ -151,7 +152,7 @@ function ui.drawTip(g)
 end
 
 local function drawHUD(state)
-    local capsH = fonts.hud:getHeight()
+    local capsH = Say.height(fonts.hud)
     local scoreText = string.format("%06d", math.floor(fx.scoreShown))
     local charges = state.dashCharges or 1
     local maxCharges = (state.stats and state.stats.dashCharges) or 1
@@ -163,9 +164,9 @@ local function drawHUD(state)
     -- Fit: the full layout (a slot per chitin layer and Jaw charge, a SCORE
     -- label) when it fits at the chosen scale, else compact counters ("X3");
     -- and never a scale whose layout would overrun the screen.
-    local labelW, countW = fonts.small:getWidth("SCORE") + 9, fonts.small:getWidth("X0") + 6
-    local core = 22 + fonts.hud:getWidth(scoreText) + 26 + 30 + fonts.hud:getWidth("LV 00") + 10 + 72 + 10
-        + fonts.small:getWidth("+00") + 24 + 22 + 24 * maxCharges + 14 + 48 + 18
+    local labelW, countW = Say.width(fonts.small, "SCORE") + 9, Say.width(fonts.small, "X0") + 6
+    local core = 22 + Say.width(fonts.hud, scoreText) + 26 + 30 + Say.width(fonts.hud, "LV 00") + 10 + 72 + 10
+        + Say.width(fonts.small, "+00") + 24 + 22 + 24 * maxCharges + 14 + 48 + 18
     local full = core + labelW + 24 * jawMax + 26 * slots
     local compactW = core + 24 + countW + 26 + countW
     local want = app.settings.hudScale
@@ -192,13 +193,13 @@ local function drawHUD(state)
     if not compact then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
-        love.graphics.print("SCORE", x, sy)
+        Say.print("SCORE", x, sy)
         x = x + labelW
     end
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(IVORY, 1))
-    love.graphics.print(scoreText, x, ty)
-    x = x + fonts.hud:getWidth(scoreText) + 26
+    Say.print(scoreText, x, ty)
+    x = x + Say.width(fonts.hud, scoreText) + 26
 
     -- Growth: level, the meat bar (eaten meat flies into it), banked levels.
     drawHudIcon(hudIconName("meat", "scrap"), x + 12, midY, 1)
@@ -206,8 +207,8 @@ local function drawHUD(state)
     love.graphics.setColor(tint(AMBER, 1))
     local lvText = "LV " .. (state.level or 1)
     local lp = motion and (1 + 0.5 * fx.lvPop) or 1
-    love.graphics.print(lvText, x, ty + capsH / 2, 0, lp, lp, 0, capsH / 2)
-    x = x + fonts.hud:getWidth("LV 00") + 10
+    Say.print(lvText, x, ty + capsH / 2, 0, lp, lp, 0, capsH / 2)
+    x = x + Say.width(fonts.hud, "LV 00") + 10
     local need = Game.levelNeed(state.level or 1, state.wave)
     local fill = math.max(0, math.min(1, (state.xp or 0) / need))
     if fill < fx.barShown - 0.02 then fx.barShown = fill end     -- a level up empties it at once
@@ -220,18 +221,18 @@ local function drawHUD(state)
     if (state.levelsBanked or 0) > 0 then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(MINT, 0.75 + 0.25 * ui.wave(6)))
-        love.graphics.print("+" .. state.levelsBanked, x, sy)
+        Say.print("+" .. state.levelsBanked, x, sy)
     end
     -- The purse: meat to spend in the shop (shop.lua).
-    x = x + fonts.small:getWidth("+00") + 6
+    x = x + Say.width(fonts.small, "+00") + 6
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    love.graphics.print("MEAT", x, sy)
-    x = x + fonts.small:getWidth("MEAT ") + 2
+    Say.print("MEAT", x, sy)
+    x = x + Say.width(fonts.small, "MEAT ") + 2
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.print(tostring(state.purse or 0), x, ty)
-    x = x + fonts.hud:getWidth(tostring(state.purse or 0)) - fonts.small:getWidth("+00")
+    Say.print(tostring(state.purse or 0), x, ty)
+    x = x + Say.width(fonts.hud, tostring(state.purse or 0)) - Say.width(fonts.small, "+00")
 
     -- Under the bar, left: the kill chain.
     local subCy = HUD_H + 18
@@ -242,12 +243,12 @@ local function drawHUD(state)
         local text = (mult > 1) and string.format("X%g", mult) or ("CHAIN " .. state.chain)
         love.graphics.setFont(fonts.hud)
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85)
-        love.graphics.print(text, 22 + 33, subCy + 3, 0, pop, pop, 0, capsH / 2)
+        Say.print(text, 22 + 33, subCy + 3, 0, pop, pop, 0, capsH / 2)
         love.graphics.setColor(tint(mult > 1 and AMBER or IVORY, mult > 1 and 1 or 0.75))
-        love.graphics.print(text, 22 + 30, subCy, 0, pop, pop, 0, capsH / 2)
+        Say.print(text, 22 + 30, subCy, 0, pop, pop, 0, capsH / 2)
     end
 
-    local leftEnd = x + fonts.small:getWidth("+00")
+    local leftEnd = x + Say.width(fonts.small, "+00")
 
     -- Right cluster, laid out right to left: dashes, the Jaw, chitin.
     x = W - 22
@@ -275,7 +276,7 @@ local function drawHUD(state)
         if compact then
             x = x - countW
             love.graphics.setColor(tint(IVORY, jawCharges > 0 and 1 or 0.6))
-            love.graphics.print("X" .. jawCharges, x + 3, sy)
+            Say.print("X" .. jawCharges, x + 3, sy)
             x = x - 24
             drawHudIcon(hudIconName("jaw", "combo"), x + 12, midY, jawCharges > 0 and 1 or 0.4)
         else
@@ -291,7 +292,7 @@ local function drawHUD(state)
     if compact then
         x = x - countW
         love.graphics.setColor(tint(shields > 0 and IVORY or CORAL, 1))
-        love.graphics.print("X" .. shields, x + 3, sy)
+        Say.print("X" .. shields, x + 3, sy)
         x = x - 26
         drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, shields > 0 and 1 or 0.4)
     else
@@ -330,18 +331,18 @@ local function drawHUD(state)
     local below = W - 22
     ui.hudSubRight = false                     -- (whether the row under the bar's right end is in use: ui.tipPlace)
     if status then
-        if fonts.small:getWidth(status) <= gapR - gapL then
+        if Say.width(fonts.small, status) <= gapR - gapL then
             love.graphics.setColor(tint(statusColor, 1))
-            love.graphics.printf(status, gapL, sy, gapR - gapL, "center")
+            Say.printf(status, gapL, sy, gapR - gapL, "center")
         else
             ui.shadowPrintf(status, 0, subY, below, "right", statusColor, 1)
-            below = below - fonts.small:getWidth(status) - 24
+            below = below - Say.width(fonts.small, status) - 24
             ui.hudSubRight = true
         end
     end
-    if not status and fonts.small:getWidth(waveText) <= gapR - gapL then
+    if not status and Say.width(fonts.small, waveText) <= gapR - gapL then
         love.graphics.setColor(tint(IVORY, 0.75))
-        love.graphics.printf(waveText, gapL, sy, gapR - gapL, "center")
+        Say.printf(waveText, gapL, sy, gapR - gapL, "center")
     else
         ui.shadowPrintf(waveText, 0, subY, below, "right", IVORY, 0.75)
         ui.hudSubRight = true
@@ -435,7 +436,7 @@ local function drawFooter(state)
         local function width()
             local n = 0
             for i, kv in ipairs(list) do
-                n = n + fonts.small:getWidth(((i > 1) and "   " or "") .. kv[1] .. ((kv[1] ~= "") and "  " or "") .. kv[2])
+                n = n + Say.width(fonts.small, ((i > 1) and "   " or "") .. kv[1] .. ((kv[1] ~= "") and "  " or "") .. kv[2])
             end
             return n
         end
@@ -472,9 +473,9 @@ local function drawFooter(state)
     if quiet then
         -- (no prompts)
     elseif squeeze < 1 then
-        love.graphics.print(ui.footerText, 12, fonts.pixel and 9 or 11, 0, squeeze, 1)
+        Say.print(ui.footerText, 12, fonts.pixel and 9 or 11, 0, squeeze, 1)
     else
-        love.graphics.printf(ui.footerText, 0, fonts.pixel and 9 or 11, W, "center")
+        Say.printf(ui.footerText, 0, fonts.pixel and 9 or 11, W, "center")
     end
     -- The build, at the left of the title's footer: a player can name it in
     -- a report (version.lua; 2026-12-05, overnight).
@@ -483,10 +484,10 @@ local function drawFooter(state)
         local plain = {}
         for _, part in ipairs(ui.footerText) do if type(part) == "string" then plain[#plain + 1] = part end end
         local font = love.graphics.getFont()
-        local left = (W - font:getWidth(table.concat(plain))) / 2
-        if quiet or left > font:getWidth(ui.buildText) + 36 then          -- (only clear of the prompts: a big HUD has no room)
+        local left = (W - Say.width(font, table.concat(plain))) / 2
+        if quiet or left > Say.width(font, ui.buildText) + 36 then          -- (only clear of the prompts: a big HUD has no room)
             love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.35)
-            love.graphics.print(ui.buildText, 12, fonts.pixel and 9 or 11)
+            Say.print(ui.buildText, 12, fonts.pixel and 9 or 11)
         end
     end
     love.graphics.pop()
@@ -562,9 +563,9 @@ local function drawToast()
     -- (a tide's: its danger and reward on a line under its name)
     local two = app.toast.danger and app.toast.reward
     local gap = "     "
-    local subW = two and fonts.small:getWidth(app.toast.danger .. gap .. app.toast.reward) or 0
+    local subW = two and Say.width(fonts.small, app.toast.danger .. gap .. app.toast.reward) or 0
     love.graphics.setFont(fonts.mid)
-    local w, h = math.max(fonts.mid:getWidth(app.toast.text), subW) + 60, two and 76 or 48
+    local w, h = math.max(Say.width(fonts.mid, app.toast.text), subW) + 60, two and 76 or 48
     -- (Grown from its top edge, which moves down with the theme banner above
     -- it: a larger HUD never lays it over the banner's line.)
     local x, y = math.floor((VIEW_W - w) / 2), 210 + math.floor(HUD_H * (app.settings.hudScale - 1))
@@ -575,16 +576,16 @@ local function drawToast()
     love.graphics.translate(-VIEW_W / 2, -y)
     ui.button("normal", x, y, w, h, a)
     love.graphics.setColor(app.toast.color[1], app.toast.color[2], app.toast.color[3], a)
-    local ty = two and (y + 8) or (y + math.floor((h - fonts.mid:getHeight()) / 2))
-    love.graphics.printf(app.toast.text, 0, ty, VIEW_W, "center")
+    local ty = two and (y + 8) or (y + math.floor((h - Say.height(fonts.mid)) / 2))
+    Say.printf(app.toast.text, 0, ty, VIEW_W, "center")
     if two then
         love.graphics.setFont(fonts.small)
         local sx = math.floor((VIEW_W - subW) / 2)
-        local sy = y + h - fonts.small:getHeight() - 10
+        local sy = y + h - Say.height(fonts.small) - 10
         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], a)
-        love.graphics.print(app.toast.danger, sx, sy)
+        Say.print(app.toast.danger, sx, sy)
         love.graphics.setColor(MINT[1], MINT[2], MINT[3], a)
-        love.graphics.print(app.toast.reward, sx + fonts.small:getWidth(app.toast.danger .. gap), sy)
+        Say.print(app.toast.reward, sx + Say.width(fonts.small, app.toast.danger .. gap), sy)
     end
     love.graphics.pop()
 end
@@ -705,7 +706,7 @@ function ui.drawFusion(state)
         local ta = math.min(1, k / 0.3)
         love.graphics.setFont(fonts.mid)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], ta)
-        love.graphics.printf("FUSION", 0, 70, VIEW_W, "center")
+        Say.printf("FUSION", 0, 70, VIEW_W, "center")
         love.graphics.setFont(fonts.big)
         ui.heading(D.name:upper(), 0, 100, VIEW_W, ca, cb, 4)
         love.graphics.setFont(fonts.small)

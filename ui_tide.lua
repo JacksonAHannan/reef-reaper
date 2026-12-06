@@ -2,6 +2,7 @@
 -- three cards (descent.lua): their cards, focus, keys and choices. Split
 -- from main.lua (2026-12-05); its functions fill app.ui.
 
+local Say = require("say")
 local app = require("app")
 local Waves = require("waves")
 local Descent = require("descent")
@@ -37,10 +38,10 @@ function ui.drawTideCard(id, x, y, w, h, focused)
     for _, r in ipairs({ { "DANGER", def.danger, CORAL, 112 }, { "REWARD", (ui.tideReward(id)), MINT, 222 } }) do
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(r[3], 0.95))
-        love.graphics.printf(r[1], x + 18, y + r[4], w - 36, "center")
+        Say.printf(r[1], x + 18, y + r[4], w - 36, "center")
         love.graphics.setFont(fonts.body)
         love.graphics.setColor(tint(IVORY, 0.88))
-        love.graphics.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
+        Say.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
     end
 end
 
@@ -50,7 +51,7 @@ function ui.drawTide(state)
     ui.heading("THE TIDE TURNS", 0, 58, VIEW_W, AMBER, CORAL, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
-    love.graphics.printf((state.tideRoutes and "CHOOSE THE ROUTE TO WAVE " or "CHOOSE THE WATER FOR WAVE ") .. (state.wave + 1),
+    Say.printf((state.tideRoutes and "CHOOSE THE ROUTE TO WAVE " or "CHOOSE THE WATER FOR WAVE ") .. (state.wave + 1),
         0, 92, VIEW_W, "center")
     local w, h, gap = ui.TIDE_W, ui.TIDE_H, ui.TIDE_GAP
     local motion = not app.settings.reducedMotion
@@ -77,11 +78,11 @@ function ui.drawTide(state)
         if route then
             local top = cy + dy - h * sc / 2 - 16                   -- (clear of the card and its lights as it lifts and swells)
             love.graphics.setFont(fonts.small)
-            local _, bl = fonts.small:getWrap(route.blurb, w + 40)
-            local by = top - #bl * fonts.small:getHeight()
+            local _, bl = Say.wrap(fonts.small, route.blurb, w + 40)
+            local by = top - #bl * Say.height(fonts.small)
             ui.shadowPrintf(route.blurb, x - 20, by, w + 40, "center", IVORY, 0.8 * back)
             love.graphics.setFont(fonts.mid)
-            ui.shadowPrintf(route.name, x - 20, by - fonts.mid:getHeight() - 4, w + 40, "center", AMBER, back)
+            ui.shadowPrintf(route.name, x - 20, by - Say.height(fonts.mid) - 4, w + 40, "center", AMBER, back)
         end
         if focused then ui.lumenRim(cx, cy + dy, w * sc, h * sc, 0.5 + 0.5 * f) end
         ui.menuRects["tide" .. i] = { cx = cx, cy = cy + dy, hw = w * sc / 2, hh = h * sc / 2 }
@@ -119,10 +120,10 @@ function ui.drawDescentCard(id, x, y, w, h, focused, d)
     for _, r in ipairs({ { "GAIN", Descent.gainText(id, d), MINT, 112 + pic }, { "COST", def.cost, CORAL, 222 + pic } }) do
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(r[3], 0.95))
-        love.graphics.printf(r[1], x + 18, y + r[4], w - 36, "center")
+        Say.printf(r[1], x + 18, y + r[4], w - 36, "center")
         love.graphics.setFont(fonts.body)
         love.graphics.setColor(tint(IVORY, 0.88))
-        love.graphics.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
+        Say.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
     end
 end
 
@@ -132,7 +133,7 @@ function ui.drawDescent(state)
     ui.heading("THE DESCENT", 0, 58, VIEW_W, AMBER, CORAL, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
-    love.graphics.printf("SINKING TO THE NEXT DEPTH, YOU PASS THESE: STOP AT ONE", 0, 92, VIEW_W, "center")
+    Say.printf("SINKING TO THE NEXT DEPTH, YOU PASS THESE: STOP AT ONE", 0, 92, VIEW_W, "center")
     local offer = state.descentOffer or {}
     local n = #offer
     local w, h, gap = ui.DESCENT_W, ui.descentH(), ui.DESCENT_GAP

@@ -3,6 +3,7 @@
 -- champion's and boss's bars and shell pips. Split from main.lua
 -- (2026-12-05); its functions fill app.fx.
 
+local Say = require("say")
 local app = require("app")
 local Boss = require("boss")
 local Sprites = require("sprites")
@@ -2440,7 +2441,7 @@ function fx.drawChampionBar(state)
     ui.bar(math.max(0, e.hp / math.max(1e-9, e.maxHp)), x, y, w, "fill_meat", 0)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(AMBER, 1))
-    love.graphics.printf(Champions.DEFS[e.champion].name, x, y - 26, w, "center")   -- (clear above the bar)
+    Say.printf(Champions.DEFS[e.champion].name, x, y - 26, w, "center")   -- (clear above the bar)
 end
 
 -- The boss's name and health under the HUD bar (screen space).
@@ -2467,11 +2468,11 @@ function fx.drawBossBar(state)
         if open then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
-            love.graphics.printf("OPEN", x, ay + 6, w, "center")
+            Say.printf("OPEN", x, ay + 6, w, "center")
         elseif (b.enraged or 0) > 0 then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.7 + 0.3 * math.sin(now() * 12))
-            love.graphics.printf("ENRAGED", x, ay + 6, w, "center")
+            Say.printf("ENRAGED", x, ay + 6, w, "center")
         end
     end
 end
