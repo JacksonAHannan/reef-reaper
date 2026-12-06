@@ -307,10 +307,12 @@ function love.keypressed(key, scancode, isrepeat)
         and ui.stepThreat((key == "up" or key == "w") and 1 or -1) then
         return
     end
-    -- A pick and the shop pause on Esc or P (the owner, 2026-12-04), but Esc
-    -- first does its own job there: back to the Den from a pick it opened,
-    -- or a carried card put back.
-    if app.game and (app.game.mode == "draft" or app.game.mode == "shop") and (key == "escape" or key == "backspace" or key == "p") then
+    -- A pick, the shop, the tide and the descent pause on Esc or P (the owner,
+    -- 2026-12-04), but Esc first does its own job in a pick and the shop:
+    -- back to the Den from a pick it opened, or a carried card put back.
+    local pausable = app.game and (app.game.mode == "draft" or app.game.mode == "shop"
+        or app.game.mode == "tide" or app.game.mode == "descent")
+    if pausable and (key == "escape" or key == "backspace" or key == "p") then
         local own = (key ~= "p") and ((app.game.mode == "draft" and app.game.draft and app.game.draft.fromShop)
             or (app.game.mode == "shop" and SH.ui.held))
         if own then
@@ -406,11 +408,13 @@ function love.gamepadpressed(joystick, button)
         return
     end
     if app.game.mode == "tide" then
-        if menuPad[button] then ui.tideKey(menuPad[button]) end
+        if button == "start" then Game.keypressed(app.game, "p")                -- (they pause: the Steam Deck audit)
+        elseif menuPad[button] then ui.tideKey(menuPad[button]) end
         return
     end
     if app.game.mode == "descent" then
-        if menuPad[button] then ui.descentKey(menuPad[button]) end
+        if button == "start" then Game.keypressed(app.game, "p")
+        elseif menuPad[button] then ui.descentKey(menuPad[button]) end
         return
     end
     if app.game.mode == "title" and ui.menu ~= "main" and button == "x" and ui.cycleAspect() then return end   -- (the aspect)

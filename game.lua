@@ -4204,8 +4204,10 @@ function Game:keypressed(key)
     end
   -- (A pick and the shop pause too, the owner, 2026-12-04: "Allow the
   -- player to pause in the stat selection and shop"; resuming goes back to
-  -- the same pick or shop, untouched.)
-  elseif mode == "playing" or mode == "waveclear" or mode == "rescue" or mode == "draft" or mode == "shop" then
+  -- the same pick or shop, untouched. The tide and the descent pause too
+  -- (the Steam Deck audit: no settings or quit were reachable there).)
+  elseif mode == "playing" or mode == "waveclear" or mode == "rescue" or mode == "draft" or mode == "shop"
+      or mode == "tide" or mode == "descent" then
     if key == "p" then
       state.pausedFrom = mode
       state.mode = "paused"

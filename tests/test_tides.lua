@@ -206,6 +206,21 @@ return {
         t.eq(g.tide, "calm"); t.eq(g.tideRules.dark, false); t.eq(g.tideRules.meat, 1)
     end,
 
+    -- (The Steam Deck audit: the tide and descent screens had no pause, so no
+    -- settings or quit until a choice was made.)
+    ["the tide screen pauses, and resumes into the same offer"] = function(t)
+        local g = atTide(1, "riptide")
+        local offer = g.tideOffer
+        t.eq(g.mode, "tide")
+        g:keypressed("p")
+        t.eq(g.mode, "paused")
+        g:update(DT, {})
+        t.eq(g.mode, "paused", "it stays paused")
+        g:keypressed("p")
+        t.eq(g.mode, "tide"); t.ok(g.tideOffer == offer, "the same offer")
+        t.ok(g:chooseTide(1), "and it can still be chosen")
+    end,
+
     ["every tide says its danger and its reward"] = function(t)
         for id, def in pairs(Tides.DEFS) do
             t.ok(#def.name > 0 and #def.danger > 0 and #def.reward > 0, id)

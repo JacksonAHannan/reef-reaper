@@ -388,7 +388,7 @@ local function drawFooter(state)
             if p.banish and Game.opened(state, "banish") then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
             if fromShop then list[#list + 1] = { p.putBack, "BACK" } end      -- (to the Den)
         elseif tide then
-            list = { { (p.choose:gsub("1%-3", descent and "1-3" or "1-2")), "CHOOSE" }, { p.take, "TAKE" } }
+            list = { { (p.choose:gsub("1%-3", descent and "1-3" or "1-2")), "CHOOSE" }, { p.take, "TAKE" }, { p.pause, "PAUSE" } }
         elseif shop then
             -- The body and the shop (ui.shopKey): pick a card up, put it down.
             local kb = p == Controls.PROMPTS.keyboard

@@ -60,6 +60,18 @@ return {
         t.ok(not g:chooseDescent(1), "and no second stop")
     end,
 
+    ["the descent screen pauses, and resumes into the same three things"] = function(t)
+        local g = beatBoss(4)
+        g:shopLeave()
+        t.eq(g.mode, "descent")
+        local offer = g.descentOffer
+        g:keypressed("p")
+        t.eq(g.mode, "paused")
+        g:keypressed("p")
+        t.eq(g.mode, "descent"); t.ok(g.descentOffer == offer, "the same offer")
+        t.ok(g:chooseDescent(1), "and it can still be chosen")
+    end,
+
     ["before the descent opens, the spoils lead straight to the molt's shop"] = function(t)
         local g = beatBoss(4, { descent = true })
         t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the spoils first")
