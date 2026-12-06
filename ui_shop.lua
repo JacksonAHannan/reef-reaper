@@ -2149,7 +2149,7 @@ function ui.drawBody(state)
             local bx, by = rx + col * ui.BUFFS.pitch, ry
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(MINT, 1))
-            local label = SB.def(kind, state).name:upper() .. ((n > 1) and (" x" .. n) or "")
+            local label = SB.name(SB.def(kind, state)):upper() .. ((n > 1) and (" x" .. n) or "")
             Say.print(label, bx, by)
             local info = function() return Inspect.stat(kind, n, false, state) end
             E[#E + 1] = { key = "stat:" .. kind, x = bx - 4, y = by - 4, w = Say.width(fonts.small, label) + 8,

@@ -57,7 +57,7 @@ function ui.writeRunLog(state)
     local buffs = {}
     for _, k in ipairs(SB.ORDER) do
         local n = SB.count(state, k)
-        if n > 0 then buffs[#buffs + 1] = SB.def(k, state).name .. ((n > 1) and (" x" .. n) or "") end
+        if n > 0 then buffs[#buffs + 1] = SB.name(SB.def(k, state)) .. ((n > 1) and (" x" .. n) or "") end
     end
     line("Stat buffs: " .. ((#buffs > 0) and table.concat(buffs, ", ") or "none"))
     local fams = {}

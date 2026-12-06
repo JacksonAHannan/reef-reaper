@@ -201,7 +201,7 @@ return {
         t.eq(Game.statsWithBuff(m, "gullet").bombMax, m.stats.bombMax + 1, "Deeper Gullet")
         local md = game("glass_medusa")
         t.near(Game.statsWithBuff(md, "numb").stingPara, md.stats.stingPara + 0.04, 1e-9, "Numbing Sting")
-        t.eq(StatBuffs.def("sharper", md).name, "Sharper Sting")
+        t.eq(StatBuffs.name(StatBuffs.def("sharper", md)), "Sharper Sting")
         local d = game("deepshell")
         t.near(Game.statsWithBuff(d, "nacre").shellDamage, d.stats.shellDamage * 1.05, 1e-9, "Thicker Nacre: +5% hit")
         -- (+20% size and +20% reach a stack: the owner's picks, 2026-12-03.)
@@ -212,7 +212,7 @@ return {
         t.near(Game.statsWithBuff(d, "hungrier").meatMult, d.stats.meatMult * 1.1, 1e-9, "and +10% meat")
         t.ok(not StatBuffs.allowed(d, "keener", Creatures.DEFS.deepshell.provides, nil, 1), "Keener Light retired")
         local a = game("anglerfish")
-        t.eq(StatBuffs.def("sharper", a).name, "Brighter Glow")
+        t.eq(StatBuffs.name(StatBuffs.def("sharper", a)), "Brighter Glow")
         t.near(Game.statsWithBuff(a, "sharper").lureDamage, a.stats.lureDamage * 1.1, 1e-9, "it feeds the glow")
         t.eq(StatBuffs.def("sharper", a).row, "GLOW BURN", "and its pick card shows the glow's burn")
     end,
@@ -256,9 +256,9 @@ return {
     -- 2026-12-02: the mark's own 10% a stack.)
     ["every damage stat buff says a step of 10%"] = function(t)
         for _, k in ipairs({ "sharper" }) do
-            local S = StatBuffs.DEFS[k]
-            local pct = tonumber(S.text:match("(%d+)%%"))
-            t.ok(pct and pct % 10 == 0, k .. ": " .. S.text)
+            local text = StatBuffs.text(StatBuffs.DEFS[k])
+            local pct = tonumber(text:match("(%d+)%%"))
+            t.ok(pct and pct % 10 == 0, k .. ": " .. text)
         end
     end,
 
@@ -270,14 +270,14 @@ return {
         m.statBuffs = { venomous = 2 }
         H.give(m, "rending_teeth")                           -- any pick rebuilds the stats
         t.near(m.stats.venomMul, base * 1.4, 1e-9, "+40% from two stacks")
-        t.eq(StatBuffs.def("venomous", m).short, "+20% POISON DAMAGE")
+        t.eq(StatBuffs.short(StatBuffs.def("venomous", m)), "+20% POISON DAMAGE")
         -- Not for a creature whose hits do not poison of their own.
         local s = H.started(1, "spitfin")
         local sb = s.stats.venomMul
         s.statBuffs = { venomous = 2 }
         H.give(s, "rending_teeth")
         t.near(s.stats.venomMul, sb, 1e-9, "the Spitfin's: a chance to poison, not more poison")
-        t.eq(StatBuffs.def("venomous", s).short, "20% HITS POISON")
+        t.eq(StatBuffs.short(StatBuffs.def("venomous", s)), "20% HITS POISON")
     end,
 
     -- The owner's pick (2026-12-02): Acidic adds Acid's mark, as Venomous
@@ -366,7 +366,7 @@ return {
         t.eq(far.venomStacks, nil, "one fish, the nearest")
         t.eq(after(0, 400 + R * 0.5).venomStacks, nil, "without it: none")
         t.eq(after(5, 400 + R * 1.5).venomStacks, nil, "beyond its reach: none")
-        t.eq(StatBuffs.def("linger", H.started(1, "glass_medusa")).name, "Spreading Venom")
+        t.eq(StatBuffs.name(StatBuffs.def("linger", H.started(1, "glass_medusa"))), "Spreading Venom")
     end,
 
     -- The owner (2026-12-05): "get rid of poison upgrades for all creatures
@@ -386,7 +386,7 @@ return {
                 for _ = 1, 300 do t.ok(StatBuffs.roll(rng, g, prov, def.aura, 1) ~= "venomous", c .. ": never rolled") end
             end
         end
-        t.eq(StatBuffs.def("venomous", H.started(1, "glass_medusa")).text, "+20% poison damage", "hers, as it was")
+        t.eq(StatBuffs.text(StatBuffs.def("venomous", H.started(1, "glass_medusa"))), "+20% poison damage", "hers, as it was")
     end,
 
     -- (+10% poison damage too until the owner's pick the same day, after the

@@ -43,6 +43,8 @@
 -- to the moray eel, to increase the radius that the jaw hits in"): the
 -- bite JAW_WIDER wider a stack (on a boss, harder too: game.lua jawDevour).
 
+local Lang = require("lang")
+
 local StatBuffs = {}
 
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
@@ -55,79 +57,78 @@ StatBuffs.JAW_WIDER = 0.10              -- Wider Jaw: the bite's radius, a stack
 StatBuffs.HUNGRIER_CAP = 5              -- Hungrier: stacks at most (the owner's pick, 2026-12-01)
 StatBuffs.SPREAD = { chance = 0.20, r = 130 }   -- Spreading Venom: a stack's chance; the reach, px (Death Bloom's)
 
--- name, the line shown, the art (an item whose icon it borrows), who may
--- have it (needs: a Traits.provides key; aura: the Anglerfish).
+-- key: its words in lang/en.lua, "statbuff.<key>.*" (StatBuffs.name, short
+-- and text); the art (an item whose icon it borrows), who may have it
+-- (needs: a Traits.provides key; aura: the Anglerfish).
 StatBuffs.DEFS = {
-    sharper  = { name = "Sharper", short = "+10% DAMAGE", text = "+10% damage", art = "heavy_rounds" },
-    quicker  = { name = "Quicker Spit", short = "+10% SPIT RATE", text = "+10% spit rate", art = "rapid_fire", needs = "glob" },
-    swifter  = { name = "Swifter Spit", short = "+12% GLOB SPEED", text = "+12% glob speed", art = "velocity", needs = "glob",
+    sharper  = { key = "sharper", art = "heavy_rounds" },
+    quicker  = { key = "quicker", art = "rapid_fire", needs = "glob" },
+    swifter  = { key = "swifter", art = "velocity", needs = "glob",
                  retired = true },
     -- (10% steps from 5%: the owner's pick, 2026-12-03.)
-    tail     = { name = "Stronger Tail", short = "+10% SWIM AND DASH", text = "+10% swim speed; dashes regrow 10% sooner", art = "thrusters" },
-    wider    = { name = "Wider Jaw", short = "+10% JAW BITE", text = "The Jaw bites 10% wider", art = "thrashing_jaw", jaw = true },
+    tail     = { key = "tail", art = "thrusters" },
+    wider    = { key = "wider", art = "thrashing_jaw", jaw = true },
     -- each creature's own
-    gullet   = { name = "Deeper Gullet", short = "+1 JAW CHARGE", text = "Hold 1 more Jaw charge (3 at most)", art = "twin_jaw",
+    gullet   = { key = "gullet", art = "twin_jaw",
                  jaw = true, cap = 3 },
-    pierce   = { name = "Piercing Spit", short = "+1 PIERCE", text = "Your globs pass through 1 more fish (3 at most)",
+    pierce   = { key = "pierce",
                  art = "pierce", only = "spitfin", cap = 3 },
     -- (Wider Burst until the Eel's snap, 2026-12-04: the same stat, its length.
     -- Its cap, 2026-12-05: twice its base, every source counting; game.lua SNAP.)
-    burst    = { name = "Longer Bite", short = "+10% BITE", text = "Your dash's bite reaches 10% farther (twice its base at most)",
+    burst    = { key = "burst",
                  art = "nettle_burst", only = "harpoon_eel" },
     -- Quicker Lunge, the Eel's rate (the owner's pick, 2026-12-03, for Longer
     -- Lunge: its burst and harpoon went off where the dash ended, so a longer
     -- dash carried them past the fish it was aimed at, 18% fewer a stack in
     -- the lab; the Eel's dash is its weapon, and it has no Quicker Spit).
-    lunge    = { name = "Quicker Lunge", short = "+10% DASH REGROWTH", text = "Your dashes regrow 10% sooner", art = "death_roll",
+    lunge    = { key = "lunge", art = "death_roll",
                  only = "harpoon_eel" },
     -- Spreading Venom (the owner's pick, 2026-12-03, for Lingering Venom: a
     -- longer poison measured nothing, the fish dead first and a boss's kept
     -- topped up by the stings): game.lua Game.spreadVenom, SPREAD below.
-    linger   = { name = "Spreading Venom", short = "20% POISON SPREADS",
-                 text = "A poisoned fish's death has a 20% chance to pass its poison on",
+    linger   = { key = "linger",
                  art = "jellyfish_halo", only = "glass_medusa" },
-    numb     = { name = "Numbing Sting", short = "+4% PARALYSE", text = "+4% chance a sting paralyses (to +20%)",
+    numb     = { key = "numb",
                  art = "numbing_spit", only = "glass_medusa", cap = 5 },
     -- (The owner's pick, 2026-12-02: poison's speed as its own pick, every
     -- poison of yours, the cards' too; a step of 10%.)
-    quickvenom = { name = "Quicker Venom", short = "+10% POISON SPEED", text = "All your poison burns 10% faster",
+    quickvenom = { key = "quickvenom",
                  art = "venom_flare", only = "glass_medusa" },
     -- (+5% damage and +10% size a stack: the owner's pick, 2026-12-03, an
     -- exception to the 10% damage step.)
     -- (+20% size a stack and Wide Gullet's +20% reach: the owner's picks,
     -- 2026-12-03, from the lab: +10% size measured 3% a stack on a school.)
-    nacre    = { name = "Thicker Nacre", short = "+5% HIT +20% SIZE", text = "Your shells hit 5% harder and grow 20% bigger",
+    nacre    = { key = "nacre",
                  art = "pearl_spit", only = "deepshell" },
-    gulp     = { name = "Wide Gullet", short = "+20% SWALLOW", text = "You swallow shots and bite from 20% farther",
+    gulp     = { key = "gulp",
                  art = "nacre_throat", only = "deepshell" },
-    shell    = { name = "Thicker Shell", short = "+1 CHITIN LAYER", text = "+1 chitin layer (one a depth)", art = "hull_plating" },
+    shell    = { key = "shell", art = "hull_plating" },
     -- (Hungrier takes Keener Light's reach: the owner's pick, 2026-12-03; it
     -- only saved chasing meat. Keener Light is retired, its stacks counting.)
-    hungrier = { name = "Hungrier", short = "+10% MEAT +30% REACH",
-                 text = "+10% meat (to grow and spend), pulled from 30% farther (5 at most)", art = "gorge" },
-    keener   = { name = "Keener Light", short = "+30% MEAT REACH", text = "Meat comes from 30% further", art = "lure_light",
+    hungrier = { key = "hungrier", art = "gorge" },
+    keener   = { key = "keener", art = "lure_light",
                  retired = true },
-    glow     = { name = "Wider Glow", short = "+10% AURA REACH", text = "+10% aura reach", art = "lantern_bulb", aura = true },
+    glow     = { key = "glow", art = "lantern_bulb", aura = true },
     -- (Retired from the picks, 2026-12-05: the Glass Medusa's own, STINGER
     -- below, is offered; a run's stacks of this still count.)
-    venomous = { name = "Venomous", short = "20% HITS POISON", text = "20% of your hits poison fish (half by the glow)",
+    venomous = { key = "venomous",
                  art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" }, retired = true },
-    acidic   = { name = "Acidic", short = "20% HITS CORRODE", text = "20% of your hits corrode fish (half by the glow)",
+    acidic   = { key = "acidic",
                  art = "caustic_burst", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
 }
 
 -- Sharper for the Medusa (its damage is its sting and poison: a stack's
 -- poison scales with damage) and the Anglerfish (it feeds the glow too).
-StatBuffs.STING_SHARPER = { name = "Sharper Sting", short = "+10% STING", text = "+10% sting and poison damage",
+StatBuffs.STING_SHARPER = { key = "sharper_sting",
     art = "heavy_rounds" }
 -- (row: the stats row its pick card shows, of those it changes)
-StatBuffs.GLOW_SHARPER = { name = "Brighter Glow", short = "+10% GLOW BURN", text = "Your glow burns 10% hotter",
+StatBuffs.GLOW_SHARPER = { key = "sharper_glow",
     art = "heavy_rounds", row = "GLOW BURN" }
 StatBuffs.GLOW_CHANCE = 0.5             -- Venomous by the glow: its chance x this (a school, twice a second)
 
 -- The Glass Medusa's Venomous (its stings poison every fish already).
 StatBuffs.VENOM_DMG = 0.2               -- a stack: +20% poison damage (a step of 10%, the owner's rule)
-StatBuffs.STINGER = { name = "Venomous", short = "+20% POISON DAMAGE", text = "+20% poison damage",
+StatBuffs.STINGER = { key = "venomous_sting",
     art = "venom_glands", needs = "glob" }
 
 -- Whether the run's creature poisons with its own hits (creatures.lua
@@ -140,17 +141,17 @@ StatBuffs.stinger = stinger
 
 -- The Moray's (its weapon is its Jaw): the spit's buffs go to the Jaw.
 StatBuffs.JAW = {
-    sharper = { name = "Sharper Jaw", short = "+10% JAW DAMAGE", text = "+10% Jaw damage", art = "heavy_rounds" },
-    quicker = { name = "Jaw Regrowth", short = "+10% JAW REGROWTH", text = "The Jaw regrows 10% sooner", art = "rapid_fire" },
+    sharper = { key = "jaw_sharper", art = "heavy_rounds" },
+    quicker = { key = "jaw_quicker", art = "rapid_fire" },
     -- (Retired, the owner's pick, 2026-12-03: the Jaw's speed never held the
     -- Moray back, +25% a stack measuring nothing; a stack taken still counts.)
-    swifter = { name = "Swifter Jaw", short = "+12% JAW SPEED", text = "The Jaw flies and snaps back 12% faster", art = "velocity",
+    swifter = { key = "jaw_swifter", art = "velocity",
                 retired = true },
 }
 -- The Anglerfish's (its glow is its weapon): the spit rate's buff quickens
 -- its pulse (game.lua deriveStats; the owner, 2026-12-02).
 StatBuffs.GLOW = {
-    quicker = { name = "Quicker Glow", short = "+10% PULSE RATE", text = "Your glow pulses 10% faster", art = "rapid_fire" },
+    quicker = { key = "glow_quicker", art = "rapid_fire" },
 }
 local function glower(state)
     local c = state and state.creatureId and require("creatures").get(state.creatureId)
@@ -165,6 +166,12 @@ end
 
 -- kind's definition for this run: the Medusa's Venomous is its own, and the
 -- Moray's spit buffs are its Jaw's.
+-- A buff's words (S: StatBuffs.def's): its name, its line in capitals, and
+-- what it does.
+function StatBuffs.name(S) return Lang.t("statbuff." .. S.key .. ".name") end
+function StatBuffs.short(S) return Lang.t("statbuff." .. S.key .. ".short") end
+function StatBuffs.text(S) return Lang.t("statbuff." .. S.key .. ".text") end
+
 function StatBuffs.def(kind, state)
     if kind == "venomous" and stinger(state) then return StatBuffs.STINGER end
     if StatBuffs.JAW[kind] and jawWeapon(state) then return StatBuffs.JAW[kind] end

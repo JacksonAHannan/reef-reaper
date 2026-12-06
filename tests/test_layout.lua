@@ -200,7 +200,7 @@ return {
         local room = h - 20 - small.height - 8      -- (above one line of the stat's values)
         for _, c in ipairs(Creatures.ORDER) do
             for _, k in ipairs(SB.ORDER) do
-                local need = 146 + small.lines(SB.def(k, { creatureId = c }).text .. ".", w - 36) * small.height
+                local need = 146 + small.lines(SB.text(SB.def(k, { creatureId = c })) .. ".", w - 36) * small.height
                 t.ok(need <= room, c .. " " .. k .. " needs " .. need .. " px of " .. room)
             end
         end

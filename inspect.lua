@@ -244,10 +244,10 @@ function Inspect.stat(kind, n, offered, state)
     local S = StatBuffs.def(kind, state)
     if not S then return nil end
     n = n or 0
-    local lines = { { text = S.text .. ".", color = C.ivory } }
+    local lines = { { text = StatBuffs.text(S) .. ".", color = C.ivory } }
     if n > 0 then lines[#lines + 1] = { text = "YOU HAVE " .. n .. ": IT STACKS.", color = C.mint } end
     if offered then lines[#lines + 1] = { text = "TAKE IT TO STACK ONE MORE.", color = C.dim } end
-    return { title = S.name:upper() .. ((n > 1) and (" x" .. n) or ""), color = C.mint,
+    return { title = StatBuffs.name(S):upper() .. ((n > 1) and (" x" .. n) or ""), color = C.mint,
         sub = "STAT BUFF  |  NO FAMILY", lines = lines }
 end
 

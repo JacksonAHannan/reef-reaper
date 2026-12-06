@@ -169,8 +169,9 @@ local function draftActivate(which)
         -- A level's stat upgrade (statbuffs.lua).
         local ok, kind = app.game:draftPick(which)
         if not ok then return end
-        local S = require("statbuffs").def(kind, app.game)
-        app.toast = { text = S.name:upper() .. ": " .. S.short, color = MINT, t0 = now() }
+        local SB = require("statbuffs")
+        local S = SB.def(kind, app.game)
+        app.toast = { text = SB.name(S):upper() .. ": " .. SB.short(S), color = MINT, t0 = now() }
         Sound.play("shieldup")
         Effects.gore(cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2, 2.5, Effects.ui)
         ui.spin = 1.4
@@ -931,12 +932,12 @@ function ui.drawStatCard(state, i, kind)
     -- them; else its values alone, on one: the owner, 2026-12-04, text
     -- collided here. drawCardShell starts a tall text at 146.)
     local lh = Say.height(fonts.small)
-    local _, tl = Say.wrap(fonts.body, S.text .. ".", room)
+    local _, tl = Say.wrap(fonts.body, SB.text(S) .. ".", room)
     local bare = ch and not one and 146 + #tl * Say.height(fonts.body) > CARD_H - 20 - 2 * lh - 8
     local note = ch and ((one and ch[1]) or (bare and ch[2]) or (ch[1] .. "\n" .. ch[1]))
         or ((have > 0) and ("YOU HAVE " .. have .. ": ONE MORE") or "NEW")
     drawCardShell(x, y, w, "common", "STAT UPGRADE", MINT,
-        function(cx, cy) drawItemIconPlain(state, S.art, cx, cy, 1) end, S.name, S.text .. ".", nil, note, nil)
+        function(cx, cy) drawItemIconPlain(state, S.art, cx, cy, 1) end, SB.name(S), SB.text(S) .. ".", nil, note, nil)
     if not ch then
         footnote(x, y, w, note, (have > 0) and MINT or IVORY, 0.8)
         return

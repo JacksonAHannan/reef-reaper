@@ -186,7 +186,7 @@ return {
         local StatBuffs = require("statbuffs")
         local Creatures = require("creatures")
         local g = started("anglerfish")
-        t.eq(StatBuffs.def("quicker", g).name, "Quicker Glow")
+        t.eq(StatBuffs.name(StatBuffs.def("quicker", g)), "Quicker Glow")
         t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("anglerfish").provides, true), "offered, with no spit")
         local s = Game.statsWithBuff(g, "quicker")
         t.near(s.lureSpin, g.stats.lureSpin * 1.10, 1e-9, "10% faster")
@@ -196,7 +196,7 @@ return {
         t.near(Game.auraEvery(g), before / (1 + 0.10 * 3), 1e-9, "three stacks: 30% faster pulses")
         -- (the Spitfin's is still its spit's)
         local f = started("spitfin")
-        t.eq(StatBuffs.def("quicker", f).name, "Quicker Spit")
+        t.eq(StatBuffs.name(StatBuffs.def("quicker", f)), "Quicker Spit")
     end,
 
     ["other creatures have no lure"] = function(t)

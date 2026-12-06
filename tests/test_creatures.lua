@@ -393,12 +393,12 @@ return {
         g:keypressed("return")
         local regen, speed = g.stats.jawRegen, g.stats.jawSpeed
         t.near(speed, Game.JAW_SPEED, 1e-9)
-        t.eq(StatBuffs.def("quicker", g).name, "Jaw Regrowth")
+        t.eq(StatBuffs.name(StatBuffs.def("quicker", g)), "Jaw Regrowth")
         t.ok(StatBuffs.allowed(g, "quicker", Creatures.get("moray").provides), "offered, with no spit")
         -- Swifter Jaw (its speed its flight and its return) is retired (the
         -- owner's pick, 2026-12-03: it measured nothing); a stack taken still
         -- counts.
-        t.eq(StatBuffs.def("swifter", g).name, "Swifter Jaw")
+        t.eq(StatBuffs.name(StatBuffs.def("swifter", g)), "Swifter Jaw")
         t.ok(not StatBuffs.allowed(g, "swifter", Creatures.get("moray").provides), "Swifter Jaw retired")
         -- (Venomous rode its Jaw's ring of marks until 2026-12-05: the Glass
         -- Medusa's alone since; Acidic still does.)
@@ -418,7 +418,7 @@ return {
         local f = Game.new({ seed = 3 })
         f:keypressed("return")
         t.ok(not StatBuffs.allowed(f, "wider", Creatures.get("spitfin").provides), "no Wider Jaw for the Spitfin")
-        t.eq(StatBuffs.def("quicker", f).name, "Quicker Spit")
+        t.eq(StatBuffs.name(StatBuffs.def("quicker", f)), "Quicker Spit")
         t.near(Game.statsWithBuff(f, "quicker").jawRegen, f.stats.jawRegen, 1e-12)
     end,
 
