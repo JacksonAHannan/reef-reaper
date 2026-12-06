@@ -71,6 +71,26 @@ local function sanitize(s)
     return table.concat(out)
 end
 
+-- The two lines of keys the screen shows, the device in use first (the Steam
+-- Deck audit: it led with the keyboard's on a pad). device: "keyboard" or
+-- "pad"; family: "xbox" or "playstation" (the pad's own button names).
+-- Returns the lead line and the other. Plain English on purpose: the screen
+-- must not depend on the modules that may have just failed (lang.lua too).
+function Crash.prompts(device, family)
+    local kb = "C  COPY THE REPORT      O  OPEN ITS FOLDER      ESC  QUIT"
+    local n = (family == "playstation") and { "CROSS", "TRIANGLE", "CIRCLE" } or { "A", "Y", "B" }
+    local pad = n[1] .. "  COPY THE REPORT      " .. n[2] .. "  OPEN ITS FOLDER      " .. n[3] .. "  QUIT"
+    if device == "pad" then return pad, kb end
+    return kb, pad
+end
+
+-- A pad's button names by its own name (controls.lua Controls.family, when it
+-- can be read; else Xbox's).
+local function padFamily(joystick)
+    local ok, family = pcall(function() return require("controls").family(joystick:getName()) end)
+    return ok and family or "xbox"
+end
+
 -- The handler for love.errorhandler; getGame returns the game (or nil).
 function Crash.handler(getGame)
     return function(msg)
@@ -112,6 +132,16 @@ function Crash.handler(getGame)
         local NAVY, IVORY = { 0.02, 0.05, 0.10 }, { 0.929, 0.941, 0.875 }
         local MINT, CORAL, DIM = { 0.502, 0.878, 0.635 }, { 1.0, 0.518, 0.486 }, { 0.6, 0.64, 0.7 }
         local fontsAt, fonts = nil, nil
+        -- The device in use: a pad if one is connected (the Deck's always is), then
+        -- whichever was pressed last.
+        local device, family = "keyboard", "xbox"
+        if love.joystick then
+            pcall(function()
+                for _, j in ipairs(love.joystick.getJoysticks()) do
+                    if j:isGamepad() then device, family = "pad", padFamily(j); break end
+                end
+            end)
+        end
         local note = nil                                    -- "COPIED", after a copy
         local where = saved and (folder .. "/" .. name) or nil
         local detail = sanitize(Crash.cleanTrace(trace))     -- (it opens with "Error: " and the message)
@@ -150,8 +180,9 @@ function Crash.handler(getGame)
             else
                 line(fonts.body, IVORY, "The report could not be saved. Copy it with C.")
             end
-            line(fonts.body, IVORY, "C  COPY THE REPORT      O  OPEN ITS FOLDER      ESC  QUIT")
-            line(fonts.small, DIM, "Controller:  A copy,  Y open the folder,  B quit.")
+            local lead, other = Crash.prompts(device, family)
+            line(fonts.body, IVORY, lead)
+            line(fonts.small, DIM, other)
             if note then line(fonts.body, MINT, note) end
             y = y + math.floor(8 * k)
             love.graphics.setFont(fonts.small); love.graphics.setColor(DIM)
@@ -164,10 +195,12 @@ function Crash.handler(getGame)
             for e, a, b in love.event.poll() do
                 if e == "quit" then return 1
                 elseif e == "keypressed" then
+                    device = "keyboard"
                     if a == "escape" then return 1
                     elseif a == "c" then copy()
                     elseif a == "o" then openFolder() end
                 elseif e == "gamepadpressed" then
+                    device, family = "pad", padFamily(a)
                     if b == "b" or b == "back" then return 1
                     elseif b == "a" then copy()
                     elseif b == "y" then openFolder() end

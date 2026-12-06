@@ -32,6 +32,18 @@ return {
         t.ok(r:find("Error: boom", 1, true))
     end,
 
+    -- (The Steam Deck audit: the screen led with the keyboard's keys on a pad.)
+    ["the crash screen leads with the device in use, in the pad's own button names"] = function(t)
+        local lead, other = Crash.prompts("keyboard", "xbox")
+        t.ok(lead:find("ESC  QUIT", 1, true) and other:find("A  COPY", 1, true), "keys first on a keyboard")
+        lead, other = Crash.prompts("pad", "xbox")
+        t.ok(lead:find("A  COPY THE REPORT", 1, true) and lead:find("Y  OPEN", 1, true) and lead:find("B  QUIT", 1, true), "an Xbox pad first")
+        t.ok(other:find("ESC  QUIT", 1, true), "the keys after")
+        lead = Crash.prompts("pad", "playstation")
+        t.ok(lead:find("CROSS  COPY", 1, true) and lead:find("TRIANGLE  OPEN", 1, true) and lead:find("CIRCLE  QUIT", 1, true),
+            "a PlayStation pad's own names")
+    end,
+
     ["the version reads dev, or the build's stamp once archived"] = function(t)
         local v = require("version")
         t.ok(type(v) == "string" and v ~= "", "a version")
