@@ -9,6 +9,8 @@ rem   Walk.cmd 1         one run a creature
 rem   set WALK_GULPER=1  first, for the eel boss as the gulper rework
 rem   set WALK_FRESH=1   first, for runs on a new profile (its systems still
 rem                      to open; without it every system is open)
+rem   set WALK_LANG=qps  first, to walk in the pseudo-language (lang/README.md);
+rem                      any key missing from lang/en.lua fails it
 rem (tools\walk: the harness and the walk itself; its own save folder.)
 setlocal
 cd /d "%~dp0"
