@@ -14,9 +14,12 @@
 --     weapon, the Harpoon Eel: whenever a charge is ready).
 --   * It uses the Jaw whenever it has a charge.
 -- Measured per wave: its length (the start to the clear), the seconds after
--- its last fish set out (pacelog.lua's tail), the kills, and the meat the
--- wave brought (the clear's pull included) over the wave's level cost: the
--- levels it is worth.
+-- its last fish set out (pacelog.lua's tail), the kills, the longest kill
+-- chain, the play time (the run's clock, the clear included: a win's time is
+-- this and the bosses'), and the meat the wave brought (the clear's pull
+-- included) over the wave's level cost: the levels it is worth. (Kills, chain
+-- and play time are what the count thresholds of milestones.lua and
+-- achievements.lua are set from.)
 
 local P = {}
 
@@ -62,7 +65,7 @@ local function start(creature, w, build, seed)
     return g
 end
 
--- One wave. Returns { time, cleared, tail, kills, meat, levels }.
+-- One wave. Returns { time, cleared, tail, kills, chain, play, meat, levels }.
 function P.wave(creature, w, build, seed)
     local Game, Creatures = require("game"), require("creatures")
     local g = start(creature, w, build, seed)
@@ -72,7 +75,7 @@ function P.wave(creature, w, build, seed)
     local hold = P.HOLD * g.stats.dashDistance
     if creature == "anglerfish" then hold = math.min(hold, P.HOLD_AURA * Game.auraReach(g)) end
     local t, dashT, tail = 0, 0, 0
-    local kills0, meat0 = g.run.kills or 0, g.meat or 0
+    local kills0, meat0, play0 = g.run.kills or 0, g.meat or 0, g.run.time or 0
     while g.mode == "playing" and t < P.CAP do
         p.invulnerable = 1e9
         if (g.shields or 0) <= 0 then g.shields = g.stats.shieldMax end
@@ -114,6 +117,7 @@ function P.wave(creature, w, build, seed)
     end
     local meat = (g.meat or 0) - meat0
     return { time = t, cleared = cleared, tail = tail, kills = kills, meat = meat,
+        chain = g.run.bestChain or 0, play = (g.run.time or 0) - play0,
         levels = meat / Game.levelNeed(1, w) }
 end
 

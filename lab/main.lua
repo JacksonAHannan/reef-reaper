@@ -491,8 +491,8 @@ local function median(xs)
 end
 
 -- The table tried across procs processes: per wave, the creatures' times
--- (each averaged over the seeds) and their median, range, tail, kills and
--- levels the wave is worth.
+-- (each averaged over the seeds) and their median, range, tail, kills, longest
+-- chain, play time and levels the wave is worth.
 local function paceTry(tbl, build, procs)
     write("pace_try.json", J.encode({ table = tbl, build = build }))
     parallel("pacerun", procs)
@@ -505,25 +505,30 @@ local function paceTry(tbl, build, procs)
     local rows = {}
     for _, w in ipairs(L.WAVES) do
         local times, tails, kills, worth, cleared, per = {}, {}, {}, {}, 0, {}
+        local chains, plays, perKills, perChain, perPlay = {}, {}, {}, {}, {}
         local lv
         for _, c in ipairs(Creatures.ORDER) do
             local cell = by[c] and (by[c][w] or by[c][tostring(w)])     -- (the decoder makes "1" a 1)
             if cell then
-                local t, tl, k, lw = 0, 0, 0, 0
+                local t, tl, k, lw, ch, pl = 0, 0, 0, 0, 0, 0
                 for _, r in ipairs(cell.runs) do
                     t, tl, k, lw = t + r.time / #cell.runs, tl + r.tail / #cell.runs, k + r.kills / #cell.runs,
                         lw + r.levels / #cell.runs
+                    ch, pl = ch + r.chain / #cell.runs, pl + r.play / #cell.runs
                     if r.cleared then cleared = cleared + 1 end
                 end
                 times[#times + 1], tails[#tails + 1], kills[#kills + 1], worth[#worth + 1] = t, tl, k, lw
-                per[c], lv = t, cell.levels
+                chains[#chains + 1], plays[#plays + 1] = ch, pl
+                per[c], perKills[c], perChain[c], perPlay[c], lv = t, k, ch, pl, cell.levels
             end
         end
         assert(#times > 0, "pace: no results for wave " .. w)
         local lo, hi = math.huge, 0
         for _, t in ipairs(times) do lo, hi = math.min(lo, t), math.max(hi, t) end
         rows[w] = { wave = w, mul = tbl[w], median = median(times), lo = lo, hi = hi, tail = median(tails),
-            kills = median(kills), worth = median(worth), cleared = cleared, levels = lv, per = per }
+            kills = median(kills), worth = median(worth), cleared = cleared, levels = lv, per = per,
+            chain = median(chains), play = median(plays), perKills = perKills, perChain = perChain,
+            perPlay = perPlay }
     end
     return rows
 end
@@ -539,6 +544,21 @@ local function pacePrint(rows, build)
             r.tail, r.kills, r.levels or 0, r.worth))
     end
     print(string.format("the waves: %.1f min", total / 60))
+    -- A creature's twelve waves in one run: its fish, its longest chain, its
+    -- play time; the median of the creatures (the bosses are not in these).
+    local fish, chain, play = {}, {}, {}
+    for _, c in ipairs(Creatures.ORDER) do
+        local f, ch, pl = 0, 0, 0
+        for _, w in ipairs(L.WAVES) do
+            local r = rows[w]
+            f, pl = f + (r.perKills[c] or 0), pl + (r.perPlay[c] or 0)
+            ch = math.max(ch, r.perChain[c] or 0)
+        end
+        fish[#fish + 1], chain[#chain + 1], play[#play + 1] = f, ch, pl
+        print(string.format("  %-13s %5.0f fish, longest chain %4.0f, %5.1f min of play", c, f, ch, pl / 60))
+    end
+    print(string.format("a run's waves (median creature): %.0f fish, longest chain %.0f, %.1f min of play",
+        median(fish), median(chain), median(play) / 60))
 end
 
 local function tableLine(tbl)
