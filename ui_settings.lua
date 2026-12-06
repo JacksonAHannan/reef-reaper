@@ -400,18 +400,28 @@ function ui.drawSettings()
     ui.layer("settings", x, y, w, h, ui.drawSettingsBody, x, y, nil, 0, ui.pop(ui.settingsT0), 0, 0.6)
 end
 
--- The tabs' boxes (panel-relative to x, y): { x, y, w, h } each, centred
--- in a row.
+-- The tabs' boxes (panel-relative to x, y): { x, y, w, h, k } each, centred
+-- in a row. A translation's longer labels first take the padding and gap in
+-- (the strip never runs past the panel), then every label is squeezed by the
+-- same k (r[5]) until the row fits.
 function ui.settingsTabRects(x, y)
+    local avail = ui.SETTINGS_W - 40
     local pad, gap = 9, 6
-    local total = 0
-    for _, tb in ipairs(ui.SETTINGS_TABS) do total = total + Say.width(fonts.hud, ui.settingsTabLabel(tb)) + 2 * pad end
-    total = total + gap * (#ui.SETTINGS_TABS - 1)
-    local cx, out = x + (ui.SETTINGS_W - total) / 2, {}
-    local th = Say.height(fonts.hud) + 12
+    local n, text = #ui.SETTINGS_TABS, 0
+    local widths = {}
     for i, tb in ipairs(ui.SETTINGS_TABS) do
-        local tw = Say.width(fonts.hud, ui.settingsTabLabel(tb)) + 2 * pad
-        out[i] = { cx, y + ui.SETTINGS_TABS_Y, tw, th }
+        widths[i] = Say.width(fonts.hud, ui.settingsTabLabel(tb))
+        text = text + widths[i]
+    end
+    local function total(p, g, k) return text * k + 2 * p * n + g * (n - 1) end
+    local k = 1
+    if total(pad, gap, 1) > avail then pad, gap = 5, 3 end
+    if total(pad, gap, 1) > avail then k = math.max(ui.MIN_FIT, (avail - 2 * pad * n - gap * (n - 1)) / text) end
+    local cx, out = x + (ui.SETTINGS_W - total(pad, gap, k)) / 2, {}
+    local th = Say.height(fonts.hud) + 12
+    for i = 1, n do
+        local tw = widths[i] * k + 2 * pad
+        out[i] = { cx, y + ui.SETTINGS_TABS_Y, tw, th, k }
         cx = cx + tw + gap
     end
     return out
@@ -429,7 +439,16 @@ function ui.drawSettingsBody(x, y)
         local on = i == ui.settingsTab
         ui.button(on and "focus" or "normal", r[1], r[2], r[3], r[4])
         love.graphics.setColor(tint(on and AMBER or IVORY, on and 1 or 0.6))
-        Say.printf(ui.settingsTabLabel(ui.SETTINGS_TABS[i]), r[1], r[2] + math.floor((r[4] - Say.height(fonts.hud)) / 2), r[3], "center")
+        local label, ly = ui.settingsTabLabel(ui.SETTINGS_TABS[i]), r[2] + math.floor((r[4] - Say.height(fonts.hud)) / 2)
+        if r[5] < 1 then
+            love.graphics.push()
+            love.graphics.translate(r[1] + r[3] / 2, ly + Say.height(fonts.hud) / 2)
+            love.graphics.scale(r[5], r[5])
+            Say.printf(label, -r[3] / (2 * r[5]), -Say.height(fonts.hud) / 2, r[3] / r[5], "center")
+            love.graphics.pop()
+        else
+            Say.printf(label, r[1], ly, r[3], "center")
+        end
     end
 
     local rowW, rowH = w - 120, ui.SETTINGS_PITCH - 4
@@ -470,8 +489,8 @@ function ui.drawSettingsBody(x, y)
     local choose = kb and Controls.key("up_down") or names.dpad_up_down
     local change = kb and Controls.key("left_right") or names.dpad_left_right
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.printf(Lang.t("settings.footer", { choose = choose, change = change, tabs = tabs, back = back }),
-        x + 20, y + h - 56, w - 40, "center")
+    ui.fitLines(Lang.t("settings.footer", { choose = choose, change = change, tabs = tabs, back = back }),
+        x + 20, y + h - 56, w - 40, 2, "center")
 end
 
 -- The mouse in the settings (2026-12-05: the panel was keys and pad only,

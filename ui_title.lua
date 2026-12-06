@@ -403,7 +403,7 @@ local function drawTitle(state, out)
     local w = ui.TITLE_W
     local rw = ui.TITLE_RIGHT_W                      -- the right column
     local lw = w - 48 - 40 - rw                      -- the left column
-    local labelW = 96
+    local labelW = 96                                -- (a translation's longer labels widen it, up to 40% of the column)
 
     -- Measure: the left column (name, description, traits, record)...
     local nameFont = (Say.width(fonts.big, Creatures.name(c.id):upper()) <= lw) and fonts.big or fonts.mid
@@ -422,6 +422,7 @@ local function drawTitle(state, out)
         traits[#traits + 1] = { Lang.t("trait.aspect"), (not ui.aspectOpen(state.creatureId)) and Lang.t("trait.aspect.shut")
             or (fam and Lang.t("trait.aspect.on", { family = Families.name(fam):lower() }) or Lang.t("trait.aspect.none")) }
     end
+    for _, r in ipairs(traits) do labelW = math.max(labelW, math.min(math.floor(lw * 0.4), Say.width(fonts.small, r[1]) + 12)) end
     local rec = ui.profile and ui.profile.creature and ui.profile.creature[state.creatureId]
     local record = (rec and (rec.runs or 0) > 0)
         and Lang.t("title.record", { runs = rec.runs or 0, wins = rec.wins or 0, wave = rec.bestWave or 0 }) or nil
@@ -472,7 +473,7 @@ local function drawTitle(state, out)
     ly = ly + #blurbLines * smallH + 12
     for _, r in ipairs(traits) do
         love.graphics.setColor(tint(AMBER, 0.9))
-        Say.print(r[1], lx, ly)
+        ui.fitPrintf(r[1], lx, ly, labelW - 8, "left")
         love.graphics.setColor(tint(IVORY, 1))
         Say.printf(r[2], lx + labelW, ly, lw - labelW, "left")
         local _, lines = Say.wrap(fonts.small, r[2], lw - labelW)

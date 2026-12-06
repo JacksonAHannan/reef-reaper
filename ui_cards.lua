@@ -1025,14 +1025,14 @@ local function drawButtonFace(which, label, detail, enabled, detailColor, x)
     ui.button((not enabled) and "disabled" or (focused and "focus" or "normal"), x, by, bw, BTN_H)
     love.graphics.setFont(fonts.hud)
     if focused and enabled then
-        ui.heading(label, x, by + 7, bw, IVORY, AMBER, 2)
+        ui.heading(label, x + 6, by + 7, bw - 12, IVORY, AMBER, 2)
     else
         love.graphics.setColor(tint(IVORY, enabled and 1 or 0.6))
-        Say.printf(label, x, by + 7, bw, "center")
+        ui.fitPrintf(label, x + 6, by + 7, bw - 12, "center")           -- (a translation's longer words are squeezed in)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(detailColor or AMBER, enabled and 1 or 0.85))
-    Say.printf(detail, x, by + 31, bw, "center")
+    ui.fitPrintf(detail, x + 6, by + 31, bw - 12, "center")
 end
 
 local function drawButton(which, label, detail, enabled, detailColor)
