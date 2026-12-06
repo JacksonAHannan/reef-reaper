@@ -236,6 +236,7 @@
 --   caustic_hide     a struck scute, acid bursting out along its cracks
 --   static_hide      a scute split by a bolt-shaped crack, sparks round it
 --   brood_hide       a scute hatched open, a hatchling bursting out
+--   husk_pod         a pale split husk, acid spores bursting out of it
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -354,6 +355,7 @@ return {
             "caustic_hide",
             "static_hide",
             "brood_hide",
+            "husk_pod",
         }, frames = {
             {
                 "................",
@@ -5987,6 +5989,24 @@ return {
                 "..bdddddcccccbb.",
                 "...bddddcccbbb..",
                 "....bbbbbbbbb...",
+                "................",
+            },
+            {
+                "..B......B......",
+                ".BCB....BCB..B..",
+                "..A..B...A..BCB.",
+                "....BCB......A..",
+                "....557BC7755...",
+                "...577790097765.",
+                "..5778880988665.",
+                ".577888898888665",
+                "5788888888666665",
+                "5788888886666665",
+                "5788888666666665",
+                ".578888866666665",
+                "..5788866666665.",
+                "...57866666665..",
+                "....555555555...",
                 "................",
             },
         } },

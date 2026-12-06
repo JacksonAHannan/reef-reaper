@@ -3260,6 +3260,15 @@ rebuilding the item set, so it may be redesigned.
     `coral_mid` and `coral_dark` blood at the bites). Hatchlings 10x5
     read as green blobs and a yolk-filled hole as a lime bag: 15x7 with
     a tail and fangs, and a dark cavity with yolks, read.
+    husk_pod (`card_hd_32` frame 7; toxic_hide's scute, the same rows,
+    as a shed husk in the bone ramp: `slate` outline, `steel` and
+    `haze` shade, `bone_warm` face, `ivory` bevels; split down its back
+    from the top rim, `ivory` lips curling out, void and `shaft` inside;
+    six spores 5x5 bursting out, `acid` with an `acid_mid` rim, an
+    `acid_dark` underside and an `ivory` glint, motes trailing back to
+    the split; one bursting in an acid splash on a spadefish 30x20, tall
+    and banded with lobed fins trailing, on the left, and one on a grunt
+    18x9 on the right).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

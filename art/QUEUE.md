@@ -1343,6 +1343,13 @@ with the music. Bosses go further.
      rim, two biting a porgy and a butterflyfish. Icon: the hatched
      scute, a hatchling bursting out. Its fish measure 0.53. Weakest:
      the cavity sits high on the scute; the hatchlings are small at 1:1.
+   - Progress (2026-12-05): **husk_pod done** (`card_hd_32` frame 7,
+     `icons_items` frame 314, its `art =` removed; the commit that adds
+     this line). The scute left behind as a pale husk split down its
+     back, six acid spores bursting out of it, two bursting on a
+     spadefish and a grunt. Icon: the pale split husk, spores flying off.
+     Its fish measure 0.44. Weakest: the husk's ivory face is the
+     brightest thing on the plate; the split is a plain V.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

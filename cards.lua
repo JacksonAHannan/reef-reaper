@@ -864,7 +864,6 @@ Cards.DEFS = {
     },
     husk_pod = {
         name = "Husk Pod", part = "HIDE", family = "SPORE", rarity = "rare",
-        art = "molt_husk",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack leaves your husk behind; 1 s later it bursts into 6 hunting spores.",
             "A crack leaves your husk behind; 1 s later it bursts into 9 hunting spores.",
