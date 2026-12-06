@@ -229,6 +229,7 @@
 --   nautilus_eye     a striped nautilus shell, its coral hood and pinhole eye
 --   acid_bloat       a coral stomach full of glowing acid, dripping
 --   storm_gut        a violet thunderhead, a bolt striking down out of it
+--   ink_gut          a pink coiled gut with lumps of ink, spewing a puff of it
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -340,6 +341,7 @@ return {
             "nautilus_eye",
             "acid_bloat",
             "storm_gut",
+            "ink_gut",
         }, frames = {
             {
                 "................",
@@ -5848,6 +5850,24 @@ return {
                 "......x7........",
                 "......x.........",
                 "................",
+            },
+            {
+                "................",
+                ".ttttttttttt....",
+                "tsssskjksssstt..",
+                "trrrrkjkrrrrsst.",
+                ".rrrrrrrrrrqrst.",
+                "...........rrst.",
+                "..ttttttttrrrsr.",
+                ".tssskjksssqrr..",
+                "tsrrrkjkrrrrr...",
+                "tsrrrrrrrrrr....",
+                "tsr.............",
+                "tssttttttt..ll..",
+                ".tsskjksssklmml.",
+                "..rrkjkrrrkkjkkl",
+                "...rrrrrrkkjjjk.",
+                "..........kkkk..",
             },
         } },
     },

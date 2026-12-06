@@ -1284,6 +1284,16 @@ with the music. Bosses go further.
      crackling, an arc chaining on. Icon: the thunderhead with a bolt
      striking down out of it. Its fish measure 0.49. Weakest: it reads as
      a storm cloud more than a gut (no organ in it); the forks are thin.
+   - Progress (2026-12-05): **ink_gut done** (`card_hd_31` frame 10,
+     `icons_items` frame 307, its `art =` removed; the commit that adds
+     this line). A pink gut coiled through the dish, lumps of ink passing
+     dark through it, its vent spewing an ink cloud over the right rim;
+     a fish stained with ink, its eye turned magenta, and a fish cut in
+     two by the dash's mint wake. Icon: the coiled gut with its ink lumps
+     and a puff. Its fish measure 0.42. `card_hd_31` is full; the next
+     cards start `card_hd_32`. Weakest: the coil's straight stretches are
+     stiff; the gut's ink cloud covers the cut fish's tail; the ink blots
+     read a little like spots.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

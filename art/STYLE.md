@@ -3175,6 +3175,19 @@ rebuilding the item set, so it may be redesigned.
     the left joined by a chain arc, a fish 28x10 on the right, each
     paralysed, a `glow_light` flash down the flank and `amber_light`
     crackle dotted round its outline).
+    ink_gut (a gut coiled through the dish on the emblem layer in three
+    straight stretches and two bends, 6 px thick: `coral_light` on the
+    lit top, `coral`, `coral_mid` and a `coral_dark` underside, pinched
+    into segments by `coral_mid` lines; lumps of ink passing through it,
+    a `glow_deep` core in `glow_dark`, more toward the vent; the vent
+    spewing an ink cloud out over the right rim, `glow_dark` billows
+    with `glow_mid` and `glow` crests on their upper left and
+    `glow_deep` shadows. A pale tube with a dark ink core reads as a
+    paperclip; pink, segmented flesh with lumps reads as gut. A fish
+    36x13 stained with `glow_deep` ink blots, its eye turned magenta,
+    trailing a cloud on the left; a fish cut in two by the dash's wake
+    (`mint_dark` to `mint_light` streaks), coral at the cut, under an
+    ink puff on the right). The sheet is full.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

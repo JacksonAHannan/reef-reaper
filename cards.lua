@@ -758,7 +758,6 @@ Cards.DEFS = {
     },
     ink_gut = {
         name = "Ink Gut", part = "BELLY", family = "INK", rarity = "common",
-        art = "tapeworm",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Kills made within 1 s of a dash ink the fish within 100 px for 2 s.",
             "Kills made within 1 s of a dash ink the fish within 140 px for 2 s.",
