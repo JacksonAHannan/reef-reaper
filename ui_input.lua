@@ -70,6 +70,10 @@ local function pollGamepads()
     return bx, by
 end
 
+-- The summary's buttons take the mouse: hovering focuses, a left click
+-- presses (after the same SUMMARY_LOCK as the keys).
+-- Hovering focuses, a left click presses: the summary, the main and pause
+-- menus, the creature screen's corner buttons and the collection.
 function ui.mouseTarget(mx, my)
     if not app.game or ui.settingsOpen or ui.workshopOpen or ui.body.open then return nil end
     if ui.collection.open then

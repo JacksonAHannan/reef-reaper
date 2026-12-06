@@ -1,52 +1,44 @@
--- Reef Reaper -- presentation layer.
+-- Reef Reaper -- the LOVE entry point.
 --
--- Owns keyboard and gamepad input, the fixed-step driver for the simulation
--- in game.lua, all rendering, and audio. Sprites come from assets/sprites (see
--- sprites.lua); sound effects and music from assets/sfx and assets/music (see
--- audio/AUDIO.md). Missing art falls back to drawn shapes, and a missing sound
--- effect falls back to a synthesised one.
+-- Runs the simulation in game.lua at a fixed step (love.update), draws each
+-- frame (love.draw) and keeps a run's discoveries when the game closes
+-- (love.quit). The presentation is split by screen and subsystem (2026-12-05);
+-- each module fills the namespaces it shares through app.lua:
+--   app.lua         the shared state: the palette and the view, the run
+--                   (app.game), the art (app.sprites), fonts, settings, the
+--                   device, and the namespaces app.fx, app.ui and app.SH
+--   ui_kit.lua      fonts, panels, buttons, bars, layers, icons
+--   ui_*.lua        the screens: ui_title, ui_menus, ui_settings,
+--                   ui_collection, ui_cards (the cards and the pick screen),
+--                   ui_shop, ui_tide, ui_summary, ui_hud, ui_dev, ui_workshop;
+--                   ui_input (the keys, pads and mouse: it sets LOVE's input
+--                   callbacks)
+--   fx_*.lua        the world as drawn: fx_events (the simulation's events),
+--                   fx_world, fx_player, fx_enemies, fx_shots, fx_arsenal,
+--                   fx_bosses
+-- Sprites come from assets/sprites (see sprites.lua); sound effects and music
+-- from assets/sfx and assets/music (see audio/AUDIO.md). Missing art falls
+-- back to drawn shapes, and a missing sound effect falls back to a
+-- synthesised one.
 
 local Game = require("game")
 local Sprites = require("sprites")
-local Controls = require("controls")
 local Waves = require("waves")
-local Tips = require("tips")
-local Champions = require("champions")
-local Descent = require("descent")
-local Attackers = require("attackers")
-local Families = require("families")
-local Inspect = require("inspect")
-local Pool = require("pool")
-local Cards = require("cards")
-local Traits = require("traits")
-local Threat = require("threat")
-local Creatures = require("creatures")
-local Boss = require("boss")
-local Save = require("save")
-local RunSave = require("runsave")
-local Milestones = require("milestones")   -- Phase 6: goals across runs
 local Workshop = require("workshop")
-local Dev = require("dev")
-local Settings = require("settings")
-local Swim = require("swim")
 local Sound = require("sound")
-local Util = require("util")
 local Background = require("background")
 local Effects = require("effects")
-local Clarity = require("clarity")   -- the creature's readability and growth (fx.drawCreatureMarker)
+local Clarity = require("clarity")   -- the creature's readability (the chitin pips: Clarity.stepPips)
 
 -- The presentation's shared state (app.lua): the palette and the view, the
 -- run (app.game), the art (app.sprites), fonts, settings and the namespaces
 -- fx, ui and SH.
 local app = require("app")
-local VIEW_W, VIEW_H, HUD_H, FOOT_H = app.VIEW_W, app.VIEW_H, app.HUD_H, app.FOOT_H
-local BG, VOID, IVORY, MINT, CORAL, AMBER = app.BG, app.VOID, app.IVORY, app.MINT, app.CORAL, app.AMBER
-local PANEL, RULE, VIOLET = app.PANEL, app.RULE, app.VIOLET
-local tint, now, ROMAN = app.tint, app.now, app.ROMAN
+local VIEW_W, VIEW_H = app.VIEW_W, app.VIEW_H
+local VOID, IVORY, now = app.VOID, app.IVORY, app.now
 local ART_SCALE, ART_W, ART_H = app.ART_SCALE, app.ART_W, app.ART_H
-local fx, ui = app.fx, app.ui
-local fonts = app.fonts
-local prompts, useGamepad, rumble = app.prompts, app.useGamepad, app.rumble
+local fx, ui, SH = app.fx, app.ui, app.SH
+local useGamepad = app.useGamepad
 
 local FIXED_DT     = 1 / 120   -- simulation tick
 local MAX_FRAME_DT = 0.1       -- frame time clamp (seconds)
@@ -59,55 +51,38 @@ love.errorhandler = require("crash").handler(function() return app.game end)
 local acc = 0        -- fractional leftover of a fixed step
 local prevMode       -- mode observed by the driver, for accumulator resets
 
-
-local lcg = Util.lcg
-local hex = Util.hex
-
-
--- Particles, gore, sprite effects and rings live in effects.lua.
-local GORE = Effects.GORE
-
+-- The modules, in the order main.lua defined their parts before the split
+-- (a module's top level runs when it is required).
 
 -- The simulation's events as seen and heard (fx_events.lua).
-local Events = require("fx_events")
-local handleEvent = Events.handleEvent
+local handleEvent = require("fx_events").handleEvent
 
 -- The UI kit: fonts, panels, buttons, bars, layers, icons (ui_kit.lua).
-local Kit = require("ui_kit")
-local drawHudIcon, hudIconName, drawDim = Kit.drawHudIcon, Kit.hudIconName, Kit.drawDim
-local drawPanel, drawItemIcon, formatTime = Kit.drawPanel, Kit.drawItemIcon, Kit.formatTime
-local drawIconRow, drawItemIconPlain, drawFocus = Kit.drawIconRow, Kit.drawItemIconPlain, Kit.drawFocus
-local buildFonts = Kit.buildFonts
+local buildFonts = require("ui_kit").buildFonts
 
 -- The settings, the profile and the credits (ui_settings.lua).
 require("ui_settings")
 
 -- The HUD, the footer, the tips, the banners and the fusion (ui_hud.lua).
 local Hud = require("ui_hud")
-local drawToast, drawHUD, drawFooter = Hud.drawToast, Hud.drawHUD, Hud.drawFooter
+local drawHUD, drawFooter = Hud.drawHUD, Hud.drawFooter
 
 -- The title: the creature screen, the reef and the splash (ui_title.lua).
-local Title = require("ui_title")
-local drawTitle = Title.drawTitle
+local drawTitle = require("ui_title").drawTitle
 
 -- The run's end: its log, its bank, the summary and the wave clear (ui_summary.lua).
 local Summary = require("ui_summary")
 local drawSummary, drawWaveClear = Summary.drawSummary, Summary.drawWaveClear
 
-
 -- The creature as drawn (fx_player.lua).
 local Player = require("fx_player")
-local drawPlayer, drawPickups, drawGhosts = Player.drawPlayer, Player.drawPickups, Player.drawGhosts
-local drawJaw, updateGhosts = Player.drawJaw, Player.updateGhosts
+local drawPlayer, updateGhosts = Player.drawPlayer, Player.updateGhosts
 
 -- The fish, their tells and the hazards (fx_enemies.lua).
-local Enemies = require("fx_enemies")
-local drawTelegraphs, drawShadows, drawAliens = Enemies.drawTelegraphs, Enemies.drawShadows, Enemies.drawAliens
-
+require("fx_enemies")
 
 -- The creature's shots, bites, arcs and pools, and the fish's fire (fx_shots.lua).
-local Shots = require("fx_shots")
-local poolHash, drawBullets = Shots.poolHash, Shots.drawBullets
+require("fx_shots")
 
 -- The creature's familiars, thralls and arsenal (fx_arsenal.lua).
 require("fx_arsenal")
@@ -115,21 +90,12 @@ require("fx_arsenal")
 -- The bosses and their hazards and bars (fx_bosses.lua).
 require("fx_bosses")
 
-
--- Icons: a card's, in icons_items.
-
-
 -- The menus: main, pause, corners and the saved run (ui_menus.lua).
 require("ui_menus")
 
 -- The Collection (ui_collection.lua).
 require("ui_collection")
 
-
--- The summary's buttons take the mouse: hovering focuses, a left click
--- presses (after the same SUMMARY_LOCK as the keys).
--- Hovering focuses, a left click presses: the summary, the main and pause
--- menus, the creature screen's corner buttons and the collection.
 -- The tide before each wave and the descent (ui_tide.lua).
 require("ui_tide")
 
@@ -138,23 +104,17 @@ local Input = require("ui_input")
 local releaseAllKeys, pending, pollGamepads = Input.releaseAllKeys, Input.pending, Input.pollGamepads
 local axis, keys, input = Input.axis, Input.keys, Input.input
 
-
 -- The cards' faces, the pick screen, the inspect tooltips and the body (ui_cards.lua).
 local CardsUI = require("ui_cards")
-local drawFrame, drawDraft, DRAFT_SKIP = CardsUI.drawFrame, CardsUI.drawDraft, CardsUI.DRAFT_SKIP
-local draftUI, syncDraftUI, updateDraftNav = CardsUI.draftUI, CardsUI.syncDraftUI, CardsUI.updateDraftNav
-local draftKey = CardsUI.draftKey
-
-local SH = app.SH
+local drawDraft, DRAFT_SKIP, draftUI = CardsUI.drawDraft, CardsUI.DRAFT_SKIP, CardsUI.draftUI
+local syncDraftUI, updateDraftNav = CardsUI.syncDraftUI, CardsUI.updateDraftNav
 
 -- The shop and the body it grows (ui_shop.lua).
 require("ui_shop")
 
-
 -- The water, the camera and the world as drawn (fx_world.lua).
 local World = require("fx_world")
 local renderWorld, drawPlayfield = World.renderWorld, World.drawPlayfield
-
 
 -- The developer cheats (ui_dev.lua).
 require("ui_dev")
@@ -162,6 +122,7 @@ require("ui_dev")
 -- The workshop (ui_workshop.lua).
 require("ui_workshop")
 
+-- The screen over the world in each mode, and the panels that open over any.
 local function drawOverlay(state)
     local mode = state.mode
     if mode == "title" then
