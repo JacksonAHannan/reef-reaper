@@ -238,9 +238,10 @@ local MOLT_CARDS = 4
 local MAX_CARDS = 4
 local REROLLS_PER_RUN = 3
 -- Banishes a run, and the Pearls a level pick skipped at full chitin pays
--- (the design review, 2026-11-30; SKIP_PEARLS an Estimate: a wave pays 2).
+-- (the design review, 2026-11-30; SKIP_PEARLS an Estimate: a wave pays 10;
+-- 3 before every Pearl went x5, 2026-12-06).
 local BANISHES_PER_RUN = 2
-local SKIP_PEARLS = 3
+local SKIP_PEARLS = 15
 
 -- Enemy types. w/h is the hitbox (generous: the art bodies at 3x).
 --   flyer: enters along a path and can dive; anchor: warps in, never dives.
@@ -3913,6 +3914,7 @@ function Game:start(seed)
   state.rerolls = math.max(0, REROLLS_PER_RUN + Workshop.rerolls(tree) + state.threatRules.rerolls)
   state.banishes, state.banished = BANISHES_PER_RUN, {}
   state.molts = Workshop.revives(tree)
+  state.run.pearlMul = Workshop.pearlMul(tree)       -- Nacre Sac: the run's Pearls, times (save.lua payout)
   state.extraCards = Workshop.extraCards(tree)      -- Third Eye: a fourth card per pick
   state.meat, state.meatCarry, state.xp = 0, 0, 0
   state.level, state.levelsBanked, state.trophyDue = 1, 0, false
@@ -4039,7 +4041,7 @@ function Game:setPerks(set)
 end
 
 -- Each creature's aspect: { [creature] = family } kept in its water
--- (families.lua rollWater; main.lua hands over the prestiged creatures').
+-- (families.lua rollWater; ui_title.lua hands over those whose aspect is open).
 function Game:setAspects(map)
   self.aspects = map
 end

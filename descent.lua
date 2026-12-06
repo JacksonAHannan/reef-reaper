@@ -21,7 +21,8 @@ local Lang = require("lang")
 local Descent = {}
 
 Descent.ON = true
-Descent.WHALE, Descent.WRECK, Descent.PEARLS = 25, 60, 60
+-- (PEARLS 60 until every Pearl went x5, 2026-12-06.)
+Descent.WHALE, Descent.WRECK, Descent.PEARLS = 25, 60, 300
 Descent.WRECK_ELITES = 2
 
 Descent.DEFS = {

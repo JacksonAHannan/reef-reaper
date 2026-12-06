@@ -140,12 +140,13 @@ function ui.syncUnlocks()
     if app.game then app.game:setThreat(ui.threatLevel()) end
 end
 
--- Aspects (the owner's pick, 2026-12-02): a creature's first prestige opens
--- its aspect, a family kept in its water every run (families.lua), chosen on
--- the creature screen (F, or the pad's Square/X): none, then each family not
+-- Aspects (the owner's pick, 2026-12-02): a creature's aspect node in the
+-- Workshop (a first prestige until 2026-12-06, which still counts) opens its
+-- aspect, a family kept in its water every run (families.lua), chosen on the
+-- creature screen (F, or the pad's Square/X): none, then each family not
 -- native to it.
 function ui.aspectOpen(creature)
-    return ui.profile and Workshop.prestigeOf(ui.profile, creature) >= 1 or false
+    return ui.profile and Workshop.aspectOpen(ui.profile, creature) or false
 end
 function ui.aspects()
     local out = {}

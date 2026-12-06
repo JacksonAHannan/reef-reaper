@@ -58,12 +58,10 @@ local function won(id, threat)
     return function(p) creature(p, id, { runs = 1, wins = 1, threat = threat }) end
 end
 
-local function maxTree(p, id, short)
-    p.tree[id] = {}
-    local order = Workshop.orderFor(id)
-    for i, item in ipairs(order) do
-        p.tree[id][item] = Workshop.max(item) - ((short and i == #order) and 1 or 0)
-    end
+-- A creature's tree grown to n levels in all (the endless Teeth carry them).
+local function grow(p, id, n)
+    p.tree[id] = { chitin = 3, eye = 1, molt = 2 }
+    p.tree[id].teeth = n - Workshop.totalLevels(p.tree[id], id)
 end
 
 local function set(fn) return function(p) fn(p) end end
@@ -105,10 +103,10 @@ local CASES = {
     family_ties = { famAt(7, 3), famAt(1, 4) },
     pure_blood = { famAt(7, 5), famAt(1, 6) },
     all_families = { famAt(6, 6), famAt(7, 4) },
-    pearls_1000 = { top("coresEarned", 999), top("coresEarned", 1000) },
-    pearls_10000 = { top("coresEarned", 9999), top("coresEarned", 10000) },
-    fully_grown = { set(function(p) maxTree(p, "moray", true) end), set(function(p) maxTree(p, "moray") end) },
-    second_skin = { set(function(p) maxTree(p, "moray") end), set(function(p) creature(p, "moray", { prestige = 1 }) end) },
+    pearls_1000 = { top("coresEarned", 4999), top("coresEarned", 5000) },
+    pearls_10000 = { top("coresEarned", 99999), top("coresEarned", 100000) },
+    fully_grown = { set(function(p) grow(p, "moray", 99) end), set(function(p) grow(p, "moray", 100) end) },
+    second_skin = { set(function(p) grow(p, "moray", 100) end), set(function(p) grow(p, "moray", 100); p.tree.moray.aspect = 1 end) },
     first_variant = { set(function(p) p.variant.spread = 0 end), set(function(p) p.variant.spread = 8 end) },
     all_variants = { set(function(p) p.variant.spread, p.variant.skewer = 3, 6 end),
         set(function(p) p.variant.spread, p.variant.skewer = 3, 12 end) },
@@ -222,6 +220,15 @@ return {
         t.ok(#Achievements.LIST <= 100, "Steam's limit for a new app")
     end,
 
+    -- No prestige since the endless Workshop (2026-12-06): a prestige from
+    -- before meant a full tree and an open aspect, and still earns both.
+    ["a prestige from before still earns Fully Grown and Second Skin"] = function(t)
+        local p = Save.defaults()
+        creature(p, "glass_medusa", { prestige = 1 })
+        t.ok(Achievements.BY_ID.fully_grown.test(p))
+        t.ok(Achievements.BY_ID.second_skin.test(p))
+    end,
+
     ["a new profile has earned nothing"] = function(t)
         local p = Save.defaults()
         for _, a in ipairs(Achievements.LIST) do t.ok(not a.test(p), a.id) end
@@ -277,6 +284,9 @@ return {
         says("feast", thousands(Achievements.FEAST) .. " fish")
         says("unbroken", "chain of " .. Achievements.CHAIN)
         says("quick_kill", "under " .. (Achievements.QUICK_WIN / 60) .. " minutes")
+        says("pearls_1000", thousands(Achievements.PEARL_DIVER) .. " Pearls")
+        says("pearls_10000", "100,000 Pearls"); t.eq(Achievements.HOARD, 100000)
+        says("fully_grown", Achievements.GROWN_LEVELS .. " levels")
         for _, id in ipairs({ "devourer", "bottomless" }) do
             says(id, thousands(Milestones.BY_ID[id].goal) .. " fish")
         end

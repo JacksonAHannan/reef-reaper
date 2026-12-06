@@ -69,8 +69,12 @@ function ui.loadProfile()
     -- Achievements already earned are awarded now and the platform started;
     -- later ones at each save of the profile (achievements.lua).
     local earned = require("achievements").start(ui.profile)
-    -- Milestones already reached (before they existed, or since) pay now.
-    if #Milestones.claim(ui.profile) > 0 or moved or earned then pcall(Save.write, love.filesystem, ui.profile) end
+    -- Milestones already reached (before they existed, or since) pay now. (A
+    -- profile upgraded on loading, save version 7, is written at once: its
+    -- file from before is kept aside by Save.load.)
+    if #Milestones.claim(ui.profile) > 0 or moved or earned or ui.profile.upgraded then
+        pcall(Save.write, love.filesystem, ui.profile)
+    end
 end
 
 -- Settings: a panel over the title or pause screen, its rows in tabs by

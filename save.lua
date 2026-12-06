@@ -26,7 +26,11 @@ local Save = {}
 -- 6: a new profile meets the game's systems in steps (milestones.lua
 -- Milestones.closed); every profile that had played a run keeps all of them
 -- open (allOpen; the owner's ladder, 2026-12-05).
-Save.VERSION = 6
+-- 7: the Workshop's endless tree and Pearls x5 (the owner's picks,
+-- 2026-12-06; workshop.lua): each item's old level becomes the lowest new
+-- level that does as much, the Pearls left over come back, and the balance
+-- and the Pearls earned are x5 (Save.upgradeTo7).
+Save.VERSION = 7
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
 
@@ -41,12 +45,13 @@ end
 -- Pearls (renamed on screen at the user's request, 2026-11-29; the save key
 -- stays, so profiles keep their balance).
 -- Cores by progress (PLAN.md, "Failed-run payout"): each cleared wave, each
--- beaten boss, every KILLS_PER_CORE fish eaten, and a win. Estimates, to
--- balance once the Workshop gives Cores a price. (KILLS_PER_CORE was 25 until
--- the pace table's longer waves brought about 2.6x the fish, 2026-12-05: at 65
--- a Threat 0 win pays about what it did.) (The scrap conversion in
--- the original plan has no counterpart now that meat is experience.)
-Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 65, 20
+-- beaten boss, every KILLS_PER_CORE fish eaten, and a win. (KILLS_PER_CORE was
+-- 25 until the pace table's longer waves brought about 2.6x the fish,
+-- 2026-12-05, then 65.) Every Pearl x5 since the Workshop's endless tree (the
+-- owner, 2026-12-06: "Pearls come far more often so the number visibly
+-- climbs"; research/workshop-incremental.md): 13 fish a Pearl, 10 a wave, 40
+-- a boss, 100 a win.
+Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 10, 40, 13, 100
 
 -- threat: the highest Threat level open (a win at a level opens the next).
 -- allOpen: 1 for a profile from before the systems opened in steps.
@@ -190,6 +195,7 @@ function Save.parse(text)
         p.allOpen = 1
         for _, id in ipairs(require("tips").OPENING) do p.tips[id] = 1 end
     end
+    if valid and from < 7 then Save.upgradeTo7(p) end
     if valid then p.version = Save.VERSION end
     -- Profiles from before the fish total and the bosses-by-kind counters:
     -- the first boss is always the Bloom Matriarch, and the best run's fish
@@ -199,6 +205,20 @@ function Save.parse(text)
         if p.bosses >= 1 and not p.beat.bloom then p.beat.bloom = 1 end
     end
     return p, valid
+end
+
+-- Save version 7 (the endless Workshop, 2026-12-06): the old shared Workshop
+-- goes to every creature first (Workshop.migrate), then every tree's levels
+-- are mapped and the Pearls left over refunded (Workshop.upgrade), and the
+-- balance and the Pearls earned are x5. p.upgraded marks it (not saved), so
+-- the loader keeps the file from before and writes the new one at once.
+function Save.upgradeTo7(p)
+    local Workshop = require("workshop")
+    Workshop.migrate(p, require("creatures").ORDER)
+    local refund = Workshop.upgrade(p)
+    p.cores = (p.cores or 0) * Workshop.PEARL_RATE + refund
+    p.coresEarned = (p.coresEarned or 0) * Workshop.PEARL_RATE
+    p.upgraded = true
 end
 
 local function num(n)
@@ -287,7 +307,8 @@ function Save.payout(run)
         + math.floor((run.kills or 0) / Save.KILLS_PER_CORE)
         + ((run.result == "won") and Save.CORES_FOR_WIN or 0)
         + (run.bonusPearls or 0)               -- skips and Calm Waters at full chitin (game.lua)
-    return math.floor(base * Threat.coreMul(run.threat) + 0.5)
+    -- (pearlMul: the creature's Nacre Sac, workshop.lua; set as the run starts.)
+    return math.floor(base * Threat.coreMul(run.threat) * (run.pearlMul or 1) + 0.5)
 end
 
 -- Bank a finished run into the profile: Cores, counts, records. Returns the
@@ -296,11 +317,11 @@ end
 -- An endless dive ends (its win was banked when it was won): the deepest
 -- wave reached, and ENDLESS_PEARLS for each wave cleared past the last, times
 -- the Threat bonus. Returns the Pearls earned and whether it is a record.
-Save.ENDLESS_PEARLS = 15
+Save.ENDLESS_PEARLS = 75                       -- (15 before the x5, 2026-12-06)
 function Save.recordEndless(p, run, wave, coreMul)
     Save.feats(p, run)
     local cleared = math.max(0, (run.wavesCleared or wave) - (run.endlessFrom or wave))
-    local earned = math.floor(cleared * Save.ENDLESS_PEARLS * (coreMul or 1) + 0.5)
+    local earned = math.floor(cleared * Save.ENDLESS_PEARLS * (coreMul or 1) * (run.pearlMul or 1) + 0.5)
     p.cores = p.cores + earned
     p.coresEarned = p.coresEarned + earned
     local record = wave > (p.best.endless or 0)
@@ -403,13 +424,19 @@ function Save.record(p, run, score, creatureId)
 end
 
 -- Load from fs (love.filesystem's read/getInfo): the main file, else the
--- backup, else a new profile.
+-- backup, else a new profile. A profile upgraded on the way in (p.upgraded:
+-- save version 7) is kept first as it was, once, in BEFORE_7 (never read
+-- again by the game: a way back by hand).
+Save.BEFORE_7 = "profile-before-v7.txt"
 function Save.load(fs)
     for _, name in ipairs({ Save.FILE, Save.BACKUP }) do
         if fs.getInfo(name) then
             local text = fs.read(name)
             local p, valid = Save.parse(text)
-            if valid then return p, name end
+            if valid then
+                if p.upgraded and not fs.getInfo(Save.BEFORE_7) then fs.write(Save.BEFORE_7, text) end
+                return p, name
+            end
         end
     end
     return Save.defaults(), nil

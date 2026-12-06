@@ -96,11 +96,10 @@ function ui.drawDev()
     end
 end
 
--- Workshop: spend Cores on permanent power (workshop.lua) between runs, from
--- the title or a run's summary. One row per item, then PRESTIGE (open once
--- every item is maxed; it asks for a second press, since it empties the
--- Workshop), then BACK. A purchase saves at once and applies from the next
--- run.
+-- Workshop: spend Pearls on permanent power (workshop.lua) between runs, from
+-- the title or a run's summary: each creature's tree (ui_workshop.lua
+-- ui.TREE_W), then the families page in this size. A purchase saves at once
+-- and applies from the next run.
 ui.WORKSHOP_W, ui.WORKSHOP_H = 680, 668
 
 return {}

@@ -72,19 +72,27 @@ variant.skewer = 2
         t.eq(q.best.score, 4321)
     end,
 
-    ["the payout counts waves, bosses, every 65 fish and a win"] = function(t)
-        t.eq(Save.KILLS_PER_CORE, 65)
+    ["the payout counts waves, bosses, every 13 fish and a win"] = function(t)
+        t.eq(Save.KILLS_PER_CORE, 13)
         t.eq(Save.payout(run()), 0)
-        t.eq(Save.payout(run({ waves = 3, kills = 129 })), 3 * Save.CORES_PER_WAVE + 1)
+        t.eq(Save.payout(run({ waves = 3, kills = 129 })), 3 * Save.CORES_PER_WAVE + 9)
         t.eq(Save.payout(run({ waves = 12, bosses = 3, kills = 650, result = "won" })),
-            12 * Save.CORES_PER_WAVE + 3 * Save.CORES_PER_BOSS + 10 + Save.CORES_FOR_WIN)
+            12 * Save.CORES_PER_WAVE + 3 * Save.CORES_PER_BOSS + 50 + Save.CORES_FOR_WIN)
+    end,
+
+    -- The endless Workshop (the owner, 2026-12-06): every Pearl x5, so a
+    -- first short run buys a level or two.
+    ["every Pearl the game pays is five of the old"] = function(t)
+        t.eq(Save.CORES_PER_WAVE, 5 * 2); t.eq(Save.CORES_PER_BOSS, 5 * 8); t.eq(Save.CORES_FOR_WIN, 5 * 20)
+        t.eq(Save.KILLS_PER_CORE * 5, 65); t.eq(Save.ENDLESS_PEARLS, 5 * 15)
+        t.eq(Save.payout(run({ waves = 2, kills = 300 })), 2 * 10 + 23, "two waves of a first run: 43 Pearls")
     end,
 
     -- The pace table brought a winning run's waves from about 2,800 fish to
     -- about 7,200 (the lab, 2026-12-05); a Threat 0 win pays about what it did
-    -- at 25 fish a Pearl.
-    ["a Threat 0 win pays about what it did before the longer waves"] = function(t)
-        local was = 12 * 2 + 3 * 8 + math.floor(2795 / 25) + 20                  -- 179
+    -- at 25 fish a Pearl (x5 since 2026-12-06).
+    ["a Threat 0 win pays about what it did before the longer waves, x5"] = function(t)
+        local was = 5 * (12 * 2 + 3 * 8 + math.floor(2795 / 25) + 20)            -- 5 x 179
         local now = Save.payout(run({ waves = 12, bosses = 3, kills = 7203, result = "won" }))
         t.ok(math.abs(now - was) <= 0.05 * was, "was " .. was .. ", now " .. now)
     end,
@@ -163,7 +171,7 @@ variant.skewer = 2
             .. "badge.venom_glands = 2\nvariant.venom_glands = 3\n"
         local p, valid = Save.parse(text)
         t.ok(valid)
-        t.eq(p.cores, 120); t.eq(p.milestone.first_win, 1); t.eq(p.creature.moray.wins, 3)
+        t.eq(p.cores, 600, "x5 (save version 7)"); t.eq(p.milestone.first_win, 1); t.eq(p.creature.moray.wins, 3)
         t.eq(p.badge.venom_glands, nil, "badges cleared")
         t.eq(p.variant.venom_glands, nil, "variants cleared")
         t.eq(p.version, Save.VERSION)
@@ -178,7 +186,7 @@ variant.skewer = 2
             .. "best.wave = 6\nbest.nope = 9\nos.exit = 1\ncreature.moray.wins = 2\ncreature.x.y.z = 1\n"
             .. "garbage line\n")
         t.ok(valid)
-        t.eq(p.cores, 40); t.eq(p.runs, 0, "negative skipped"); t.eq(p.wins, 0, "infinite skipped")
+        t.eq(p.cores, 200, "x5 (save version 7)"); t.eq(p.runs, 0, "negative skipped"); t.eq(p.wins, 0, "infinite skipped")
         t.eq(p.best.wave, 6); t.eq(p.best.nope, nil); t.eq(p.os, nil)
         t.eq(p.creature.moray.wins, 2)
         local _, ok = Save.parse("not a profile")

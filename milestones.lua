@@ -31,39 +31,39 @@ Milestones.LIST = {
     -- owner's pick, 2026-12-05. fullpool: the first shops' plain pool ends,
     -- pool.lua opts.plain.)
     { id = "first_boss", goal = 1,
-      value = function(p) return beatABoss(p) and 1 or 0 end, cores = 60,
+      value = function(p) return beatABoss(p) and 1 or 0 end, cores = 300,
       opens = { "tray", "banish", "fusions", "fullpool" } },
     -- (best.reached: the deepest wave begun; best.wave, the waves cleared,
     -- stands in for profiles from before it was kept.)
     { id = "abyss", goal = 9,
-      value = function(p) return math.max(p.best.wave or 0, p.best.reached or 0) end, cores = 60, keystone = "undertow",
+      value = function(p) return math.max(p.best.wave or 0, p.best.reached or 0) end, cores = 300, keystone = "undertow",
       opens = { "routes", "descent" } },
     -- (Named for the second depth's boss since 2026-12-05, the owner; the id
     -- kept, as profiles save it.)
     { id = "shellbreaker", goal = 1,
-      value = function(p) return Boss.beaten(p, 2) and 1 or 0 end, cores = 60, keystone = "meat_shield" },
+      value = function(p) return Boss.beaten(p, 2) and 1 or 0 end, cores = 300, keystone = "meat_shield" },
     -- (Devourer and Bottomless count fish, set for the waves of 60-75 s: a
     -- winning run eats about 7,200 fish, about 2,800 before the pace table
     -- (lovec lab pace). They were 2,500 and 10,000, 0.9 and 3.6 such runs,
     -- and are the same share of a run now.)
     { id = "devourer", goal = 6500,
-      value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },
+      value = function(p) return p.fish or 0 end, cores = 400, keystone = "thrall" },
     { id = "apex", goal = 1,
-      value = function(p) return p.wins or 0 end, cores = 100, keystone = "living_jaw",
+      value = function(p) return p.wins or 0 end, cores = 500, keystone = "living_jaw",
       opens = { "variants" } },
     { id = "whaler", goal = 8,
-      value = function(p) return ((p.creature or {}).harpoon_eel or {}).bestWave or 0 end, cores = 80,
+      value = function(p) return ((p.creature or {}).harpoon_eel or {}).bestWave or 0 end, cores = 400,
       perk = "harpoon_tip" },
     { id = "veteran", goal = 50,
-      value = function(p) return p.runs or 0 end, cores = 120 },
+      value = function(p) return p.runs or 0 end, cores = 600 },
     { id = "bottomless", goal = 26000,
-      value = function(p) return p.fish or 0 end, cores = 200 },
+      value = function(p) return p.fish or 0 end, cores = 1000 },
     { id = "rising_tide", goal = 1,
-      value = function(p) return creatureWins(p, 4) end, cores = 250 },        -- (threat.lua: Midnight I)
+      value = function(p) return creatureWins(p, 4) end, cores = 1250 },        -- (threat.lua: Midnight I)
     { id = "every_predator", goal = 6,
-      value = function(p) return creatureWins(p, 0) end, cores = 300 },
+      value = function(p) return creatureWins(p, 0) end, cores = 1500 },
     { id = "deep_wakes", goal = 1,
-      value = function(p) return creatureWins(p, 8) end, cores = 500 },        -- (Hadal I)
+      value = function(p) return creatureWins(p, 8) end, cores = 2500 },        -- (Hadal I)
 }
 
 -- The card expansion (Phase 6, the owner's picks, 2026-12-02): a new profile
@@ -73,7 +73,9 @@ Milestones.LIST = {
 -- Pearls (p.expansion). Profiles from before keep every family open
 -- (save.lua, version 4).
 local Families = require("families")
-Milestones.EXPANSION_RANK, Milestones.EXPANSION_PRICE, Milestones.EXPANSION_PEARLS = 4, 150, 40
+-- (Pearls x5 with the Workshop's endless tree, 2026-12-06: 150 and 40 before;
+-- every milestone's Pearls likewise.)
+Milestones.EXPANSION_RANK, Milestones.EXPANSION_PRICE, Milestones.EXPANSION_PEARLS = 4, 750, 200
 for _, fam in ipairs(Families.ORDER) do
     Milestones.LIST[#Milestones.LIST + 1] = { id = "grown_" .. fam:lower(),
         goal = Milestones.EXPANSION_RANK, cores = Milestones.EXPANSION_PEARLS, family = fam,
@@ -108,7 +110,7 @@ for _, m in ipairs(Milestones.LIST) do Milestones.BY_ID[m.id] = m end
 --   First Giant     the tray, banish, fusions; the first shops' full pool
 --   Into the Abyss  themed waves as a choice of routes, and the descent
 --   Apex            card variants (and Threat, as before)
--- (Aspects open with a prestige and a family's expansion at rank 4 or for
+-- (Aspects open with the Workshop's aspect node and a family's expansion at rank 4 or for
 -- Pearls, as before.) A system not open is absent, never greyed. A profile
 -- that had played before this has everything (save.lua allOpen, version 6).
 -- A run keeps what it started with (game.lua state.run.closed).
