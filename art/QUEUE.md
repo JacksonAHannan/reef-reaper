@@ -1320,6 +1320,15 @@ with the music. Bosses go further.
      anthias poisoned with welts in pairs. Icon: the scute broken open
      at the lower right, flesh bared, heat rising. Its fish measure
      0.52. Weakest: the heat strands are thin; the shards are small.
+   - Progress (2026-12-05): **caustic_hide done** (`card_hd_32` frame 4,
+     `icons_items` frame 311, its `art =` removed; the commit that adds
+     this line). The scute struck in its middle, a star of cracks from a
+     crater of glowing acid, acid flung out of every crack's end; a
+     sweetlips and a goby pitted by it; an acid pool on the seabed under
+     the dish. Icon: the struck scute with acid bursting out along its
+     cracks. Its fish measure 0.51. The acid is in the acid ramp, not
+     the mint, so it stands off the mint chitin. Weakest: the cracks
+     still read a little like a web; the pits are small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

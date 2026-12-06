@@ -840,7 +840,6 @@ Cards.DEFS = {
     },
     caustic_hide = {
         name = "Caustic Hide", part = "HIDE", family = "ACID", rarity = "common",
-        art = "corrosive_bile",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack sprays acid: fish within 200 px corrode 3 stacks.",
             "A crack sprays acid: fish within 200 px corrode 5 stacks.",

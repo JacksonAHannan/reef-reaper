@@ -3904,7 +3904,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 310,
+                frames = 311,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -4216,6 +4216,7 @@ return {
                     "ink_bladder",
                     "toxic_hide",
                     "fevered_hide",
+                    "caustic_hide",
                 },
             },
         },
@@ -5068,8 +5069,8 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 3,
-                names = { "ink_bladder", "toxic_hide", "fevered_hide" },
+                frames = 4,
+                names = { "ink_bladder", "toxic_hide", "fevered_hide", "caustic_hide" },
             },
         },
     },

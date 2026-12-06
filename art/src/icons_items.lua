@@ -233,6 +233,7 @@
 --   ink_bladder      a dark ink sac in a steel sheath, its ink spilling out
 --   toxic_hide       a cracked chitin scute bursting violet venom
 --   fevered_hide     a broken scute baring raw fevered flesh, heat rising
+--   caustic_hide     a struck scute, acid bursting out along its cracks
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -348,6 +349,7 @@ return {
             "ink_bladder",
             "toxic_hide",
             "fevered_hide",
+            "caustic_hide",
         }, frames = {
             {
                 "................",
@@ -5928,6 +5930,24 @@ return {
                 "...bddearrrr....",
                 "....bbbb....db..",
                 "............bdb.",
+            },
+            {
+                "...C....C....C..",
+                "....B...B...B...",
+                ".....A..A..A....",
+                "....bbbb0bbbb...",
+                "...be0eeBe0ddb..",
+                "..beed0eBe0dccb.",
+                ".beeddBABABcccb.",
+                "bedddACCCCAccccb",
+                "B00BBCCeCCCBB00B",
+                "bdddACCCCCAccccb",
+                ".bdddBABABAcccb.",
+                "..bdd0dcBc0ccb..",
+                "...b0ddcBcc0b...",
+                "....bbbb0bbbb...",
+                "..B.....A.....B.",
+                ".C......C......C",
             },
         } },
     },

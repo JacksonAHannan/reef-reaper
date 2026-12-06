@@ -3226,6 +3226,20 @@ rebuilding the item set, so it may be redesigned.
     two-coloured slab; a hole in it reads as a missing layer. In the
     icon a centred hole read as a doughnut: the break opens through the
     scute's lower-right edge instead.
+    caustic_hide (`card_hd_32` frame 4; toxic_hide's scute struck in
+    its middle: a crater of acid 12x8, `acid` with an `acid_mid` rim,
+    `acid_dark` lip and a `mint_light` glint, eight cracks running out
+    of it to the scute's edges, void edged `acid_mid`, the chitin etched
+    round them (`mint_mid` and `mint_dark` pits); acid flung out of
+    every crack's end, `acid` heads with `acid_mid` and `acid_dark`
+    tails, fattest at the ends; a sweetlips 34x13 with broken `glow_dark` stripes (unstriped, it
+    measured 0.61 against toxic_hide's surgeonfish) and a goby 20x8, each
+    corroding, `mint_mid` pits round `mint_deep` cores, acid clinging,
+    `steel` and `haze` fumes rising; an acid pool on the seabed under
+    the dish, `acid_mid` with `acid` glints over an `acid_dark` rim, its
+    middle behind the ring). Acid drawn in the mint ramp vanished into
+    the mint scute and its spray read as sun rays: the acid ramp's
+    yellow-green stands off the chitin.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
