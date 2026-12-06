@@ -65,6 +65,22 @@ function Inspect.card(state, id, tier, variant)
     local sub = (slot and Body.NAME[slot]:upper() or "PASSIVE") .. "  |  " .. famText .. "  |  "
         .. (def.rarity or "common"):upper()
     local lines = { { text = Pool.text(id, creature, tier), color = C.ivory } }
+    -- Dormant under the grown shot type, or a shot type that would leave grown
+    -- cards so (shots.lua): said first, under its own text.
+    local Shots = state and require("shots")
+    local by = Shots and Shots.dormant(state, id, tier, variant)
+    if by then
+        local name = Pool.def(by).name:upper()
+        lines[#lines + 1] = { text = "DORMANT UNDER " .. name .. ": IT NEEDS THE SPIT THAT " .. name
+            .. " REPLACES. ITS FAMILY STILL COUNTS.", color = C.coral, dormant = true }
+    end
+    local sleepers = Shots and Shots.wouldSilence(state, id, variant) or {}
+    if #sleepers > 0 then
+        local names = {}
+        for _, c in ipairs(sleepers) do names[#names + 1] = Pool.def(c).name:upper() end
+        lines[#lines + 1] = { text = "IT REPLACES YOUR SPIT: " .. table.concat(names, ", ")
+            .. ((#names == 1) and " GOES DORMANT." or " GO DORMANT."), color = C.coral, dormant = true }
+    end
     -- The card that growing this one would take off its part, or nil.
     local out = state and slot and Body.isOpen(state, slot) and Body.replaces(state, id, variant) or nil
     -- What each tier to come does, the next first (the owner, 2026-12-04: "a
@@ -210,6 +226,11 @@ function Inspect.fusion(state, f)
         local t = Cards.tier(state and state.items or {}, id)
         lines[#lines + 1] = { text = Pool.def(id).name:upper() .. " " .. (ROMAN[t] or "") .. ": "
             .. Pool.text(id, creature, math.max(1, t)), color = C.ivory }
+        local by = state and require("shots").dormant(state, id)
+        if by then
+            lines[#lines + 1] = { text = Pool.def(id).name:upper() .. " IS DORMANT UNDER " .. Pool.def(by).name:upper()
+                .. "; THE FUSION'S OWN RULE STAYS.", color = C.coral, dormant = true }
+        end
     end
     lines[#lines + 1] = { text = "ONE CARD: IT SELLS WHOLE AND NEVER GOES TO THE TRAY.", color = C.dim }
     return { title = D.name:upper(), color = famColor(D.fams[1]),

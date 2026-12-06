@@ -9,7 +9,9 @@
 --     offers rare and epic items only;
 --   * an item held is never offered again, and an item a creature cannot use
 --     (needs = "glob", "venom", "burst") is never offered to it; a run holds
---     one shot type at most (def.shot: a creature has one maw);
+--     one shot type at most (def.shot: a creature has one maw), and while one
+--     is grown the cards it leaves nothing to do are not offered (shots.lua
+--     Shots.silenced);
 --   * weight = rarity x a halving for each time the item was passed over,
 --     so new items surface.
 
@@ -192,6 +194,7 @@ function Pool.offer(rng, state, n, opts)
             and Cards.forCreature(id, state.creatureId)                   -- (a card's creatures)
             and not (def.needsRank and not require("traits").rank(state, def.family, def.needsRank))   -- (a banner)
             and not require("game").deadPick(state, id)                    -- (Heavy Pearls at the Tiger's width cap)
+            and not require("shots").silenced(state, id, 1)                -- (dormant under the grown shot type)
         local rarityOk = not opts.boss or Pool.BOSS_RARITIES[def.rarity or "common"]
         if def.keystone and (not opts.boss or hasKeystone or locked[id]) then rarityOk = false end
         if def.keystone and not Pool.keystoneOpen(state, def) then rarityOk = false end   -- (by family)

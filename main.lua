@@ -14868,11 +14868,53 @@ function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColo
     local motion = not settings.reducedMotion
     local rot = opts.rot or (motion and 0.015 * (settings.motion or 1) * math.sin(now() * 1.1 + #key) or 0)
     local f = not opts.single and require("fuse").ofCard(state, id)      -- (a fused pair: one combined card)
+    local asleep = SH.asleep(state, f, id, tier, variant)                -- (dormant under a shot type: shots.lua)
     ui.layer("sh:" .. key, x, y, w, h, function()
         if f then SH.fusedFace(state, f, x, y, w, h, label)
         else SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant) end
+        if asleep then SH.dormantBand(asleep, x, y, w, h) end
     end, nil, nil, nil, rot, (opts.sc or 1) * SH.squash(key), opts.dy or 0, opts.lift or 0.25, opts.alpha or 1,
-        { variant = variant, dim = opts.dim or 0 })
+        { variant = variant, dim = math.max(opts.dim or 0, (asleep == "DORMANT") and 0.35 or 0) })
+end
+
+-- What a small card says when it does nothing under the grown shot type
+-- (shots.lua Shots.dormant): "DORMANT", "HALF DORMANT" for a fused pair with
+-- one card so, or nil.
+function SH.asleep(state, f, id, tier, variant)
+    local Shots = require("shots")
+    if not f then return Shots.dormant(state, id, tier, variant) and "DORMANT" or nil end
+    local a, b = Shots.dormant(state, f.a), Shots.dormant(state, f.b)
+    return (a and b) and "DORMANT" or ((a or b) and "HALF DORMANT") or nil
+end
+
+-- That word on a band across the card's middle; a card too narrow for it
+-- (a fanned part's edge) is struck through instead.
+function SH.dormantBand(word, x, y, w, h)
+    local font = fonts.small
+    local lines = (font:getWidth(word) <= w - 4) and { word } or { word:match("^(%S+) (%S+)$") }
+    if #lines == 0 then lines = { word } end
+    local widest = 0
+    for _, l in ipairs(lines) do widest = math.max(widest, font:getWidth(l)) end
+    if widest > w - 2 then
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
+        love.graphics.setLineWidth(3)
+        love.graphics.line(x + 6, y + h - 10, x + w - 6, y + 10)
+        love.graphics.setLineWidth(1)
+        return
+    end
+    local fh = font:getHeight()
+    local bh = #lines * fh + 6
+    -- (A short card, the tray's: over its top line, clear of its name.)
+    local by = (h < SH.TALL_H) and (y + 6) or math.floor(y + h * 0.44 - bh / 2)
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.94)
+    local bx = math.max(0, math.min(4, math.floor((w - widest) / 2) - 1))     -- (to the edges on a tight card)
+    love.graphics.rectangle("fill", x + bx, by, w - 2 * bx, bh)
+    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
+    love.graphics.rectangle("line", x + bx + 0.5, by + 0.5, w - 2 * bx - 1, bh - 1)
+    love.graphics.setFont(font)
+    for i, l in ipairs(lines) do
+        love.graphics.printf(l, x, by + 3 + (i - 1) * fh + (fonts.pixel and 1 or 0), w, "center")
+    end
 end
 
 -- An Abyssal card as a badge (it takes no place in its part): its icon on

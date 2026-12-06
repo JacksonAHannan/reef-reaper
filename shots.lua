@@ -9,7 +9,8 @@
 -- cannot upset one.
 --   acid_jet    a beam up from the maw for JET_TIME s, ticking every fish in
 --               its column (and the boss)
---   spine_burst a cone of spines: real globs, so the spit items still apply
+--   spine_burst a cone of spines: real globs (they bounce, pierce and
+--               swallow as globs do, but take none of the spit's marks: below)
 --   shock_coil  a ring growing out from you, hitting each fish it crosses once
 -- state.shots holds what main.lua draws: beam, coils.
 --
@@ -43,10 +44,35 @@ Shots.COIL_SPEED = 420
 -- 2026-12-02, from the lab's boss step: an area attack's small hit, and a
 -- boss is one target; as the Anglerfish's glow, game.lua AURA.BOSS_BURN).
 Shots.COIL_BOSS = 2.5
--- The shot types that replace the glob altogether (Spine Burst still fires
--- globs, so the spit cards keep working with it).
+-- The shot types, and those that replace the glob altogether (Spine Burst
+-- still fires globs).
 Shots.SHOTS = { acid_jet = true, spine_burst = true, shock_coil = true }
 Shots.NOT_GLOB = { acid_jet = true, shock_coil = true }
+
+-- Dormant cards (2026-12-05): a card whose whole effect rides on something
+-- the grown shot type replaces does nothing under it. The pool doesn't offer
+-- one then (pool.lua); one already grown stays, and its card and the shop's
+-- panel say it is dormant (inspect.lua, main.lua). By what the card acts on
+-- (tests/test_dormant.lua gives each card to a run under each shot type and
+-- watches whether anything changes):
+--   volley  only a volley sets it off, and no shot type fires one
+--   spit    it marks the spit's own globs (cardfx2.lua X.decorate), which a
+--           shot type's spines are not (Acid Lance III also adds a pierce, a
+--           stat, which spines take)
+--   glob    it changes how a glob flies or hits: the beam and the ring are
+--           not globs (a companion's globs still take it, a trickle)
+-- The Deepshell fires its loaded shells under any shot type, and Nacre Throat
+-- and Skewer work on those. The Anglerfish's shot types shape its glow, which
+-- keeps its cards.
+Shots.NEEDS = {
+    spread = "volley", siphon_spout = "volley",
+    venom_streamers = "spit", ink_lines = "spit", acid_lance = "spit", bursting_globs = "spit",
+    static_wake = "spit", flash_bulbs = "spit", seeking_spit = "spit", budding_globs = "spit",
+    bloodhound = "spit", lamprey_globs = "spit", heavy_pearls = "spit", orbit_pearls = "spit",
+    pierce = "glob", ghostwater = "glob", rebound = "glob", reel_line = "glob",
+    nacre_throat = "glob", skewer = "glob",
+}
+Shots.SHELL_CARDS = { nacre_throat = true, skewer = true }
 local api
 
 function Shots.bind(t)
@@ -83,6 +109,55 @@ function Shots.held(state)
         if t > 0 then return id, t end
     end
     return nil
+end
+
+-- Whether shot type shot leaves card id, at tier t, nothing to do for a
+-- creature. A second shot type is such a card: a run fires one.
+function Shots.disables(shot, id, creature, t)
+    if not Shots.SHOTS[shot] or id == shot then return false end
+    if require("creatures").get(creature).weapon ~= "glob" then return false end
+    if Shots.SHOTS[id] then return true end
+    local need = Shots.NEEDS[id]
+    if need == "spit" then return not (id == "acid_lance" and shot == "spine_burst" and (t or 1) >= 3) end
+    if need == "glob" then
+        return Shots.NOT_GLOB[shot] == true and not (creature == "deepshell" and Shots.SHELL_CARDS[id] == true)
+    end
+    return need == "volley"
+end
+
+-- The grown shot type that disables card id (at tier t: the run's, else I),
+-- or nil: the pool's rule (such a card is not offered). A second shot type is
+-- the pool's own rule.
+function Shots.silenced(state, id, t)
+    if not Shots.NEEDS[id] then return nil end
+    local shot = Shots.held(state)
+    if shot and Shots.disables(shot, id, state.creatureId, t or math.max(1, tier(state, id))) then return shot end
+    return nil
+end
+
+-- The shot type card id lies dormant under, or nil when it works. A card not
+-- grown (offered, or in the tray): the one it would lie under once grown,
+-- none when it would take that shot type's own place (variant: body.lua).
+function Shots.dormant(state, id, t, variant)
+    local shot = Shots.held(state)
+    if not (shot and Shots.disables(shot, id, state.creatureId, t or math.max(1, tier(state, id)))) then return nil end
+    if tier(state, id) == 0 and require("body").replaces(state, id, variant) == shot then return nil end
+    return shot
+end
+
+-- The grown cards that growing shot type id would leave dormant (the card it
+-- would take the place of aside), in display order.
+function Shots.wouldSilence(state, id, variant)
+    local out = {}
+    if not Shots.SHOTS[id] or tier(state, id) > 0 then return out end
+    local gone = require("body").replaces(state, id, variant)
+    for _, c in ipairs(Cards.ORDER) do
+        local t = tier(state, c)
+        if t > 0 and c ~= gone and not Shots.SHOTS[c] and Shots.disables(id, c, state.creatureId, t) then
+            out[#out + 1] = c
+        end
+    end
+    return out
 end
 
 -- Seconds between attacks at the base spit rate.
