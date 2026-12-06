@@ -329,6 +329,7 @@ local function handleEvent(e)
     elseif kind == "barbs" then
         Effects.spawn(x, y, 10, IVORY, 220, 2)
     elseif kind == "ink" then
+        if e.twin then Effects.addSprite("cardfx_marks", "twin_burst", x, y, false, 0, { glow = 0.9 }) end   -- (the Shadow Twin bursting: art job 7)
         Effects.spawn(x, y, 18, VOID, 120, 4, -30)
         Sound.play("ink_whoosh", 1, fx.panX(x))
     elseif kind == "shieldup" then
@@ -559,8 +560,10 @@ local function handleEvent(e)
         Sound.play("bomb", 1.3)
         app.flash = math.max(app.flash, 0.1)
         shake(0.3)
-    elseif kind == "beat" then                       -- Pounding Heart: the beat (a stand-in cue)
-        Effects.addRing(x, y, 44, 0.2)
+    elseif kind == "beat" then                       -- Pounding Heart: the beat (its mark, art job 7)
+        -- Twice the art's size: at 1 the tight rings lie inside the creature's
+        -- body, which the creature marker redraws over every effect.
+        Effects.addSprite("cardfx_marks", "beat", x, y, false, 0, { glow = 0.9, k = 2 })
         Sound.play("bombready", 0.8)
     elseif kind == "refund" then
         Effects.spawn(x, y, 8, MINT, 120, 2)

@@ -5,6 +5,7 @@
 
 local app = require("app")
 local Cards = require("cards")
+local CardFx = require("cardfx")
 local Effects = require("effects")
 local Sprites = require("sprites")
 local IVORY, MINT, CORAL, AMBER, VIOLET, now = app.IVORY, app.MINT, app.CORAL, app.AMBER, app.VIOLET, app.now
@@ -23,6 +24,26 @@ local function drawBit(anim, x, y)
     if app.sprites:has("cardfx_bits", anim .. "_glow") then
         love.graphics.setBlendMode(ui.splitBlend())
         app.sprites:draw("cardfx_bits", anim .. "_glow", f, x, y, false, 0.9 * fx.light.glow, 0)
+        love.graphics.setBlendMode("alpha")
+    end
+    return true
+end
+
+-- One of the card marks (art/src/cardfx_marks.lua, art job 7: the Shadow
+-- Twin's ink, Husk Pod's cracks) laid over a creature's copy: bodyA its
+-- alpha, glowA its light's (added), frame by time unless one is given, k its
+-- scale (default 1, the art's own pixels). False when the art is missing.
+local function drawMark(anim, x, y, frame, bodyA, glowA, k)
+    local sp = app.sprites
+    if not (sp and sp:has("cardfx_marks", anim)) then return false end
+    local f = frame or sp:frameAt("cardfx_marks", anim, app.settings.reducedMotion and 0 or now())
+    local scaled = k and k ~= 1
+    if scaled then sp:drawScaled("cardfx_marks", anim, f, x, y, 0, k, bodyA)
+    else sp:draw("cardfx_marks", anim, f, x, y, false, bodyA, 0) end
+    if sp:has("cardfx_marks", anim .. "_glow") then
+        love.graphics.setBlendMode(ui.splitBlend())
+        if scaled then sp:drawScaled("cardfx_marks", anim .. "_glow", f, x, y, 0, k, glowA)
+        else sp:draw("cardfx_marks", anim .. "_glow", f, x, y, false, glowA, 0) end
         love.graphics.setBlendMode("alpha")
     end
     return true
@@ -500,6 +521,8 @@ function fx.drawArsenal(state, layer)
         end
     end
     if cf and cf.twin and not cf.twin.gone and app.sprites then
+        -- Its ink curling round it (art job 7), under the tinted copy.
+        drawMark("twin_wisps", cf.twin.x, cf.twin.y, nil, 0.8, 0.6 * fx.light.glow)
         local art = app.playerArt(state)
         if art and app.sprites.entities[art] and app.sprites:has(art, "idle") then
             app.sprites.tint = fx.INK
@@ -520,6 +543,13 @@ function fx.drawArsenal(state, layer)
             app.sprites.tint = IVORY
             for _, h in ipairs(cf.husks or {}) do app.sprites:draw(art, "idle", 1, h.x, h.y, false, 0.45, 0) end
             app.sprites.tint = nil
+            -- Each husk cracks open as its wait runs out (art job 7: a hairline,
+            -- a split with acid light, wide open): frame 1-3 by thirds of the wait.
+            for _, h in ipairs(cf.husks or {}) do
+                local p = 1 - h.t / (h.wait or CardFx.H.husk.delay)
+                drawMark("husk_crack", h.x, h.y, math.max(1, math.min(3, math.floor(p * 3) + 1)), 0.9,
+                    0.8 * fx.light.glow)
+            end
         end
     end
     for _, h in ipairs(S.hatch) do drawFamiliar("hatchling", h.x, h.y, h.heading or 0, true) end

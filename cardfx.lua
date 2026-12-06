@@ -1144,7 +1144,7 @@ function CardFx.gillsTick(state, dt)
                 if b.owner == "alien" and (b.x + b.w / 2 - tw.x) ^ 2 + (b.y + b.h / 2 - tw.y) ^ 2 <= W.hit * W.hit then
                     table.remove(bullets, i)
                     eachWithin(state, tw.x, tw.y, W.burstR, function(o) Marks.ink(state, o, W.ink) end)
-                    A.emit(state, "ink", tw.x, tw.y, { radius = W.burstR })
+                    A.emit(state, "ink", tw.x, tw.y, { radius = W.burstR, twin = true })
                     tw.gone = W.reform
                     break
                 end
@@ -1639,7 +1639,7 @@ function CardFx.crackCards(state)
     n = tier(state, "husk_pod")
     if n > 0 then
         cf.husks = cf.husks or {}
-        cf.husks[#cf.husks + 1] = { x = px, y = py, t = H.husk.delay, n = H.husk.n[n], bursts = n >= 3 and 2 or 1 }
+        cf.husks[#cf.husks + 1] = { x = px, y = py, t = H.husk.delay, wait = H.husk.delay, n = H.husk.n[n], bursts = n >= 3 and 2 or 1 }
     end
     -- Ink Sac III: ink the fish around, and a cloud where you cracked.
     if tier(state, "evasive") >= 3 then
@@ -1728,7 +1728,7 @@ function CardFx.hideTick(state, dt)
             if h.t <= 0 then
                 CardFx.spores(state, h.x, h.y, h.n, "husk_pod")
                 h.bursts = h.bursts - 1
-                if h.bursts > 0 then h.t = CardFx.H.husk.again else table.remove(cf.husks, i) end
+                if h.bursts > 0 then h.t, h.wait = CardFx.H.husk.again, CardFx.H.husk.again else table.remove(cf.husks, i) end
             end
         end
     end
