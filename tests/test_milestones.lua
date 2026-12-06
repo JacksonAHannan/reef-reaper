@@ -128,7 +128,7 @@ return {
 
     ["claimed milestones survive a save"] = function(t)
         local p = profile()
-        p.fish = 2600
+        p.fish = 6600
         Milestones.claim(p)
         local q = Save.parse(Save.serialize(p))
         t.ok(Milestones.done(q, Milestones.BY_ID.devourer), "Devourer is still claimed")

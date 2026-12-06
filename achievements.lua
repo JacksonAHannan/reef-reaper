@@ -24,11 +24,17 @@ local Boss = require("boss")
 
 local Achievements = {}
 
--- The counts a few of them ask (Estimates; pace logs to settle them). FEAST
--- is set for the waves of 60-75 s (waves.lua BUDGET_BY_WAVE, merged the same
--- night): a run's plain waves hold about 6,500 fish, 3,000 of them by wave 7
--- (store prep's 500, from before, would come in wave 2).
-Achievements.FEAST, Achievements.CHAIN, Achievements.QUICK_WIN = 3000, 50, 15 * 60
+-- The counts a few of them ask (Estimates; pace logs to settle them). The
+-- first three are set for the waves of 60-75 s (waves.lua BUDGET_BY_WAVE) so
+-- each keeps the place store prep's number had before the pace table, by the
+-- lab's pace step (lovec lab pace: the mid build, untouchable) and boss step:
+--   FEAST      500 came during wave 5; so does 2,200 now;
+--   CHAIN      the longest chain of a run's waves went from about 415 to
+--              1,060, so 50 is now 125;
+--   QUICK_WIN  a win's play (waves and bosses) went from about 8.4 min (the
+--              slowest creature 11) to 21 (27), so 15 min is now 35.
+-- (milestones.lua's Devourer and Bottomless likewise.)
+Achievements.FEAST, Achievements.CHAIN, Achievements.QUICK_WIN = 2200, 125, 35 * 60
 Achievements.CARDS_SEEN, Achievements.CARDS_BADGED, Achievements.FISH_MET = 100, 50, 12
 
 local function best(p, key) return (p.best and p.best[key]) or 0 end
@@ -129,11 +135,11 @@ Achievements.LIST = {
     row("the_bottom", "ACH_THE_BOTTOM", "The Bottom", "Win at Hadal II.", wonAt(9)),
     milestone("devourer", "ACH_DEVOURER", "devourer"),
     milestone("bottomless", "ACH_BOTTOMLESS", "bottomless"),
-    row("feast", "ACH_FEAST", "Feast", "Eat 3,000 fish in one run.",
+    row("feast", "ACH_FEAST", "Feast", "Eat 2,200 fish in one run.",
         function(p) return best(p, "kills") >= Achievements.FEAST end),
-    row("unbroken", "ACH_UNBROKEN", "Unbroken", "Reach a chain of 50.",
+    row("unbroken", "ACH_UNBROKEN", "Unbroken", "Reach a chain of 125.",
         function(p) return best(p, "chain") >= Achievements.CHAIN end),
-    row("quick_kill", "ACH_QUICK_KILL", "Quick Kill", "Win a run in under 15 minutes.",
+    row("quick_kill", "ACH_QUICK_KILL", "Quick Kill", "Win a run in under 35 minutes.",
         function(p) local s = best(p, "winTime"); return s > 0 and s < Achievements.QUICK_WIN end),
     milestone("old_hunter", "ACH_OLD_HUNTER", "veteran"),
     row("endless_16", "ACH_ENDLESS_16", "Deeper Still", "Reach endless wave 16.",

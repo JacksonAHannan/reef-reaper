@@ -41,7 +41,11 @@ Milestones.LIST = {
     -- kept, as profiles save it.)
     { id = "shellbreaker", name = "Gulper's Bane", text = "Beat the " .. Boss.DEFS[Boss.forDepth(2)].name .. ".", goal = 1,
       value = function(p) return Boss.beaten(p, 2) and 1 or 0 end, cores = 60, keystone = "meat_shield" },
-    { id = "devourer", name = "Devourer", text = "Eat 2,500 fish across all runs.", goal = 2500,
+    -- (Devourer and Bottomless count fish, set for the waves of 60-75 s: a
+    -- winning run eats about 7,200 fish, about 2,800 before the pace table
+    -- (lovec lab pace). They were 2,500 and 10,000, 0.9 and 3.6 such runs,
+    -- and are the same share of a run now.)
+    { id = "devourer", name = "Devourer", text = "Eat 6,500 fish across all runs.", goal = 6500,
       value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },
     { id = "apex", name = "Apex", text = "Win a run.", goal = 1,
       value = function(p) return p.wins or 0 end, cores = 100, keystone = "living_jaw",
@@ -51,7 +55,7 @@ Milestones.LIST = {
       perk = "harpoon_tip" },
     { id = "veteran", name = "Old Hunter", text = "Play 50 runs.", goal = 50,
       value = function(p) return p.runs or 0 end, cores = 120 },
-    { id = "bottomless", name = "Bottomless", text = "Eat 10,000 fish across all runs.", goal = 10000,
+    { id = "bottomless", name = "Bottomless", text = "Eat 26,000 fish across all runs.", goal = 26000,
       value = function(p) return p.fish or 0 end, cores = 200 },
     { id = "rising_tide", name = "Rising Tide", text = "Win at Midnight I or deeper.", goal = 1,
       value = function(p) return creatureWins(p, 4) end, cores = 250 },        -- (threat.lua: Midnight I)

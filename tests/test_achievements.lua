@@ -93,11 +93,11 @@ local CASES = {
     abyssal_win = { won("moray", 5), won("moray", 6) },
     deep_wakes = { won("moray", 7), won("moray", 8) },
     the_bottom = { won("moray", 8), won("moray", 9) },
-    devourer = { top("fish", 2499), top("fish", 2500) },
-    bottomless = { top("fish", 9999), top("fish", 10000) },
-    feast = { bestOf("kills", 2999), bestOf("kills", 3000) },
-    unbroken = { bestOf("chain", 49), bestOf("chain", 50) },
-    quick_kill = { bestOf("winTime", 900), bestOf("winTime", 899) },
+    devourer = { top("fish", 6499), top("fish", 6500) },
+    bottomless = { top("fish", 25999), top("fish", 26000) },
+    feast = { bestOf("kills", 2199), bestOf("kills", 2200) },
+    unbroken = { bestOf("chain", 124), bestOf("chain", 125) },
+    quick_kill = { bestOf("winTime", 2100), bestOf("winTime", 2099) },
     old_hunter = { top("runs", 49), top("runs", 50) },
     endless_16 = { bestOf("endless", 15), bestOf("endless", 16) },
     endless_24 = { bestOf("endless", 23), bestOf("endless", 24) },
@@ -265,18 +265,37 @@ return {
         t.ok(Achievements.BY_ID.abyss.test(p))
     end,
 
+    ["the counts are those their descriptions name"] = function(t)
+        local Milestones = require("milestones")
+        local function says(id, words) t.ok(Achievements.BY_ID[id].desc:find(words, 1, true), id .. ": " .. words) end
+        local function thousands(n) return (tostring(n):gsub("(%d)(%d%d%d)$", "%1,%2")) end
+        says("feast", thousands(Achievements.FEAST) .. " fish")
+        says("unbroken", "chain of " .. Achievements.CHAIN)
+        says("quick_kill", "under " .. (Achievements.QUICK_WIN / 60) .. " minutes")
+        for _, id in ipairs({ "devourer", "bottomless" }) do
+            says(id, thousands(Milestones.BY_ID[id].goal) .. " fish")
+        end
+        -- (A profile that claimed Devourer at 2,500 keeps it, and its keystone.)
+        local p = Save.defaults()
+        p.fish, p.milestone.devourer = 2600, 1
+        t.ok(Achievements.BY_ID.devourer.test(p))
+        t.ok(not Milestones.lockedKeystones(p).thrall, "Thrall stays open")
+        t.eq(#Milestones.claim(p), 0, "and it does not pay again")
+    end,
+
     ["a profile that had played before them is awarded on load, once"] = function(t)
         local old = [[
 version = 6
 runs = 12
 wins = 2
 fish = 3100
+milestone.devourer = 1
 coresEarned = 1400
 best.wave = 12
 best.reached = 12
 best.kills = 320
 best.winTime = 1100
-best.chain = 61
+best.chain = 130
 creature.spitfin.runs = 8
 creature.spitfin.wins = 2
 creature.spitfin.bestWave = 12
@@ -294,8 +313,8 @@ variant.spread = 1
         end
         local got = ids(Achievements.award(p))
         for _, id in ipairs({ "first_dive", "past_shallows", "abyss", "first_giant", "gulpers_bane", "third_depth",
-            "apex", "win_spitfin", "twilight_win", "devourer", "unbroken", "family_ties", "pearls_1000",
-            "first_variant" }) do
+            "apex", "win_spitfin", "twilight_win", "devourer", "unbroken", "quick_kill", "family_ties",
+            "pearls_1000", "first_variant" }) do
             t.ok(got[id], id .. " awarded")
             got[id] = nil
         end
@@ -379,7 +398,7 @@ variant.spread = 1
             Save.write(fs, p)
             t.eq(#log.unlocked, 0, "nothing new")
             t.eq(log.stores, 0)
-            p.fish = 2500
+            p.fish = 6500
             Save.write(fs, p)
             t.eq(table.concat(log.unlocked, " "), "ACH_DEVOURER")
             t.eq(log.stores, 1)
