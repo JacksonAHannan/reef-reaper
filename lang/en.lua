@@ -312,7 +312,7 @@ return {
         ["toast.rank"] = { note = "A family's rank reached: {family} and {step}, then its rank's name.", max = 40,
             sample = { family = "VENOM", step = 4, rank = "CONTAGION" } },
         ["toast.boss_falls"] = { note = "{boss}: a boss's name, or toast.boss.", max = 40, sample = { boss = "THE BLOOM" } },
-        ["bossbar.*"] = { note = "Small caps under a boss's armour bar: its armour is off, or it has enraged.", max = 14, font = "caps" },
+        ["bossbar.*"] = { note = "Small caps under a boss's armour bar: its armour is off, broken, back, or it has enraged.", max = 14, font = "caps" },
         ["bossbar.bite_out"] = { note = "Over a creature a boss swallowed: dash bites so far of those needed.", max = 30, sample = { n = 1, need = 3 } },
         ["key.*"] = { note = "A key's name in the prompts, small caps. Keep it short: footers drop prompts when long.", max = 12, font = "caps" },
         ["prompt.*"] = { note = "Two keys for one thing: {a} or {b} (prompt.or), or either of two (prompt.either, a slash).", max = 30,
@@ -629,7 +629,7 @@ return {
         ["tip.fusion.title"] = "A FUSION",
         ["tip.fusion.text"] = "Amber dashes mark a card that fuses with one in its part: grow both to III and they become one.",
         ["tip.boss.title"] = "A BOSS",
-        ["tip.boss.text"] = "Keep hitting it or its armor regrows. When it channels its big move, three dash bites break it.",
+        ["tip.boss.text"] = "Dash bites shred its armor, and broken armor stays off until its next big move. When it channels that move, three dash bites break it.",
         ["tip.graft.title"] = "A GRAFT",
         ["tip.graft.text"] = "The boss's body breaks into parts. The one you take grafts on for the rest of the run.",
         ["tip.molt.title"] = "A MOLT",
@@ -3153,6 +3153,8 @@ return {
         -- Under a boss's armour bar, and over a swallowed creature (fx_bosses.lua).
         ["bossbar.open"] = "OPEN",
         ["bossbar.enraged"] = "ENRAGED",
+        ["bossbar.armor_broken"] = "ARMOR BROKEN",
+        ["bossbar.armor_back"] = "ARMOR BACK",
         ["bossbar.bite_out"] = "DASH: BITE OUT {n}/{need}",
 
         -- Keys and buttons as the prompts name them (controls.lua Controls.key, PAD_NAMES).

@@ -2456,17 +2456,41 @@ function fx.drawBossBar(state)
     local arrive = 1 - b.entering / Boss.ENTER_TIME
     fx.bossFlash = math.max(0, (fx.bossFlash or 0) - 0.08)
     ui.bar(fill * arrive, x, y, w, "fill_meat", fx.bossFlash)
-    -- Its armor (bosskit.lua), a steel strip under the health: it regrows
-    -- after a second unhit; in an opening hits pass it by (mint, "OPEN").
+    -- Its armor (bosskit.lua), a steel strip under the health. Broken, it
+    -- stays off until the boss's next big move or phase ("ARMOR BROKEN"
+    -- under an empty strip); then it comes back whole, the strip refilling
+    -- in amber ("ARMOR BACK"). In an opening hits pass it by (mint, "OPEN").
     if b.armorMax and b.armorMax > 0 then
         local ay = y + 14
         local open = (b.open or 0) > 0
+        local calm = app.settings.reducedMotion
+        local F = require("bosskit").T.armor.flash
+        local back = (b.armorFlash or 0) > 0                    -- (just refilled: Kit.rearm)
+        local broken = not back and (b.armor or 0) <= 0
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7)
         love.graphics.rectangle("fill", x - 1, ay - 1, w + 2, 6)
-        local c = open and MINT or IVORY
-        love.graphics.setColor(c[1], c[2], c[3], open and (0.55 + 0.35 * math.sin(now() * 10)) or 0.85)
-        love.graphics.rectangle("fill", x, ay, math.floor(w * math.max(0, b.armor or 0) / b.armorMax * arrive), 4)
-        if open then
+        local frac = math.max(0, b.armor or 0) / b.armorMax * arrive
+        if back then
+            -- (it sweeps full over its first fifth, then glows down to steel)
+            local u = (F - b.armorFlash) / F
+            frac = frac * math.min(1, u * 5)
+            local k = calm and 0.6 or (0.6 + 0.4 * math.sin(now() * 14))
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.6 + 0.4 * k * (1 - u))
+        else
+            local c = open and MINT or IVORY
+            love.graphics.setColor(c[1], c[2], c[3], open and (calm and 0.75 or (0.55 + 0.35 * math.sin(now() * 10))) or 0.85)
+        end
+        love.graphics.rectangle("fill", x, ay, math.floor(w * frac), 4)
+        if back then
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
+            Say.printf(Lang.t("bossbar.armor_back"), x, ay + 6, w, "center")
+        elseif broken then
+            -- (an opening means nothing more with the armor off: no "OPEN")
+            love.graphics.setFont(fonts.small)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6)
+            Say.printf(Lang.t("bossbar.armor_broken"), x, ay + 6, w, "center")
+        elseif open then
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
             Say.printf(Lang.t("bossbar.open"), x, ay + 6, w, "center")
