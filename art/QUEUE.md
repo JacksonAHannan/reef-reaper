@@ -87,6 +87,7 @@ with the music. Bosses go further.
      them (growK 1.32, 1.74) and needs no new art to run; drawing them
      grown means a rig change and redrawing every form, a job of its own if
      the playtest finds x1.74 too blocky.
+   - Wired 2026-12-06 by W30 (856d222, fx_world.lua and clarity.lua).
    - For the code (not art; fx_world.lua, a code agent): draw both in world
      units at k = Sprites.SCALE * worldPerPx(state), so one art pixel is a
      wave-1 art pixel on screen at every depth, snapped to whole pixels,
