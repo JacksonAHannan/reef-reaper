@@ -657,7 +657,7 @@ function ui.drawFusion(state)
     local function card(id, key, x, y, rot, sc, alpha, whole)
         local part = SH.Body.slot(id)
         SH.drawCard(state, key, id, Pool.tier(state, id), state.variants and state.variants[id], x - cw / 2, y - ch / 2,
-            cw, ch, part and SH.Body.name(part):upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
+            cw, ch, Lang.upper(SH.Body.name(part or "MAW")), ui.TAG_COLOR[Families.of(id)],
             { rot = rot, sc = sc or 1, lift = 0.6, alpha = alpha or 1, single = not whole })
     end
     local dt = love.timer.getDelta()

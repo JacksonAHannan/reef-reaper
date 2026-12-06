@@ -1631,7 +1631,7 @@ function SH.drawSlot(state, slot, alpha, highlight, el)
         return
     end
     love.graphics.setColor(tint(IVORY, 0.4 * alpha))
-    Say.printf((w >= 70) and "EMPTY" or "+", x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
+    Say.printf((w >= 70) and Lang.t("shop.empty") or "+", x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
 end
 
 -- A locked part's mark: a padlock in the art's three-pixel squares, its
@@ -1727,7 +1727,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     Say.printf(Creatures.name(cdef.id):upper(), SH.OX, 22, SH.PANEL_X - SH.OX, "center")
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.65 * fade))
-    Say.printf("LEVEL " .. (state.level or 1), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
+    Say.printf(Lang.t("shop.level", { n = state.level or 1 }), SH.OX, 54, SH.PANEL_X - SH.OX, "center")
     -- The slots and their cards (a free place beside a part's cards too);
     -- over a part's cards, its name.
     -- (A free place at the front of a fanned part goes over its cards: below.)
@@ -1839,7 +1839,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             end
             local lit = u.famShown and ui.countsFor(el.id, u.famShown)
             SH.drawCard(state, el.key, el.id, Pool.tier(state, el.id), state.variants and state.variants[el.id],
-                fx0, fy0, dw, dh, (dw >= 70) and SH.Body.name(el.slot):upper() or nil, ui.TAG_COLOR[fam],
+                fx0, fy0, dw, dh, (dw >= 70) and Lang.upper(SH.Body.name(el.slot)) or nil, ui.TAG_COLOR[fam],
                 { alpha = fade, dim = (u.famShown and not lit) and 0.6 or 0, dy = sdy, rot = srot, lift = slift })
             if lit then                              -- (a family badge in focus: the cards that make its count)
                 local c = ui.TAG_COLOR[u.famShown] or IVORY
@@ -2018,7 +2018,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             local k = #L + 1
             local col = (k > half) and 1 or 0
             love.graphics.setColor(tint(MINT, (focused and 1 or 0.65) * fade))
-            Say.print("+" .. more .. " MORE", bx0 + col * (colW + 16), sy0 + (k - 1 - col * half) * fh)
+            Say.print(Lang.t("shop.more_stats", { n = more }), bx0 + col * (colW + 16), sy0 + (k - 1 - col * half) * fh)
         end
         if focused then
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], fade)
@@ -2142,7 +2142,7 @@ function ui.drawBody(state)
     local rx0 = SH.PANEL_X + 20
     local rw = VIEW_W - rx0 - 20
     love.graphics.setFont(fonts.big)
-    ui.heading("YOUR BODY", rx0, 26, rw, IVORY, AMBER, 2)
+    ui.heading(Lang.t("body.title"), rx0, 26, rw, IVORY, AMBER, 2)
     local rx, ry = rx0 + 20, 112
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(MINT, 0.9))
@@ -2176,8 +2176,7 @@ function ui.drawBody(state)
     ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0, bottom = VIEW_H - 46 }
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
-    Say.printf((app.lastDevice ~= "gamepad") and "HOVER OR USE THE ARROWS TO READ EACH ONE.  I, ESC OR A RIGHT-CLICK TO CLOSE."
-        or ("USE THE D-PAD TO READ EACH ONE.  " .. prompts().back .. " TO CLOSE."),
+    Say.printf((app.lastDevice ~= "gamepad") and Lang.t("body.hint_keys") or Lang.t("body.hint_pad", { back = prompts().back }),
         rx0, VIEW_H - 40, rw, "center")
     -- The focus follows a mouse that moves (a still one leaves the pad's).
     local mx, my = love.mouse.getPosition()
@@ -2262,29 +2261,33 @@ function ui.drawShop(state)
     local purse = state.purse or 0
     love.graphics.setFont(fonts.mid)
     if s.spoils then
-        ui.heading((((s.from and Boss.DEFS[s.from]) and Boss.name(s.from) or s.from or "THE BOSS") .. " DEVOURED"):upper(), SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
+        local boss = (s.from and Boss.DEFS[s.from]) and Boss.name(s.from) or s.from or Lang.t("shop.the_boss")
+        ui.heading(Lang.upper(Lang.t("shop.head.boss", { boss = boss })), SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
     elseif s.molt then
-        ui.heading("THE MOLT", SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, MINT, AMBER, 3)
+        ui.heading(Lang.t("molt.title"), SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, MINT, AMBER, 3)
     else
-        ui.heading("WAVE " .. state.wave .. " DEVOURED", SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
+        ui.heading(Lang.t("shop.head.wave", { wave = state.wave }), SH.PANEL_X, 18, SH.VR - SH.PANEL_X - 150, AMBER, CORAL, 3)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.7))
-    local sub = "SPEND MEAT ON PARTS"
+    local sub = Lang.t("shop.sub.spend")
     if s.spoils then
-        sub = s.taken and "THE SPOILS ARE YOURS" or "TAKE ONE FREE, OR A FREE UPGRADE"
+        sub = Lang.t(s.taken and "shop.sub.spoils_taken" or "shop.sub.spoils")
     elseif s.molt then
-        local names = {}
-        for _, slot in ipairs(s.molt) do names[#names + 1] = SH.Body.name(slot):upper() end
-        sub = "YOU GREW " .. table.concat(names, " AND ")
+        local parts
+        for _, slot in ipairs(s.molt) do
+            local part = Lang.upper(SH.Body.name(slot))
+            parts = parts and Lang.t("molt.parts.join", { head = parts, tail = part }) or part
+        end
+        sub = Lang.t("shop.sub.grew", { parts = parts or "" })
     elseif (state.tierUp or 0) > 0 then
-        sub = "THE DEEP DARK'S GIFT: THE NEXT CARD, A TIER UP"
+        sub = Lang.t("shop.sub.tier_up")
     end
     local frees = state.freeUpgrades or 0
     if frees > 0 and not s.spoils then
         -- the Blood Tide's free upgrade, kept: pick a grown card to spend it
         love.graphics.setColor(tint(MINT, 0.8 + 0.2 * ui.wave(3)))
-        sub = (frees > 1) and (frees .. " FREE UPGRADES: PICK A GROWN CARD") or "1 FREE UPGRADE: PICK A GROWN CARD"
+        sub = Lang.t("shop.sub.free_upgrades", { count = frees })
     end
     Say.printf(sub, SH.PANEL_X, 48, SH.VR - SH.PANEL_X - 150, "center")
     drawHudIcon(hudIconName("meat", "scrap"), SH.VR - 120, 34, 1)
@@ -2299,7 +2302,7 @@ function ui.drawShop(state)
     if n == 0 and not s.spoils then
         love.graphics.setFont(fonts.mid)
         love.graphics.setColor(tint(IVORY, 0.45))
-        Say.printf("SOLD OUT", SH.PANEL_X, SH.OFFER_Y + 50, SH.VR - SH.PANEL_X, "center")
+        Say.printf(Lang.t("shop.sold_out"), SH.PANEL_X, SH.OFFER_Y + 50, SH.VR - SH.PANEL_X, "center")
     end
     for _, el in ipairs(E) do
         if el.kind == "offer" then
@@ -2322,7 +2325,7 @@ function ui.drawShop(state)
                 end
                 local part = SH.Body.slot(id)
                 SH.drawCard(state, el.key, id, tier, v, ox, oy, el.w, el.h,
-                    part and SH.Body.name(part):upper() or "MAW", ui.TAG_COLOR[Families.of(id)],
+                    Lang.upper(SH.Body.name(part or "MAW")), ui.TAG_COLOR[Families.of(id)],
                     { dy = dy, dim = afford and 0 or 0.4, lift = focused and 0.6 or 0.25, sc = focused and 1.05 or 1 })
             end
             -- A card that would pair with one grown in its part (the owner,
@@ -2348,7 +2351,7 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(afford and AMBER or IVORY, afford and 1 or 0.55))
             local gift = (s.gifts and (s.gifts[i] or 0) > 0) and " +I" or ""
-            Say.printf((s.spoils and "FREE" or price) .. gift, el.x + 12, ty + (SH.TAG_H - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0),
+            Say.printf((s.spoils and Lang.t("shop.free") or price) .. gift, el.x + 12, ty + (SH.TAG_H - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0),
                 el.w - 24, "center")
         end
     end
@@ -2418,10 +2421,10 @@ function ui.drawShop(state)
                     ox, oy = u.fly.x - slide + (el.x - u.fly.x + slide) * k, u.fly.y + (el.y - u.fly.y) * k
                 end
                 SH.drawCard(state, el.key, rec.id, rec.tier or 1, rec.variant, ox, oy, el.w, el.h,
-                    "TRAY", IVORY, {})
+                    Lang.t("shop.tray"), IVORY, {})
             else
                 love.graphics.setColor(tint(IVORY, awake and 0.55 or 0.3))
-                Say.printf("TRAY", el.x, el.y + el.h / 2 - 8, el.w, "center")
+                Say.printf(Lang.t("shop.tray"), el.x, el.y + el.h / 2 - 8, el.w, "center")
             end
             if hot then ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.5 + 0.3 * ui.wave(4)) end
         elseif el.kind == "sell" then
@@ -2440,7 +2443,7 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.hud)
             if awake then love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
             else love.graphics.setColor(tint(IVORY, 0.3)) end
-            Say.printf("SELL", el.x, el.y + el.h / 2 - Say.height(fonts.hud) / 2, el.w, "center")
+            Say.printf(Lang.t("shop.sell"), el.x, el.y + el.h / 2 - Say.height(fonts.hud) / 2, el.w, "center")
             if hot then ui.lumenRim(el.x + el.w / 2, el.y + el.h / 2, el.w, el.h, 0.5 + 0.3 * ui.wave(4)) end
         elseif el.kind == "grow" then                         -- the Den's GROW: banked levels glowing
             local focused = u.focus == el.key
@@ -2449,7 +2452,7 @@ function ui.drawShop(state)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(MINT, 1))
             local nb = state.levelsBanked or 0
-            Say.printf("GROW: " .. nb, el.x + SH.shake(el.key),
+            Say.printf(Lang.t("shop.grow", { n = nb }), el.x + SH.shake(el.key),
                 el.y + (el.h - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
         elseif el.kind == "btn" then
             local rc = Shop.rerollCost(state)
@@ -2458,7 +2461,7 @@ function ui.drawShop(state)
             ui.button((not okb) and "disabled" or (focused and "focus" or "normal"), el.x + SH.shake(el.key), el.y, el.w, el.h)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, okb and 1 or 0.6))
-            local label = (el.key == "reroll") and ("REROLL " .. rc) or ("BANISH " .. (state.banishes or 0) .. " LEFT")
+            local label = (el.key == "reroll") and Lang.t("shop.reroll", { cost = rc }) or Lang.t("shop.banish", { n = state.banishes or 0 })
             Say.printf(label, el.x + SH.shake(el.key), el.y + (el.h - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
         elseif el.kind == "tide" then
             local def = ui.TIDES.DEFS[s.tides[el.i]]
@@ -2496,7 +2499,7 @@ function ui.drawShop(state)
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)
             love.graphics.setFont(fonts.hud)
             love.graphics.setColor(tint(s.taken and MINT or IVORY, s.taken and 1 or 0.8))
-            Say.printf(s.taken and "GO ON" or "TAKE NOTHING", el.x, el.y + el.h / 2 - Say.height(fonts.hud) / 2,
+            Say.printf(Lang.t(s.taken and "pane.onward.go_on" or "pane.onward.take_nothing"), el.x, el.y + el.h / 2 - Say.height(fonts.hud) / 2,
                 el.w, "center")
         end
         if sq ~= 1 then love.graphics.pop() end
@@ -2504,7 +2507,7 @@ function ui.drawShop(state)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.5))
     if not s.spoils then
-        Say.printf(s.routes and "NEXT WAVE: CHOOSE THE ROUTE" or "NEXT WAVE: CHOOSE THE WATER",
+        Say.printf(Lang.t(s.routes and "shop.next_route" or "shop.next_water"),
             SH.PANEL_X, SH.TIDE_Y - SH.TIDE_HEAD, SH.VR - SH.PANEL_X, "center")
     end
     if over then SH.drawPane(state, lay) end
@@ -2542,7 +2545,7 @@ function ui.drawShop(state)
             rot = motion and 0.06 * math.sin(t * 3) or 0
         end
         local part = SH.Body.slot(id)
-        SH.drawCard(state, "held", id, tier, v, x, y, cw, ch, part and SH.Body.name(part):upper() or "MAW",
+        SH.drawCard(state, "held", id, tier, v, x, y, cw, ch, Lang.upper(SH.Body.name(part or "MAW")),
             ui.TAG_COLOR[Families.of(id)], { rot = rot, sc = 1.08, lift = 1 })
     end
 end
