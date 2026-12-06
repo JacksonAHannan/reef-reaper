@@ -67,7 +67,8 @@ return {
         end
         for _, id in ipairs({ "swallow", "digest", "touch", "dive", "reflect", "lash", "grab", "jet", "spin", "stab", "curtain", "sweep",
             "slam", "lunge", "second_jaw", "spear", "ball", "beak", "clubs", "engulf", "gaze", "scoop", "overcharge", "alarm",
-            "volley", "inklanes", "beams", "sting", "coil", "bite2", "lurev", "slam3", "gulp" }) do
+            "volley", "inklanes", "beams", "sting", "coil", "bite2", "lurev", "slam3", "gulp",
+            "arm", "arms", "embrace", "knot" }) do
             t.ok(Lang.has("cause.move." .. id), id .. " has a word")
         end
         Lang.setLanguage("qps")
