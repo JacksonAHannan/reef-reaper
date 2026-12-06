@@ -1045,8 +1045,14 @@ function SH.drawMolt(state)
     local next = Waves.SECTORS[Waves.sector((m.wave or state.wave) + 1)]
     if next then lines[#lines + 1] = { Lang.t("molt.into", { sector = Lang.t("sector." .. next) }), IVORY } end
     local cx = SH.OX + (SH.PANEL_X - SH.OX) / 2
-    local lh = Say.height(fonts.small) + 6
-    local h = 64 + #lines * lh
+    -- (A translation's longer line wraps to a second: each line takes the rows it needs.)
+    local rows = 0
+    for _, L in ipairs(lines) do
+        local _, wrapped = Say.wrap(fonts.small, L[1], 380)
+        L.rows = math.max(1, #wrapped)
+        rows = rows + L.rows
+    end
+    local h = 64 + rows * Say.height(fonts.small) + #lines * 6
     local y0 = 118
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.82 * a)
     love.graphics.rectangle("fill", cx - 200, y0, 400, h, 8, 8)
@@ -1062,9 +1068,11 @@ function SH.drawMolt(state)
     Say.printf(Lang.t("molt.title"), -200, -Say.height(fonts.mid) / 2, 400, "center")
     love.graphics.pop()
     love.graphics.setFont(fonts.small)
-    for i, L in ipairs(lines) do
+    local ly = y0 + 54
+    for _, L in ipairs(lines) do
         love.graphics.setColor(L[2][1], L[2][2], L[2][3], a)
-        Say.printf(L[1], cx - 190, y0 + 54 + (i - 1) * lh, 380, "center")
+        Say.printf(L[1], cx - 190, ly, 380, "center")
+        ly = ly + L.rows * Say.height(fonts.small) + 6
     end
 end
 
