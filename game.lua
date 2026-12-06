@@ -1693,8 +1693,9 @@ end
 
 -- Hurt one boss part. Returns Boss.damage's result.
 -- quiet: venom eating at the part (no flash, no spark, no Giant's Bane, as
--- venom on a fish takes no hit multiplier).
-local function hitBoss(state, part, amount, quiet, src)
+-- venom on a fish takes no hit multiplier). shred: a dash bite's multiplier
+-- against a rigged boss's armor (Boss.damage).
+local function hitBoss(state, part, amount, quiet, src, shred)
   local b = state.boss
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
@@ -1702,7 +1703,7 @@ local function hitBoss(state, part, amount, quiet, src)
   amount = amount * Game.bossCut(state, b)
   local plain = quiet or state.plain or (state.hitGlob and state.hitGlob.plain)
   if not plain then amount = amount * require("ink").coverMul(state) end   -- Cover (Ink 4): the first hit out of ink
-  local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet)   -- Giant's Bane
+  local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet, shred)   -- Giant's Bane
   credit(state, src, math.max(0, hp0) - math.max(0, part.hp))
   -- (The Jaw's own strikes and Jaw Volley's spores grow no charge: the
   -- owner's pick, 2026-12-02. A boss probe found the Moray's Jaw refilling
@@ -1768,7 +1769,9 @@ local function biteBoss(state, x, y, w, h, amount, key)
       emit(state, "bossblock", px + pw / 2, py + ph / 2, { parry = true })
     end
   end
-  hitBoss(state, part, amount)
+  -- The creature's own dash bite shreds armor (the owner's pick, 2026-12-06:
+  -- bosskit.lua T.armor.dash); a lure's or a beam's bite does not.
+  hitBoss(state, part, amount, nil, nil, key == "dash" and require("bosskit").T.armor.dash or nil)
   return part, px + pw / 2, py + ph / 2, parried
 end
 

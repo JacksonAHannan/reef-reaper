@@ -355,13 +355,15 @@ end
 
 -- Damage a part. Returns "blocked", "hit", "armor" (a rigged boss's armor
 -- took it all: bosskit.lua), "part" (it broke) or "dead" (the core broke:
--- the boss is beaten). quiet: no hit flash (venom eating at it).
-function Boss.damage(b, part, amount, quiet)
+-- the boss is beaten). quiet: no hit flash (venom eating at it). shred: the
+-- hit counts that many times over against the armor (a dash bite's:
+-- bosskit.lua Kit.absorb).
+function Boss.damage(b, part, amount, quiet, shred)
     if part.dead then return "blocked" end
     if Boss.shielded(b, part) then return "blocked" end
     if b.rig and b.rig.damageMul then amount = amount * b.rig.damageMul(b, part) end   -- (a limp whip, double)
     if b.rig and part.core then
-        amount = require("bosskit").absorb(b, amount)
+        amount = require("bosskit").absorb(b, amount, shred)
         if amount <= 1e-9 then
             if not quiet then part.flash = 0.05 end
             return "armor"

@@ -456,7 +456,7 @@ function Gulper.biteInside(b, ctx)
     local K = Kit.T.channel
     b.stunned = K.stun
     b.open = math.max(b.open or 0, K.open)
-    b.armor = 0
+    Kit.crack(b)                                             -- (and it stays off: bosskit.lua Kit.rearm)
     if ctx and ctx.emit then ctx.emit("channelbreak", x, y, { swallow = true }) end
     return true, x + nx * out, y + ny * out
 end

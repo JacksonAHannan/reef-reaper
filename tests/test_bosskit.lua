@@ -112,6 +112,118 @@ return {
         t.ok(core.hp < hp, "the bite reached the core")
     end,
 
+    -- The owner, 2026-12-06: "The boss armor feels way too strong, change how
+    -- armor works to make it easier to break." Their picks: less armor,
+    -- broken stays broken, dashes shred it.
+    ["the armor is 15% of the core's health"] = function(t)
+        t.eq(Kit.T.armor.share, 0.15)
+        local b = boss()
+        Kit.update(b, DT, ctxFor())
+        t.near(b.armorMax, 15, 1e-9, "15 of a core of 100")
+        t.near(b.armor, 15, 1e-9, "whole at the start")
+    end,
+
+    ["broken or chipped, the armor never regrows on its own, however long it goes unhit"] = function(t)
+        local ctx = ctxFor()
+        local b = boss()
+        Kit.update(b, DT, ctx)
+        t.near(Kit.absorb(b, 5), 0, 1e-9, "chipped: the armor took it")
+        for _ = 1, math.floor(20 / DT) do Kit.update(b, DT, ctx) end
+        t.near(b.armor, 10, 1e-9, "chipped: no regrowth in 20 s unhit")
+        t.near(Kit.absorb(b, 12), 2, 1e-9, "broken: the rest through")
+        t.eq(b.armor, 0)
+        t.ok(b.armorBroke, "broken")
+        for _ = 1, math.floor(20 / DT) do Kit.update(b, DT, ctx) end
+        t.eq(b.armor, 0, "broken: still off 20 s later")
+        b.armor = 15
+        t.ok(Kit.crack(b), "a Jaw's crack")
+        for _ = 1, math.floor(20 / DT) do Kit.update(b, DT, ctx) end
+        t.eq(b.armor, 0, "cracked: still off 20 s later")
+    end,
+
+    ["the armor comes back whole at a new phase and a completed channel, said once; a broken channel strips it"] = function(t)
+        local said = 0
+        local ctx = ctxFor()
+        ctx.emit = function(kind) if kind == "armorregrow" then said = said + 1 end end
+        local b = boss()
+        Kit.update(b, DT, ctx)
+        Kit.absorb(b, 100)
+        Kit.resetStrings(b)                                -- (a new phase)
+        t.near(b.armor, b.armorMax, 1e-9, "a new phase: whole")
+        t.ok(not b.armorBroke)
+        Kit.update(b, DT, ctx)
+        Kit.update(b, DT, ctx)
+        t.eq(said, 1, "said once")
+        t.ok(b.armorFlash > 0, "the bar flashes")
+        Kit.absorb(b, 5)
+        Kit.channelStart(b)
+        Kit.channelDone(b, ctx)                            -- (left alone: it completed)
+        t.near(b.armor, b.armorMax, 1e-9, "a completed channel: chipped armor whole again")
+        t.ok(b.enraged > 0, "and enraged")
+        Kit.channelStart(b)
+        for _ = 1, Kit.T.channel.bites do Kit.channelBite(b, ctx) end
+        t.eq(b.armor, 0, "a broken channel: stripped")
+        t.ok(b.armorBroke)
+        b.enraged = 0
+        for _ = 1, math.floor(10 / DT) do Kit.update(b, DT, ctx) end
+        t.eq(b.armor, 0, "and it stays off")
+        local n = said
+        Kit.resetStrings(b)
+        Kit.resetStrings(b)
+        Kit.update(b, DT, ctx)
+        t.eq(said, n + 1, "whole armor given back again: nothing to say")
+    end,
+
+    ["a dash bite counts three times over against the armor; what it leaves goes on at its own damage"] = function(t)
+        t.eq(Kit.T.armor.dash, 3)
+        local b = boss()
+        Kit.update(b, DT, ctxFor())
+        t.near(Kit.absorb(b, 4, 3), 0, 1e-9, "4 a bite: 12 off the armor")
+        t.near(b.armor, 3, 1e-9)
+        t.near(Kit.absorb(b, 4, 3), 3, 1e-9, "the last 3 of armor take 1 of the bite; 3 through")
+        t.eq(b.armor, 0)
+        t.near(Kit.absorb(b, 4, 3), 4, 1e-9, "broken: all through at its own damage")
+        b.armor = 15
+        t.near(Kit.absorb(b, 4), 0, 1e-9, "a plain hit: once")
+        t.near(b.armor, 11, 1e-9)
+    end,
+
+    ["in the game a dash bite on the core shreds its armor three times over, a shot's only once"] = function(t)
+        local function bitten(armor)
+            local g = H.startAtWave(4, 1, "spitfin")
+            g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+            g:update(DT, {})
+            g.waveTimer = 0
+            g:update(DT, {})
+            local b = g.boss
+            b.entering, b.cy = 0, b.targetY
+            g:update(DT, {})
+            b.open, b.move, b.restT, b.marks, b.lanes = 0, nil, 99, {}, {}
+            g.fireCooldown = math.huge
+            g:setAimAssist(false)
+            local core = b.parts.core
+            b.armor = armor or b.armorMax
+            local a0, hp0 = b.armor, core.hp
+            local p = g.player
+            p.invulnerable = 99
+            p.x, p.y = b.cx - p.w / 2, b.cy - p.h / 2
+            g:update(DT, { moveY = -1, dash = true })
+            H.run(g, 0.1, {})
+            return a0 - b.armor, hp0 - core.hp, b
+        end
+        local shred, through, b = bitten()
+        t.ok(shred > 0, "the bite took armor")
+        t.near(through, 0, 1e-9, "none through: the armor took it all")
+        local bite = shred / Kit.T.armor.dash                 -- (the bite's own damage)
+        local took, past = bitten(bite)                       -- (armor a third of what the bite shreds)
+        t.near(took, bite, 1e-6, "the last of the armor")
+        t.near(past, bite - bite / Kit.T.armor.dash, 1e-6, "the rest of the bite to the core, at its own damage")
+        -- A shot on the core: once.
+        local a0 = b.armor
+        Boss.damage(b, b.parts.core, 1)
+        t.near(a0 - b.armor, 1, 1e-9, "a shot's hit, once")
+    end,
+
     ["from phase 2 the salvos alternate: lanes, then marks"] = function(t)
         local b = Boss.new("jelly", world())
         b.entering, b.cy = 0, b.targetY

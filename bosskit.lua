@@ -4,10 +4,10 @@
 -- The owner, 2026-12-01: "the boss fights are still pretty bad and clunky
 -- ... we want something that keeps us moving and dodging, rewarding skill";
 -- their picks (the evidence: research/boss-fight-study.md, local):
---   armor     the core is always hit, but armor soaks the hits first and
---             regrows after a second unhit: keep hitting to break through.
---             In an opening (a recovery, a parry, a close dodge, a broken
---             channel) hits pass it by, and it does not regrow.
+--   armor     the core is always hit, but armor soaks the hits first: break
+--             through it. In an opening (a recovery, a parry, a close
+--             dodge, a broken channel) hits pass it by. (Since 2026-12-06,
+--             below: it no longer regrows unhit.)
 --   strings   moves come in strings: the first with its full tell, the rest
 --             a snap tell GAP s after the one before; the string's end
 --             leaves the boss recovering, open, RECOVER s.
@@ -38,7 +38,12 @@
 local Kit = {}
 
 Kit.T = {
-    armor = { share = 0.3, delay = 1.0, regrow = 0.35 },   -- of the core's health; s unhit; of the armor a second
+    -- The armor (the owner, 2026-12-06: "The boss armor feels way too
+    -- strong, change how armor works to make it easier to break"; was 30%
+    -- of the core, regrowing 35% a second after 1 s unhit): a share of the
+    -- core's health; a dash bite's damage to it times dash (any left over
+    -- goes on to the core at its own damage); flash s the bar shows a refill.
+    armor = { share = 0.15, dash = 3, flash = 1.5 },
     tell = { first = 1.0, standard = 0.7, snap = 0.5, floor = 0.45, freeze = 0.25 },
     rest = 0.12,                                           -- s before a new string
     gap = 0.12,                                            -- s between the moves of a string
@@ -76,28 +81,48 @@ local function rnd(b)
 end
 
 -- Armor ------------------------------------------------------------------------------
+-- (The owner's picks, 2026-12-06.) Broken stays broken: armor never regrows
+-- on its own, broken or chipped. It comes back whole only at the boss's next
+-- big move or phase (Kit.rearm):
+--   * a phase change: Kit.resetStrings (the jellyfish's and the gulper's
+--     phases at 66% and 33%; the Dread Squid's acts, as each act begins);
+--   * its channel completing unbroken: Kit.channelDone (the jellyfish's
+--     overcharge, the gulper's engulf, the Dread Squid's Ink Bloom; left
+--     alone it enrages and re-armors). A channel broken by three dash bites
+--     strips the armor instead, and it stays off.
+-- A dash bite shreds it: T.armor.dash x its damage (Kit.absorb's shred).
 
 -- The armor's share of a hit of amount on the core: what is left for its
--- health. (boss.lua Boss.damage.)
-function Kit.absorb(b, amount)
+-- health. shred: the hit counts that many times over against the armor (a
+-- dash bite: T.armor.dash); what it leaves goes on at its own damage.
+-- (boss.lua Boss.damage.)
+function Kit.absorb(b, amount, shred)
     ready(b)
-    if not b.armorMax or (b.open or 0) > 0 then return amount end
-    b.armorIdle = 0
-    if b.armor <= 0 then return amount end
-    local soak = math.min(b.armor, amount)
+    if not b.armorMax or (b.open or 0) > 0 or b.armor <= 0 then return amount end
+    local mul = shred or 1
+    local soak = math.min(b.armor, amount * mul)
     b.armor = b.armor - soak
     if b.armor <= 1e-9 then b.armor, b.armorBroke = 0, true end
-    return amount - soak
+    return math.max(0, amount - soak / mul)
 end
 
 -- A Jaw strike cracks the armor off (the owner's pick, 2026-12-01: the
--- Moray's Jaw, its only weapon, lands a hit every few seconds, and armor
--- regrowing between hits soaked them all). It regrows as ever, after
--- T.armor.delay unhit. True when there was armor to crack.
+-- Moray's Jaw, its only weapon, lands a hit every few seconds). Broken, it
+-- stays off until Kit.rearm. True when there was armor to crack.
 function Kit.crack(b)
     ready(b)
     if not b.armorMax or b.armor <= 0 then return false end
-    b.armor, b.armorIdle, b.armorBroke = 0, 0, true
+    b.armor, b.armorBroke = 0, true
+    return true
+end
+
+-- The boss's next big move or phase: its armor back whole (the bar flashes
+-- and the event "armorregrow" goes out on the next tick: Kit.update). True
+-- when there was armor to give back.
+function Kit.rearm(b)
+    if not b.armorMax or b.armor >= b.armorMax then return false end
+    b.armor, b.armorBroke = b.armorMax, false
+    b.armorFlash, b.armorBack = Kit.T.armor.flash, true
     return true
 end
 
@@ -184,9 +209,11 @@ function Kit.moveDone(b, strings)
     end
 end
 
--- A new phase: its strings from the start.
+-- A new phase (each rig calls this as one begins): its strings from the
+-- start, and its armor back (Kit.rearm).
 function Kit.resetStrings(b)
     b.strIdx, b.strPos, b.snapNext = 0, 0, false
+    Kit.rearm(b)
 end
 
 function Kit.recovering(b) return (b.recover or 0) > 0 end
@@ -315,15 +342,17 @@ function Kit.channelBite(b, ctx)
     b.channel = nil
     b.stunned = T.stun
     b.open = math.max(b.open or 0, T.open)
-    b.armor = 0
+    Kit.crack(b)                                       -- (and it stays off: Kit.rearm)
     if ctx and ctx.emit then ctx.emit("channelbreak", b.cx, b.cy) end
     return true
 end
 
--- The channel completed: the boss enrages.
+-- The channel completed: the boss enrages, and its armor comes back (its
+-- big move: Kit.rearm).
 function Kit.channelDone(b, ctx)
     b.channel = nil
     b.enraged = Kit.T.enrage.time
+    Kit.rearm(b)
     if ctx and ctx.emit then ctx.emit("bossenrage", b.cx, b.cy) end
 end
 
@@ -370,8 +399,14 @@ function Kit.update(b, dt, ctx)
     local core = b.parts.core
     if not b.armorMax and core then
         b.armorMax = core.max * T.armor.share
-        b.armor, b.armorIdle = b.armorMax, 0
+        b.armor = b.armorMax
     end
+    -- The armor back (Kit.rearm): said once, and the bar's flash runs down.
+    if b.armorBack then
+        b.armorBack = nil
+        if ctx.emit then ctx.emit("armorregrow", b.cx, b.cy) end
+    end
+    b.armorFlash = math.max(0, (b.armorFlash or 0) - dt)
     -- The marks and lanes always run (no frozen effects).
     local M = T.marks
     for i = #b.marks, 1, -1 do
@@ -406,10 +441,6 @@ function Kit.update(b, dt, ctx)
     b.enraged = math.max(0, b.enraged - dt)
     b.stunned = math.max(0, b.stunned - dt)
     b.recover = math.max(0, b.recover - dt)
-    b.armorIdle = (b.armorIdle or 0) + dt
-    if b.armorMax and (b.open or 0) <= 0 and b.stunned <= 0 and b.armorIdle >= T.armor.delay then
-        b.armor = math.min(b.armorMax, b.armor + T.armor.regrow * b.armorMax * dt)
-    end
     if (b.phase or 1) < 2 then return end
     -- Phase 2 on: the marks' salvos.
     b.markT = b.markT - dt

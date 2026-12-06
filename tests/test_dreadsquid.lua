@@ -63,6 +63,28 @@ return {
         t.ok(not Dread.shielded(b, b.parts.eye), "then it can be hurt")
     end,
 
+    -- The owner, 2026-12-06: broken armor stays off until the boss's next big
+    -- move or phase; the Dread Squid's phases are its acts.
+    ["its armor, broken, stays off through an act and comes back whole as the next act begins"] = function(t)
+        local W = world()
+        local b = arrived(W)
+        local ctx = ctxFor(W)
+        run(b, ctx, 0.2)
+        Boss.damage(b, b.parts.eye, b.armorMax)
+        t.eq(b.armor, 0, "broken")
+        b.restT = 99
+        run(b, ctx, 10)
+        t.eq(b.armor, 0, "still off ten seconds on")
+        toAct(b, ctx, 2)
+        t.eq(b.act, 2)
+        t.near(b.armor, b.armorMax, 1e-9, "the Grapple: whole again")
+        Boss.damage(b, b.parts.eye, b.armorMax)
+        eyeTo(b, 0.34)
+        run(b, ctx, Dread.T.abyss + 0.2)
+        t.eq(b.act, 3)
+        t.near(b.armor, b.armorMax, 1e-9, "Last Light: whole again")
+    end,
+
     ["the acts: It Rises at 70% (its arms grip the walls), Into the Abyss at 35%, the Embrace at 10%"] = function(t)
         local W = world()
         local b = arrived(W)

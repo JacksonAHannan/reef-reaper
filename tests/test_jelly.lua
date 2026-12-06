@@ -123,7 +123,9 @@ return {
     end,
 
     -- The bosses' armor (bosskit.lua; the owner's pick, 2026-12-01).
-    ["the bell's armor soaks hits first and regrows after a second unhit; in an opening hits pass it by"] = function(t)
+    -- (The owner, 2026-12-06: broken stays broken, until its next big move or
+    -- phase; it regrew 35% a second after a second unhit before.)
+    ["the bell's armor soaks hits first and, broken, stays off however long it goes unhit; in an opening hits pass it by"] = function(t)
         local b, log = settled()
         local bell = b.parts.bell
         local A = b.armorMax
@@ -134,16 +136,48 @@ return {
         Boss.damage(b, bell, A)
         t.eq(b.armor, 0, "broken")
         t.near(hp - bell.hp, A * 0.5, 1e-6, "the rest through to its health")
-        run(b, log, 0.6)
-        t.eq(b.armor, 0, "not yet regrowing")
-        run(b, log, 1.0)
-        t.ok(b.armor > 0, "regrowing after a second unhit")
+        b.restT = 99                                      -- (no move: dodging, unhit)
+        run(b, log, 1.6)
+        t.eq(b.armor, 0, "still broken after a second unhit")
+        run(b, log, 8)
+        t.eq(b.armor, 0, "and after eight more")
         b.open = 1
         local armor = b.armor
         hp = bell.hp
         Boss.damage(b, bell, 10)
         t.near(hp - bell.hp, 10, 1e-6, "open: straight to its health")
         t.near(b.armor, armor, 1e-9, "the armor passed by")
+    end,
+
+    ["the bell's armor comes back whole at a new phase and when the overcharge completes, not when it is broken"] = function(t)
+        local b, log = settled()
+        local bell = b.parts.bell
+        local function said()
+            local n = 0
+            for _, ev in ipairs(log.events) do if ev.kind == "armorregrow" then n = n + 1 end end
+            return n
+        end
+        Boss.damage(b, bell, b.armorMax)
+        t.eq(b.armor, 0, "broken")
+        phaseAt(b, log, 0.6)
+        t.eq(b.phase, 2)
+        t.near(b.armor, b.armorMax, 1e-9, "phase 2: whole again")
+        run(b, log, 0.1)
+        t.eq(said(), 1, "said")
+        -- The overcharge left alone.
+        Boss.damage(b, bell, b.armorMax * 0.5)
+        local m = force(b, log, "overcharge")
+        run(b, log, m.tell + Jelly.T.over.live + 0.1)
+        t.ok(b.enraged > 0, "it completed")
+        t.near(b.armor, b.armorMax, 1e-9, "chipped armor whole again")
+        -- The overcharge broken: its armor stripped, and it stays off.
+        b.enraged = 0
+        force(b, log, "overcharge")
+        for _ = 1, Kit.T.channel.bites do Jelly.onBite(b, bell) end
+        t.eq(b.armor, 0, "stripped")
+        b.restT = 99
+        run(b, log, Kit.T.channel.stun + 5)
+        t.eq(b.armor, 0, "and still off once the stun is over")
     end,
 
     ["the overcharge: light runs down every tentacle, then they hurt root to tip; left alone it enrages"] = function(t)
