@@ -143,7 +143,10 @@ return {
         local function name(depth) return Boss.name(Boss.forDepth(depth)) end
         t.eq(Creatures.unlockText("moray"), "BEAT THE " .. name(1):upper())
         t.eq(Creatures.unlockText("anglerfish"), "BEAT THE " .. name(2):upper())
-        t.eq(Milestones.text(Milestones.BY_ID.shellbreaker), "Beat the " .. name(2) .. ".")
+        -- (Gulper's Bane names no boss: boss names are the owner's to set.)
+        local bane = Milestones.text(Milestones.BY_ID.shellbreaker)
+        t.eq(bane, "Beat the second boss.")
+        for depth = 1, 3 do t.ok(not bane:find(name(depth), 1, true), "it does not name " .. name(depth)) end
         local texts = {}
         for _, m in ipairs(Milestones.LIST) do texts[#texts + 1] = Milestones.text(m) end
         for _, id in ipairs(Creatures.ORDER) do

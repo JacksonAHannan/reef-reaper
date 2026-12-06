@@ -42,7 +42,7 @@ return {
             sample = { family = "Venom" } },
         ["milestone.grown.text"] = { note = "{family} is a family's name, {rank} a number.", max = 60,
             sample = { family = "Venom", rank = "4" } },
-        ["milestone.shellbreaker.text"] = { note = "{boss} is a boss's name.", max = 60, sample = { boss = "Rift Gulper" } },
+        ["milestone.shellbreaker.text"] = { note = "Names no boss: boss names are the owner's to set (readiness G5).", max = 60 },
         ["system.*.name"] = { note = "A part of the game that opens to a new player, announced in capitals.", max = 18, font = "caps" },
         ["perk.*.name"] = { note = "A lasting change to one creature.", max = 22 },
         ["perk.*.text"] = { note = "What the perk does. The Tiger is a creature (a tiger shark).", max = 90 },
@@ -344,7 +344,7 @@ return {
         ["tide.dark.reward_short"] = "+40% MEAT, NEXT CARD A TIER UP",
 
         ["milestone.shellbreaker.name"] = "Gulper's Bane",
-        ["milestone.shellbreaker.text"] = "Beat the {boss}.",
+        ["milestone.shellbreaker.text"] = "Beat the second boss.",
         ["boss.eel.name"] = "Rift Gulper",
 
         ["system.tray.name"] = "THE TRAY",
