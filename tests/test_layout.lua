@@ -1,7 +1,7 @@
--- The screens' text fits its room (main.lua): a longer card or creature text
--- added later fails here instead of running off a card or the screen. Widths
--- come from the pixel fonts' own sheets, read as images (no window needed);
--- the sizes of the places from main.lua's lines that set them.
+-- The screens' text fits its room (main.lua and its screens): a longer card
+-- or creature text added later fails here instead of running off a card or
+-- the screen. Widths come from the pixel fonts' own sheets, read as images
+-- (no window needed); the sizes of the places from the lines that set them.
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -58,10 +58,12 @@ local function font(name)
     return F
 end
 
--- The numbers main.lua sets on the line matching pattern.
+-- The numbers main.lua or its screens set on the line matching pattern.
+local presentation
 local function setting(pattern)
-    local found = { read("main.lua"):match(pattern) }
-    assert(#found > 0, "main.lua no longer has " .. pattern)
+    presentation = presentation or love.filesystem.load("source.lua")().all()
+    local found = { presentation:match(pattern) }
+    assert(#found > 0, "main.lua and its screens no longer have " .. pattern)
     for i, v in ipairs(found) do found[i] = tonumber(v) end
     return unpack(found)
 end

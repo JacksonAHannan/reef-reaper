@@ -28,9 +28,12 @@ local function hex(r, g, b)
     return string.format("#%02X%02X%02X", math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
 end
 
--- A constant pair from main.lua, such as "SH.ROW_Y, SH.ROW_H = 334, 82".
+-- main.lua and its screens (tests/source.lua).
+local function presentation() return love.filesystem.load("source.lua")().all() end
+
+-- A constant pair from main.lua or its screens, such as "SH.ROW_Y, SH.ROW_H = 334, 82".
 local function mainPair(a, b)
-    local x, y = read("main.lua"):match("\n" .. a:gsub("%.", "%%.") .. ", " .. b:gsub("%.", "%%.") .. " = (%d+), (%d+)")
+    local x, y = presentation():match("\n" .. a:gsub("%.", "%%.") .. ", " .. b:gsub("%.", "%%.") .. " = (%d+), (%d+)")
     return tonumber(x), tonumber(y)
 end
 
@@ -95,7 +98,7 @@ return {
             local s, dx, dy = Sprites.tierPlace(w, h)
             return string.format("%s %s %s", tostring(s), tostring(dx), tostring(dy))
         end
-        local offerW, offerH = read("main.lua"):match("\nSH%.OFFER_Y, SH%.OFFER_W, SH%.OFFER_H, SH%.TAG_H = %d+, (%d+), (%d+)")
+        local offerW, offerH = presentation():match("\nSH%.OFFER_Y, SH%.OFFER_W, SH%.OFFER_H, SH%.TAG_H = %d+, (%d+), (%d+)")
         offerW, offerH = tonumber(offerW), tonumber(offerH)
         t.eq(at(offerW, offerH), "3 " .. (offerW / 2 - 36) .. " " .. (offerH - 18), "a shop offer")
         t.eq(at(120, offerH), "3 24 138", "120 wide is still full size")
@@ -107,7 +110,7 @@ return {
     ["the tray's cards and the body's, fanned or not, go without it"] = function(t)
         local _, rowH = mainPair("SH.ROW_Y", "SH.ROW_H")
         t.eq(Sprites.tierPlace(99, rowH), nil, "a tray card")
-        local main = read("main.lua")
+        local main = presentation()
         local slotW, slotH = main:match("\nSH%.SLOT_W, SH%.SLOT_H, SH%.SLOT_Y, SH%.SLOT_PITCH = (%d+), (%d+)")
         local strip = tonumber(main:match("\nSH%.NAME_STRIP = (%d+)"))
         local h = tonumber(slotH) - strip

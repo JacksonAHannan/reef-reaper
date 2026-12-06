@@ -40,11 +40,10 @@ local function costs(g, place)
     return g.shields < before
 end
 
--- main.lua read as text: drawing runs only in the game.
+-- main.lua and its screens read as text: drawing runs only in the game.
 local function mainSource(t)
-    local f = io.open((love.filesystem.getSource():gsub("[/\\]+$", ""):match("^(.*)[/\\][^/\\]+$") or ".") .. "/main.lua", "rb")
-    t.ok(f, "main.lua read")
-    local src = f:read("*a"); f:close()
+    local src = love.filesystem.load("source.lua")().all()
+    t.ok(src:find("love.load", 1, true), "main.lua read")
     return src
 end
 
@@ -146,7 +145,7 @@ return {
         end
     end,
 
-    -- (Drawing runs only in the game, so main.lua's order is read.)
+    -- (Drawing runs only in the game, so the drawing's order is read.)
     ["a clinging Latcher and its bite arc are drawn once, over the body and under the shots"] = function(t)
         local src = mainSource(t)
         local world = src:match("local function drawWorld%(state%).-\nend")

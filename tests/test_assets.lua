@@ -1,5 +1,6 @@
 -- The game loads assets/sprites/manifest.lua as Lua and draws these sprites.
 -- If any check here fails, main.lua falls back to plain shapes or errors.
+local Source = love.filesystem.load("source.lua")()
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -72,8 +73,10 @@ return {
     ["the game's own scripts compile"] = function(t)
         -- Compiling (not running) catches syntax errors and Lua's limit of 200
         -- locals per chunk, which a headless run of the simulation never sees.
-        for _, file in ipairs({ "main.lua", "conf.lua", "game.lua", "sprites.lua", "controls.lua",
-            "settings.lua", "swim.lua", "sound.lua", "util.lua", "background.lua", "effects.lua" }) do
+        local files = { "conf.lua", "game.lua", "sprites.lua", "controls.lua",
+            "settings.lua", "swim.lua", "sound.lua", "util.lua", "background.lua", "effects.lua" }
+        for _, file in ipairs(Source.files()) do files[#files + 1] = file end   -- (main.lua and its screens)
+        for _, file in ipairs(files) do
             local chunk, err = loadfile(repoRoot() .. "/" .. file)
             t.ok(chunk, file .. ": " .. tostring(err))
         end
@@ -294,7 +297,7 @@ return {
         t.ok(names and loopsList, "sound.lua lists its effects")
         local known = {}
         for n in (names .. loopsList):gmatch('"([%w_]+)"') do known[n] = true end
-        for _, file in ipairs({ "main.lua" }) do
+        for _, file in ipairs(Source.files()) do                 -- (main.lua and its screens)
             local text = read(file)
             for n in text:gmatch('Sound%.play%(%s*"([%w_]+)"') do t.ok(known[n], file .. " plays " .. n .. ", which sound.lua does not load") end
             for n in text:gmatch('Sound%.loop%(%s*"([%w_]+)"') do t.ok(known[n], file .. " loops " .. n .. ", which sound.lua does not load") end

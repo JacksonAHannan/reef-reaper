@@ -514,10 +514,7 @@ return {
         end
         t.eq(#texts, 4)
         for _, s in ipairs(texts) do t.ok(s:lower():find("pick reroll", 1, true), s) end
-        local root = love.filesystem.getSource():gsub("[/\\]+$", ""):match("^(.*)[/\\][^/\\]+$") or "."
-        local f = assert(io.open(root .. "/main.lua", "r"))
-        local src = f:read("*a")
-        f:close()
+        local src = love.filesystem.load("source.lua")().all()             -- (main.lua and its screens)
         t.ok(src:find('"PICK REROLLS: " .. rr', 1, true), "the pick screen's button")
     end,
 
