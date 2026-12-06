@@ -412,6 +412,28 @@ with the music. Bosses go further.
      coloured sections, not a gradient); at 16 the blue reads lighter than
      the violet and pink. For the release build: pack the four PNGs into
      the exe's .ico (its 256 px entry is `app_icon_64` at 4x, nearest).
+   - Redrawn (2026-12-06, ART4; the owner: "have two overlapping Rs that
+     are colored the same as in the start screen when they're lit up"):
+     the title's initials, two of the logo's R, at all four sizes, hand-drawn
+     in Pixelorama again (same files, same sizes, so main.lua and the
+     release's .ico packing are unchanged). The colours are the start
+     screen's, measured on a title render (research/w29-renders): the title
+     shader's hue drift turns drip_glow's lit letters magenta on the left
+     and violet in the middle (REEF's R rims #A43FB0; REAPER's R, the one
+     the lure lights, fill #38108F, rims #504CF6, tops #A89EF4), and the
+     beat lifts them a step. In the palette: REEF's R in front, lower left,
+     magenta (magenta_dark fill, magenta_mid rim, magenta_light on the
+     edges that face up, as the logo lights its letters' tops); REAPER's R
+     behind, upper right, violet (violet_dark, violet, violet_light). A
+     ring of water (2 px at 64 and 48, 1 at 32) cuts the front R out of the
+     back one; the square is unchanged. At 16 the Rs are 6x9 with solid
+     2 px strokes, side by side, the front bowl biting 1 px out of the back
+     stem, so both read as letters. Preview: research/art4-app-icon/
+     taskbar.png (1x and 4x on #F3F3F3 and #202020; the old neon R is
+     taskbar_v1_neon_r.png; git-ignored). Weak spots: at 32-64 the back R
+     shows only the top of its stem, so it reads as an R by its bowl and
+     leg; the front R's dark magenta fill is darker than the back R's
+     violet, so the back one catches the eye first.
 
 32. [x] **The studio logo: Ulysses Bloom Studios** (2026-12-05, the owner:
    "a pixel art version of James Joyce with a flower as an eyepatch for the

@@ -46,11 +46,13 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   `card_tiers` (see "Card frames by family"); and the late-wave attack effects `torchfin_beam`,
   `bombardier_sac`, `rift_crack`, `shadowfin_shadow` and `tell_chevron`
   (see "Attack effects"); and the window and taskbar icon `app_icon` with
-  its .ico sizes `app_icon_16`, `app_icon_48` and `app_icon_64` (the neon R,
-  art/QUEUE.md job 34: one letter R in the title logo's tubes, lit blue,
-  violet and pink from top to bottom, each tube with a pale core, on a
-  rounded square of deep water; drawn again at each size, the tube 2 px
-  and one colour at 16; job 30's Spitfin maw is kept as
+  its .ico sizes `app_icon_16`, `app_icon_48` and `app_icon_64` (two
+  overlapping Rs, art/QUEUE.md job 34 as redrawn 2026-12-06: the logo's R
+  twice, REEF's in front in the title's lit magenta and REAPER's behind in
+  its lit violet, a dark fill under a lit rim with the up-facing edges
+  palest, a ring of water between them, on a rounded square of deep water;
+  drawn again at each size, solid 2 px strokes side by side at 16; job 30's
+  Spitfin maw is kept as
   `art/pxo/app_icon_maw.pxo`); and the studio logo `studio_logo` (a portrait in a bone-ring
   medallion with a flower blooming as the eyepatch, its own `_glow`,
   art/QUEUE.md job 32: a portrait carved in the bone ramp reads as a
