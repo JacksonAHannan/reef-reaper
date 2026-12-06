@@ -5379,6 +5379,11 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            all_champions = {
+                row = 42,
+                frames = 1,
+                durations = { 167 },
+            },
             all_families = {
                 row = 30,
                 frames = 1,
@@ -5444,6 +5449,11 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            field_notes = {
+                row = 40,
+                frames = 1,
+                durations = { 167 },
+            },
             first_dive = {
                 row = 0,
                 frames = 1,
@@ -5461,6 +5471,11 @@ return {
             },
             first_variant = {
                 row = 35,
+                frames = 1,
+                durations = { 167 },
+            },
+            flawless_boss = {
+                row = 43,
                 frames = 1,
                 durations = { 167 },
             },
@@ -5536,6 +5551,11 @@ return {
             },
             whaler = {
                 row = 27,
+                frames = 1,
+                durations = { 167 },
+            },
+            whole_book = {
+                row = 41,
                 frames = 1,
                 durations = { 167 },
             },

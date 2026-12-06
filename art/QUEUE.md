@@ -15,7 +15,7 @@ with the music. Bosses go further.
 
 ## Open
 
-39. [ ] **Achievement icons** (2026-12-05, readiness A4, ART3; the list is
+39. [x] **Achievement icons** (2026-12-05, readiness A4, ART3; the list is
    `Achievements.LIST` in achievements.lua). One 64x64 badge per achievement
    in `art/src/achievement_icons.lua` (master `art/pxo/achievement_icons.pxo`),
    the anim named by the achievement's id, uploaded at 4x (256x256, nearest:
@@ -53,11 +53,15 @@ with the music. Bosses go further.
      in the GLOWING, NACRE, IRIDESCENT and ABYSSAL looks), cards_seen (a
      watching eye over three cards), cards_won (a trophy case of cards on
      two shelves), first_fusion (two cards streaming into one).
-   - Still to draw (4): field_notes, whole_book, all_champions,
-     flawless_boss.
-   - For the owner: achievements.lua lists 44, readiness A4 and O9 say 43.
-     The locked state: if the store needs its own locked image, the owner
-     picks whether that is drawn or a greyed copy of the badge.
+   - Batch 7, the book and the bosses (done, 2026-12-06): field_notes
+     (an open notebook, a fish sketched in it), whole_book (the closed
+     book, a fish on its cover), all_champions (the three champions' own
+     sprites together), flawless_boss (a whole chitin plate over five full
+     chitin pips).
+   - For the owner: 44 confirmed; no locked images made. (achievements.lua
+     lists 44; readiness A4 and O9 still say 43.) The locked state: if the
+     store needs its own locked image, the owner picks whether that is
+     drawn or a greyed copy of the badge.
    - Not wired: nothing in the game shows these yet (the RECORDS page's
      ACHIEVEMENTS grid is text). They could sit beside each name there at
      1x through sprites.lua (entity `achievement_icons`, anim = the id).
