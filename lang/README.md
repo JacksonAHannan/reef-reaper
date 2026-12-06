@@ -165,6 +165,23 @@ narrow four-card pick a card shows `card.<id>.short.<tier>` where it has one
 Add one when a translation's text is cut there; a creature's own text
 (`alt`, `refund`) takes none.
 
+**Labels and footers** (W34, 2026-12-06): every other screen's text meets a
+translation's length by rule, in `ui_kit.lua` (the measuring is `fit.lua`):
+
+- A one-line label in a fixed box (a button, a tab, a row's name beside its
+  value, a card's name on the tide and descent screens) is drawn whole when it
+  fits and otherwise squeezed evenly, never below 62% of its size, then cut at
+  a letter with "..." (`ui.fitPrintf`). A heading does the same (`ui.heading`).
+- A text in a box (a footer, a note, a help line, the lines under a card on
+  the tide screen) wraps as it did, then is squeezed (`ui.fitBlock`,
+  `ui.fitLines` for a line that may take a second, which grows upward from
+  the line's own bottom edge, where a footer meets its panel).
+- The settings' tab strip takes its padding in first, then squeezes every tab
+  by the same amount; the creature screen's trait labels widen their column.
+- English that fits is drawn by the same calls as before. There is no `short`
+  key for labels yet: if a translation's label is still too small to read at
+  62%, give it a shorter text rather than a new key.
+
 A rule that decides by a card's words (`CardFx.canCause`, the Tiger's
 first-pick guarantee) reads them with `Lang.english`, so no translation can
 change what it decides.
