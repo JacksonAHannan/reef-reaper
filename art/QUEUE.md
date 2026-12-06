@@ -27,16 +27,17 @@ with the music. Bosses go further.
    - Batch 1, the progression row (done): first_dive, past_shallows, abyss,
      first_giant, gulpers_bane, third_depth, apex. The 256 px uploads are in
      research/steam-achievements/ (git-ignored).
-   - Still to draw (37): win_spitfin, win_tiger, win_moray, win_medusa,
-     win_deepshell, win_angler, every_predator, twilight_win, rising_tide,
-     abyssal_win, deep_wakes, the_bottom, devourer, bottomless, feast,
-     unbroken, quick_kill, old_hunter, endless_16, endless_24, family_ties,
-     pure_blood, all_families, pearls_1000, pearls_10000, fully_grown,
-     second_skin, first_variant, all_variants, cards_seen, cards_won,
-     field_notes, whole_book, all_champions, first_fusion, flawless_boss,
-     whaler. The six `win_*` are the creature's sprite (creatures.lua `art`)
-     on the badge with a win mark; the depth wins could share one
-     depth-gauge motif.
+   - Batch 2, the creature row (done, 2026-12-06): win_spitfin, win_tiger,
+     win_moray, win_medusa, win_deepshell, win_angler (one template: amber
+     rays and a small fang crown round the creature's own sprite) and
+     every_predator (all six in two rows).
+   - Still to draw (30): twilight_win, rising_tide, abyssal_win, deep_wakes,
+     the_bottom, devourer, bottomless, feast, unbroken, quick_kill,
+     old_hunter, endless_16, endless_24, family_ties, pure_blood,
+     all_families, pearls_1000, pearls_10000, fully_grown, second_skin,
+     first_variant, all_variants, cards_seen, cards_won, field_notes,
+     whole_book, all_champions, first_fusion, flawless_boss, whaler. The
+     depth wins could share one depth-gauge motif.
    - For the owner: achievements.lua lists 44, readiness A4 and O9 say 43.
      The locked state: if the store needs its own locked image, the owner
      picks whether that is drawn or a greyed copy of the badge.

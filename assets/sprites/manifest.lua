@@ -5379,6 +5379,11 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            every_predator = {
+                row = 13,
+                frames = 1,
+                durations = { 167 },
+            },
             first_dive = {
                 row = 0,
                 frames = 1,
@@ -5401,6 +5406,36 @@ return {
             },
             third_depth = {
                 row = 5,
+                frames = 1,
+                durations = { 167 },
+            },
+            win_angler = {
+                row = 12,
+                frames = 1,
+                durations = { 167 },
+            },
+            win_deepshell = {
+                row = 11,
+                frames = 1,
+                durations = { 167 },
+            },
+            win_medusa = {
+                row = 10,
+                frames = 1,
+                durations = { 167 },
+            },
+            win_moray = {
+                row = 9,
+                frames = 1,
+                durations = { 167 },
+            },
+            win_spitfin = {
+                row = 7,
+                frames = 1,
+                durations = { 167 },
+            },
+            win_tiger = {
+                row = 8,
                 frames = 1,
                 durations = { 167 },
             },
