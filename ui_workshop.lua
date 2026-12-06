@@ -257,7 +257,8 @@ function ui.drawFamiliesPage(x, y)
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(hc, 0.8))
-    Say.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
+    local helpY = top + (n + 2) * (rowH + gap) + 8
+    ui.fitBlock(help, x + 20, helpY, w - 40, math.max(Say.height(fonts.small), y + h - 46 - helpY), "center")
     local p = prompts()
     local back = (app.lastDevice == "keyboard") and Controls.key("esc") or p.back
     local switch = Controls.key((app.lastDevice == "keyboard") and "left_right" or "d_pad")
@@ -339,12 +340,13 @@ function ui.drawWorkshopBody(x, y)
             local afford = cost and prof.cores >= cost
             -- This creature's own items in amber, the shared eight in ivory.
             if Workshop.DEFS[id].signature then love.graphics.setColor(tint(AMBER, 1)) end
-            Say.print(Lang.upper(Workshop.name(id)), rx + 18, ty)
             -- Levels as pips, right to left from the price; the next one
             -- pulses when it is affordable.
             -- The pips end clear of the widest price ("000 PEARLS": the
             -- currency's name grew from CORES).
             local pipEnd = rx + rowW - 18 - Say.width(fonts.small, Lang.t("workshop.pearls", { n = "000" })) - 22
+            -- (A translation's longer name is squeezed clear of the pips.)
+            ui.fitPrintf(Lang.upper(Workshop.name(id)), rx + 18, ty, pipEnd - (max - 1) * 24 - 14 - (rx + 18), "left")
             for k = 1, max do
                 local kind = (k <= lv) and "filled" or ((k == lv + 1 and afford) and "next" or "empty")
                 ui.pip(kind, pipEnd - (max - k) * 24, ry + rowH / 2)
@@ -382,8 +384,8 @@ function ui.drawWorkshopBody(x, y)
     local back = (app.lastDevice == "keyboard") and Controls.key("esc") or p.back
     local switch = Controls.key((app.lastDevice == "keyboard") and "left_right" or "d_pad")
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.printf(Lang.t("workshop.footer", { switch = switch, take = p.take, back = back }),
-        x + 20, y + h - 40, w - 40, "center")
+    ui.fitLines(Lang.t("workshop.footer", { switch = switch, take = p.take, back = back }),
+        x + 20, y + h - 40, w - 40, 2, "center")
 end
 
 return {}

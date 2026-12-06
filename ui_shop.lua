@@ -1631,14 +1631,14 @@ function SH.drawSlot(state, slot, alpha, highlight, el)
     love.graphics.setFont(fonts.small)
     if w >= 70 then
         love.graphics.setColor(tint(IVORY, (open and 0.7 or 0.4) * alpha))
-        Say.printf(SH.Body.name(slot):upper(), x, y + 10, w, "center")
+        ui.fitPrintf(Lang.upper(SH.Body.name(slot)), x + 4, y + 10, w - 8, "center")
     end
     if not open then                                       -- (when it opens: its inspect)
         ui.drawLock(x + w / 2, y + h / 2 + 12, CORAL, 0.55 * alpha)
         return
     end
     love.graphics.setColor(tint(IVORY, 0.4 * alpha))
-    Say.printf((w >= 70) and Lang.t("shop.empty") or "+", x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
+    ui.fitPrintf((w >= 70) and Lang.t("shop.empty") or "+", x + 4, y + h / 2 + 4 - ((w >= 70) and 0 or 10), w - 8, "center")
 end
 
 -- A locked part's mark: a padlock in the art's three-pixel squares, its
@@ -2476,9 +2476,11 @@ function ui.drawShop(state)
             local focused = u.focus == el.key
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)
             ui.drawOrb(ramp, el.x + 10, el.y + 8)
+            local routeName = s.routes and s.routes[el.i] and Waves.THEMES[s.routes[el.i]] and Waves.themeName(s.routes[el.i])
+            local routeW = (routeName and not SH.routeBelow(s)) and (Say.width(fonts.small, routeName) + 18) or 0
             love.graphics.setFont(fonts.hud)
             love.graphics.setColor(ramp[3][1], ramp[3][2], ramp[3][3], 1)
-            Say.print(ui.TIDES.name(s.tides[el.i]), el.x + 32, el.y + 6)
+            ui.fitPrintf(ui.TIDES.name(s.tides[el.i]), el.x + 32, el.y + 6, el.w - 42 - routeW, "left")   -- (a longer name is squeezed clear of the route's)
             love.graphics.setFont(fonts.small)
             local fhh = Say.height(fonts.small)
             -- Before a themed wave each water is a route: its theme on the
@@ -2494,13 +2496,24 @@ function ui.drawShop(state)
                 else Say.print(rn, el.x + el.w - 10 - Say.width(fonts.small, rn), el.y + 10) end
             end
             local danger = Lang.t("tide.line.danger", { danger = ui.TIDES.dangerShort(s.tides[el.i]) })
-            local _, dl = Say.wrap(fonts.small, danger, el.w - 16)
+            local reward = select(2, ui.tideReward(s.tides[el.i]))
             local dy = below and 52 or 34
+            -- (A translation's longer lines are squeezed evenly until both fit the card.)
+            local function nlines(text, k) return #select(2, Say.wrap(fonts.small, text, (el.w - 16) / k)) end
+            local sq2, room = 1, el.h - dy - (below and 1 or 6) - 6
+            while (nlines(danger, sq2) + nlines(reward, sq2)) * fhh * sq2 > room and sq2 > ui.MIN_FIT do sq2 = math.max(ui.MIN_FIT, sq2 - 0.04) end
+            local dl = nlines(danger, sq2)
+            if sq2 < 1 then
+                love.graphics.push()
+                love.graphics.translate(el.x + 8, el.y + dy)
+                love.graphics.scale(sq2, sq2)
+            end
+            local ox, oy, lw = (sq2 < 1) and 0 or el.x + 8, (sq2 < 1) and 0 or el.y + dy, (el.w - 16) / sq2
             love.graphics.setColor(tint(CORAL, 0.95))
-            Say.printf(danger, el.x + 8, el.y + dy, el.w - 16, "left")
+            Say.printf(danger, ox, oy, lw, "left")
             love.graphics.setColor(tint(MINT, 0.95))
-            Say.printf(select(2, ui.tideReward(s.tides[el.i])), el.x + 8, el.y + dy + (below and 1 or 6) + #dl * fhh,
-                el.w - 16, "left")
+            Say.printf(reward, ox, oy + (below and 1 or 6) + dl * fhh, lw, "left")
+            if sq2 < 1 then love.graphics.pop() end
         elseif el.kind == "onward" then
             local focused = u.focus == el.key
             ui.button(focused and "focus" or "normal", el.x, el.y, el.w, el.h)
