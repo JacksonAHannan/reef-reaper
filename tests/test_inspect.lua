@@ -394,8 +394,9 @@ return {
     -- (The shop's declutter, the owner, 2026-12-05: stat rows show what
     -- matters to the creature and what has changed; the rest on inspect.)
     ["the shop's stat rows: what matters to the creature, and any other once it has changed"] = function(t)
-        local bare = { { "DAMAGE", "+0%" }, { "SPIT", "2.6/S" }, { "GLOBS", "X1.00" }, { "SWIM", "340" } }
-        local now = { { "DAMAGE", "+0%" }, { "SPIT", "2.6/S" }, { "GLOBS", "X1.00" }, { "SWIM", "370" }, { "POISON", "10%" } }
+        local bare = { { "DAMAGE", "+0%", "damage" }, { "SPIT", "2.6/S", "spit" }, { "GLOBS", "X1.00", "globs" }, { "SWIM", "340", "swim" } }
+        local now = { { "DAMAGE", "+0%", "damage" }, { "SPIT", "2.6/S", "spit" }, { "GLOBS", "X1.00", "globs" }, { "SWIM", "370", "swim" },
+            { "POISON", "10%", "poison" } }
         local shown, rest = Inspect.statRows(now, bare)
         local function labels(list)
             local out = {}

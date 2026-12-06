@@ -407,36 +407,37 @@ function SH.place(h, dk)
     if h.from == "offer" and dk:sub(1, 5) == "slot:" then
         ok, a, b, c = state:shopBuy(h.i)
         if ok then
-            local text = name .. " " .. ROMAN[Pool.tier(state, id)]
-            if b == "tray" then text = text .. "; " .. Pool.name(c):upper() .. " TO THE TRAY"
-            elseif b == "sold" then text = text .. "; " .. Pool.name(c):upper() .. " SOLD" end
+            local words = { card = name, tier = ROMAN[Pool.tier(state, id)], out = c and Lang.upper(Pool.name(c)) }
+            local text = Lang.t((b == "tray") and "toast.bought.tray" or (b == "sold") and "toast.bought.sold" or "toast.bought", words)
             app.toast = { text = text, color = MINT, t0 = now() }
             Sound.play("shieldup")
         end
     elseif h.from == "offer" and dk:sub(1, 4) == "tray" then
         ok = state:shopBuyToTray(h.i)
-        if ok then app.toast = { text = name .. " INTO THE TRAY", color = MINT, t0 = now() }; Sound.play("pickup") end
+        if ok then app.toast = { text = Lang.t("toast.into_tray", { card = name }), color = MINT, t0 = now() }; Sound.play("pickup") end
     elseif h.from == "body" and dk:sub(1, 4) == "tray" then
         if require("fuse").ofCard(state, h.id) then
-            app.toast = { text = "A FUSED CARD STAYS WHOLE: SELL IT, OR KEEP IT", color = CORAL, t0 = now() }
+            app.toast = { text = Lang.t("toast.fused_whole"), color = CORAL, t0 = now() }
             return false
         end
         ok = state:shopToTray(h.id)
-        if ok then app.toast = { text = name .. " TO THE TRAY", color = IVORY, t0 = now() }; Sound.play("pickup", 0.8) end
+        if ok then app.toast = { text = Lang.t("toast.to_tray", { card = name }), color = IVORY, t0 = now() }; Sound.play("pickup", 0.8) end
     elseif h.from == "tray" and dk:sub(1, 5) == "slot:" then
         ok, a = state:shopFromTray(h.n)
         if ok then
-            app.toast = { text = name .. " GROWN BACK" .. (a and ("; " .. Pool.name(a):upper() .. " TO THE TRAY") or ""),
-                color = MINT, t0 = now() }
+            app.toast = { text = a and Lang.t("toast.grown_back.out", { card = name, out = Lang.upper(Pool.name(a)) })
+                or Lang.t("toast.grown_back", { card = name }), color = MINT, t0 = now() }
             Sound.play("shieldup")
         end
     elseif dk == "sell" then
         local f = h.from == "body" and require("fuse").ofCard(state, h.id)   -- (a fused card sells whole)
-        if f then name = require("fuse").name(f.duo):upper() .. " (" .. Pool.name(f.a):upper() .. " + "
-            .. Pool.name(f.b):upper() .. ")" end
+        if f then
+            name = Lang.t("toast.fused_name", { duo = Lang.upper(require("fuse").name(f.duo)), a = Lang.upper(Pool.name(f.a)),
+                b = Lang.upper(Pool.name(f.b)) })
+        end
         if h.from == "body" then ok, a = state:shopSell(h.id) else ok, a = state:shopSell(nil, h.n) end
         if ok then
-            app.toast = { text = "SOLD " .. name .. "  +" .. a .. " MEAT", color = AMBER, t0 = now() }
+            app.toast = { text = Lang.t("toast.sold", { card = name, meat = a }), color = AMBER, t0 = now() }
             Sound.play("pickup", 0.8)
         end
     end
@@ -665,7 +666,7 @@ function SH.activate(key)
         local id = state.shop.offers[j]
         if id and state:shopBanish(j) then
             Sound.play("pickup", 0.7)
-            app.toast = { text = Pool.name(id):upper() .. " BANISHED FOR THIS RUN", color = CORAL, t0 = now() }
+            app.toast = { text = Lang.t("toast.banished", { card = Lang.upper(Pool.name(id)) }), color = CORAL, t0 = now() }
         else
             SH.deny(e.key)
         end
@@ -908,10 +909,14 @@ end
 -- The stats now (state.stats), for the panel under the creature.
 -- view (optional): other stats to show (a stat card's preview): { stats,
 -- buffs, shields }.
--- A stat's short label, for a column too narrow for its whole one.
-SH.STAT_SHORT = { ["VENOM TIME"] = "VENOM", ["DASH LENGTH"] = "LUNGE", ["JAW SPEED"] = "SPEED",
-    ["JAW BITE"] = "BITE", ["JAW CHARGES"] = "CHARGES", ["JAW EVERY"] = "JAW", ["SHELL SIZE"] = "SIZE",
-    ["GLOW BURN"] = "BURN", ["SWALLOW"] = "GULP" }
+-- Each row: { label, value, id }; its words "stat.<id>" (and a short form,
+-- "stat.<id>.short", for a column too narrow for the whole), its value's
+-- units "unit.*".
+local function px(n) return Lang.t("unit.px", { n = n }) end
+local function secs(x) return Lang.t("unit.seconds", { n = string.format("%.1f", x) }) end
+local function perSec(x) return Lang.t("unit.per_second", { n = string.format("%.1f", x) }) end
+local function times(fmt, x) return Lang.t("unit.times", { n = string.format(fmt, x) }) end
+local function pct(n) return Lang.t("unit.percent", { n = n }) end
 function SH.stats(state, view)
     local s = (view and view.stats) or state.stats
     local buffs = (view and view.buffs) or state.statBuffs or {}
@@ -919,56 +924,56 @@ function SH.stats(state, view)
     local c = Creatures.get(state.creatureId)
     local prov = Traits.provides(state, c.provides, c.dashBurst) or {}
     local L = {}
-    local function add(label, value) L[#L + 1] = { label, value } end
-    add("DAMAGE", string.format("%+d%%", math.floor((s.damageBonus or 0) * 100 + 0.5)))
+    local function add(id, value) L[#L + 1] = { Lang.t("stat." .. id), value, id } end
+    add("damage", pct(string.format("%+d", math.floor((s.damageBonus or 0) * 100 + 0.5))))
     if c.jawWeapon then                                   -- (the Moray: the Jaw is its weapon)
-        add("JAW EVERY", string.format("%.1fS", s.jawRegen or 0))
-        add("JAW SPEED", tostring(math.floor((s.jawSpeed or Game.JAW_SPEED) + 0.5)))
-        add("JAW BITE", math.floor(s.jawRadius + 0.5) .. " PX")
+        add("jaw_every", secs(s.jawRegen or 0))
+        add("jaw_speed", tostring(math.floor((s.jawSpeed or Game.JAW_SPEED) + 0.5)))
+        add("jaw_bite", px(math.floor(s.jawRadius + 0.5)))
     end
-    if c.jawWeapon then add("JAW CHARGES", tostring(s.bombMax or 3)) end
+    if c.jawWeapon then add("jaw_charges", tostring(s.bombMax or 3)) end
     if prov.glob then
-        add("SPIT", string.format("%.1f/S", 1 / math.max(0.01, s.fireCooldown)))
-        add("GLOBS", string.format("X%.2f", s.spitDamage or 1))
-        add("PIERCE", tostring(math.floor((s.globPierce or 0) + 0.5)))
+        add("spit", perSec(1 / math.max(0.01, s.fireCooldown)))
+        add("globs", times("%.2f", s.spitDamage or 1))
+        add("pierce", tostring(math.floor((s.globPierce or 0) + 0.5)))
     end
     -- (each creature's own stat upgrades: their rows; research/creature-builds-study.md)
     if c.dashBurst then                                   -- (the Eel's snap: its length)
         local reach = Game.snapSize(state, false, nil, nil, s)   -- (capped: game.lua SNAP.maxReach)
-        add("BITE", math.floor(reach + 0.5) .. " PX")   -- (its snap's length; "bite" to the player)
-        add("DASH LENGTH", math.floor(s.dashDistance + 0.5) .. " PX")
+        add("bite", px(math.floor(reach + 0.5)))   -- (its snap's length; "bite" to the player)
+        add("dash_length", px(math.floor(s.dashDistance + 0.5)))
     end
     if c.sting then
-        add("VENOM TIME", string.format("%.1fS", (c.sting.venom or 4) + (s.venomTime or 0)))
-        add("NUMB", math.floor(100 * ((c.sting.para or 0) + (s.stingPara or 0)) + 0.5) .. "%")
+        add("venom_time", secs((c.sting.venom or 4) + (s.venomTime or 0)))
+        add("numb", pct(math.floor(100 * ((c.sting.para or 0) + (s.stingPara or 0)) + 0.5)))
     end
     if c.absorbs then
-        add("SHELLS", string.format("X%.2f", s.shellDamage or 1))
-        add("SHELL SIZE", string.format("X%.2f", s.shellSize or 1))
-        add("SWALLOW", math.floor(s.biteReach + 0.5) .. " PX")
+        add("shells", times("%.2f", s.shellDamage or 1))
+        add("shell_size", times("%.2f", s.shellSize or 1))
+        add("swallow", px(math.floor(s.biteReach + 0.5)))
     end
     if c.aura then
         local view = setmetatable({ stats = s }, { __index = state })
-        add("AURA", math.floor(Game.auraReach(view)) .. " PX")
-        add("GLOW BURN", string.format("%.2f", Game.auraBurn(view)))
-        add("PULSE", string.format("%.1f/S", 1 / Game.auraEvery(view)))
+        add("aura", px(math.floor(Game.auraReach(view))))
+        add("glow_burn", string.format("%.2f", Game.auraBurn(view)))
+        add("pulse", perSec(1 / Game.auraEvery(view)))
     end
-    add("SWIM", tostring(math.floor(s.moveSpeed + 0.5)))
-    add("DASH", (s.dashCharges or 1) .. " / " .. string.format("%.1fS", s.dashCooldown))
-    add("CHITIN", shields .. " / " .. (s.shieldMax or 1))
-    add("MEAT", string.format("X%.2f", s.meatMult or 1))
-    add("REACH", math.floor(s.pickupRadius + 0.5) .. " PX")
+    add("swim", tostring(math.floor(s.moveSpeed + 0.5)))
+    add("dash", Lang.t("unit.of", { a = s.dashCharges or 1, b = secs(s.dashCooldown) }))
+    add("chitin", Lang.t("unit.of", { a = shields, b = s.shieldMax or 1 }))
+    add("meat", times("%.2f", s.meatMult or 1))
+    add("reach", px(math.floor(s.pickupRadius + 0.5)))
     local SB = require("statbuffs")
     -- (Venomous, and each common Venom card grown: families.lua EACH; the
     -- Medusa's poison damage, the others' chance to poison)
     if SB.stinger(state) then
         local pmul = s.poisonMul or 1
-        if (buffs.venomous or 0) > 0 or pmul > 1 then add("POISON", string.format("X%.1f", (s.venomMul or 1) * pmul)) end
+        if (buffs.venomous or 0) > 0 or pmul > 1 then add("poison", times("%.1f", (s.venomMul or 1) * pmul)) end
     else
         local chance = SB.poisonChance(state, s, buffs)                       -- (a hit's chance)
-        if chance > 0 then add("POISON", math.floor(100 * chance + 0.5) .. "%") end
+        if chance > 0 then add("poison", pct(math.floor(100 * chance + 0.5))) end
     end
-    if (buffs.acidic or 0) > 0 then add("CORRODE", math.floor(100 * SB.ACID_CHANCE * buffs.acidic + 0.5) .. "%") end   -- (a hit's chance)
+    if (buffs.acidic or 0) > 0 then add("corrode", pct(math.floor(100 * SB.ACID_CHANCE * buffs.acidic + 0.5))) end   -- (a hit's chance)
     return L
 end
 
@@ -1936,7 +1941,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         for _, row in ipairs(L) do have[row[1]] = true end
         for _, row in ipairs(preview.rows) do
             after[row[1]] = row[2]
-            if not have[row[1]] then L[#L + 1] = { row[1], "-" } end
+            if not have[row[1]] then L[#L + 1] = { row[1], "-", row[3] } end
         end
     end
     -- (A line that changed since it was last drawn, this run, flashes: mint
@@ -1978,8 +1983,8 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         -- columns are tight; the owner, 2026-12-04: text collided here.)
         local label = row[1]
         local shown = (to and to ~= row[2]) and to or row[2]
-        if Say.width(fonts.small, label) + Say.width(fonts.small, shown) + 10 > sw and SH.STAT_SHORT[label] then
-            label = SH.STAT_SHORT[label]
+        if Say.width(fonts.small, label) + Say.width(fonts.small, shown) + 10 > sw and row[3] and Lang.has("stat." .. row[3] .. ".short") then
+            label = Lang.t("stat." .. row[3] .. ".short")
         end
         if to and to ~= row[2] then
             -- Lit: what it becomes, in mint (the card in focus says from what).

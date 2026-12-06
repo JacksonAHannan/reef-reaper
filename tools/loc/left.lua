@@ -41,7 +41,7 @@ return {
     ["ui_kit.lua"] = 1,
     ["ui_menus.lua"] = 1,
     ["ui_settings.lua"] = 3,
-    ["ui_shop.lua"] = 154,
+    ["ui_shop.lua"] = 103,
     ["ui_summary.lua"] = 59,
     ["ui_title.lua"] = 2,
     ["ui_workshop.lua"] = 43,

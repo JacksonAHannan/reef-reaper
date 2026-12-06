@@ -562,22 +562,23 @@ end
 -- declutter; the owner, 2026-12-05): those that matter to a creature,
 -- whatever they read, and any other once it differs from the creature's
 -- start. The rest are on the stats' inspect.
-Inspect.CORE_STATS = { DAMAGE = true, DASH = true, CHITIN = true,              -- every creature's
-    SPIT = true,                                                              -- a spitter's
-    ["JAW EVERY"] = true, ["JAW BITE"] = true, ["JAW CHARGES"] = true,        -- the Moray's
-    BITE = true, ["DASH LENGTH"] = true,                                      -- the Tiger's
-    ["VENOM TIME"] = true, NUMB = true,                                       -- the Medusa's
-    SHELLS = true, SWALLOW = true,                                            -- the Deepshell's
-    AURA = true, ["GLOW BURN"] = true, PULSE = true }                         -- the Anglerfish's
+-- (By the rows' ids: ui_shop.lua SH.stats.)
+Inspect.CORE_STATS = { damage = true, dash = true, chitin = true,             -- every creature's
+    spit = true,                                                              -- a spitter's
+    jaw_every = true, jaw_bite = true, jaw_charges = true,                    -- the Moray's
+    bite = true, dash_length = true,                                          -- the Tiger's
+    venom_time = true, numb = true,                                           -- the Medusa's
+    shells = true, swallow = true,                                            -- the Deepshell's
+    aura = true, glow_burn = true, pulse = true }                             -- the Anglerfish's
 
--- rows and bare (the creature's at its start): { label, value } each.
+-- rows and bare (the creature's at its start): { label, value, id } each.
 -- Returns the rows shown and the rest.
 function Inspect.statRows(rows, bare)
     local was = {}
-    for _, r in ipairs(bare or {}) do was[r[1]] = r[2] end
+    for _, r in ipairs(bare or {}) do was[r[3]] = r[2] end
     local shown, rest = {}, {}
     for _, r in ipairs(rows) do
-        local list = (Inspect.CORE_STATS[r[1]] or was[r[1]] ~= r[2]) and shown or rest
+        local list = (Inspect.CORE_STATS[r[3]] or was[r[3]] ~= r[2]) and shown or rest
         list[#list + 1] = r
     end
     return shown, rest
