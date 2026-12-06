@@ -823,7 +823,6 @@ Cards.DEFS = {
     },
     toxic_hide = {
         name = "Toxic Hide", part = "HIDE", family = "VENOM", rarity = "common",
-        art = "venom_bulb",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack poisons every fish within 200 px: 4 stacks.",
             "A crack poisons every fish within 200 px: 6 stacks.",

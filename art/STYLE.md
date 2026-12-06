@@ -3199,6 +3199,19 @@ rebuilding the item set, so it may be redesigned.
     ink blots, its eye turned magenta, on the left; a fish 20x8 on the
     right, out from under the arm, firing magenta shots blind into the
     cloud).
+    toxic_hide (`card_hd_32` frame 2; a chitin scute on the emblem
+    layer, a hexagon 52x34 wider than the ring so its points break the
+    rim, bevelled and lit from the upper left: `mint_light` on the upper-left bevels, `mint` and `mint_mid`
+    across the face, `mint_dark` lower-right bevels, a `mint_deep`
+    outline, and a growth ridge inside it; a void crack through it,
+    edged `violet` and gaping where `violet_light` venom beads, with two
+    branches; a venom cloud, `violet_dark` billows with `violet` and
+    `violet_light` crests and `violet_deep` shadows, bursting from its
+    top over the rim, droplets flung beyond it; violet mist leaking from
+    both points; a surgeonfish 36x15 (scalpel at the tail) on the left
+    and a damselfish 22x9 on the right, each poisoned with venom welts
+    and wisps). A plate with curved seams read as a striped planet; a
+    bevelled hexagon reads as armour.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

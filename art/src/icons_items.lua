@@ -231,6 +231,7 @@
 --   storm_gut        a violet thunderhead, a bolt striking down out of it
 --   ink_gut          a pink coiled gut with lumps of ink, spewing a puff of it
 --   ink_bladder      a dark ink sac in a steel sheath, its ink spilling out
+--   toxic_hide       a cracked chitin scute bursting violet venom
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -344,6 +345,7 @@ return {
             "storm_gut",
             "ink_gut",
             "ink_bladder",
+            "toxic_hide",
         }, frames = {
             {
                 "................",
@@ -5888,6 +5890,24 @@ return {
                 "....555555.kkjkk",
                 "..........kjjjk.",
                 "...........kkk..",
+            },
+            {
+                "...i.hh..hhh.i..",
+                "....hhihhhiihg..",
+                ".....gghgggggg..",
+                ".......ghihg....",
+                "....bbbbh0hbb...",
+                "...beeeeh0hddb..",
+                "..beedddh0hdccb.",
+                ".beddddi00hcccb.",
+                "bedddh00i0hccccb",
+                "bdh00hdi00hccccb",
+                "bdddddh00hh0cccb",
+                "bddddh0hccch0ccb",
+                ".bdddh0hcccccbb.",
+                "..bddh0hcccbbb..",
+                "...bbh0hbbbb....",
+                "......h.........",
             },
         } },
     },

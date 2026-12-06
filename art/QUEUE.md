@@ -1304,6 +1304,14 @@ with the music. Bosses go further.
      0.42. `card_hd_32` frames 2-10 hold the Hides' gems. Weakest: the
      sac's dark body is close to the cloud's tone; the right fish is
      small.
+   - Progress (2026-12-05): **toxic_hide done** (`card_hd_32` frame 2,
+     `icons_items` frame 309, its `art =` removed; the commit that adds
+     this line). A hexagonal chitin scute over the dish, cracked through
+     with venom glowing in the crack and a venom cloud bursting out of
+     its top; venom mist reaching a poisoned surgeonfish and damselfish.
+     Icon: the cracked scute with its venom burst. Its fish measure
+     0.57. Weakest: the venom cloud is small against the scute; the
+     mist puffs are faint.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card
