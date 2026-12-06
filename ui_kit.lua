@@ -483,7 +483,7 @@ ui.MIN_FIT = Fit.MIN_FIT
 
 function ui.fitK(font, text, w) return Fit.k(font, text, w) end
 function ui.fitCut(font, text, w, k) return Fit.cut(font, text, w, k) end
-function ui.fitNote(font, full, short, w) return Fit.note(font, full, short, w) end
+function ui.fitNote(font, full, short, w, build, name) return Fit.note(font, full, short, w, build, name) end
 
 -- One line of text, in the current font and colour, in a box w wide at x, y:
 -- Say.printf's call when it fits, else squeezed about the box's middle (the

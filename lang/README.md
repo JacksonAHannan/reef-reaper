@@ -80,6 +80,7 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `card.<id>.refund.<creature>.<tier>` | a creature's dash-refund line, `{dash}` from `dash.*` | `Cards.refundLine` |
 | `card.<id>.short.<tier>` | a card's text in fewer words, for the four-card pick | `Pool.short` |
 | `card.note.rank_short` | a family rank's footnote without the rank's name ("BLOOD 2"), for a card too narrow for the whole | `ui.drawItemFace` |
+| `card.note.replaces_short` / `shapes_short` / `shaped_by_short` | the footnotes that name a card ("REPLACES {card} {tier}", "SHAPES YOUR {card}", "SHAPED BY {card}") in fewer words: no tier, "SHAPES {card}" | `ui.drawItemFace` |
 | `card.<id>.short.<creature>.<tier>` | the same for a creature that reads its own text (`alt`, `refund`; `{dash}` where its refund line has it) | `Pool.short` |
 | `variant.<key>.name` / `job` / `short` | a card's variant | `Cards.variantName` … |
 | `graft.<creature>.<path>[.<variant>].name` / `text` | a graft | `Pool.name`, `Pool.text` |
@@ -173,7 +174,12 @@ that counts on one line there is always one: a family rank's
 (`card.note.rank`, "BLOOD 2: BLOOD FRENZY") is squeezed to its line, and where
 that would pass the least squeeze (62%) it takes `card.note.rank_short`
 ("BLOOD 2": the family and step, without the rank's name), then is cut
-(`Fit.note`). The whole is in the card's inspect pane.
+(`Fit.note`). The footnotes that name a card (`card.note.replaces`,
+`shapes`, `shaped_by`) follow the same rule: squeezed, else their short form
+(`replaces_short`: no tier; `shapes_short`; `shaped_by_short`, which may be the
+same words), else the card's name cut with "..." (the game builds the short
+form for each cut name, so the verb stays wherever a language puts it). The
+whole is in the card's inspect pane.
 
 **Labels and footers** (W34, 2026-12-06): every other screen's text meets a
 translation's length by rule, in `ui_kit.lua` (the measuring is `fit.lua`):

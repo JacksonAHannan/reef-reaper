@@ -18,6 +18,7 @@ local Traits = require("traits")
 local Threat = require("threat")
 local Kit = require("ui_kit")
 local Lang = require("lang")
+local Fit = require("fit")
 local VIEW_W, VIEW_H, VOID, IVORY, MINT = app.VIEW_W, app.VIEW_H, app.VOID, app.IVORY, app.MINT
 local CORAL, AMBER, PANEL, VIOLET, tint, now = app.CORAL, app.AMBER, app.PANEL, app.VIOLET, app.tint, app.now
 local ROMAN, fx, ui, fonts = app.ROMAN, app.fx, app.ui, app.fonts
@@ -746,7 +747,7 @@ end
 -- icon), name, tier pips and text at its tier, and its footnote. Returns its
 -- frame. The pick and the Collection draw it (its variant comes from the
 -- layer: fx.CARD_SHADER).
-function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant, h, noteShort)
+function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, variant, h, noteShort, noteBuild, noteName)
     local def = Pool.def(id)
     local rarity = def.rarity or "common"
     local frame = ui.frameFor(id)
@@ -756,11 +757,12 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, v
     local creature = state and state.creatureId
     local text = (w <= ui.DRAFT_NARROW_W and Pool.short(id, creature, tier)) or Pool.text(id, creature, tier)
     -- A note with a short form (a family rank's "BLOOD 2: BLOOD FRENZY" and
-    -- "BLOOD 2") is always one line, which the text's room counts on
-    -- (fit.lua Fit.note; tools/loc fit): squeezed, else its short form, else
-    -- cut. Its whole is in the card's inspect pane.
+    -- "BLOOD 2"; "REPLACES GULPER III" and "REPLACES GULPER") is always one
+    -- line, which the text's room counts on (fit.lua Fit.note; tools/loc fit):
+    -- squeezed, else its short form, else (a note that names a card) the name
+    -- cut with "...", else cut. Its whole is in the card's inspect pane.
     local oneLine = note and noteShort and true or nil
-    if oneLine then note = ui.fitNote(fonts.small, note, noteShort, w - 36) end
+    if oneLine then note = ui.fitNote(fonts.small, note, noteShort, w - 36, noteBuild, noteName) end
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_COLOR[rarity] and Lang.t("rarity." .. rarity) or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
         title, text, ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
@@ -933,7 +935,17 @@ local function drawItemCard(state, i, id)
     local def = Pool.def(id)
     local new = Lang.t("card.note.new")
     local note, noteColor, noteAlpha = new, IVORY, 0.6
-    local noteShort                                  -- the rank note's short form (ui.drawItemFace)
+    local noteShort, noteBuild, noteName             -- the note's short form (ui.drawItemFace)
+    -- A note that names a card: its whole, and its short form (without the
+    -- tier, for REPLACES) built for the name as given, so a cut name keeps
+    -- the verb.
+    local function named(key, shortKey, card, extra)
+        local name = Lang.upper(Pool.name(card))
+        local whole
+        whole, noteShort, noteBuild = Fit.named(key, shortKey, name, extra)
+        noteName = name
+        return whole
+    end
     -- A slot card names its slot, or what it replaces (body.lua).
     local Body = require("body")
     local slot = Body.slot(id)
@@ -941,7 +953,8 @@ local function drawItemCard(state, i, id)
     local v0 = state.draft and state.draft.variants and state.draft.variants[i]
     local old = Body.replaces(state, id, v0)
     if old then
-        note, noteColor, noteAlpha = Lang.t("card.note.replaces", { card = Lang.upper(Pool.name(old)), tier = ROMAN[Pool.tier(state, old)] }), CORAL, 0.9
+        note, noteColor, noteAlpha = named("card.note.replaces", "card.note.replaces_short", old,
+            { tier = ROMAN[Pool.tier(state, old)] }), CORAL, 0.9
     end
     -- A card that ranks a family up says so (the item overhaul's preview):
     -- "VENOM 2: VIRULENCE".
@@ -956,6 +969,7 @@ local function drawItemCard(state, i, id)
                     local words = { family = Lang.upper(Families.name(f)), step = step, rank = Lang.upper(Families.rankName(r)) }
                     note, noteColor, noteAlpha = Lang.t("card.note.rank", words), AMBER, 0.75 + 0.25 * ui.wave(5)
                     noteShort = Lang.t("card.note.rank_short", words)
+                    noteBuild, noteName = nil, nil     -- (a rank note's whole is cut at its end)
                 end
             end
         end
@@ -965,11 +979,15 @@ local function drawItemCard(state, i, id)
     if note == new then
         if id == "twin_cannons" then
             for sid in pairs(require("shots").NOT_GLOB) do
-                if Pool.held(state, sid) then note, noteColor, noteAlpha = Lang.t("card.note.shapes", { card = Lang.upper(Pool.name(sid)) }), MINT, 0.8 end
+                if Pool.held(state, sid) then
+                    note, noteColor, noteAlpha = named("card.note.shapes", "card.note.shapes_short", sid), MINT, 0.8
+                end
             end
         elseif require("shots").NOT_GLOB[id] then
             local by = Pool.held(state, "twin_cannons") and "twin_cannons"
-            if by then note, noteColor, noteAlpha = Lang.t("card.note.shaped_by", { card = Lang.upper(Pool.name(by)) }), MINT, 0.8 end
+            if by then
+                note, noteColor, noteAlpha = named("card.note.shaped_by", "card.note.shaped_by_short", by), MINT, 0.8
+            end
         end
     end
     -- Its variant and tier (game.lua dressOffers): a levelled-up card says so.
@@ -978,7 +996,7 @@ local function drawItemCard(state, i, id)
     local tier = (d and d.tiers and d.tiers[i]) or 1
     local x, y = cardX(i), draftUI.cardY
     ui.drawItemFace(state, id, x, y, draftUI.cardW, tier, note, noteColor, noteAlpha, variant, draftUI.cardH,
-        noteShort)
+        noteShort, noteBuild, noteName)
     -- ...and its variant on the foot, above the tier ornament.
     if variant then ui.drawVariantMark(variant, x + draftUI.cardW / 2, ui.variantMarkY(y, draftUI.cardH)) end
 end

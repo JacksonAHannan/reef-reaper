@@ -16,10 +16,15 @@
 --   pick4        the four-card pick (the Third Eye): DRAFT_NARROW_W wide, a
 --                one-line footnote; a card's short text where it has one
 --   graft        a graft's card (ui.GRAFT_CARD), a one-line footnote
---   rank note, pick / pick4   a family rank's footnote ("BLOOD 2: BLOOD FRENZY")
---                on the pick's cards: always one line (fit.lua Fit.note), so the
---                texts above count it as one. It is squeezed, else its short
---                form ("BLOOD 2"), else cut: "over" is the cut ones.
+--   rank note, replaces note, shapes note, shaped-by note (each on pick and
+--                pick4)   a footnote on the pick's cards: a family rank's
+--                ("BLOOD 2: BLOOD FRENZY"), "REPLACES {card} {tier}", "SHAPES
+--                YOUR {card}", "SHAPED BY {card}". Each is always one line
+--                (fit.lua Fit.note), so the texts above count it as one. It is
+--                squeezed, else its short form ("BLOOD 2", "REPLACES {card}"),
+--                else a card's name cut with "...", else cut: "over" is the
+--                ones that lose more than a name's end (a rank note cut whole;
+--                a card's name cut).
 --   stat4        a stat upgrade on the four-card pick (no art)
 --   tooltip      the pick's inspect pane (ui.drawTooltip): a card's whole
 --                inspect (its text, the tiers to come, its family's bonus)
@@ -188,6 +193,40 @@ function Fit.rankNotes()
     return out
 end
 
+-- Every footnote that names a card, as ui_cards.lua drawItemCard builds them:
+-- "REPLACES {card} {tier}" for each card that can be replaced at each tier (a
+-- slot card), "SHAPES YOUR {card}" for each shot card the Twin Maws shapes,
+-- "SHAPED BY {card}" for the Twin Maws. Each { text, short, build, name }, in
+-- the language now set.
+function Fit.cardNotes(FitLib)
+    local Pool, Body, Shots = require("pool"), require("body"), require("shots")
+    local replaces, shapes, shapedBy = {}, {}, {}
+    local function add(list, key, shortKey, card, extra)
+        local name = Lang.upper(Pool.name(card))
+        local text, short, build = FitLib.named(key, shortKey, name, extra)
+        list[#list + 1] = { id = card, text = text, short = short, build = build, name = name }
+        return list[#list]
+    end
+    for _, slot in ipairs(Body.ORDER) do
+        for _, id in ipairs(Body.MEMBERS[slot]) do
+            for tier = 1, Pool.MAX_TIER do
+                add(replaces, "card.note.replaces", "card.note.replaces_short", id, { tier = Pool.ROMAN[tier] }).tier = tier
+            end
+        end
+    end
+    for _, sid in ipairs(Common.keys(Shots.NOT_GLOB)) do
+        add(shapes, "card.note.shapes", "card.note.shapes_short", sid)
+    end
+    add(shapedBy, "card.note.shaped_by", "card.note.shaped_by_short", "twin_cannons")
+    return replaces, shapes, shapedBy
+end
+
+-- The footnote rows (rank, replaces, shapes, shaped-by) on each pick.
+Fit.NOTE_ROWS = {}
+for _, kind in ipairs({ "rank note", "replaces note", "shapes note", "shaped-by note" }) do
+    for _, pick in ipairs({ "pick", "pick4" }) do Fit.NOTE_ROWS[#Fit.NOTE_ROWS + 1] = kind .. ", " .. pick end
+end
+
 -- A card's short text on a narrow pick, where it has one (pool.lua Pool.short).
 function Fit.shortText(e)
     return e.id and not e.key and require("pool").short(e.id, e.creature, e.tier) or nil
@@ -239,17 +278,21 @@ function Fit.measure(root, G, sets, g)
         -- (The game's fit.lua by its path: from here "fit" is this file.)
         local FitLib = assert(loadfile(root .. "/fit.lua"))()
         local font = { getWidth = function(_, s) return fonts.width(face, s) end }
-        local notes = Fit.rankNotes()
-        for _, room in ipairs({ { "rank note, pick", G.pickW - 36 }, { "rank note, pick4", G.narrowW - 36 } }) do
-            local how = { as_is = 0, squeezed = 0, short = 0, cut = 0 }
-            count(room[1], notes, function(e)
-                local shown, kind = FitLib.note(font, e.text, e.short, room[2])
-                local tw = fonts.width(face, shown)
-                local which = (kind == "full") and ((tw <= room[2]) and "as_is" or "squeezed") or kind
-                how[which] = how[which] + 1
-                return kind ~= "cut", shown .. " is wider than " .. room[2] .. " even squeezed"
-            end)
-            out[room[1]].how = how
+        local replaces, shapes, shapedBy = Fit.cardNotes(FitLib)
+        local groups = { { "rank note", Fit.rankNotes() }, { "replaces note", replaces }, { "shapes note", shapes },
+            { "shaped-by note", shapedBy } }
+        for _, grp in ipairs(groups) do
+            for _, room in ipairs({ { grp[1] .. ", pick", G.pickW - 36 }, { grp[1] .. ", pick4", G.narrowW - 36 } }) do
+                local how = { as_is = 0, squeezed = 0, short = 0, cut = 0 }
+                count(room[1], grp[2], function(e)
+                    local shown, kind = FitLib.note(font, e.text, e.short, room[2], e.build, e.name)
+                    local tw = fonts.width(face, shown)
+                    local which = (kind == "full") and ((tw <= room[2]) and "as_is" or "squeezed") or kind
+                    how[which] = how[which] + 1
+                    return kind ~= "cut", shown .. " is wider than " .. room[2] .. " even squeezed"
+                end)
+                out[room[1]].how = how
+            end
         end
         count("stat4", sets.stats, function(e)
             local room = math.floor((G.cardH - 20 - lh - 8 - G.statTop) / lh)
@@ -325,27 +368,28 @@ function Fit.run(root, words, opts)
         results[i] = Fit.measure(root, G, sets, g)
         boxes[i] = Fit.boxes(root, en, g)
     end
-    local function head()
+    local function head(wide)
         local s = string.format("  %-28s", "")
-        for _, g in ipairs(growths) do s = s .. string.format("%12s", g == 0 and "English" or string.format("+%d%%", g * 100 + 0.5)) end
+        for _, g in ipairs(growths) do s = s .. string.format("%" .. (wide or 12) .. "s", g == 0 and "English" or string.format("+%d%%", g * 100 + 0.5)) end
         io.write(s .. "\n")
     end
     io.write("\nCard texts overflowing (of the texts that layout draws):\n")
     head()
     local order = { "collection", "collection, with a variant", "pick", "pick, with a variant", "pick4", "pick4, with a variant",
-        "pick4, full text", "graft", "rank note, pick", "rank note, pick4", "stat4", "tooltip", "pane" }
+        "pick4, full text", "graft", "stat4", "tooltip", "pane" }
+    for _, n in ipairs(Fit.NOTE_ROWS) do order[#order + 1] = n end
     for _, name in ipairs(order) do
         local s = string.format("  %-28s", name)
         for i in ipairs(growths) do s = s .. string.format("%12s", results[i][name].over .. "/" .. results[i][name].total) end
         io.write(s .. "\n")
     end
-    io.write("\nFamily-rank footnotes, one line on a card (as is / squeezed / short form / cut):\n")
-    head()
-    for _, name in ipairs({ "rank note, pick", "rank note, pick4" }) do
+    io.write("\nFootnotes, one line on a card (as is / squeezed / short form / cut):\n")
+    head(16)
+    for _, name in ipairs(Fit.NOTE_ROWS) do
         local s = string.format("  %-28s", name)
         for i in ipairs(growths) do
             local h = results[i][name].how
-            s = s .. string.format("%12s", h.as_is .. "/" .. h.squeezed .. "/" .. h.short .. "/" .. h.cut)
+            s = s .. string.format("%16s", h.as_is .. "/" .. h.squeezed .. "/" .. h.short .. "/" .. h.cut)
         end
         io.write(s .. "\n")
     end

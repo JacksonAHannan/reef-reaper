@@ -54,6 +54,25 @@ return {
         t.eq(text, full); t.eq(kind, "cut", "no short form: the text is cut")
     end,
 
+    -- (A footnote that names a card, W39: the name is cut, the verb kept.)
+    ["a note that names a card cuts the name, not the verb, when its short form still does not hold"] = function(t)
+        -- 10 px a letter, the least squeeze 0.62: w = 150 holds 24 letters.
+        local function build(name) return "REPLACES " .. name end
+        local full, short, name = "REPLACES VENOM GLANDS III", "REPLACES VENOM GLANDS", "VENOM GLANDS"
+        local w = 25 * 10 * Fit.MIN_FIT + 1
+        local text, kind = Fit.note(font, full, short, w, build, name)
+        t.eq(text, full); t.eq(kind, "full")
+        w = 21 * 10 * Fit.MIN_FIT + 1
+        text, kind = Fit.note(font, full, short, w, build, name)
+        t.eq(text, short); t.eq(kind, "short", "the tier goes first")
+        w = 17 * 10 * Fit.MIN_FIT + 1
+        text, kind = Fit.note(font, full, short, w, build, name)
+        t.eq(kind, "cut"); t.eq(text, "REPLACES VENOM...", "the name is cut to the letters that hold, with the dots")
+        w = 10 * 10 * Fit.MIN_FIT + 1
+        text, kind = Fit.note(font, full, short, w, build, name)
+        t.eq(kind, "cut"); t.eq(text, short, "no cut name holds the verb as well: the plain cut (ui.fitPrintf) is left")
+    end,
+
     ["a block wraps if it can, squeezes when it must, and is cut at a whole line when nothing helps"] = function(t)
         local k, lines, shown = Fit.block(font, "ONE TWO THREE", 100, 40)
         t.eq(k, 1); t.eq(#lines, 2); t.eq(shown, "ONE TWO THREE", "the text untouched when it fits")

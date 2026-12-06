@@ -82,9 +82,13 @@ the game's pixel fonts:
   not fit to a column under the offers). Each also "with a variant", its pill
   on the card's foot. The footnote counted in the rooms above is one line; a
   family rank's ("BLOOD 2: BLOOD FRENZY") is made one (`Fit.note`: squeezed,
-  else its short form `card.note.rank_short`, else cut), and the rows
-  `rank note, pick` and `rank note, pick4` count the cut ones, with a table
-  of how many of the 21 notes are as is, squeezed, short or cut.
+  else its short form `card.note.rank_short`, else cut), and so are "REPLACES
+  {card} {tier}", "SHAPES YOUR {card}" and "SHAPED BY {card}" (squeezed, else
+  `card.note.replaces_short` / `shapes_short` / `shaped_by_short`, else the
+  card's name cut with "..."). The rows `rank note`, `replaces note`, `shapes
+  note` and `shaped-by note`, each on `pick` and `pick4`, count the cut ones
+  (for a card's name, a name cut), with a table of how many notes are as is,
+  squeezed, short or cut.
 - **Every other string with a box** in `lang/en.lua`'s meta (`width`,
   `lines`), as `check` measures it, by area.
 

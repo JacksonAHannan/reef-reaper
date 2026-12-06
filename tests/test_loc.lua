@@ -369,11 +369,68 @@ everything.]]
         local S = love.filesystem.load("source.lua")()
         local cards = S.read("ui_cards.lua")
         t.ok(cards:find('noteShort = Lang.t("card.note.rank_short", words)', 1, true), "the pick builds the short form")
-        t.ok(cards:find("if oneLine then note = ui.fitNote(fonts.small, note, noteShort, w - 36) end", 1, true), "and the face fits it")
+        t.ok(cards:find("if oneLine then note = ui.fitNote(fonts.small, note, noteShort, w - 36, noteBuild, noteName) end", 1, true),
+            "and the face fits it")
         t.ok(cards:find("if note and not oneLine then", 1, true), "the text's room counts one line for it")
         t.ok(cards:find('ui.fitPrintf(text, x + 18, y + foot - Say.height(fonts.small), w - 36, "center")', 1, true),
             "and the footnote draws it on its line, squeezed")
         t.ok(Lang.has("card.note.rank_short"), "the short form is in lang/en.lua")
+    end,
+
+    -- (W39: the footnotes that name a card, "REPLACES {card} {tier}", "SHAPES
+    -- YOUR {card}" and "SHAPED BY {card}", wrapped to two lines on a narrow
+    -- card for nearly every name while the fit counted one. They take the rank
+    -- note's rule: squeezed, else a short form (the tier gone), else the card's
+    -- name cut with "...", the verb kept.)
+    ["the footnotes that name a card are one line on a pick card, in English and 30% longer"] = function(t)
+        local Fit = require("tools.loc.fit")
+        local G = Fit.geometry(root())
+        local sets = { cards = {}, grafts = {}, stats = {} }
+        local en, long = Fit.measure(root(), G, sets, 0), Fit.measure(root(), G, sets, 0.3)
+        local Body = require("body")
+        local slotCards = 0
+        for _, list in pairs(Body.MEMBERS) do slotCards = slotCards + #list end
+        for _, row in ipairs(Fit.NOTE_ROWS) do
+            for _, r in ipairs({ en[row], long[row] }) do
+                local how = r.how
+                t.eq(how.as_is + how.squeezed + how.short + how.cut, r.total, row .. ": every note is drawn one of four ways")
+                t.eq(r.over, how.cut, row .. ": a cut note is the one that loses a name's end")
+            end
+        end
+        t.eq(en["replaces note, pick4"].total, slotCards * 3, "a replaces note for every slot card at every tier")
+        t.eq(en["shapes note, pick"].total, 2); t.eq(en["shaped-by note, pick"].total, 1)
+        -- The wider pick keeps the full footnote for most names; the narrow
+        -- one takes the short form or cuts the name, as said.
+        local wide, narrow = en["replaces note, pick"].how, en["replaces note, pick4"].how
+        t.ok(wide.as_is + wide.squeezed > narrow.as_is + narrow.squeezed, "the three-card pick keeps more of the whole")
+        t.ok(narrow.short > 0, "the narrow pick drops the tier from some")
+        -- The rank note's own rule stays: no English rank note is cut.
+        t.eq(en["rank note, pick4"].over, 0); t.eq(long["rank note, pick4"].over, 0)
+    end,
+
+    ["a footnote that names a card keeps its verb when the name is cut, and the short forms are shorter"] = function(t)
+        local Fit = require("tools.loc.fit")
+        Lang.setLanguage("en")
+        local replaces, shapes, shapedBy = Fit.cardNotes(require("fit"))
+        for _, list in ipairs({ replaces, shapes, shapedBy }) do
+            for _, n in ipairs(list) do
+                t.ok(#n.short <= #n.text, n.text .. " is not shorter than " .. n.short)
+                t.eq(n.build(n.name), n.short, "build(name) is the short form")
+            end
+        end
+        for _, n in ipairs(replaces) do t.eq(n.short, "REPLACES " .. n.name, "REPLACES's short form is the verb and the name: no tier") end
+        t.eq(shapes[1].short:sub(1, 7), "SHAPES ", "SHAPES's short form says SHAPES")
+    end,
+
+    ["a footnote that names a card reaches the card as one line, through the fit"] = function(t)
+        local S = love.filesystem.load("source.lua")()
+        local cards = S.read("ui_cards.lua")
+        for _, pair in ipairs({ { "card.note.replaces", "card.note.replaces_short" },
+            { "card.note.shapes", "card.note.shapes_short" }, { "card.note.shaped_by", "card.note.shaped_by_short" } }) do
+            t.ok(cards:find('named("' .. pair[1] .. '", "' .. pair[2] .. '"', 1, true), pair[1] .. " is built with its short form")
+            t.ok(Lang.has(pair[2]), pair[2] .. " is in lang/en.lua")
+        end
+        t.ok(cards:find("noteShort, noteBuild, noteName)", 1, true), "the pick hands its forms to the face")
     end,
 
     ["a card's short text is its own at that tier, for the narrow pick only"] = function(t)
