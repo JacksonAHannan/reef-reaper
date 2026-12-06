@@ -1,8 +1,8 @@
 -- Reef Reaper -- English, the source of every other language (format and key
--- names: lang/README.md). A starter set (2026-12-05) copied from cards.lua,
--- families.lua, tides.lua, milestones.lua and the settings in main.lua, which
--- still hold their own copies until the main.lua split moves them here.
--- tools/loc check --drift lists copies that no longer match.
+-- names: lang/README.md). The game reads its words from here: the data files
+-- (cards, grafts, creatures, the fish, tides, families, milestones and the
+-- rest) keep only ids and numbers, and look their words up when drawn. The
+-- screens' own text is still moving; tools/loc/left.lua counts what is left.
 
 return {
     lang = "en",

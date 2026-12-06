@@ -19,8 +19,12 @@ every one with its file and line.
 
 It is a heuristic. It can keep an internal label (a family id such as `VENOM`
 used as a value) and miss single lower-case words and text drawn in art.
-`dev.lua`, `conf.lua`, `version.lua`, `build.lua`, `pacelog.lua` and the
-localisation modules are skipped.
+`dev.lua`, `ui_dev.lua` (the dev overlay), `conf.lua`, `version.lua`,
+`build.lua`, `pacelog.lua` and the localisation modules are skipped.
+
+`tools/loc/left.lua` records each file's count; `tests/test_loc.lua` fails
+when a file has more, so new player text goes through `lang/en.lua`. Lower a
+file's number when its text moves.
 
 ## export and import: the translator's TSV
 
@@ -53,8 +57,9 @@ its context.
 
 With no codes it checks English, every `lang/<code>.lua` present and `qps`.
 Exit code 1 when there is an error. `--drift` also lists English strings that
-no game file spells out (copies that changed while both exist). `--all` prints
-every finding.
+no game file spells out (it was for the starter set's copies; now that the
+data files' words live only in `en.lua`, it lists nearly all of them).
+`--all` prints every finding.
 
 ## The fonts, and how coverage is read
 

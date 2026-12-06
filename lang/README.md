@@ -4,9 +4,14 @@ Player text by key, in English and the sixteen languages of 1.0. `lang.lua`
 (repo root) reads these files; `tools/loc/` measures, exports, imports and
 checks them (see [tools/loc/README.md](../tools/loc/README.md)).
 
-**State (2026-12-05):** `en.lua` is a starter set copied from the data files
-and the settings. Nothing in the game reads it yet, and there are no
-translations: they come after content lock.
+**State (2026-12-05):** the game reads `en.lua` (the main.lua split, Part 2).
+Every data file's words have moved: cards, grafts, creatures, fish, bosses,
+champions, tides, the descent, families, milestones, achievements, tips,
+Threat, the Workshop, fusions, body parts, stat buffs, themed waves, the
+settings and the credits; the data keeps ids and numbers. The screens' own
+text (`ui_*.lua`, `inspect.lua`, `fx_*.lua`) is still moving:
+`tools/loc/left.lua` counts it, and `tests/test_loc.lua` lets no file gain
+any. There are no translations yet: they come after content lock.
 
 ## Using it
 
@@ -61,19 +66,34 @@ and `fa`, and 1, 21, 31 … in `ru`.
 
 | Key | Holds |
 |---|---|
-| `card.<id>.name`, `card.<id>.text.<tier>` | a card |
-| `card.<id>.alt.<creature>.<tier>` | a card's text for one creature |
-| `family.<id>.name`, `boss.<id>.name` | names used inside other strings |
-| `tide.<id>.name` / `danger` / `reward` / `danger_short` / `reward_short` | a tide; `…_no_banish` for a new player's reward |
-| `milestone.<id>.name` / `text`, `perk.<id>.name` / `text`, `system.<id>.name` | goals and what they open |
-| `settings.title`, `settings.tab.<tab>` | the settings panel |
-| `setting.<row>.label` / `help`, `setting.value.<value>` | its rows |
-| `list.and`, `list.comma` | joining names into a list |
-| `<screen>.<what>` (`shop.levels_to_spend`) | a screen's own text |
+| Key | Holds | Read through |
+|---|---|---|
+| `card.<id>.name`, `card.<id>.text.<tier>` | a card | `Pool.name`, `Pool.text` |
+| `card.<id>.alt.<creature>.<tier>` | a card's text for one creature | `Pool.text` |
+| `card.<id>.refund.<creature>.<tier>` | a creature's dash-refund line, `{dash}` from `dash.*` | `Cards.refundLine` |
+| `variant.<key>.name` / `job` / `short` | a card's variant | `Cards.variantName` … |
+| `graft.<creature>.<path>[.<variant>].name` / `text` | a graft | `Pool.name`, `Pool.text` |
+| `family.<id>.name`, `family.<id>.rank.<step>.name` / `text` | families and their ranks | `Families.name`, `rankName`, `rankText` |
+| `boss.<kind>.name`, `champion.<id>.name` / `blurb` | bosses and champions | `Boss.name`, `Champions.name` … |
+| `creature.<id>.name` / `blurb` / `unlock`, `creature.<id>.<part>_note` | the creatures | `Creatures.name` … |
+| `fish.<kind>.name` / `book` | the fish and the fish book | `Game.fishName`, `Fishbook.text` |
+| `tide.<id>.name` / `danger` / `reward` / `danger_short` / `reward_short` | a tide; `…_no_banish` for a new player's reward | `Tides.name` … |
+| `descent.<id>.name` / `cost` / `gain…` | the descent's choices | `Descent.name` … |
+| `theme.<id>.name` / `blurb`, `biome.<id>.name` / `blurb` | themed waves, each depth's banner | `Waves.themeName` … |
+| `threat.level.<n>.name`, `threat.rule.<id>.name` / `short` / `text` | Threat | `Threat.name`, `ruleName` … |
+| `milestone.<id>.name` / `text`, `perk.<id>.name` / `text`, `system.<id>.name` | goals and what they open | `Milestones.name` … |
+| `achievement.<id>.name` / `desc` | Steam achievements | `Achievements.name`, `desc` |
+| `tip.<id>.title` / `text` | first-time tips, `{dash}` etc. the player's buttons | `Tips.title`, `Tips.text` |
+| `workshop.<id>.name` / `text`, `fusion.<id>.name` / `text`, `part.<id>.name` / `job` | the Workshop, fusions, body parts | `Workshop.name`, `Fuse.name`, `Body.name` … |
+| `statbuff.<key>.name` / `short` / `text` | a level's stat buffs | `StatBuffs.name` … |
+| `settings.title`, `settings.tab.<tab>`, `settings.footer` | the settings panel | `ui.settingsTabLabel` |
+| `setting.<row>.label` / `help`, `setting.value.<value>` | its rows | `ui.settingLabel`, `ui.settingHelp` |
+| `music.<id>.name` / `style`, `credits.…` | songs, credits | `Settings.musicName` … |
+| `list.and`, `list.comma` | joining names into a list | `Lang.list` |
+| `<screen>.<what>` (`shop.levels_to_spend`, `inspect.dormant_under`) | a screen's own text | |
 
-For the areas still to move, follow the same shape: `creature.<id>.…`,
-`graft.<id>.…`, `keystone.<id>.…`, `stat.<id>.…`, `tip.<id>`, `fish.<id>.…`,
-`workshop.<id>.…`, `hud.…`, `title.…`, `collection.…`, `records.…`.
+For the screens still to move, follow the same shape: `hud.…`, `title.…`,
+`collection.…`, `shop.…`, `inspect.…`, `summary.…`.
 
 ## Writing a string
 
@@ -116,8 +136,14 @@ existing pattern needs only its line in `strings`.
 | `sample` | values to measure placeholders with, `{ family = "Venom" }` |
 
 The `width` boxes for cards and settings were read from `drawCardShell` and
-`ui.drawSettingsBody`. The other `max` figures are starting guesses: measure
-them as each screen moves.
+`ui.drawSettingsBody`; a card's text holds 7 lines above a variant's pill,
+and a graft's card 8 of 204 px (as `tests/test_layout.lua` measures them).
+The other `max` figures are starting guesses: measure them as each screen
+moves.
+
+A rule that decides by a card's words (`CardFx.canCause`, the Tiger's
+first-pick guarantee) reads them with `Lang.english`, so no translation can
+change what it decides.
 
 ## `<code>.lua`
 
@@ -160,8 +186,9 @@ English accented, about 35% longer, in brackets: `[VÉÉNÖÖM …]`.
 3. **A card's text:** try `card.<id>.alt.<creature>.<tier>` with `Lang.has`,
    else `card.<id>.text.<tier>`.
 4. **Move, don't copy.** As a string moves into `en.lua`, remove it from its
-   data file. Until then `tools/loc check --drift` lists copies that differ.
-   `tools/loc extract` counts what is left.
+   data file. `tools/loc extract` counts what is left, and
+   `tools/loc/left.lua` holds the count a file may not exceed: lower it as a
+   slice moves text. (Done for the data files; the screens are moving.)
 5. **Replace `..` joins and ad-hoc plurals** with one sentence each
    (`shop.parts_grow` and `shop.levels_to_spend` show how).
 6. **Replace `:upper()` on player text** with `Lang.upper`, after filling.
