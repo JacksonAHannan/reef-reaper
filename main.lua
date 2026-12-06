@@ -12386,38 +12386,32 @@ local function drawWaveClear(state)
 end
 
 -- Draft screen -------------------------------------------------------------
--- After a wave: one item pick per banked level, then (after a boss) one
--- from its rare and epic spoils (research/items-design.md). Two cards (three
--- with the Third Eye), three buttons (reroll from a per-run supply, a level
--- for a chitin layer, skip), and under them the row of held items: pick one
--- there to upgrade it a tier instead (the user's idea, 2026-11-29). Focus
--- 1-4 is a card, 5-7 a button, 8 the row. Choices are refused for a moment
--- after a draft opens, so a Dash or Bomb press meant for the last fish never
--- takes a card by accident.
+-- After a wave: one stat upgrade pick per banked level (statbuffs.lua);
+-- after a boss, a pick of its parts to graft (grafts.lua). Items are bought
+-- in the shop: play opens no item pick (game.lua openDraft). Two cards (up
+-- to four with the Third Eye), three buttons (reroll from a per-run supply,
+-- banish, skip). Focus 1-4 is a card, 5-7 a button. Choices are refused for
+-- a moment after a draft opens, so a Dash or Bomb press meant for the last
+-- fish never takes a card by accident.
 local DRAFT_LOCK = 0.45
 local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also sizes the buttons
 -- The buttons' focus slots come after the cards (up to four, with the Third
 -- Eye from the Workshop), left to right: reroll, banish, skip.
 -- The buttons: reroll, banish (the card last in focus; it was REGROW
 -- CHITIN until skip took that over, 2026-11-30), skip.
-local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP, DRAFT_ROW = 5, 6, 7, 8
-local ROW_Y = 616                   -- the held-items row (the upgrade row)
+local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP = 5, 6, 7
 local BTN_H, BTN_Y = 58, 476
 ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y = 500, BTN_Y + BTN_H + 10       -- (a first-time tip: under the buttons, clear of the stats)
 ui.DRAFT_NARROW_W = 180                                          -- a card of the four-card stat pick
 ui.GRAFT_CARD = { w = 240, gap = 16, h = 384, y = 148, btnY = 552 }
--- An item pick's cards (gap4: four of them, with the Third Eye): wide and tall
--- enough that every item's text clears its footnote and variant label
--- (tests/test_layout.lua).
-ui.ITEM_CARD = { w = 296, gap = 30, gap4 = 12, h = 352, y = 124, btnY = 488 }
 local RARITY_TEXT = { common = "COMMON", rare = "RARE", epic = "EPIC", keystone = "KEYSTONE", graft = "GRAFT" }
 local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, graft = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
-    lift = { 0, 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0, 0 },
-    pressAt = { -9, -9, -9, -9, -9, -9, -9, -9 },
-    cards = 2, cardW = CARD_W, gap = CARD_GAP, rowId = nil, cx = VIEW_W / 2, btnW = CARD_W,
+    lift = { 0, 0, 0, 0, 0, 0, 0 }, pulse = { 0, 0, 0, 0, 0, 0, 0 },
+    pressAt = { -9, -9, -9, -9, -9, -9, -9 },
+    cards = 2, cardW = CARD_W, gap = CARD_GAP, cx = VIEW_W / 2, btnW = CARD_W,
     cardH = CARD_H, cardY = CARD_Y, btnY = BTN_Y }
 
 -- Two or three cards at full width, or four narrower ones.
@@ -12452,28 +12446,21 @@ local function syncDraftUI()
         draftUI.lastCard = 1                  -- the card BANISH takes: the last one in focus
         draftUI.denied = nil
         draftUI.cards = math.max(2, n)
-        draftUI.rowId = nil
-        local I = ui.ITEM_CARD
-        draftUI.cardW, draftUI.gap = I.w, (n >= 4) and I.gap4 or I.gap
-        draftUI.cx, draftUI.btnW = VIEW_W / 2, CARD_W
-        draftUI.cardH, draftUI.cardY, draftUI.btnY = I.h, I.y, I.btnY
         -- A stat pick is laid out like the shop: the body's side on the left
         -- (the owner, 2026-12-01), the cards and buttons right of it.
         -- (A graft pick too, its graft previewed on the creature: the owner,
         -- 2026-12-03.)
-        if game.draft and (game.draft.kind == "stat" or game.draft.kind == "graft") then
-            draftUI.cardW = (n >= 4) and ui.DRAFT_NARROW_W or 224
-            draftUI.gap = (n >= 4) and 10 or 20
-            draftUI.cx = math.floor((ui.BODY_W + VIEW_W) / 2)
-            draftUI.btnW = 224
-            draftUI.cardH, draftUI.cardY, draftUI.btnY = CARD_H, CARD_Y, BTN_Y
-            -- A graft's text runs long: a wider, taller card, lower (its
-            -- crown clear of the heading), the buttons under it.
-            if game.draft.kind == "graft" then
-                local G = ui.GRAFT_CARD
-                draftUI.cardW, draftUI.gap = G.w, G.gap
-                draftUI.cardH, draftUI.cardY, draftUI.btnY = G.h, G.y, G.btnY
-            end
+        draftUI.cardW = (n >= 4) and ui.DRAFT_NARROW_W or 224
+        draftUI.gap = (n >= 4) and 10 or 20
+        draftUI.cx = math.floor((ui.BODY_W + VIEW_W) / 2)
+        draftUI.btnW = 224
+        draftUI.cardH, draftUI.cardY, draftUI.btnY = CARD_H, CARD_Y, BTN_Y
+        -- A graft's text runs long: a wider, taller card, lower (its
+        -- crown clear of the heading), the buttons under it.
+        if game.draft and game.draft.kind == "graft" then
+            local G = ui.GRAFT_CARD
+            draftUI.cardW, draftUI.gap = G.w, G.gap
+            draftUI.cardH, draftUI.cardY, draftUI.btnY = G.h, G.y, G.btnY
         end
         ui.DRAFT_TIP_Y = draftUI.btnY + BTN_H + 10
     end
@@ -12489,35 +12476,10 @@ local function draftMove(dx, dy)
     end
 end
 
--- The upgrade row: the held items below III, and the one dx steps from id.
-local function rowStep(id, dx)
-    local list = Pool.upgradeable(game)
-    if #list == 0 then return nil end
-    local at = 1
-    for i, other in ipairs(list) do if other == id then at = i end end
-    if not id then return list[1] end
-    return list[math.max(1, math.min(#list, at + dx))]
-end
-
 draftMoveInner = function(dx, dy)
     syncDraftUI()
     local n = #game.draft.offers
     local f = draftUI.focus
-    if f == DRAFT_ROW then
-        if dy < 0 then
-            draftUI.focus = draftButtons()[2]           -- (BANISH; SKIP while there is none)
-        elseif dx ~= 0 then
-            draftUI.rowId = rowStep(draftUI.rowId, dx)
-            draftUI.pulse[DRAFT_ROW] = 1
-            Sound.play("hit", 1.6)
-        end
-        return
-    end
-    if f >= DRAFT_REROLL and dy > 0 and game:canDraftUpgrade() then
-        draftUI.focus = DRAFT_ROW
-        draftUI.rowId = rowStep(draftUI.rowId, 0)
-        return
-    end
     local list = draftButtons()
     if f < DRAFT_REROLL then
         if dy > 0 then
@@ -12577,35 +12539,11 @@ local function draftActivate(which)
         ui.spin = 1.4
         return
     end
-    if which < DRAFT_REROLL or which == DRAFT_ROW then
-        local ok, id, tier
-        local ccx, ccy
-        if which == DRAFT_ROW then
-            if not draftUI.rowId then return end
-            ok, id, tier = game:draftUpgrade(draftUI.rowId)
-            if not ok then deny(DRAFT_ROW); return end
-            ccx, ccy = VIEW_W / 2, ROW_Y
-        else
-            ok, id = game:draftPick(which)
-            if not ok then return end
-            tier = 1
-            ccx, ccy = cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2
-        end
-        Effects.gore(ccx, ccy, 2.5, Effects.ui)
+    if which < DRAFT_REROLL then
+        -- A boss's part (it announces itself: the "graft" event).
+        if not game:draftPick(which) then return end
+        Effects.gore(cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2, 2.5, Effects.ui)
         ui.spin = 1.4                                  -- the backdrop whirls
-        local p = game.player
-        local px, py = p.x + p.w / 2, p.y + p.h / 2
-        local def = Pool.def(id)
-        if def and not def.graft then                  -- (a graft announces itself: the "graft" event)
-            -- A new item, or one upgraded: its name and tier.
-            local up = tier > 1
-            local v = game.variants and game.variants[id]
-            if which ~= DRAFT_ROW then tier = math.max(1, Pool.tier(game, id)) end   -- it may have come levelled up
-            toast = { text = (v and (Cards.VARIANTS[v].name .. " ") or "") .. def.name:upper() .. " " .. (ROMAN[tier] or ""),
-                color = up and AMBER or MINT, t0 = now() }
-            Sound.play(up and "bombready" or "shieldup")
-            Effects.spawn(px, py, up and 28 or 18, up and AMBER or MINT, 180, 3)
-        end
     elseif which == DRAFT_REROLL then
         if game:draftReroll() then
             Sound.play("pickup")
@@ -12648,8 +12586,6 @@ local function draftKey(key)
     elseif key == "return" then draftActivate()
     elseif key == "1" or key == "2" or key == "3" or key == "4" then
         if tonumber(key) <= #game.draft.offers then draftActivate(tonumber(key)) end
-    elseif key == "u" and game:canDraftUpgrade() then
-        draftUI.focus, draftUI.rowId = DRAFT_ROW, rowStep(draftUI.rowId, 0)
     elseif key == "r" then draftActivate(DRAFT_REROLL)
     elseif key == "i" then                               -- inspect: a tooltip on the focused thing
         ui.insp.padOn = not ui.insp.padOn
@@ -13296,7 +13232,7 @@ function ui.variantChips(it, x, y, w, measure)
     return cy + chipH - y + 8
 end
 
--- An offered item: its card face.
+-- An offered graft: its card face (drawn as an item's).
 local function drawItemCard(state, i, id)
     local def = Pool.def(id)
     local note, noteColor, noteAlpha = "NEW", IVORY, 0.6
@@ -13446,7 +13382,6 @@ end
 
 local function drawDraft(state)
     syncDraftUI()
-    if draftUI.focus == DRAFT_ROW and not draftUI.rowId then draftUI.rowId = rowStep(nil, 0) end   -- the spoils' row
     -- BANISH takes the card last in focus (by keys, stick or mouse).
     local nOffers = state.draft and #state.draft.offers or 0
     if type(draftUI.focus) == "number" and draftUI.focus < DRAFT_REROLL then draftUI.lastCard = draftUI.focus end
@@ -13454,54 +13389,31 @@ local function drawDraft(state)
     draftUI.held = Traits.familyCounts(state)
     ui.backdrop("draft", 0.9)
     local d = state.draft
-    local boss = d.kind == "boss"
-    local molt = d.kind == "molt"
-    local hx, hw = 0, VIEW_W                -- the header's span
+    local hx, hw = ui.BODY_W, VIEW_W - ui.BODY_W          -- the header's span
     if d.kind == "stat" then
-        hx, hw = ui.BODY_W, VIEW_W - ui.BODY_W
         local f = draftUI.focus
         local kind = (type(f) == "number" and f < DRAFT_REROLL) and d.offers[f] or nil
         ui.drawBodySide(state, kind and ui.statPreview(state, kind) or nil)
-    elseif d.kind == "graft" then
-        hx, hw = ui.BODY_W, VIEW_W - ui.BODY_W
+    else
         local f = draftUI.focus
         local id = (type(f) == "number" and f < DRAFT_REROLL) and d.offers[f] or nil
         ui.drawBodySide(state, nil, nil, nil, id)
     end
 
-    if molt then
-        -- The molt's banner: it swells in over its first half second.
-        local k = settings.reducedMotion and 1 or math.min(1, (now() - (fx.moltAt or 0)) / 0.5)
-        local s = 1 + 0.35 * (1 - k) ^ 2
-        love.graphics.push()
-        love.graphics.translate(VIEW_W / 2, 74)
-        love.graphics.scale(s, s)
-        love.graphics.setFont(fonts.big)
-        ui.heading("THE MOLT", -VIEW_W / 2, -34, VIEW_W, MINT, AMBER, 4)
-        love.graphics.pop()
-    else
-        love.graphics.setFont(fonts.mid)
-        ui.heading("WAVE " .. state.wave .. " DEVOURED", hx, 52, hw, AMBER, CORAL, 4)
-    end
+    love.graphics.setFont(fonts.mid)
+    ui.heading("WAVE " .. state.wave .. " DEVOURED", hx, 52, hw, AMBER, CORAL, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
-    local sub = "THE BOSS'S SPOILS: A RARE OR EPIC ITEM"
-    if molt then
-        local next = Waves.SECTORS[Waves.sector(state.wave + 1)] or "deep"
-        sub = "YOU GROW INTO THE " .. next:upper()   -- short: a focused card of four swells up beside it
-    elseif (state.tierUp or 0) > 0 then
+    local sub
+    if (state.tierUp or 0) > 0 then
         sub = "THE DEEP DARK'S GIFT: EVERY CARD A TIER HIGHER"
     elseif d.kind == "graft" then
         sub = (state.graft and state.graft.path) and "ITS BODY BREAKS: GROW YOUR GRAFT ONE WAY"
             or "ITS BODY BREAKS: GRAFT ONE OF ITS PARTS"
-    elseif d.kind == "stat" then
+    else
         local left = state.levelsBanked or 1
         sub = (left > 1) and string.format("YOU GREW: CHOOSE A STAT UPGRADE  (%d LEVELS TO SPEND)", left)
             or "YOU GREW: CHOOSE A STAT UPGRADE"
-    elseif not boss then
-        local left = state.levelsBanked or 1
-        sub = (left > 1) and string.format("GROW: CHOOSE AN ITEM  (%d LEVELS TO SPEND)", left)
-            or "GROW: CHOOSE AN ITEM"
     end
     -- (Clear of the focused card's rim, which rises over the cards' top: the owner,
     -- 2026-12-04, text collided here.)
@@ -13564,57 +13476,17 @@ local function drawDraft(state)
     else
         drawButton(DRAFT_REROLL, "REROLL", "PICK REROLLS: " .. rr, rr > 0, rr > 0 and AMBER or CORAL)
     end
-    local bn = state.banishes or 0
-    if not Game.opened(state, "banish") then            -- (not open yet: no button)
-    elseif d.kind == "stat" or d.kind == "graft" then
+    if Game.opened(state, "banish") then                 -- (not open yet: no button)
         drawButton(DRAFT_BANISH, "BANISH", (d.kind == "graft") and "NOT FOR GRAFTS" or "NOT FOR STATS", false, IVORY)
-    else
-        drawButton(DRAFT_BANISH, "BANISH", bn .. " LEFT THIS RUN", bn > 0, bn > 0 and CORAL or IVORY)
     end
     -- Skip: a missing layer mended.
     local reward = game:skipReward()
     local skipDetail = (reward == "chitin") and "+1 CHITIN LAYER" or "NOTHING"
     drawButton(DRAFT_SKIP, "SKIP", skipDetail, true, (reward == "chitin") and MINT or IVORY)
-
-    -- The held items: the upgrade row. In focus, the item's next tier shows
-    -- above it; out of focus, how to get there. (Not on a stat pick: its
-    -- body's side shows them.)
-    local rowFocus = draftUI.focus == DRAFT_ROW and draftUI.rowId
     love.graphics.setFont(fonts.small)
-    if d.kind == "stat" or d.kind == "graft" then
-        -- (nothing here: the body's side shows what is grown)
-    elseif rowFocus then
-        local id = draftUI.rowId
-        local next = Pool.tier(state, id) + 1
-        love.graphics.setColor(tint(AMBER, 1))
-        love.graphics.printf("UPGRADE " .. Pool.def(id).name:upper() .. " TO " .. ROMAN[next] .. " INSTEAD",
-            0, 544, VIEW_W, "center")
-        love.graphics.setFont(fonts.body)
-        love.graphics.setColor(tint(IVORY, 0.9))
-        love.graphics.printf(Pool.text(id, state.creatureId, next), 60, 566, VIEW_W - 120, "center")
-    else
-        local d = state.draft
-        local fv = d and d.variants and type(draftUI.focus) == "number" and d.variants[draftUI.focus]
-        local lineY = draftUI.btnY + BTN_H + 6             -- (under the buttons)
-        if fv then
-            local c = fx.VARIANT_COLOR[fv]
-            if fv == "negative" then c = IVORY end
-            love.graphics.setColor(c[1], c[2], c[3], 1)
-            love.graphics.printf(fx.variantText(fv):upper(), 40, lineY, VIEW_W - 80, "center")
-        elseif draftUI.focus == DRAFT_BANISH and d and d.kind ~= "stat" and d.offers[draftUI.lastCard or 1] then
-            love.graphics.setColor(tint(CORAL, 1))
-            love.graphics.printf("BANISH " .. Pool.def(d.offers[draftUI.lastCard or 1]).name:upper()
-                .. ": GONE FOR THE REST OF THE RUN, A NEW CARD IN ITS PLACE", 40, lineY, VIEW_W - 80, "center")
-        else
-            love.graphics.setColor(tint(IVORY, 0.6))
-            local hint = game:canDraftUpgrade() and "YOUR ITEMS  (DOWN OR U: UPGRADE ONE INSTEAD)" or "YOUR ITEMS"
-            love.graphics.printf(hint, 0, lineY, VIEW_W, "center")
-        end
-    end
-    if d.kind ~= "stat" and d.kind ~= "graft" then drawIconRow(state, ROW_Y, VIEW_W - 120, ui.heldItems(state), rowFocus or nil) end
 
-    -- What can be inspected here (inspect.lua): the cards, the buttons, the
-    -- items grown. A pad's inspect (Y / Triangle) shows the focused one's.
+    -- What can be inspected here (inspect.lua): the cards and SKIP (the body's
+    -- side shows what is grown). A pad's inspect (Y / Triangle) shows the focused one's.
     for i, id in ipairs(d.offers or {}) do
         local tier, v = (d.tiers and d.tiers[i]) or 1, d.variants and d.variants[i]
         ui.inspectable("card" .. i, cardX(i), draftUI.cardY, draftUI.cardW, draftUI.cardH, function()
@@ -13626,27 +13498,17 @@ local function drawDraft(state)
         return { title = "SKIP", color = IVORY, sub = "PASS ON THIS PICK",
             lines = { { text = (game:skipReward() == "chitin") and "Mends a missing chitin layer." or "Nothing else.", color = IVORY } } }
     end)
-    local held = (d.kind ~= "stat" and d.kind ~= "graft") and ui.heldItems(state) or {}
-    if #held > 0 then
-        local step = math.min(76, (VIEW_W - 120) / #held)
-        local hx0 = VIEW_W / 2 - step * (#held - 1) / 2
-        for i, id in ipairs(held) do
-            local tier, v = Pool.tier(state, id), state.variants and state.variants[id]
-            ui.inspectable("row:" .. id, hx0 + (i - 1) * step - step / 2 + 4, ROW_Y - 30, step - 8, 74,
-                function() return Inspect.card(state, id, tier, v) end)
-        end
-    end
     if ui.insp.padOn then
         local f = draftUI.focus
         ui.insp.padKey = (type(f) == "number" and f < DRAFT_REROLL and ("card" .. f))
-            or (f == DRAFT_SKIP and "skip") or (f == DRAFT_ROW and draftUI.rowId and ("row:" .. draftUI.rowId)) or nil
+            or (f == DRAFT_SKIP and "skip") or nil
     end
 end
 
 -- The mouse on the draft (2026-11-29; the menus already took it): hovering
--- a card, a button or a held item focuses it, as the arrows do; a click takes
--- it, held back for DRAFT_LOCK like the keys. ui.draftHit mirrors the layout
--- of drawDraft and drawIconRow, unscaled (a focused card's swell is small).
+-- a card or a button focuses it, as the arrows do; a click takes it, held
+-- back for DRAFT_LOCK like the keys. ui.draftHit mirrors the layout of
+-- drawDraft, unscaled (a focused card's swell is small).
 function ui.draftHit(mx, my)
     local d = game and game.draft
     if not d then return nil end
@@ -13661,33 +13523,20 @@ function ui.draftHit(mx, my)
         local x = buttonX(which)
         if vx >= x and vx <= x + buttonW() and vy >= draftUI.btnY and vy <= draftUI.btnY + BTN_H then return which end
     end
-    local ids = ui.heldItems(game)
-    if #ids > 0 and vy >= ROW_Y - 30 and vy <= ROW_Y + 44 then
-        local step = math.min(76, (VIEW_W - 120) / #ids)
-        local x0 = VIEW_W / 2 - step * (#ids - 1) / 2
-        for i, id in ipairs(ids) do
-            if math.abs(vx - (x0 + (i - 1) * step)) <= step / 2 then
-                -- Only an item below III can be upgraded.
-                if game:canDraftUpgrade() and Pool.tier(game, id) < Pool.MAX_TIER then return DRAFT_ROW, id end
-                return nil
-            end
-        end
-    end
     return nil
 end
 
-function ui.draftHover(which, id)
-    local changed = draftUI.focus ~= which or (which == DRAFT_ROW and draftUI.rowId ~= id)
+function ui.draftHover(which)
+    local changed = draftUI.focus ~= which
     draftUI.focus = which
-    if which == DRAFT_ROW then draftUI.rowId = id end
     if changed then
         draftUI.pulse[which] = 1
         Sound.play("hit", 1.6)
     end
 end
 
-function ui.draftClick(which, id)
-    ui.draftHover(which, id)
+function ui.draftClick(which)
+    ui.draftHover(which)
     draftActivate(which)
 end
 
@@ -18830,7 +18679,7 @@ function love.update(dt)
             fx.barPop = math.min(1, fx.barPop + 0.35)
         end
     end
-    for i = 1, DRAFT_ROW do
+    for i = 1, DRAFT_SKIP do
         local target = (draftUI.focus == i) and 1 or 0
         draftUI.lift[i] = draftUI.lift[i] + (target - draftUI.lift[i]) * math.min(1, dt * 14)
         draftUI.pulse[i] = math.max(0, draftUI.pulse[i] - dt * 3.5)
