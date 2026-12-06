@@ -232,6 +232,7 @@
 --   ink_gut          a pink coiled gut with lumps of ink, spewing a puff of it
 --   ink_bladder      a dark ink sac in a steel sheath, its ink spilling out
 --   toxic_hide       a cracked chitin scute bursting violet venom
+--   fevered_hide     a broken scute baring raw fevered flesh, heat rising
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -346,6 +347,7 @@ return {
             "ink_gut",
             "ink_bladder",
             "toxic_hide",
+            "fevered_hide",
         }, frames = {
             {
                 "................",
@@ -5908,6 +5910,24 @@ return {
                 "..bddh0hcccbbb..",
                 "...bbh0hbbbb....",
                 "......h.........",
+            },
+            {
+                ".........r..r...",
+                "..........r..r.r",
+                ".........s..s..s",
+                "....bbbbbbbb....",
+                "...beeeeeeeddb..",
+                "..beeedddddaaab.",
+                ".beedddddaapqssr",
+                "beedddddapqsstsr",
+                "beddddaqssHIHsgr",
+                "bedddaqssssHsgsr",
+                "bdddddaqsssgggsr",
+                ".bdddaqrsssssgr.",
+                "..bdddaqrrrrrr..",
+                "...bddearrrr....",
+                "....bbbb....db..",
+                "............bdb.",
             },
         } },
     },

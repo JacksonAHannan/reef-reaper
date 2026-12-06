@@ -1312,6 +1312,14 @@ with the music. Bosses go further.
      Icon: the cracked scute with its venom burst. Its fish measure
      0.57. Weakest: the venom cloud is small against the scute; the
      mist puffs are faint.
+   - Progress (2026-12-05): **fevered_hide done** (`card_hd_32` frame 3,
+     `icons_items` frame 310, its `art =` removed; the commit that adds
+     this line). Toxic Hide's scute with a jagged hole broken out of it,
+     raw fevered flesh flushed magenta and veined violet in the hole,
+     heat rising over the rim, shards falling; a triggerfish and an
+     anthias poisoned with welts in pairs. Icon: the scute broken open
+     at the lower right, flesh bared, heat rising. Its fish measure
+     0.52. Weakest: the heat strands are thin; the shards are small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

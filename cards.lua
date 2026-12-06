@@ -831,7 +831,6 @@ Cards.DEFS = {
     },
     fevered_hide = {
         name = "Fevered Hide", part = "HIDE", family = "VENOM", rarity = "rare",
-        art = "maddening_toxin",                     -- (its pictures, borrowed until its own are drawn)
         requires = "poison",
         text = {
             "While you're missing a chitin layer, each poison stack you apply counts as 2.",

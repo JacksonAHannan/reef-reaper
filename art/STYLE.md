@@ -3212,6 +3212,20 @@ rebuilding the item set, so it may be redesigned.
     and a damselfish 22x9 on the right, each poisoned with venom welts
     and wisps). A plate with curved seams read as a striped planet; a
     bevelled hexagon reads as armour.
+    fevered_hide (`card_hd_32` frame 3; toxic_hide's scute, a layer
+    missing: a jagged hole broken out of it, its upper-left lip
+    `mint_deep` with a `coral_deep` and `coral_dark` shadow on the
+    flesh, its far wall lit `mint_light`; raw flesh in it, `coral` and
+    `coral_mid`, `coral_light` wet glints, `magenta` flush blotches
+    with `magenta_light` heads and `violet_dark` veins; heat strands on
+    the light layer, `coral` to `coral_dark`, rising over the rim as on
+    fever_sight; two shards of the scute falling at the lower right; a
+    triggerfish 34x15 (trigger spine up) on the left and an anthias
+    22x10 (lyre tail) on the right, poisoned with venom welts in pairs
+    for stacks that count twice). The scute split in half read as a
+    two-coloured slab; a hole in it reads as a missing layer. In the
+    icon a centred hole read as a doughnut: the break opens through the
+    scute's lower-right edge instead.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
