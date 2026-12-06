@@ -118,8 +118,8 @@ return {
         ["graft.*.*.text"] = { note = "What the graft does.", max = 140, width = 204, lines = 8, font = "small" },
         ["graft.*.*.*.name"] = { note = "A graft's variant, taken after the second boss.", max = 22, upper = true },
         ["graft.*.*.*.text"] = { note = "What the graft's variant does (\"Cost:\" marks its price).", max = 140, width = 204, lines = 8, font = "small" },
-        ["settings.footer"] = { note = "The keys of the settings panel. {tabs} and {back} are keys (\"Q/E\", \"ESC\").", max = 80,
-            width = 920, font = "small", sample = { tabs = "LB/RB", back = "ESC" } },
+        ["settings.footer"] = { note = "The keys of the settings panel. {choose}, {change}, {tabs} and {back} are keys or buttons (\"UP/DOWN\", \"D-PAD LEFT/RIGHT\", \"Q/E\", \"ESC\").", max = 100,
+            width = 920, font = "small", sample = { choose = "D-PAD UP/DOWN", change = "D-PAD LEFT/RIGHT", tabs = "LB/RB", back = "B" } },
         ["setting.music.help"] = { note = "The MUSIC row's help: {style} is the song's style.", max = 80, sample = { style = "Liquid drum & bass, 172 BPM" } },
         ["setting.music.help_playing"] = { note = "The MUSIC row's help while its song plays.", max = 80, sample = { style = "Liquid drum & bass, 172 BPM" } },
         ["setting.value.percent"] = { note = "A setting's value as a percentage. {n} is a number.", max = 6, sample = { n = 125 } },
@@ -289,6 +289,8 @@ return {
         ["prompt.*"] = { note = "Two keys for one thing: {a} or {b} (prompt.or), or either of two (prompt.either, a slash).", max = 30,
             sample = { a = "ENTER", b = "R" } },
         ["pad.*.*"] = { note = "A controller button's name as printed on it (Xbox and Steam Deck: letters and L1, R1, L2, R2; PlayStation: the shapes' names). Usually left as the button says.", max = 10, font = "caps" },
+        ["pad.*.dpad_up_down"] = { note = "Up and down on a controller's D-pad, for moving through a list (the settings).", max = 18, font = "caps" },
+        ["pad.*.dpad_left_right"] = { note = "Left and right on a controller's D-pad, for changing a value (the settings).", max = 18, font = "caps" },
     },
 
     strings = {
@@ -2281,7 +2283,7 @@ return {
         ["setting.value.press_key"] = "PRESS A KEY",
         ["setting.value.clear"] = "CLEAR",
         ["setting.value.high_contrast"] = "HIGH CONTRAST",
-        ["settings.footer"] = "UP/DOWN  CHOOSE   LEFT/RIGHT  CHANGE   {tabs}  TAB   {back}  BACK",
+        ["settings.footer"] = "{choose}  CHOOSE   {change}  CHANGE   {tabs}  TAB   {back}  BACK",
 
         -- The credits (ui_settings.lua ui.CREDITS); the game's and the studio's names stay as they are.
         ["credits.by"] = "A GAME BY ULYSSES BLOOM",
@@ -2894,6 +2896,8 @@ return {
         ["pad.xbox.menu"] = "START",
         ["pad.xbox.view"] = "VIEW",
         ["pad.xbox.shoulders"] = "LB/RB",
+        ["pad.xbox.dpad_up_down"] = "D-PAD UP/DOWN",
+        ["pad.xbox.dpad_left_right"] = "D-PAD LEFT/RIGHT",
         ["pad.playstation.a"] = "CROSS",
         ["pad.playstation.b"] = "CIRCLE",
         ["pad.playstation.x"] = "SQUARE",
@@ -2905,6 +2909,8 @@ return {
         ["pad.playstation.menu"] = "OPTIONS",
         ["pad.playstation.view"] = "SHARE",
         ["pad.playstation.shoulders"] = "L1/R1",
+        ["pad.playstation.dpad_up_down"] = "D-PAD UP/DOWN",
+        ["pad.playstation.dpad_left_right"] = "D-PAD LEFT/RIGHT",
         ["pad.deck.a"] = "A",
         ["pad.deck.b"] = "B",
         ["pad.deck.x"] = "X",
@@ -2916,5 +2922,7 @@ return {
         ["pad.deck.menu"] = "MENU",
         ["pad.deck.view"] = "VIEW",
         ["pad.deck.shoulders"] = "L1/R1",
+        ["pad.deck.dpad_up_down"] = "D-PAD UP/DOWN",
+        ["pad.deck.dpad_left_right"] = "D-PAD LEFT/RIGHT",
     },
 }

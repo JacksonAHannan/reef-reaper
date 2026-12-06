@@ -461,12 +461,17 @@ function ui.drawSettingsBody(x, y)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.75))
     Say.printf(ui.settingHelp(ui.settingsFocusId()), x + 20, y + h - 112, w - 40, "center")   -- (room for two lines)
+    -- (the device's own controls: a pad's D-pad and shoulders, by its family)
     local p = prompts()
     local kb = app.lastDevice ~= "gamepad"
+    local names = Controls.padNamesOf(p)
     local back = kb and Controls.key("esc") or p.back
-    local tabs = kb and "Q/E" or Controls.padNamesOf(p).shoulders
+    local tabs = kb and "Q/E" or names.shoulders
+    local choose = kb and Controls.key("up_down") or names.dpad_up_down
+    local change = kb and Controls.key("left_right") or names.dpad_left_right
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.printf(Lang.t("settings.footer", { tabs = tabs, back = back }), x + 20, y + h - 56, w - 40, "center")
+    Say.printf(Lang.t("settings.footer", { choose = choose, change = change, tabs = tabs, back = back }),
+        x + 20, y + h - 56, w - 40, "center")
 end
 
 -- The mouse in the settings (2026-12-05: the panel was keys and pad only,

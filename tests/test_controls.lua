@@ -134,4 +134,27 @@ return {
             end
         end
     end,
+
+    -- (W29's leftover: the settings' footer said UP/DOWN on a pad, whose rows
+    -- move on the D-pad only.)
+    ["the settings footer names each device's own controls"] = function(t)
+        local Lang = require("lang")
+        for _, fam in ipairs({ "xbox", "playstation", "deck" }) do
+            local names = Controls.padNamesOf(Controls.PROMPTS[fam])
+            for _, k in ipairs({ "dpad_up_down", "dpad_left_right", "shoulders" }) do
+                local v = names[k]
+                t.ok(type(v) == "string" and v ~= "" and not v:find("pad.", 1, true), fam .. "." .. k .. ": " .. tostring(v))
+            end
+            local foot = Lang.t("settings.footer", { choose = names.dpad_up_down, change = names.dpad_left_right,
+                tabs = names.shoulders, back = Controls.PROMPTS[fam].back })
+            t.ok(not foot:find("{", 1, true), foot)
+        end
+        t.eq(Controls.PAD_NAMES.xbox.dpad_up_down, "D-PAD UP/DOWN")
+        t.eq(Controls.PAD_NAMES.deck.dpad_left_right, "D-PAD LEFT/RIGHT")
+        t.ok(Controls.key("up_down") ~= "key.up_down" and Controls.key("left_right") ~= "key.left_right", "the keyboard's names")
+        local S = love.filesystem.load("source.lua")()
+        local text = S.read("ui_settings.lua")
+        t.ok(text:find("names.dpad_up_down", 1, true) and text:find("names.dpad_left_right", 1, true)
+            and text:find("choose = choose, change = change, tabs = tabs", 1, true), "the footer reads the pad's own names")
+    end,
 }
