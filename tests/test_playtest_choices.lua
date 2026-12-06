@@ -201,4 +201,16 @@ return {
         local text = table.concat(L, "\n")
         t.ok(text:find("# Playtest pace report", 1, true)); t.ok(text:find("| acid_lance | 2 | 1 | 2 |", 1, true), text)
     end,
+    ["the pace figures leave cheat runs out too, and keep runs that say nothing"] = function(t)
+        local runs = PaceLog.parse(runsCsv({ { 1, "no" }, { 2, "yes" }, { 3, "" } }))
+        local function wave(seed, n)
+            local w = meta(seed); w.wave = tostring(n); return w
+        end
+        local waves = { wave(1, 1), wave(2, 1), wave(2, 2), wave(3, 1), wave(4, 1) }
+        local kw, kr, dropped = Choices.dropCheatRuns(waves, runs)
+        t.eq(dropped, 1); t.eq(#kr, 2); t.eq(#kw, 3)
+        for _, w in ipairs(kw) do t.ok(tostring(w.seed) ~= "2", "a cheat run's wave kept") end
+        local kw2, kr2, d2 = Choices.dropCheatRuns(nil, nil)
+        t.eq(#kw2, 0); t.eq(#kr2, 0); t.eq(d2, 0)
+    end,
 }

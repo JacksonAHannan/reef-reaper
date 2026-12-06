@@ -190,4 +190,20 @@ function Choices.report(S)
     return L
 end
 
+-- The waves and runs of runs played with cheats on, left out (the pace
+-- figures, like the choices, count honest runs only). A wave with no run
+-- row, or a run from before the cheats column, is kept: nothing says it
+-- cheated. Returns the kept waves, the kept runs and how many runs went.
+function Choices.dropCheatRuns(waves, runs)
+    local flags = cheatFlags(runs)
+    local keptWaves, keptRuns, dropped = {}, {}, 0
+    for _, w in ipairs(waves or {}) do
+        if not flags[Choices.runKey(w)] then keptWaves[#keptWaves + 1] = w end
+    end
+    for _, r in ipairs(runs or {}) do
+        if flags[Choices.runKey(r)] then dropped = dropped + 1 else keptRuns[#keptRuns + 1] = r end
+    end
+    return keptWaves, keptRuns, dropped
+end
+
 return Choices

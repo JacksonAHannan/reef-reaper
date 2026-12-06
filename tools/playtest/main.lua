@@ -55,12 +55,15 @@ function love.load(args)
             for _, row in ipairs(PaceLog.parse(c)) do choices[#choices + 1] = row end
         end
     end
-    local L = PaceLog.report(waves, runs)
+    -- The pace figures count honest runs only, as the choices do.
+    local honestWaves, honestRuns, cheatRuns = Choices.dropCheatRuns(waves, runs)
+    local L = PaceLog.report(honestWaves, honestRuns)
     table.insert(L, "")
     for _, line in ipairs(Choices.report(Choices.summarise(choices, runs))) do L[#L + 1] = line end
     table.insert(L, 2, "")
     table.insert(L, 3, "From: " .. ((#used > 0) and table.concat(used, "; ") or "no playtest logs found yet") ..
-        ". Written " .. os.date("%Y-%m-%d %H:%M") .. " by tools/playtest.")
+        ". Written " .. os.date("%Y-%m-%d %H:%M") .. " by tools/playtest." ..
+        ((cheatRuns > 0) and (" " .. cheatRuns .. " run(s) with cheats on left out of every figure.") or ""))
     local text = table.concat(L, "\n") .. "\n"
     print(text)
     local out = repoRoot() .. "/research/playtest-report.md"

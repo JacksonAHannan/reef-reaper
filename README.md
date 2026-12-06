@@ -266,7 +266,8 @@ send nothing.
   on spawns, kills a second, the longest stretch without a kill, layers lost
   and to what, dashes, the Wrasses' mending, the shells' blocks
   (`pacelog.lua`). `PaceReport.cmd` sums every logged run (and any folder
-  named, a friend's) into `research/playtest-report.md`. With the F1 cheats
+  named, a friend's) into `research/playtest-report.md`, leaving out runs
+  played with cheats on. With the F1 cheats
   on, a PACE line shows the wave's numbers as it plays.
   `playtest/choices-v1.csv` beside them records the choices: every offer in a
   shop, boss spoils, keystone pick, stat pick, graft, tide and descent stop,
