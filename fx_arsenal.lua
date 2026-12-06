@@ -1,0 +1,563 @@
+-- Reef Reaper -- what the creature's cards put in the water: familiars,
+-- thralls, the card expansion's things (cardfx2.lua), the arsenal (Phase 5,
+-- arsenal.lua) and the Anglerfish's lures. Split from main.lua (2026-12-05);
+-- its functions fill app.fx.
+
+local app = require("app")
+local Cards = require("cards")
+local Effects = require("effects")
+local Sprites = require("sprites")
+local IVORY, MINT, CORAL, AMBER, VIOLET, now = app.IVORY, app.MINT, app.CORAL, app.AMBER, app.VIOLET, app.now
+local fx, ui = app.fx, app.ui
+local GORE = Effects.GORE
+
+-- One familiar: its own art (the art agent's), turned to its heading, with
+-- its glow; until that art exists, a fry tinted in the creature's mint.
+-- A card's small effect from its own art (art/src/cardfx_bits.lua, art job
+-- 7: an Acid Bubble, Roe Drop's sac), lit with its glow. False when the art
+-- is missing, so the caller draws its old shapes.
+local function drawBit(anim, x, y)
+    if not (app.sprites and app.sprites:has("cardfx_bits", anim)) then return false end
+    local f = app.sprites:frameAt("cardfx_bits", anim, app.settings.reducedMotion and 0 or now())
+    app.sprites:draw("cardfx_bits", anim, f, x, y, false, 1, 0)
+    if app.sprites:has("cardfx_bits", anim .. "_glow") then
+        love.graphics.setBlendMode(ui.splitBlend())
+        app.sprites:draw("cardfx_bits", anim .. "_glow", f, x, y, false, 0.9 * fx.light.glow, 0)
+        love.graphics.setBlendMode("alpha")
+    end
+    return true
+end
+
+local function drawFamiliar(name, x, y, heading, small)
+    local t = now()
+    local art = (app.sprites and app.sprites:has(name, "idle")) and name or nil
+    if art then
+        local f = app.sprites:frameAt(art, "idle", t)
+        app.sprites:draw(art, "idle", f, x, y, false, 1, heading)
+        if app.sprites:has(art, "idle_glow") then
+            love.graphics.setBlendMode(ui.splitBlend())
+            app.sprites:draw(art, "idle_glow", f, x, y, false, 0.9, heading)
+            love.graphics.setBlendMode("alpha")
+        end
+    elseif app.sprites and app.sprites:has("fry", "idle") then
+        app.sprites.tint = MINT
+        local f = app.sprites:frameAt("fry", "idle", t)
+        love.graphics.push()
+        love.graphics.translate(x, y)
+        love.graphics.scale(small and 0.8 or 1.2)
+        app.sprites:draw("fry", "idle", f, 0, 0, false, 1, heading)
+        if app.sprites:has("fry", "idle_glow") then            -- lit, so it reads as a friend, not a shadow
+            love.graphics.setBlendMode(ui.splitBlend())
+            app.sprites.tint = IVORY
+            app.sprites:draw("fry", "idle_glow", f, 0, 0, false, 1, heading)
+            love.graphics.setBlendMode("alpha")
+        end
+        love.graphics.pop()
+        app.sprites.tint = nil
+    else
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 1)
+        love.graphics.circle("fill", x, y, small and 5 or 8, 12)
+    end
+end
+
+function fx.drawFamiliars(state)
+    local f = state.familiars
+    if not f then return end
+    if f.remora then drawFamiliar("remora", f.remora.x, f.remora.y, f.remora.aim + math.pi / 2) end
+    if f.pilot then
+        drawFamiliar("pilot_fish", f.pilot.x, f.pilot.y, 0)
+        if f.pilot.t <= 0 then                      -- ready: a small light over it
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.25 + 0.15 * fx.light.beat)
+            love.graphics.circle("fill", f.pilot.x, f.pilot.y, 16, 16)
+            love.graphics.setBlendMode("alpha")
+        end
+    end
+    if f.bait then
+        for _, fish in ipairs(f.bait.fish) do drawFamiliar("bait_fish", fish.x, fish.y, fish.heading or 0, true) end
+    end
+end
+
+-- Phase 5 (arsenal.lua). On the sea floor ("ground", under the fish):
+-- anemones, mines, quills, decoys, vents, whirlpools. Over the creature:
+-- auras, orbiters, hatchlings, lice, tendrils, the cloak and the Leviathan.
+fx.INK = { 0.16, 0.1, 0.24 }
+fx.BURST_COLOR = { roe = { 1, 0.6, 0.25 }, decoy = { 0.42, 0.3, 0.6 }, mine = VIOLET, bloom = VIOLET,
+    scent = GORE.blood }
+-- Thrall (keystone): each risen fish is its own kind, drawn as a mint ghost
+-- of itself, facing its prey, fading as its time runs out.
+function fx.drawThralls(state)
+    local S = state.keystone
+    if not (S and app.sprites and #S.thralls > 0) then return end
+    -- Additive, so the dark bodies turn to light: a soft mint glow, then the
+    -- fish itself lit mint (a multiplied tint left them nearly black).
+    local tex = fx.glowTex()
+    love.graphics.setBlendMode("add")
+    for _, h in ipairs(S.thralls) do
+        local fade = math.min(1, h.life / 1.0)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.35 * fade)
+        love.graphics.draw(tex, h.x, h.y, 0, 64 / 32, 64 / 32, 16, 16)
+    end
+    app.sprites.tint = MINT
+    for _, h in ipairs(S.thralls) do
+        local name = fx.formArt({ type = h.type, form = h.form })
+        -- Its swimming art; an armoured fish has only its plated idles, the
+        -- mothership its "fly" (a risen fish of any kind must draw).
+        local anim
+        if app.sprites.entities[name] then
+            for _, try in ipairs({ "flight", "idle", "idle_intact", "fly" }) do
+                if app.sprites:has(name, try) then anim = try; break end
+            end
+        end
+        if anim then
+            app.sprites:draw(name, anim, app.sprites:frameAt(name, anim, now()), h.x, h.y, false,
+                0.9 * math.min(1, h.life / 1.0), h.heading or 0)
+        end
+    end
+    app.sprites.tint = nil
+    love.graphics.setBlendMode("alpha")
+end
+
+-- The card expansion's things in the water (cardfx2.lua), drawn in code
+-- until their art (art/QUEUE.md): on the ground, the venom streamers' and
+-- ink lines' trails; over the fish, the lamprey globs latched on.
+function fx.drawExpansion(state, layer)
+    local s = state.cardfx2
+    if not s then return end
+    if layer == "ground" then
+        local trails = s.trails
+        if trails and #trails > 0 then
+            for i = 1, #trails do
+                local tr = trails[i]
+                local k = math.min(1, tr.t / 0.4)
+                if tr.kind == "venom" then
+                    love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.55 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 3, math.floor(tr.y) - 3, 6, 6)
+                elseif tr.kind == "cloud" then              -- Toxic Carcass: a venom cloud
+                    love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.16 * k)
+                    love.graphics.circle("fill", tr.x, tr.y, tr.r or 50, 24)
+                    love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.4 * k)
+                    love.graphics.circle("line", tr.x, tr.y, tr.r or 50, 24)
+                elseif tr.kind == "coral" then
+                    love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.75 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 5, math.floor(tr.y) - 5, 10, 10)
+                    love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.6 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 2, math.floor(tr.y) - 4, 3, 3)
+                else
+                    love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.7 * k)
+                    love.graphics.rectangle("fill", math.floor(tr.x) - 4, math.floor(tr.y) - 4, 8, 8)
+                end
+            end
+        end
+        for _, f in ipairs(s.fruits or {}) do                -- Fruiting Body: a bulb swelling to burst
+            local k = 1 + 0.6 * math.max(0, 1 - f.t / 2)
+            love.graphics.setColor(0.55, 0.25, 0.45, 1)
+            love.graphics.rectangle("fill", f.x - 2, f.y, 4, 10)
+            love.graphics.setColor(1, 0.55, 0.8, 1)
+            love.graphics.circle("fill", f.x, f.y, 7 * k, 12)
+        end
+        for _, L in ipairs(s.lures or {}) do                 -- Lure Gut: a hunting lure
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45)
+            love.graphics.draw(fx.glowTex(), L.x, L.y, 0, 1.2, 1.2, 16, 16)
+            love.graphics.setBlendMode("alpha")
+            love.graphics.setColor(1, 0.95, 0.7, 1)
+            love.graphics.circle("fill", L.x, L.y, 4, 8)
+        end
+        for _, pod in ipairs(s.pods or {}) do                -- Seed Pod: an egg swelling to hatch
+            local k = 1 + 0.25 * math.max(0, 1 - pod.t)
+            love.graphics.setColor(0.45, 0.3, 0.08, 1)
+            love.graphics.circle("fill", pod.x, pod.y, 7 * k, 10)
+            love.graphics.setColor(1, 0.86, 0.45, 1)
+            love.graphics.circle("fill", pod.x - 1, pod.y - 1, 5 * k, 10)
+        end
+        local t = now()
+        for _, sp in ipairs(s.sparks or {}) do               -- Spark Trail: a flickering spark
+            local f = app.settings.reducedMotion and 0.8 or (0.6 + 0.4 * math.sin(t * 20 + sp.x))
+            love.graphics.setColor(0.55, 0.85, 1, f)
+            love.graphics.polygon("fill", sp.x, sp.y - 6, sp.x + 4, sp.y, sp.x, sp.y + 6, sp.x - 4, sp.y)
+        end
+        return
+    end
+    -- The Gills' companions (cardfx2.lua X.gillsTick), round the creature.
+    local g = s.gills
+    local p = state.player
+    if g and p then
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local t = now()
+        if g.mist then
+            love.graphics.setColor(fx.ACID[1], fx.ACID[2], fx.ACID[3], 0.07)
+            love.graphics.circle("fill", px, py, g.mist, 32)
+        end
+        if g.halo then
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.25)
+            love.graphics.setLineWidth(6)
+            love.graphics.circle("line", px, py, g.halo, 40)
+            love.graphics.setLineWidth(1)
+        end
+        if g.ring then
+            love.graphics.setColor(0.55, 0.85, 1, 0.35 + 0.2 * fx.light.beat)
+            love.graphics.setLineWidth(2)
+            love.graphics.circle("line", px, py, g.ring, 48)
+            love.graphics.setLineWidth(1)
+        end
+        for _, u in ipairs(g.urchin or {}) do
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 1)
+            for k = 0, 7 do
+                local a = k / 8 * 2 * math.pi + t
+                love.graphics.line(u.x, u.y, u.x + math.cos(a) * 10, u.y + math.sin(a) * 10)
+            end
+            love.graphics.setColor(0.2, 0.08, 0.3, 1)
+            love.graphics.circle("fill", u.x, u.y, 6, 10)
+        end
+        if g.puffer then
+            local r = (g.puffer.puff or 0) > 0 and 14 or 9
+            love.graphics.setColor(0.95, 0.85, 0.45, 1)
+            love.graphics.circle("fill", g.puffer.x, g.puffer.y, r, 14)
+            love.graphics.setColor(0.3, 0.2, 0.05, 1)
+            love.graphics.circle("fill", g.puffer.x + r * 0.4, g.puffer.y - 2, 2, 6)
+        end
+        if g.cucumber then
+            love.graphics.setColor(fx.ACID[1] * 0.6, fx.ACID[2] * 0.6, fx.ACID[3] * 0.4, 1)
+            love.graphics.ellipse("fill", g.cucumber.x, g.cucumber.y, 12, 6)
+        end
+        if g.firefly then
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(0.45, 0.75, 1, 0.5)
+            love.graphics.draw(fx.glowTex(), g.firefly.x, g.firefly.y, 0, 1, 1, 16, 16)
+            love.graphics.setBlendMode("alpha")
+            love.graphics.setColor(0.8, 0.95, 1, 1)
+            love.graphics.circle("fill", g.firefly.x, g.firefly.y, 3, 8)
+        end
+        for _, pl in ipairs(g.polyps and g.polyps.list or {}) do
+            if pl.x then
+                love.graphics.setColor(1, 0.55, 0.8, 1)
+                love.graphics.circle("fill", pl.x, pl.y, 6, 10)
+                love.graphics.setColor(1, 0.85, 0.95, 1)
+                love.graphics.circle("fill", pl.x, pl.y - 2, 2, 6)
+            end
+        end
+        for _, e in ipairs(g.eggs or {}) do
+            if e.x then
+                local a = (e.regrow or 0) > 0 and 0.25 or 1
+                love.graphics.setColor(0.45, 0.3, 0.08, a)
+                love.graphics.circle("fill", e.x, e.y, 6, 10)
+                love.graphics.setColor(1, 0.86, 0.45, a)
+                love.graphics.circle("fill", e.x - 1, e.y - 1, 4, 10)
+            end
+        end
+        if g.hare then
+            love.graphics.setColor(0.55, 0.35, 0.7, 1)
+            love.graphics.ellipse("fill", g.hare.x, g.hare.y, 11 + 3 * (g.hare.squirt or 0), 7)
+        end
+        for _, l in ipairs(g.lampreys or {}) do
+            if l.x then
+                love.graphics.setColor(0.35, 0.12, 0.15, 1)
+                love.graphics.setLineWidth(3)
+                love.graphics.line(l.x - 6, l.y + 4, l.x + 6, l.y - 4)
+                love.graphics.setLineWidth(1)
+            end
+        end
+        if g.cookie then
+            love.graphics.setColor(0.6, 0.65, 0.7, 1)
+            love.graphics.ellipse("fill", g.cookie.x, g.cookie.y, 9, 4)
+        end
+        for _, pe in ipairs(g.pearls or {}) do
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+            love.graphics.circle("fill", pe.x, pe.y, 6, 12)
+            love.graphics.setColor(0.75, 0.7, 0.85, 1)
+            love.graphics.circle("line", pe.x, pe.y, 6, 12)
+        end
+        if g.turtle then
+            love.graphics.setColor(0.25, 0.55, 0.35, 1)
+            love.graphics.circle("fill", g.turtle.x, g.turtle.y, 10, 12)
+            love.graphics.setColor(0.6, 0.85, 0.5, 1)
+            love.graphics.circle("line", g.turtle.x, g.turtle.y, 6, 6)
+        end
+    end
+    if g and p and s.beam and s.beam.angle then          -- Lighthouse: the sweeping beam
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        local a = s.beam.angle
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(0.55, 0.85, 1, 0.35)
+        love.graphics.setLineWidth(10)
+        love.graphics.line(px, py, px + math.cos(a) * 420, py + math.sin(a) * 420)
+        love.graphics.setColor(1, 1, 1, 0.6)
+        love.graphics.setLineWidth(2)
+        love.graphics.line(px, py, px + math.cos(a) * 420, py + math.sin(a) * 420)
+        love.graphics.setLineWidth(1)
+        love.graphics.setBlendMode("alpha")
+    end
+    if p and (s.clamShut or 0) > 0 then                 -- Clam Heart: the shut shell
+        local px, py = p.x + p.w / 2, p.y + p.h / 2
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.5)
+        love.graphics.setLineWidth(4)
+        love.graphics.circle("line", px, py, 34, 24)
+        love.graphics.setLineWidth(1)
+    end
+    local latches = s.latches
+    if latches and #latches > 0 then
+        love.graphics.setLineWidth(3)
+        for i = 1, #latches do
+            local L = latches[i]
+            if not L.a.dead then
+                love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.85)
+                love.graphics.arc("line", "open", L.a.cx, L.a.cy, math.max(L.a.w, L.a.h) * 0.45, -2.4, -0.7, 8)
+            end
+        end
+        love.graphics.setLineWidth(1)
+    end
+end
+
+function fx.drawArsenal(state, layer)
+    local S = state.arsenal
+    if not (S and state.player) then return end
+    local t = now()
+    local spin = app.settings.reducedMotion and 0 or t
+    local p = state.player
+    local px, py = p.x + p.w / 2, p.y + p.h / 2
+    if layer == "ground" then
+        for _, an in ipairs(S.anemones) do
+            local fade = math.min(1, an.life / 0.6)
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.06 * fade)
+            love.graphics.circle("fill", an.x, an.y, 90, 32)
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.16 * fade)
+            love.graphics.circle("line", an.x, an.y, 90, 32)
+            drawFamiliar("anemone_sprout", an.x, an.y, 0)
+        end
+        for _, m in ipairs(S.mines) do
+            -- Roe Drop's sac in its art (art job 7); an ink mine (or no art), drawn.
+            if not (m.roe and drawBit("roe", m.x, m.y)) then
+                local pulse = 0.5 + 0.5 * math.sin(spin * 6)
+                love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.9)
+                love.graphics.circle("fill", m.x, m.y, 9, 14)
+                love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.5 + 0.4 * pulse)
+                for k = 0, 5 do
+                    local ang = k * math.pi / 3 + spin
+                    love.graphics.line(m.x + math.cos(ang) * 8, m.y + math.sin(ang) * 8,
+                        m.x + math.cos(ang) * 14, m.y + math.sin(ang) * 14)
+                end
+                love.graphics.circle("line", m.x, m.y, 9, 14)
+            end
+        end
+        love.graphics.setLineWidth(2)
+        for _, q in ipairs(S.quills) do
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], math.min(1, q.life / 0.4))
+            love.graphics.line(q.x, q.y + 6, q.x, q.y - 8)
+        end
+        for _, d in ipairs(S.decoys) do
+            local u = 1 - d.t / (d.t0 or 0.8)        -- (a glowing decoy's own delay: cardfx.lua)
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.5 + 0.3 * u)
+            love.graphics.circle("fill", d.x, d.y, 14 + 6 * u, 16)
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.3 * u)
+            love.graphics.circle("line", d.x, d.y, d.r * u, 24)
+        end
+        local W = state.world
+        for _, v in ipairs(S.vents) do
+            local a = math.min(1, v.life / 0.3)
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(fx.EMBER[1], fx.EMBER[2], fx.EMBER[3], 0.22 * a)
+            love.graphics.rectangle("fill", v.x - 22, W.top, 44, W.zoneBottom - W.top)
+            love.graphics.setColor(1, 0.85, 0.5, 0.3 * a)
+            love.graphics.rectangle("fill", v.x - 7, W.top, 14, W.zoneBottom - W.top)
+            love.graphics.setBlendMode("alpha")
+        end
+        for _, m in ipairs(S.maelstroms) do
+            local a = math.min(1, m.life / 0.5, (m.max - m.life) / 0.3)
+            for k = 0, 2 do
+                love.graphics.setColor(fx.INK[1] + 0.2, fx.INK[2] + 0.3, fx.INK[3] + 0.4, 0.35 * a)
+                local pts = {}
+                for s = 0, 24 do
+                    local u = s / 24
+                    local ang = -spin * 4 + k * 2 * math.pi / 3 + u * 5
+                    pts[#pts + 1] = m.x + math.cos(ang) * 110 * u
+                    pts[#pts + 1] = m.y + math.sin(ang) * 110 * u
+                end
+                love.graphics.line(pts)
+            end
+        end
+        love.graphics.setLineWidth(1)
+        return
+    end
+    -- Stinging Cells: a faint, twitching halo of nettles.
+    local n = Cards.tier(state.items, "stinging_cells")
+    if n > 0 then
+        local r = require("arsenal").T.stinging_cells.r[n]
+        love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.08)
+        love.graphics.circle("fill", px, py, r, 28)
+        love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.4)
+        for k = 0, 11 do
+            local ang = k * math.pi / 6 + spin * 0.7
+            love.graphics.points(px + math.cos(ang) * r, py + math.sin(ang) * r)
+        end
+    end
+    -- Leech Tendrils.
+    love.graphics.setLineWidth(3)
+    for _, l in ipairs(S.links) do
+        love.graphics.setColor(GORE.blood[1], GORE.blood[2], GORE.blood[3], math.min(1, l.t / 0.1))
+        local mx, my = (px + l.x) / 2 + math.sin(t * 20) * 10, (py + l.y) / 2
+        love.graphics.line(love.math.newBezierCurve(px, py, mx, my, l.x, l.y):render(3))
+    end
+    love.graphics.setLineWidth(1)
+    -- Orbiters: Bone Shards (ivory splinters), the Jellyfish Halo.
+    for _, o in ipairs(S.orbit) do
+        if o.kind == "shard" then
+            love.graphics.push()
+            love.graphics.translate(o.x, o.y)
+            love.graphics.rotate(o.ang + math.pi / 2)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+            love.graphics.polygon("fill", 0, -8, 3, 0, 0, 8, -3, 0)
+            love.graphics.pop()
+        elseif o.kind == "bubble" then
+            -- Acid Bubbles (cardfx.lua) in their art (art job 7); without it, drawn shapes.
+            if not drawBit("bubble", o.x, o.y) then
+                love.graphics.setColor(0.55, 0.95, 0.35, 0.35)
+                love.graphics.circle("fill", o.x, o.y, 7, 14)
+                love.graphics.setColor(0.75, 1, 0.5, 0.9)
+                love.graphics.circle("line", o.x, o.y, 7, 14)
+                love.graphics.points(o.x - 2, o.y - 3)
+            end
+        else
+            drawFamiliar("halo_jelly", o.x, o.y, 0, true)
+        end
+    end
+    -- The Gills' other stand-ins (cardfx.lua) until their art is drawn: the
+    -- Ink Veil's ring, the Shadow Twin (your creature in ink).
+    local cf = state.cardfx
+    if cf and cf.veil then
+        if app.sprites and app.sprites:has("cardfx_bits", "veil_n") then
+            -- The veil's ring of ink laid from its pieces (art job 7), as the
+            -- Anglerfish's glow lays aura_rim's: translucent, the crest on the radius.
+            local n = Effects.ringPieces(0, "veil", cf.veil / Sprites.SCALE, 8, 0, 3)
+            Effects.drawPieces("cardfx_bits", n, px, py, app.settings.reducedMotion and 0 or now(), 0.45,
+                0.6 * fx.light.glow, 0.25 * fx.light.halo)
+        else
+            love.graphics.setLineWidth(3)
+            love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 0.12)
+            love.graphics.circle("line", px, py, cf.veil, 48)
+            love.graphics.setLineWidth(1)
+        end
+    end
+    if cf and cf.twin and not cf.twin.gone and app.sprites then
+        local art = app.playerArt(state)
+        if art and app.sprites.entities[art] and app.sprites:has(art, "idle") then
+            app.sprites.tint = fx.INK
+            app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", t), cf.twin.x, cf.twin.y, false, 0.7, 0)
+            app.sprites.tint = nil
+        end
+    end
+    -- The Hide's (cardfx.lua): Cuttle Ghost's double (your creature in ink,
+    -- as the twin), Husk Pod's husks (your creature, pale and still).
+    if cf and (cf.ghost or (cf.husks and #cf.husks > 0)) and app.sprites then
+        local art = app.playerArt(state)
+        if art and app.sprites.entities[art] and app.sprites:has(art, "idle") then
+            if cf.ghost then
+                app.sprites.tint = fx.INK
+                app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", t), cf.ghost.x, cf.ghost.y, false,
+                    0.7 * math.min(1, cf.ghost.t / 0.4), 0)
+            end
+            app.sprites.tint = IVORY
+            for _, h in ipairs(cf.husks or {}) do app.sprites:draw(art, "idle", 1, h.x, h.y, false, 0.45, 0) end
+            app.sprites.tint = nil
+        end
+    end
+    for _, h in ipairs(S.hatch) do drawFamiliar("hatchling", h.x, h.y, h.heading or 0, true) end
+    for _, l in ipairs(S.lice) do drawFamiliar("louse", l.x, l.y, l.heading or 0, true) end
+    -- Vampire Squid: the ink cloak.
+    if S.cloak then
+        love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.35 * math.min(1, S.cloak / 0.4))
+        love.graphics.circle("fill", px, py, 40, 24)
+    end
+    -- Hidden in your ink (ink.lua): a ring in Ink's colour round you, fading
+    -- as the fish find you again. (A stand-in until its art.)
+    local hide = state.inkHide
+    if hide then
+        local k = hide.inside and 1 or math.max(0, 1 - (hide.out or 0) / require("ink").SEEN)
+        local c = ui.TAG_COLOR.INK
+        love.graphics.setColor(c[1], c[2], c[3], 0.6 * k)
+        love.graphics.setLineWidth(2)
+        love.graphics.circle("line", px, py, 30, 20)
+        love.graphics.setLineWidth(1)
+    end
+    -- Leviathan's Call: a huge jaw rises through the column above you.
+    local L = fx.leviathan
+    if L then
+        local k = (t - L.t0) / 0.5
+        if k >= 1 then
+            fx.leviathan = nil
+        else
+            local top = state.world.top
+            local h = (L.y - top) * math.min(1, k * 2.5)
+            local w = L.width
+            love.graphics.setColor(fx.INK[1], fx.INK[2], fx.INK[3], 0.45 * (1 - k))
+            love.graphics.rectangle("fill", L.x - w / 2, L.y - h, w, h)
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.9 * (1 - k))
+            local close = math.min(1, k * 3)
+            for yy = L.y - h, L.y - 20, 34 do
+                local gap = (1 - close) * w * 0.4
+                love.graphics.polygon("fill", L.x - w / 2, yy, L.x - gap, yy + 8, L.x - w / 2, yy + 16)
+                love.graphics.polygon("fill", L.x + w / 2, yy, L.x + gap, yy + 8, L.x + w / 2, yy + 16)
+            end
+        end
+    end
+end
+
+function fx.drawLures(state)
+    local lures = state.lures
+    if not (lures and #lures > 0 and state.player) then return end
+    local p = state.player
+    local cx, cy = p.x + p.w / 2, p.y + p.h / 2
+    -- The filament hangs from the esca, the tip of the stalk on the snout
+    -- (about 11 art px ahead of the hitbox centre), wherever the head points.
+    local heading = (fx.rig and fx.rig.heading) or fx.UP
+    local ex, ey = cx + math.cos(heading) * 33, cy + math.sin(heading) * 33
+    local t = now()
+    -- Three or more lures make a ring (the Anglerfish's: the user, 2026-11-29,
+    -- "an orbital circle around him"): a glowing circle through them, and
+    -- one filament from the esca to the nearest. Fewer hang on filaments.
+    local ring = #lures >= 3
+    local nearest = 1
+    if ring then
+        local orbit = (state.stats and state.stats.lureOrbit) or math.sqrt((lures[1].x - cx) ^ 2 + (lures[1].y - cy) ^ 2)
+        local best = math.huge
+        for i, L in ipairs(lures) do
+            local d = (L.x - ex) ^ 2 + (L.y - ey) ^ 2
+            if d < best then best, nearest = d, i end
+        end
+        love.graphics.setBlendMode("add")
+        love.graphics.setLineWidth(8)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.08 + 0.06 * fx.light.beat)
+        love.graphics.circle("line", cx, cy, orbit, 48)
+        love.graphics.setLineWidth(2)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.28 + 0.12 * fx.light.beat)
+        love.graphics.circle("line", cx, cy, orbit, 48)
+        love.graphics.setBlendMode("alpha")
+    end
+    love.graphics.setLineWidth(2)
+    for i, L in ipairs(lures) do
+        if not ring or i == nearest or L.cast then
+            -- A cast lure's filament glows brighter while it is out.
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], L.cast and 0.55 or 0.22)
+            love.graphics.line(ex, ey, L.x, L.y)
+        end
+        local flick = app.settings.reducedMotion and 1
+            or (0.75 + 0.15 * math.sin(t * 11 + i) + 0.1 * math.sin(t * 23.7 + i * 2))
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.16 * flick)
+        local g = (state.lureGrow or 1) * (L.size or 1)  -- grown at a boss; Kingly Esca's great orb
+        if L.storm and not app.settings.reducedMotion and (math.floor(t * 9 + i) % 3 == 0) then
+            love.graphics.setColor(0.6, 0.95, 1.0, 0.5 * flick)  -- the Storm Lure crackles
+            love.graphics.circle("line", L.x, L.y, 14 * g, 12)
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.16 * flick)
+        end
+        love.graphics.circle("fill", L.x, L.y, 18 * g, 20)
+        love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45 * flick)
+        love.graphics.circle("fill", L.x, L.y, 9 * g, 16)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.95 * flick)
+        love.graphics.circle("fill", L.x, L.y, 4 * g, 12)
+        love.graphics.setBlendMode("alpha")
+    end
+    love.graphics.setLineWidth(1)
+end
+
+return {}
