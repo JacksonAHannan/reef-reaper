@@ -3090,6 +3090,25 @@ rebuilding the item set, so it may be redesigned.
     smooth lips and the heart's lobes between them; a heart kept between
     the lips reads as a macaron: let its lobes and apex break over them,
     and keep it symmetric (its widest row once ran a pixel right).
+    Then job 4's last cards (the ones that borrowed an old card's
+    pictures) in cards.lua order on frames 4-10, their gems redrawn
+    VENOM, VENOM, SPORE, SHELL, ACID, LIGHT, INK. stonefish_gaze (a
+    stonefish's eye filling the dish on the emblem layer: warty skin
+    shaded as a ball lit from the upper left, `amber_mid` with `amber`
+    wart tops, `amber_dark` body, `coral_dark` shade and `coral_deep` at
+    the far edge, a few 2-3 px warts and grey stone crusts of `steel`,
+    `haze` and `slate`; a lumpy brow breaking the rim at the upper left
+    and skin flaps over it at the lower right; an almond eye 25 px wide
+    under a heavy lit lid, the sclera `coral_dark` and `coral_deep`, the
+    iris `violet` ringed `violet_dark` with `violet_light` low on the
+    left, a void slit pupil and an `ivory` glint, set to the left so it
+    watches the fish; a striped grunt 42x14 below the left arm, poisoned,
+    each of its three venom welts a `violet` pustule crusted in `steel`
+    and `haze` stone, `glow_deep` cracks running from them into its
+    flesh).
+    The skin in the frame's cool greys reads as a metal ball and merges
+    with the ring; dithered single-pixel mottling reads as fur: warm
+    ramp, broad shading and a few distinct warts read as a stonefish.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

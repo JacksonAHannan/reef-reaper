@@ -222,6 +222,8 @@
 --   ink_banner       a blue pennant with the ink drop, its tails fraying, a drop finial
 --   blood_banner     a coral pennant with a step-cut ruby, a bloodied fang finial
 --   shell_banner     a nacre pennant with a pearl, a pearl on its pin
+--   Job 4's last cards (frames 301 on, 2026-12-05), each its own picture at last:
+--   stonefish_gaze   a violet slit eye hooded in warty rust-and-amber skin
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -327,6 +329,7 @@ return {
             "killing_beat",
             "pearl_heart",
             "clam_heart",
+            "stonefish_gaze",
         }, frames = {
             {
                 "................",
@@ -5726,6 +5729,24 @@ return {
                 "..587887788765..",
                 "...5878888765...",
                 ".....555555.....",
+                "................",
+            },
+            {
+                "................",
+                "................",
+                "....vwwv........",
+                "..vwwv5vuuvwu...",
+                ".vwvvuuuuuu56uu.",
+                ".vvqpppppppppqu.",
+                "vvq0gh0hgqqqp0qu",
+                "vuq07h0hgqqqp0qu",
+                "uuq0ih0hgqqpp0qu",
+                "uuqp0ggggqpp0pqu",
+                ".uquvvvvvvvuqqu.",
+                "..uquuuuuu5qquu.",
+                "...uuquuuuqquu..",
+                ".....uuuuuuuu...",
+                "................",
                 "................",
             },
         } },

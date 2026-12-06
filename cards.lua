@@ -608,7 +608,6 @@ Cards.DEFS = {
     },
     stonefish_gaze = {
         name = "Stonefish Gaze", part = "EYES", family = "VENOM", rarity = "rare",
-        art = "venom_bulb",                     -- (its pictures, borrowed until its own are drawn)
         requires = "poison",
         text = {
             "Poisoned fish take 10% more from you for each poison stack.",

@@ -1220,6 +1220,25 @@ with the music. Bosses go further.
    plate in the `card_hd_*` sheets (216x84 at 1:1), in the approved plate
    style (`STYLE.md`). When a card has its own picture, remove its `art =`
    line in `cards.lua` (the one code edit an art job makes).
+   - Progress (2026-12-05, ART2): 21 cards still borrowed (`grep -n 'art = "'
+     cards.lua`): the Eyes' stonefish_gaze, fever_sight, brood_eye,
+     nautilus_eye; the Belly's acid_bloat, storm_gut, ink_gut, ink_bladder;
+     the Hide's toxic_hide, fevered_hide, caustic_hide, static_hide,
+     brood_hide, husk_pod, cuttle_ghost, blood_oath, nacre_bulwark; the
+     Heart's acid_rain, spore_storm, pounding_heart, coral_heart. Plates
+     on `card_hd_31` frames 4-10 (gems redrawn VENOM, VENOM, SPORE, SHELL,
+     ACID, LIGHT, INK), then a new `card_hd_32` and `card_hd_33`; icons
+     from `icons_items` frame 301.
+   - Progress (2026-12-05): **stonefish_gaze done** (`card_hd_31` frame 4,
+     `icons_items` frame 301, its `art =` removed; the commit that adds
+     this line). A stonefish's hooded violet slit eye in warty rust-and-
+     amber skin fills the dish, a stony brow over the rim; the striped grunt
+     it watches is poisoned, each venom welt crusted to grey stone and
+     cracking into its flesh. Icon: the slit eye in a warty lump. Its fish
+     measures 0.46 (a striped grunt; 0.59 before its stripes). Weakest:
+     the plate's right half is empty water; the stone crusts are small at
+     1:1; the eye reads as a monster's eye more
+     than a stonefish's (no mouth or fins).
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card
