@@ -37,6 +37,7 @@ local Lang = require("lang")
 local Families = require("families")
 local Traits = require("traits")
 local Say = require("say")
+local Text = require("text")
 local app = require("app")
 local Game = require("game")
 local Inspect = require("inspect")
@@ -1011,8 +1012,19 @@ function ui.statPreview(state, kind)
 end
 
 -- A card's name in lines that fit room at full size (inspect.lua nameLines).
+-- Remembered (inspect.lua nameLinesMemo): the same names every frame. What
+-- else the widths depend on is the language, how it prints and its scale.
+local nameTag, tagCode, tagMode, tagScale
+local function nameLinesTag()
+    local scale = Text.scale
+    if Lang.current ~= tagCode or Say.mode ~= tagMode or scale ~= tagScale then
+        tagCode, tagMode, tagScale = Lang.current, Say.mode, scale
+        nameTag = tostring(tagCode) .. "/" .. tostring(tagMode) .. "/" .. tostring(tagScale)
+    end
+    return nameTag
+end
 function SH.nameLines(font, name, room)
-    return Inspect.nameLines(function(s) return Say.width(font, s) end, name, room)
+    return Inspect.nameLinesMemo(font, nameLinesTag(), function(s) return Say.width(font, s) end, name, room)
 end
 -- The room a name has on a small card w wide: clear of the frame's sides, a
 -- narrow card's nearer them.

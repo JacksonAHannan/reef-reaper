@@ -659,4 +659,26 @@ function Inspect.nameLines(width, name, room)
     return lines
 end
 
+-- nameLines, remembered. The shop's cards ask for the same names at the same
+-- room every frame, and each ask rebuilt a table of strings (4 KB of garbage a
+-- frame on a full shop, QA sweep 2026-12-06). font: the key the widths come
+-- from (weak: a font that goes takes its lines); tag: whatever else the widths
+-- depend on, as a string kept by the caller (the language, its printing mode,
+-- the text scale). The lines are read, never changed, by their callers.
+local memo = setmetatable({}, { __mode = "k" })
+function Inspect.nameLinesMemo(font, tag, width, name, room)
+    local byTag = memo[font]
+    if not byTag then byTag = {}; memo[font] = byTag end
+    local byRoom = byTag[tag]
+    if not byRoom then byRoom = {}; byTag[tag] = byRoom end
+    local byName = byRoom[room]
+    if not byName then byName = {}; byRoom[room] = byName end
+    local lines = byName[name]
+    if not lines then
+        lines = Inspect.nameLines(width, name, room)
+        byName[name] = lines
+    end
+    return lines
+end
+
 return Inspect

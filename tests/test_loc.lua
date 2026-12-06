@@ -336,4 +336,28 @@ everything.]]
             "the narrow card shows it")
         t.ok(cards:find("if cut then text = ui.cutText(lines, fit, w - 36, fonts.body) end", 1, true), "and every card face cuts what does not fit")
     end,
+
+    -- (W35's QA sweep: the shop made 134 KB of garbage a frame, 172 Lang.fill
+    -- calls among it, 30 Lang.upper; most of them had nothing to fill or to
+    -- change.)
+    ["Lang.fill and Lang.upper make no garbage for text with nothing to fill or no accents"] = function(t)
+        local function garbage(f)
+            collectgarbage("collect"); collectgarbage("stop")
+            local before = collectgarbage("count")
+            f()
+            local used = collectgarbage("count") - before
+            collectgarbage("restart")
+            return used
+        end
+        t.eq(Lang.fill("SPIT", { n = 3 }), "SPIT", "no hole: as it was")
+        t.eq(Lang.fill("{n} SPITS", { n = 3 }), "3 SPITS", "a hole: filled")
+        t.eq(Lang.fill("{n} SPITS", {}), "{n} SPITS", "a hole not given: kept")
+        t.eq(Lang.upper("spit ({1})"), "SPIT ({1})", "plain letters")
+        t.eq(Lang.upper("caf" .. string.char(195, 169)), "CAF" .. string.char(195, 137), "an accent still goes the long way")
+        local params = { n = 3 }
+        local fillKB = garbage(function() for _ = 1, 2000 do Lang.fill("Spit it out", params) end end)
+        t.ok(fillKB < 8, "2000 fills of a template with no hole made " .. fillKB .. " KB")
+        local upperKB = garbage(function() for _ = 1, 2000 do Lang.upper("Spit it out") end end)
+        t.ok(upperKB < 8, "2000 upper-cases of plain text made " .. upperKB .. " KB")
+    end,
 }

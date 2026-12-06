@@ -529,4 +529,26 @@ return {
         t.ok(text(Inspect.part(g, "FINS")):find("What your dash does", 1, true), "its job (the systems synthesis)")
         for _, slot in ipairs(require("body").ORDER) do t.ok(require("body").job(slot), slot .. " has a job") end
     end,
+
+    -- (W35's QA sweep: the shop rebuilt every card's name lines each frame.)
+    ["a card's name lines are remembered by font, tag, room and name, and equal the lines built fresh"] = function(t)
+        local font = {}                                          -- (any table: the key the widths come from)
+        local function width(s) return #s * 10 end
+        local builds = 0
+        local function counted(s) builds = builds + 1; return width(s) end
+        for _, name in ipairs({ "SPIT", "ANEMONE SPIT", "PESTILENCE OF THE DEEP" }) do
+            local fresh = Inspect.nameLines(width, name, 120)
+            local first = Inspect.nameLinesMemo(font, "en", counted, name, 120)
+            t.eq(table.concat(first, "|"), table.concat(fresh, "|"), name .. " as built fresh")
+            local made = builds
+            t.ok(Inspect.nameLinesMemo(font, "en", counted, name, 120) == first, name .. ": the same lines again")
+            t.eq(builds, made, name .. ": nothing measured the second time")
+        end
+        local a = Inspect.nameLinesMemo(font, "en", width, "ANEMONE SPIT", 120)
+        t.ok(Inspect.nameLinesMemo(font, "qps", width, "ANEMONE SPIT", 120) ~= a, "another tag builds its own")
+        t.ok(Inspect.nameLinesMemo(font, "en", width, "ANEMONE SPIT", 60) ~= a, "another room builds its own")
+        t.ok(Inspect.nameLinesMemo({}, "en", width, "ANEMONE SPIT", 120) ~= a, "another font builds its own")
+        local narrow = Inspect.nameLinesMemo(font, "en", width, "PESTILENCE OF THE DEEP", 60)
+        t.eq(table.concat(narrow, "|"), table.concat(Inspect.nameLines(width, "PESTILENCE OF THE DEEP", 60), "|"), "a narrow room")
+    end,
 }

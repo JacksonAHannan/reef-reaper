@@ -143,7 +143,7 @@ Lang.PLACEHOLDER = "{([%a_][%w_]*)}"
 -- template with each {name} replaced by params.name. A value not given stays
 -- as {name}, to be seen.
 function Lang.fill(template, params)
-    if not params then return template end
+    if not params or not template:find("{", 1, true) then return template end     -- (no hole: nothing to build)
     return (template:gsub(Lang.PLACEHOLDER, function(name)
         local v = params[name]
         if v == nil then return nil end
@@ -195,6 +195,7 @@ local function upperPoint(cp)
 end
 
 function Lang.upper(s)
+    if not s:find("[\128-\255]") then return s:upper() end                       -- (plain ASCII: Lua's own, no closure)
     return (s:gsub(UTF8, function(ch)
         if #ch == 1 then return ch:upper() end
         local cp = codepoint(ch)
