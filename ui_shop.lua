@@ -1024,16 +1024,19 @@ function SH.drawMolt(state)
     if t > SH.MOLT_TIME or t < 0 then return end
     local a = math.min(1, t / 0.3) * math.min(1, (SH.MOLT_TIME - t) / 0.6)
     local lines = {}
-    if m.graft and Pool.def(m.graft) then lines[#lines + 1] = { "GRAFTED: " .. Pool.name(m.graft):upper(), AMBER } end
+    if m.graft and Pool.def(m.graft) then lines[#lines + 1] = { Lang.t("molt.grafted", { card = Lang.upper(Pool.name(m.graft)) }), AMBER } end
     for _, f in ipairs(m.fusions or {}) do
         local D = require("fuse").DUOS[f.duo]
-        if D then lines[#lines + 1] = { "FUSED: " .. require("fuse").name(f.duo):upper(), AMBER } end
+        if D then lines[#lines + 1] = { Lang.t("molt.fused", { duo = Lang.upper(require("fuse").name(f.duo)) }), AMBER } end
     end
-    local names = {}
-    for _, slot in ipairs(m.parts or {}) do names[#names + 1] = SH.Body.name(slot):upper() end
-    if #names > 0 then lines[#lines + 1] = { table.concat(names, " AND ") .. (#names > 1 and " GROW" or " GROWS"), MINT } end
+    local parts
+    for _, slot in ipairs(m.parts or {}) do
+        local part = Lang.upper(SH.Body.name(slot))
+        parts = parts and Lang.t("molt.parts.join", { head = parts, tail = part }) or part
+    end
+    if parts then lines[#lines + 1] = { Lang.t("shop.parts_grow", { parts = parts, count = #m.parts }), MINT } end
     local next = Waves.SECTORS[Waves.sector((m.wave or state.wave) + 1)]
-    if next then lines[#lines + 1] = { "INTO THE " .. next:upper(), IVORY } end
+    if next then lines[#lines + 1] = { Lang.t("molt.into", { sector = Lang.t("sector." .. next) }), IVORY } end
     local cx = SH.OX + (SH.PANEL_X - SH.OX) / 2
     local lh = Say.height(fonts.small) + 6
     local h = 64 + #lines * lh
@@ -1049,7 +1052,7 @@ function SH.drawMolt(state)
     love.graphics.scale(sc, sc)
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(MINT[1], MINT[2], MINT[3], a)
-    Say.printf("THE MOLT", -200, -Say.height(fonts.mid) / 2, 400, "center")
+    Say.printf(Lang.t("molt.title"), -200, -Say.height(fonts.mid) / 2, 400, "center")
     love.graphics.pop()
     love.graphics.setFont(fonts.small)
     for i, L in ipairs(lines) do
@@ -1335,9 +1338,9 @@ function SH.paneFor(state, e)
         local say = { Inspect.outcome(state, info, id, v, price) }
         local i = e.i
         return info, say, SH.withTray(state, {
-            { label = s.spoils and "TAKE FREE" or ("BUY " .. price), ok = purse >= price and open,
+            { label = s.spoils and Lang.t("pane.take_free") or Lang.t("pane.buy", { price = price }), ok = purse >= price and open,
               act = function() SH.place({ from = "offer", i = i, key = e.key }, "slot:" .. (part or "MAW")) end },
-            { label = "TO TRAY", tray = true, ok = purse >= price and Shop.trayFree(state),
+            { label = Lang.t("pane.to_tray"), tray = true, ok = purse >= price and Shop.trayFree(state),
               act = function() SH.place({ from = "offer", i = i, key = e.key }, "tray1") end },
         })
     elseif e.kind == "body" then
@@ -1346,8 +1349,8 @@ function SH.paneFor(state, e)
         local f = require("fuse").ofCard(state, id)
         if f then
             local value = Shop.sellValue(state, f.a) + Shop.sellValue(state, f.b)
-            return Inspect.fusion(state, f), { "FUSED: ONE CARD.  SELL BOTH FOR +" .. value, AMBER }, {
-                { label = "SELL +" .. value, ok = true, act = function() SH.sell(e.key) end },
+            return Inspect.fusion(state, f), { Lang.t("pane.fused_sell", { value = value }), AMBER }, {
+                { label = Lang.t("pane.sell", { value = value }), ok = true, act = function() SH.sell(e.key) end },
             }
         end
         local tier = Pool.tier(state, id)
@@ -1355,9 +1358,9 @@ function SH.paneFor(state, e)
         local cost = Shop.upgradeCost(state, id)
         local free = cost and Shop.freeUpgrade(state)      -- (a Blood Tide's, kept)
         local value = Shop.sellValue(state, id)
-        local say = cost and { "UPGRADE TO " .. ROMAN[tier + 1] .. (free and " FREE" or (" FOR " .. cost))
-                .. ";  SELL FOR +" .. value, (free or purse >= cost) and AMBER or CORAL }
-            or { "AT III.  SELL FOR +" .. value, IVORY }
+        local say = cost and { Lang.t(free and "pane.upgrade_free" or "pane.upgrade_for", { tier = ROMAN[tier + 1], cost = cost, value = value }),
+                (free or purse >= cost) and AMBER or CORAL }
+            or { Lang.t("pane.at_top", { value = value }), IVORY }
         -- What the upgrade would do, before it is bought (the owner,
         -- 2026-12-04): under its own text, the upgrade and its price, then
         -- the next tier's text whole, in place of the price line (the
@@ -1368,61 +1371,60 @@ function SH.paneFor(state, e)
                 if not info.lines[k].atTier then rest[#rest + 1] = info.lines[k] end
             end
             info.lines = { info.lines[1],
-                { text = "UPGRADED TO " .. ROMAN[tier + 1] .. (free and " (FREE):" or (" (" .. cost .. " MEAT):")), color = say[2], keep = true },
+                { text = Lang.t(free and "pane.upgraded_free" or "pane.upgraded_for", { tier = ROMAN[tier + 1], cost = cost }),
+                  color = say[2], keep = true },
                 { text = Pool.text(id, state.creatureId, tier + 1), color = info.color } }
             for _, l in ipairs(rest) do info.lines[#info.lines + 1] = l end
             say = nil
         end
         return info, say, SH.withTray(state, {
             -- (Its price is on the line above: three buttons have no room for it.)
-            { label = cost and "UPGRADE" or "AT III", ok = cost ~= nil and (free or purse >= cost),
+            { label = Lang.t(cost and "pane.upgrade" or "pane.at_iii"), ok = cost ~= nil and (free or purse >= cost),
               act = function() SH.upgrade(e.key) end },
-            { label = "TO TRAY", tray = true, ok = Shop.trayFree(state),
+            { label = Lang.t("pane.to_tray"), tray = true, ok = Shop.trayFree(state),
               act = function() SH.place({ from = "body", id = id, key = e.key }, "tray1") end },
-            { label = "SELL +" .. value, ok = true, act = function() SH.sell(e.key) end },
+            { label = Lang.t("pane.sell", { value = value }), ok = true, act = function() SH.sell(e.key) end },
         })
     elseif e.kind == "tray" then
         local rec = state.tray and state.tray[e.n]
         if not rec then
-            return { title = "THE TRAY", color = IVORY, sub = "SPARE CARDS, NOT GROWN",
-                lines = { { text = "A card swapped off your body waits here, to grow back later or to sell. Put one here, or buy one straight into it.", color = IVORY } } }
+            return { title = Lang.t("pane.tray.title"), color = IVORY, sub = Lang.t("pane.tray.sub"),
+                lines = { { text = Lang.t("pane.tray.text"), color = IVORY } } }
         end
         local info = SH.nextTierOnly(Inspect.card(state, rec.id, rec.tier or 1, rec.variant), rec.tier or 1)
         local open = SH.Body.isOpen(state, SH.Body.slot(rec.id))
         local n = e.n
-        return info, { "IN THE TRAY: NOT GROWN", IVORY }, {
-            { label = "GROW BACK", ok = open, act = function() SH.place({ from = "tray", n = n, key = e.key }, "slot:" .. (SH.Body.slot(rec.id) or "MAW")) end },
-            { label = "SELL +" .. Shop.sellValue(state, rec.id, rec.paid), ok = true, act = function() SH.sell(e.key) end },
+        return info, { Lang.t("pane.in_tray"), IVORY }, {
+            { label = Lang.t("pane.grow_back"), ok = open, act = function() SH.place({ from = "tray", n = n, key = e.key }, "slot:" .. (SH.Body.slot(rec.id) or "MAW")) end },
+            { label = Lang.t("pane.sell", { value = Shop.sellValue(state, rec.id, rec.paid) }), ok = true, act = function() SH.sell(e.key) end },
         }
     elseif e.kind == "slot" then
         return Inspect.part(state, e.slot)
     elseif e.kind == "stats" then
         return Inspect.allStats((SH.shownStats(state)), Creatures.name(state.creatureId))
     elseif e.kind == "sell" then
-        return { title = "SELL", color = AMBER, sub = "HALF OF ALL YOU PAID",
-            lines = { { text = "Put a card here, from your body" .. ((Shop.traySize(state) > 0) and " or the tray" or "")
-                .. ", to sell it for half of all you paid for it (a free card: half its price).", color = IVORY } } }
+        return { title = Lang.t("pane.sell.title"), color = AMBER, sub = Lang.t("pane.sell.sub"),
+            lines = { { text = Lang.t((Shop.traySize(state) > 0) and "pane.sell.text_tray" or "pane.sell.text"), color = IVORY } } }
     elseif e.kind == "grow" then
         local nb = state.levelsBanked or 0
-        return { title = "GROW", color = MINT, sub = nb .. ((nb == 1) and " LEVEL" or " LEVELS") .. " TO SPEND",
-            lines = { { text = "Each level is a stat upgrade: one of three. Take them when you like; leaving the shop takes them first.", color = IVORY } } }
+        return { title = Lang.t("pane.grow.title"), color = MINT, sub = Lang.t("shop.levels_to_spend", { count = nb }),
+            lines = { { text = Lang.t("pane.grow.text"), color = IVORY } } }
     elseif e.key == "reroll" then
-        return { title = "REROLL", color = AMBER, sub = Shop.rerollCost(state) .. " MEAT",
-            lines = { { text = "New cards in the shop. Each reroll in a shop costs more; the next shop starts again.", color = IVORY } } }
+        return { title = Lang.t("pane.reroll.title"), color = AMBER, sub = Lang.t("pane.reroll.sub", { cost = Shop.rerollCost(state) }),
+            lines = { { text = Lang.t("pane.reroll.text"), color = IVORY } } }
     elseif e.key == "banish" then
         local id = s.offers[SH.ui.lastOffer or 1]
-        return { title = "BANISH", color = CORAL, sub = (state.banishes or 0) .. " LEFT THIS RUN",
-            lines = { { text = id and ("Banish " .. Pool.name(id) .. ", the card last in focus: gone for the rest of the run, a new card in its place.")
-                or "No card to banish.", color = IVORY } } }
+        return { title = Lang.t("pane.banish.title"), color = CORAL, sub = Lang.t("pane.banish.sub", { n = state.banishes or 0 }),
+            lines = { { text = id and Lang.t("pane.banish.text", { card = Pool.name(id) }) or Lang.t("pane.banish.none"), color = IVORY } } }
     elseif e.kind == "tide" then
         local id = s.tides[e.i]
         return { title = ui.TIDES.name(id), color = ui.LUMEN[ui.TIDES.DEFS[id].lamp][3], sub = Lang.t("tide.panel.sub"),
             lines = { { text = Lang.t("tide.panel.danger", { danger = ui.TIDES.danger(id) }), color = CORAL },
                 { text = Lang.t("tide.panel.reward", { reward = (ui.tideReward(id)) }), color = MINT } } }
     elseif e.kind == "onward" then
-        return { title = s.taken and "GO ON" or "TAKE NOTHING", color = s.taken and MINT or IVORY, sub = "LEAVES THE SPOILS",
-            lines = { { text = s.taken and "The spoils are yours. On to the next shop." or
-                "Leave the spoils without a card or an upgrade.", color = IVORY } } }
+        return { title = Lang.t(s.taken and "pane.onward.go_on" or "pane.onward.take_nothing"), color = s.taken and MINT or IVORY,
+            sub = Lang.t("pane.onward.sub"),
+            lines = { { text = Lang.t(s.taken and "pane.onward.text_taken" or "pane.onward.text"), color = IVORY } } }
     elseif e.kind == "rank" then
         return Inspect.rank(e.fam, e.n, state.water and Families.inWater(state.water, e.fam))
     end
@@ -1440,7 +1442,7 @@ SH.SIDE_W = SH.PANE_X - 12 - SH.GRID_X                    -- (the column beside 
 -- The column under the offers takes the grid's width; for the few cards that
 -- would not fit it, over the body's stats and family badges too.
 SH.WIDE_W = SH.PANE_X - 12 - SH.OX
-SH.SIDE_HEAD = "MORE ON THIS CARD"
+function SH.sideHead() return Lang.t("pane.more") end   -- (the column's heading)
 SH.BELOW_Y = SH.OFFER_Y + SH.ROW_PITCH + SH.OFFER_H + 36
 -- That column's top: lower when this shop's last row of offers ends lower.
 function SH.belowY(state)
@@ -1554,7 +1556,7 @@ function SH.drawPane(state, lay)
         box(lay.sideX, sideY, lay.sideW, lay.side, true)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.55))
-        Say.printf(SH.SIDE_HEAD, lay.sideX + pad, sideY + 10, lay.sideW - 2 * pad, "left")
+        Say.printf(SH.sideHead(), lay.sideX + pad, sideY + 10, lay.sideW - 2 * pad, "left")
     end
     local tw = w - 2 * pad
     love.graphics.setFont(fonts.hud)

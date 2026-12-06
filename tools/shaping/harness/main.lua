@@ -90,7 +90,7 @@ local function translate()
     local Pool, Inspect, Body = require("pool"), require("inspect"), require("body")
     local name, text, card, outcome, paneFor = Pool.name, Pool.text, Inspect.card, Inspect.outcome, H.SH.paneFor
     local bodyName = Body.name
-    local sideHead = H.SH.SIDE_HEAD
+    local sideHead = H.SH.sideHead
     Pool.name = function(id)
         if not S then return name(id) end
         return pick(S.names, id)
@@ -141,7 +141,7 @@ local function translate()
     return function(code)
         S = samples[code]
         Body.name = function(part) return (S and S.parts[part]) or bodyName(part) end
-        H.SH.SIDE_HEAD = S and S.side or sideHead
+        H.SH.sideHead = S and function() return S.side end or sideHead
     end
 end
 
