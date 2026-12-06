@@ -24,8 +24,11 @@ local Boss = require("boss")
 
 local Achievements = {}
 
--- The counts a few of them ask (Estimates; pace logs to settle them).
-Achievements.FEAST, Achievements.CHAIN, Achievements.QUICK_WIN = 500, 50, 15 * 60
+-- The counts a few of them ask (Estimates; pace logs to settle them). FEAST
+-- is set for the waves of 60-75 s (waves.lua BUDGET_BY_WAVE, merged the same
+-- night): a run's plain waves hold about 6,500 fish, 3,000 of them by wave 7
+-- (store prep's 500, from before, would come in wave 2).
+Achievements.FEAST, Achievements.CHAIN, Achievements.QUICK_WIN = 3000, 50, 15 * 60
 Achievements.CARDS_SEEN, Achievements.CARDS_BADGED, Achievements.FISH_MET = 100, 50, 12
 
 local function best(p, key) return (p.best and p.best[key]) or 0 end
@@ -126,7 +129,7 @@ Achievements.LIST = {
     row("the_bottom", "ACH_THE_BOTTOM", "The Bottom", "Win at Hadal II.", wonAt(9)),
     milestone("devourer", "ACH_DEVOURER", "devourer"),
     milestone("bottomless", "ACH_BOTTOMLESS", "bottomless"),
-    row("feast", "ACH_FEAST", "Feast", "Eat 500 fish in one run.",
+    row("feast", "ACH_FEAST", "Feast", "Eat 3,000 fish in one run.",
         function(p) return best(p, "kills") >= Achievements.FEAST end),
     row("unbroken", "ACH_UNBROKEN", "Unbroken", "Reach a chain of 50.",
         function(p) return best(p, "chain") >= Achievements.CHAIN end),
