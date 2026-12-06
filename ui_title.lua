@@ -127,8 +127,10 @@ function ui.closedSystems()
 end
 
 -- Hand the game the creatures the profile has unlocked (all of them while
--- the dev cheat says so).
+-- the dev cheat says so), and the profile's Workshop for the next run (a run
+-- continued from a save brings its own, which HUNT AGAIN must not keep).
 function ui.syncUnlocks()
+    if app.game and ui.profile then app.game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile)) end
     if app.game then app.game:setAimAssist(app.settings.aimAssist ~= false) end
     if app.game then app.game:setUnlocked((not ui.devAllCreatures) and Creatures.unlocked(ui.profile) or nil) end
     if app.game then app.game:setLockedItems((not ui.devAllCreatures) and Milestones.locked(ui.profile) or nil) end

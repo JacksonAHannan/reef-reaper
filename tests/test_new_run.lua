@@ -13,4 +13,12 @@ return {
         end
         t.ok(not line:find('or "', 1, true), "each a comparison, not a bare string (always true)")
     end,
+
+    ["a run after a continued one gets the profile's Workshop, not the save's"] = function(t)
+        local u = S.read("ui_title.lua")
+        local a = u:find("function ui.syncUnlocks()", 1, true)
+        t.ok(a, "ui.syncUnlocks")
+        local body = u:sub(a, u:find("\nend", a, true))
+        t.ok(body:find("then app.game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))", 1, true), "it hands over the trees")
+    end,
 }
