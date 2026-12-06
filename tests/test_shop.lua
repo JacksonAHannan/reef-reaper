@@ -278,15 +278,17 @@ return {
 
     ["a common card after each of the run's waves"] = function(t)
         local g = inShop({ "barracuda_fang" })
-        -- Threat 5 and up, the wave table's own numbers: as they were
-        local want = { 245, 306, 340, 421, 421, 421, 421, 421, 421, 440, 440, 440 }
+        -- Threat 5 and up, the wave table's own numbers (waves 1-4 half the
+        -- fit since 2026-12-06, the owner: "shrink the early waves"; they were
+        -- 245, 306, 340, 421, and 421 after waves 5-9)
+        local want = { 127, 160, 178, 228, 417, 417, 417, 417, 417, 440, 440, 440 }
         g.threat = 5
         for w = 1, 12 do
             g.wave = w
             t.eq(Shop.price(g, "barracuda_fang", 1), want[w], "Threat 5, wave " .. w)
         end
         -- Threat 0 (the base game's 0.70 of the fish; the owner, 2026-12-06): 0.70 of them
-        local base0 = { 171, 214, 238, 294, 294, 294, 294, 294, 294, 308, 308, 308 }
+        local base0 = { 89, 112, 125, 159, 292, 292, 292, 292, 292, 308, 308, 308 }
         g.threat = 0
         for w = 1, 12 do
             g.wave = w
@@ -299,7 +301,7 @@ return {
             g.threat = level
             local p = Shop.price(g, "barracuda_fang", 1)
             t.ok(p >= prev, "dearer or level with the Threat, " .. level)
-            t.near(p / 245, require("threat").fishFactor(level), 0.01, "its fish factor, Threat " .. level)
+            t.near(p / 127, require("threat").fishFactor(level), 0.01, "its fish factor, Threat " .. level)
             prev = p
         end
     end,

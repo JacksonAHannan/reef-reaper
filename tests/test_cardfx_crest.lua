@@ -207,7 +207,7 @@ return {
             t.eq(Keystones.shieldCost(1, w), math.floor(15 * Shop.fishScale(w) + 0.5), "I, wave " .. w)
             t.eq(Keystones.shieldCost(2, w), math.floor(10 * Shop.fishScale(w) + 0.5), "II, wave " .. w)
         end
-        t.ok(Keystones.shieldCost(1, 1) > 4 * 15, "wave 1's waves hold over four times the fish")
+        t.ok(Keystones.shieldCost(1, 1) > 2 * 15, "wave 1's waves hold over twice the fish (four times before waves 1-4 were halved, 2026-12-06)")
         local on = Shop.FISH_PRICES
         Shop.FISH_PRICES = false
         local plain = Keystones.shieldCost(1, 9)

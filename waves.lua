@@ -127,7 +127,14 @@ Waves.PRESSURE = { BUDGET = 1.35, TIMERS = 0.8, SCHOOL = 1 }
 -- medians 62.2-73.6 s, 13.7 min. The shop's prices (shop.lua FISH_PRICES),
 -- the level cost and the fish counts of milestones.lua and achievements.lua
 -- follow this table: look at the counts again after a refit.
-Waves.BUDGET_BY_WAVE = { 6.82, 6.00, 4.91, 5.12, 4.25, 4.22, 2.66, 3.12, 1.66, 3.00, 1.82, 1.65 }
+-- Waves 1-4 halved (the owner, 2026-12-06, after playing: "Starting
+-- difficulty is too high", "I'm not even getting past wave 1 right now";
+-- their pick, "shrink the early waves"): 6.82, 6.00, 4.91, 5.12 became
+-- 3.41, 3.00, 2.46, 2.56. The fit was made for the mid build (a typical
+-- run's cards and buffs from wave 1); a new creature with an empty Workshop
+-- faced 202 fish in wave 1 at Threat 0, now 105. A refit
+-- (`lovec lab pace fit`) would undo it: keep waves 1-4 at half the fit.
+Waves.BUDGET_BY_WAVE = { 3.41, 3.00, 2.46, 2.56, 4.25, 4.22, 2.66, 3.12, 1.66, 3.00, 1.82, 1.65 }
 function Waves.budgetMul(n)
     local T = Waves.BUDGET_BY_WAVE
     return T[math.max(1, math.min(#T, n or 1))] or 1

@@ -59,6 +59,19 @@ return {
         t.eq(Waves.budgetMul(0), T[1])
     end,
 
+    -- The owner, 2026-12-06: "shrink the early waves": waves 1-4 at half
+    -- the 12-05 fit (6.82, 6.00, 4.91, 5.12), the later waves as fitted.
+    ["the early waves are half the fit"] = function(t)
+        local fit = { 6.82, 6.00, 4.91, 5.12, 4.25, 4.22, 2.66, 3.12, 1.66, 3.00, 1.82, 1.65 }
+        local T = Waves.BUDGET_BY_WAVE
+        for w, v in ipairs({ 3.41, 3.00, 2.46, 2.56 }) do
+            t.eq(T[w], v, "wave " .. w)
+            t.near(T[w], fit[w] / 2, 0.005, "wave " .. w .. ": half the fit")
+            t.eq(Waves.budgetMul(w), v, "wave " .. w .. ": the build reads it")
+        end
+        for w = 5, 12 do t.eq(T[w], fit[w], "wave " .. w .. ": as fitted") end
+    end,
+
     ["the pace table scales the top's budget, not the walls'"] = function(t)
         local spec = Waves.build(3)
         local flanks = 0
