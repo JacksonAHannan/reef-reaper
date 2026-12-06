@@ -91,7 +91,7 @@ function H.give(g, id)
 end
 H.giveItem = H.give
 
--- Upgrade a held item one tier (as the shop's UPGRADE does), without moving
+-- Upgrade a card the run has, one tier (as the shop's UPGRADE does), without moving
 -- on a wave (like H.give).
 function H.upgrade(g, id)
     assert(Pool.upgrade(g, id), "could not upgrade " .. id)
