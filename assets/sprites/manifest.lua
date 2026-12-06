@@ -13773,6 +13773,30 @@ return {
             icon = { row = 0, frames = 1 },
         },
     },
+    app_icon_16 = {
+        image = "app_icon_16.png",
+        frameW = 16,
+        frameH = 16,
+        anims = {
+            icon = { row = 0, frames = 1 },
+        },
+    },
+    app_icon_48 = {
+        image = "app_icon_48.png",
+        frameW = 48,
+        frameH = 48,
+        anims = {
+            icon = { row = 0, frames = 1 },
+        },
+    },
+    app_icon_64 = {
+        image = "app_icon_64.png",
+        frameW = 64,
+        frameH = 64,
+        anims = {
+            icon = { row = 0, frames = 1 },
+        },
+    },
     studio_logo = {
         image = "studio_logo.png",
         frameW = 64,

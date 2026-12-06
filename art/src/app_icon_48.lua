@@ -1,0 +1,66 @@
+-- App icon at 48 px (2026-12-05, art/QUEUE.md job 34): the neon R of
+-- `app_icon` (see its header), hand-drawn again at this size, never scaled,
+-- for the exe's .ico at release. Not loaded by the game.
+-- 48x48, one frame: the tube 5 px (a dark edge, body, core, body, dark edge),
+-- the leg 7, a 2 px rim.
+-- HAND-DRAWN IN PIXELORAMA: art/pxo/app_icon_48.pxo is the master copy. This
+-- file is derived from it with `lovec art/tool --from-pxo=app_icon_48` (rows
+-- copied unchanged; only this header and the anim name added). Never run
+-- `--pxo-only=app_icon_48` or `--pxo-force`.
+return {
+    frameW = 48, frameH = 48,
+    anims = {
+        { name = "icon", frames = {
+            {
+                "...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...",
+                ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+                ".kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk.",
+                "kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjjkkkkkkkkkkkkkkkkkkkkkkkkkjjjjjjjjjjkk",
+                "kkjjjjjjjjklllllllllllllllllllllllllkjjjjjjjjjkk",
+                "kkjjjjjjjjklnnnnnnnnnnnnnnnnnnnnnnnnlkjjjjjjjjkk",
+                "kkjjjjjjjjklnllllllllllllllllllllllnlkjjjjjjjjkk",
+                "kkjjjjjjjjklnlkkkkkkkkkkkkkkkkkkkklnlkjjjjjjjjkk",
+                "kkjjjjjjjjklnlkjjjjjjjjjjjjjjjjjjklnlkjjjjjjjjkk",
+                "kkjjjjjjjjklnlkjjjjjjjjjjjjjjjjjjklnlkjjjjjjjjkk",
+                "kkjjjjjjjjklnlkjjjjjjjjjjjjjjjjjjklnlkjjjjjjjjkk",
+                "kkjjjjjjjjklnlkjjjjjjjjjjjjjjjjjjklnlkjjjjjjjjkk",
+                "kkjjjjjjjjklnlkjjjjjjjjjjjjjjjjjjklnlkjjjjjjjjkk",
+                "kkjjjjjjjjghihgjjjjjjjjjjjjjjjjjjghihgjjjjjjjjkk",
+                "kkjjjjjjjjghihgjjjjjjjjjjjjjjjjjjghihgjjjjjjjjkk",
+                "kkjjjjjjjjghihgjjjjjjjjjjjjjjjjjjghihgjjjjjjjjkk",
+                "kkjjjjjjjjghihgjjjjjjjjjjjjjjjjjjghihgjjjjjjjjkk",
+                "kkjjjjjjjjghihgjjjjjjjjjjjjjjjjjjghihgjjjjjjjjkk",
+                "kkjjjjjjjjghihgggggggggggggggggggghihgjjjjjjjjkk",
+                "kkjjjjjjjjghihhhhhhhhhhhhhhhhhhhhhhihgjjjjjjjjkk",
+                "kkjjjjjjjjghiiiiiiiiiiiiiiiiiiiiiiiihgjjjjjjjjkk",
+                "kkjjjjjjjjghihhhhhhhhhhihhhhhhhhhhhhgjjjjjjjjjkk",
+                "kkjjjjjjjjghihggggggghhihhggggggggggjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjGHHIHHGjjjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjGHHIHHGjjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjGHHIHHGjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjGHHIHHGjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjGHHIHHGjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjGHHIHHGjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjGHHIHHGjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjGHHIHHGjjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjjGHHIHHGjjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjjjGHHIHHGjjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjjjjGHHIHHGjjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjjjjjGHHIHHGjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjjjjjjGHHIHGjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjjjjjjjGHIHGjjjjjjjjkk",
+                "kkjjjjjjjjGHIHGjjjjjjjjjjjjjjjjjjGHIHGjjjjjjjjkk",
+                "kkjjjjjjjjjGGGjjjjjjjjjjjjjjjjjjjjGGGjjjjjjjjjkk",
+                "kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk",
+                "kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk",
+                ".kkjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkk.",
+                ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+                "...kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...",
+            },
+        } },
+    },
+}

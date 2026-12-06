@@ -1,13 +1,18 @@
--- App icon (2026-12-05, art/QUEUE.md job 30): the game's window and taskbar
--- icon, loaded by main.lua with love.window.setIcon from
--- assets/sprites/app_icon.png. The Spitfin, the starting creature, seen from
--- above as the game shows it, its head filling a rounded square of deep water
--- (glow_deep, a glow_dark rim) so it reads on light and dark taskbars alike:
--- violet flesh lit mint on the left, its gaping maw ringed with great ivory
--- fangs, the acid glow deep in its throat, three violet eyes down each side,
--- paddle pectorals; its body runs off the bottom edge. One bold silhouette and
--- few colours, so it still reads when Windows shrinks it to 16 px.
--- 32x32, one frame.
+-- App icon (2026-12-05, art/QUEUE.md job 34, the owner's pick: the neon R):
+-- the game's window and taskbar icon, loaded by main.lua with
+-- love.window.setIcon from assets/sprites/app_icon.png, and at release the
+-- exe's icon and the store client's. One letter R in the title logo's neon
+-- tubes (sheet `logo`: its R's strokes, a stem, a square bowl with its outer
+-- corners cut, and a leg that runs down at 45 degrees and turns down into a
+-- foot), lit top to bottom in the logo's blue and violet and then pink
+-- (glow, violet, magenta), each tube with a pale core; on a rounded square
+-- of deep water (glow_deep, a glow_dark rim, the corners transparent) so it
+-- reads on light and dark taskbars alike. Hand-drawn at each size, never
+-- scaled: app_icon_16, app_icon (this one), app_icon_48 and the master
+-- app_icon_64 (the .ico's 256 px entry is it at 4x, nearest). The Spitfin
+-- maw icon this replaces (job 30) is kept as art/pxo/app_icon_maw.pxo.
+-- 32x32, one frame: the tube 5 px (a dark edge, body, core, body, dark edge),
+-- the leg 7, a 1 px rim.
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/app_icon.pxo is the master copy. This file
 -- is derived from it with `lovec art/tool --from-pxo=app_icon` (rows copied
 -- unchanged; only this header and the anim name added). Never run
@@ -18,37 +23,37 @@ return {
         { name = "icon", frames = {
             {
                 "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
-                ".kjjjjjjjjjjcddddddcjjjjjjjjjjk.",
-                "kjjjjjjjjcdhhhhhhhhhhdcjjjjjjjjk",
-                "kjjjjjjcdhhg00000000gghbbjjjjjjk",
-                "kjjjjjchhg000660006600ggfbjjjjjk",
-                "kjjjjchgg06606700076066ggfbjjjjk",
-                "kjjjchgg0067007000700760gffbjjjk",
-                "kjjjchg060070b7bbb7007060ffbjjjk",
-                "kjjjcih07007bbccccbb70070hibjjjk",
-                "kjjjchf0000bbcddddcbb0000fhbjjjk",
-                "kjjjchg0000bbcdeedcbb0000ffbjjjk",
-                "kjjjchg007007bccccb700700ffbjjjk",
-                "kjjjcihg060670bb7b076060ghibjjjk",
-                "kjjjchfgg00660067006600ggfhbjjjk",
-                "kjjjchggggg0000660000ggggffbjjjk",
-                "kjjjchgggggggggggggggggggffbjjjk",
-                "kjjjchihgggggggggggggggghifbjjjk",
-                "kjjjjchfggggggggggggggggfhbjjjjk",
-                "kjjjjchgggggggggggggggggffbjjjjk",
-                "kjcdcjchgggggggggggggggffbjbcbjk",
-                "kcdcbjchggggggggggggggfffbjbcbbk",
-                "kcbbbjjchgggggggggggggffbjjbbbck",
-                "kjcbbjjchggggggggggggfffbjjbbcjk",
-                "kjjbjjjjchggggggggggggffbjjjbjjk",
-                "kjjjjjjjchgggggfggggfffbjjjjjjjk",
-                "kjjjjjjjjchggggggfgggffbjjjjjjjk",
-                "kjjjjjjjjchgggfggggfgfbjjjjjjjjk",
-                "kjjjjjjjjchggggggggfffbjjjjjjjjk",
-                "kjjjjjjjjchggfgggggfffbjjjjjjjjk",
-                "kjjjjjjjjchgggggfggfffbjjjjjjjjk",
-                ".kjjjjjjjchggggggggfffbjjjjjjjk.",
-                "..kkkkkkkchgggggggggggbkkkkkkk..",
+                ".kjjjjjjjjjjjjjjjjjjjjjjjjjjjjk.",
+                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
+                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
+                "kjjjjjjkkkkkkkkkkkkkkkkkjjjjjjjk",
+                "kjjjjjklllllllllllllllllkjjjjjjk",
+                "kjjjjjklnnnnnnnnnnnnnnnnlkjjjjjk",
+                "kjjjjjklnllllllllllllllnlkjjjjjk",
+                "kjjjjjklnlkkkkkkkkkkkklnlkjjjjjk",
+                "kjjjjjklnlkjjjjjjjjjjklnlkjjjjjk",
+                "kjjjjjklnlkjjjjjjjjjjklnlkjjjjjk",
+                "kjjjjjklnlkjjjjjjjjjjklnlkjjjjjk",
+                "kjjjjjghihgjjjjjjjjjjghihgjjjjjk",
+                "kjjjjjghihgjjjjjjjjjjghihgjjjjjk",
+                "kjjjjjghihgjjjjjjjjjjghihgjjjjjk",
+                "kjjjjjghihgggggggggggghihgjjjjjk",
+                "kjjjjjghihhhhhhhhhhhhhhihgjjjjjk",
+                "kjjjjjghiiiiiiiiiiiiiiiihgjjjjjk",
+                "kjjjjjghihhhhhhhhihhhhhhgjjjjjjk",
+                "kjjjjjghihggggghhihhggggjjjjjjjk",
+                "kjjjjjGHIHGjjjGHHIHHGjjjjjjjjjjk",
+                "kjjjjjGHIHGjjjjGHHIHHGjjjjjjjjjk",
+                "kjjjjjGHIHGjjjjjGHHIHHGjjjjjjjjk",
+                "kjjjjjGHIHGjjjjjjGHHIHHGjjjjjjjk",
+                "kjjjjjGHIHGjjjjjjjGHHIHHGjjjjjjk",
+                "kjjjjjGHIHGjjjjjjjjGHHIHHGjjjjjk",
+                "kjjjjjGHIHGjjjjjjjjjjGHIHGjjjjjk",
+                "kjjjjjjGGGjjjjjjjjjjjjGGGjjjjjjk",
+                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
+                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
+                ".kjjjjjjjjjjjjjjjjjjjjjjjjjjjjk.",
+                "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
             },
         } },
     },

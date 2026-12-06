@@ -327,8 +327,12 @@ return {
     { name = "logo", tier = 3, group = "ui", lineup = false },
     { name = "bg_title", tier = 3, group = "ui", lineup = false },
     { name = "bg_menu", tier = 3, group = "ui", lineup = false },
-    -- The window and taskbar icon (art/QUEUE.md job 30), loaded by main.lua.
+    -- The window and taskbar icon (art/QUEUE.md job 34, the neon R), loaded by
+    -- main.lua; its 16, 48 and 64 px drawings are for the exe's .ico.
     { name = "app_icon", tier = 3, group = "ui", lineup = false },
+    { name = "app_icon_16", tier = 3, group = "ui", lineup = false },
+    { name = "app_icon_48", tier = 3, group = "ui", lineup = false },
+    { name = "app_icon_64", tier = 3, group = "ui", lineup = false },
     -- The studio logo, Ulysses Bloom Studios (art/QUEUE.md job 32), hand-drawn;
     -- main.lua draws it in the credits and on the boot splash.
     { name = "studio_logo", tier = 3, group = "ui", lineup = false },

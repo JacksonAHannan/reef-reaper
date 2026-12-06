@@ -243,6 +243,29 @@ with the music. Bosses go further.
    with a 1 px gap between strokes, and the glow never blurs the letter.
    Keep the maw's master in the repo under a new name (it may serve the
    store art later). Ticked when the owner has seen it on the taskbar.
+   - Progress (2026-12-05): **drawn** (the commit that adds this line), by
+     hand at each size in Pixelorama: `art/pxo/app_icon.pxo` (32),
+     `app_icon_16.pxo`, `app_icon_48.pxo` and `app_icon_64.pxo` (the
+     master), their `art/src/` files, the three new sizes registered in
+     `art/src/index.lua` after `app_icon` (tier 3, no lineup), built to
+     `assets/sprites/`. The R follows the logo's R: a stem, a square bowl
+     with its outer corners cut, and a leg at 45 degrees that turns down
+     into a foot under the bowl. The logo itself has no pink (its letters
+     are blue tops and violet sides, lit by the lure), so the tubes run in
+     three bands from top to bottom: blue (`glow_mid`, core `glow_light`)
+     through the top bar, violet (`violet`, core `violet_light`) through
+     the middle bar, pink (`magenta`, core `magenta_light`) down the legs.
+     Dark edges (`glow_dark`, `violet_dark`, `magenta_mid`) at 32, 48 and
+     64 keep each tube crisp on the water; no halo sits outside the letter.
+     At 16 the tube is 2 px, one colour a band, a 1 px gap between the leg
+     and the stem. The maw's master is kept as `art/pxo/app_icon_maw.pxo`
+     (not built). Checked by preview at 1x and 4x on a light (#F3F3F3) and
+     a dark (#202020) taskbar (`research/art2-app-icon/taskbar.png`,
+     git-ignored), each PNG at its size with clear corners. Weak spots: the
+     bands meet in hard lines across the stem and bowl (a neon sign's
+     coloured sections, not a gradient); at 16 the blue reads lighter than
+     the violet and pink. For the release build: pack the four PNGs into
+     the exe's .ico (its 256 px entry is `app_icon_64` at 4x, nearest).
 
 32. [x] **The studio logo: Ulysses Bloom Studios** (2026-12-05, the owner:
    "a pixel art version of James Joyce with a flower as an eyepatch for the
@@ -340,6 +363,8 @@ with the music. Bosses go further.
      maw the body is a plain violet trunk; at 16 px the fangs merge into a
      pale ring, so it reads as a monster's mouth more than as the Spitfin.
      Ticked when the owner has seen it on the taskbar.
+   - Replaced (2026-12-05) by job 34's neon R; the maw's master is kept as
+     `art/pxo/app_icon_maw.pxo` for the store art.
 
 29. [ ] **A whale carcass** (2026-12-04, overnight; for the Whale Fall
    theme, still to be built in code: the content-depth plan's second
