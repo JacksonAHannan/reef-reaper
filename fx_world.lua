@@ -109,15 +109,16 @@ end
 -- through the shader. Off (drawn straight) with reduced motion, as all its
 -- effects are, or without shaders.
 -- How the 1280 x 720 view (16:9) fits a w x h window: the x scale, the x and y
--- offsets, the y scale. Fullscreen stretches it to fill the screen, whatever
--- its shape (the owner, 2026-11-30: "automatically stretch to fill the screen
--- on any sized monitor for fullscreen mode"); a window keeps the picture's
--- shape, letterboxed.
+-- offsets, the y scale (the same scale: Util.fit). Windowed or fullscreen the
+-- picture keeps its shape, with bars in VOID (the window's background) at the
+-- sides or top and bottom (the owner, 2026-12-05, the Steam Deck's 16:10 and
+-- an ultrawide: bars, not a stretch; this reverses 2026-11-30's "stretch to
+-- fill the screen"). The y scale stays a return value for the callers that
+-- read it.
 function fx.letterbox(w, h)
     w, h = w or love.graphics.getWidth(), h or love.graphics.getHeight()
-    if app.settings.fullscreen then return w / VIEW_W, 0, 0, h / VIEW_H end
-    local scale = math.min(w / VIEW_W, h / VIEW_H)
-    return scale, math.floor((w - VIEW_W * scale) / 2), math.floor((h - VIEW_H * scale) / 2), scale
+    local scale, offX, offY = Util.fit(w, h, VIEW_W, VIEW_H)
+    return scale, offX, offY, scale
 end
 
 function fx.screenBegin()

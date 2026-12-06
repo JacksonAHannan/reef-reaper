@@ -16,4 +16,13 @@ function Util.lcg(seed)
     end
 end
 
+-- How a view vw x vh fits a window w x h, in the view's own shape: one scale
+-- for both sides, the view centred, bars where the window is wider or taller
+-- (the game's 16:9 view, windowed or fullscreen). Returns the scale and the
+-- view's top-left in window pixels, whole pixels.
+function Util.fit(w, h, vw, vh)
+    local scale = math.min(w / vw, h / vh)
+    return scale, math.floor((w - vw * scale) / 2), math.floor((h - vh * scale) / 2)
+end
+
 return Util
