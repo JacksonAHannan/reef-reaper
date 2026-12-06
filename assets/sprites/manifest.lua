@@ -5379,6 +5379,11 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            all_families = {
+                row = 30,
+                frames = 1,
+                durations = { 167 },
+            },
             apex = {
                 row = 6,
                 frames = 1,
@@ -5414,6 +5419,11 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            family_ties = {
+                row = 28,
+                frames = 1,
+                durations = { 167 },
+            },
             feast = {
                 row = 19,
                 frames = 1,
@@ -5426,6 +5436,11 @@ return {
             },
             first_giant = {
                 row = 3,
+                frames = 1,
+                durations = { 167 },
+            },
+            fully_grown = {
+                row = 33,
                 frames = 1,
                 durations = { 167 },
             },
@@ -5444,6 +5459,21 @@ return {
                 frames = 1,
                 durations = { 167 },
             },
+            pearls_1000 = {
+                row = 31,
+                frames = 1,
+                durations = { 167 },
+            },
+            pearls_10000 = {
+                row = 32,
+                frames = 1,
+                durations = { 167 },
+            },
+            pure_blood = {
+                row = 29,
+                frames = 1,
+                durations = { 167 },
+            },
             quick_kill = {
                 row = 23,
                 frames = 1,
@@ -5451,6 +5481,11 @@ return {
             },
             rising_tide = {
                 row = 15,
+                frames = 1,
+                durations = { 167 },
+            },
+            second_skin = {
+                row = 34,
                 frames = 1,
                 durations = { 167 },
             },
