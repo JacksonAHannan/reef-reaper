@@ -320,7 +320,8 @@ function love.update(dt)
     -- carried over from the previous mode, so the new mode never inherits it.
     if app.game.mode ~= prevMode then
         acc = 0
-        if app.game.mode == "playing" and (prevMode == "title" or prevMode == "gameover") then
+        -- (A run starts from the title, or with HUNT AGAIN after a loss or a win.)
+        if app.game.mode == "playing" and (prevMode == "title" or prevMode == "gameover" or prevMode == "victory") then
             if not ui.resuming then ui.discardSavedRun() end          -- (a new run: no older run to continue)
             ui.resuming = nil
             Effects.clear()
