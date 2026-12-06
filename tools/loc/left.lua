@@ -43,6 +43,6 @@ return {
     ["ui_settings.lua"] = 3,
     ["ui_shop.lua"] = 155,
     ["ui_summary.lua"] = 59,
-    ["ui_title.lua"] = 31,
+    ["ui_title.lua"] = 2,
     ["ui_workshop.lua"] = 43,
 }

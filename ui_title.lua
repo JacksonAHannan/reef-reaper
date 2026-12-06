@@ -216,15 +216,15 @@ function ui.threatPickLayout(w)
     local lines = {}
     local function add(text, font, color, alpha) lines[#lines + 1] = { text, font, color, alpha } end
     add(Threat.name(level):upper(), fonts.mid, level > 0 and CORAL or IVORY, 1)
-    add(level > 0 and string.format("+%d%% PEARLS", math.floor((Threat.coreMul(level) - 1) * 100 + 0.5))
-        or "THE BASE GAME", fonts.small, AMBER, level > 0 and 1 or 0.75)
+    add(level > 0 and Lang.t("depth.pearls", { pct = math.floor((Threat.coreMul(level) - 1) * 100 + 0.5) })
+        or Lang.t("depth.base_game"), fonts.small, AMBER, level > 0 and 1 or 0.75)
     -- What it adds to the zones above, a few words a rule (threat.lua short).
     local rules = Threat.added(level)
     if #rules > 0 then
-        add(level > 1 and "ADDS, TO ALL ABOVE:" or "ADDS:", fonts.small, IVORY, 0.45)
-        for _, r in ipairs(rules) do add("+ " .. Threat.ruleShort(r), fonts.small, IVORY, 0.9) end
+        add(Lang.t(level > 1 and "depth.adds_all" or "depth.adds"), fonts.small, IVORY, 0.45)
+        for _, r in ipairs(rules) do add(Lang.t("depth.rule", { rule = Threat.ruleShort(r) }), fonts.small, IVORY, 0.9) end
     end
-    if level == open and open < Threat.MAX then add("WIN HERE TO DIVE DEEPER.", fonts.small, AMBER, 0.6) end
+    if level == open and open < Threat.MAX then add(Lang.t("depth.win_deeper"), fonts.small, AMBER, 0.6) end
     -- Each wrapped line printed on its own (the pixel font draws taller than
     -- it reports: the big name's two lines overlapped).
     local textH = 0
@@ -249,10 +249,10 @@ function ui.drawThreatPick(x, y, w)
     -- The label and the hint.
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.print("DEPTH", x, y)
+    Say.print(Lang.t("depth.label"), x, y)
     if open > 0 then
         love.graphics.setColor(tint(AMBER, 0.85))
-        Say.printf((app.lastDevice == "keyboard") and "UP / DOWN" or "D-PAD UP / DOWN", x, y, w, "right")
+        Say.printf(Lang.t((app.lastDevice == "keyboard") and "depth.hint_keys" or "depth.hint_pad"), x, y, w, "right")
     end
     y = y + smallH + G
     -- The water column: a band a zone, surface to trench.
@@ -292,7 +292,7 @@ function ui.drawThreatPick(x, y, w)
             if first then
                 local hh = (lv % 2 == 0) and B.h or half
                 love.graphics.setColor(tint(IVORY, 0.4))
-                Say.printf("LOCKED", x, hy + (hh - smallH) / 2, B.w, "center")
+                Say.printf(Lang.t("depth.locked"), x, hy + (hh - smallH) / 2, B.w, "center")
             end
         else
             love.graphics.setColor(tint(IVORY, 0.75))
@@ -364,8 +364,8 @@ local function drawTitle(state, out)
     end
     local prof = ui.profile
     if prof and prof.runs > 0 then
-        ui.shadowPrintf(string.format("PEARLS %d   BEST WAVE %d   RUNS %d   WINS %d", prof.cores, prof.best.wave,
-            prof.runs, prof.wins), 0, 10, VIEW_W - 16, "right", AMBER, 0.8)
+        ui.shadowPrintf(Lang.t("title.stats", { pearls = prof.cores, wave = prof.best.wave, runs = prof.runs, wins = prof.wins }),
+            0, 10, VIEW_W - 16, "right", AMBER, 0.8)
     end
 
     -- The creature screen (reworked again, the user's playtest notes,
@@ -394,20 +394,22 @@ local function drawTitle(state, out)
     local nameFont = (Say.width(fonts.big, Creatures.name(c.id):upper()) <= lw) and fonts.big or fonts.mid
     local _, blurbLines = Say.wrap(fonts.small, Creatures.blurb(c.id), lw)
     local spitNote = Creatures.note(c.id, "spit")
+    -- (Each row: its label, then what it says; their words in "trait.*".)
     local traits = {
-        { glob and "SPIT" or "NO SPIT",
-          glob and ("automatic" .. (spitNote and (", " .. spitNote) or "")) or (Creatures.note(c.id, "weapon") or "") },
-        { "DASH", (c.weapon == "none" and c.dashBurst) and "bites through fish" or "darts through danger" },
+        { Lang.t(glob and "trait.spit" or "trait.no_spit"),
+          glob and (spitNote and Lang.t("trait.spit.auto_note", { note = spitNote }) or Lang.t("trait.spit.auto"))
+              or (Creatures.note(c.id, "weapon") or "") },
+        { Lang.t("trait.dash"), Lang.t((c.weapon == "none" and c.dashBurst) and "trait.dash.bites" or "trait.dash.darts") },
     }
-    if c.jaw then traits[#traits + 1] = { gorge and "GORGE" or "JAW", Creatures.note(c.id, "jaw") or "" } end
+    if c.jaw then traits[#traits + 1] = { Lang.t(gorge and "trait.gorge" or "trait.jaw"), Creatures.note(c.id, "jaw") or "" } end
     if not locked then
         local fam = ui.aspectOpen(state.creatureId) and ui.profile.aspect and ui.profile.aspect[state.creatureId]
-        traits[#traits + 1] = { "ASPECT", (not ui.aspectOpen(state.creatureId)) and "opens with its first prestige"
-            or (fam and (Families.name(fam):lower() .. " always in the water") or "none: choose a family always in the water") }
+        traits[#traits + 1] = { Lang.t("trait.aspect"), (not ui.aspectOpen(state.creatureId)) and Lang.t("trait.aspect.shut")
+            or (fam and Lang.t("trait.aspect.on", { family = Families.name(fam):lower() }) or Lang.t("trait.aspect.none")) }
     end
     local rec = ui.profile and ui.profile.creature and ui.profile.creature[state.creatureId]
     local record = (rec and (rec.runs or 0) > 0)
-        and string.format("RUNS %d   WINS %d   BEST WAVE %d", rec.runs or 0, rec.wins or 0, rec.bestWave or 0) or nil
+        and Lang.t("title.record", { runs = rec.runs or 0, wins = rec.wins or 0, wave = rec.bestWave or 0 }) or nil
     local badge = ui.creatureBadge(state.creatureId)
     local leftH = Say.height(nameFont) + G + #blurbLines * smallH + 12
     for _, r in ipairs(traits) do
@@ -423,9 +425,7 @@ local function drawTitle(state, out)
     -- ...and the foot: the call to hunt (or the lock), then the warning.
     local inner = w - 48
     -- The rescue only for a creature with a Jaw (the Moray's; the Eel's gorge).
-    local warn = "One hit with no chitin left ends the run." ..
-        ((not c.jaw) and "" or (gorge and " A Gorge charge used as you're hit can save you."
-            or " A Jaw charge used as you're hit can save you."))
+    local warn = Lang.t((not c.jaw) and "title.warn" or (gorge and "title.warn_gorge" or "title.warn_jaw"))
     local _, warnLines = Say.wrap(fonts.small, warn, inner)
     local warnH = #warnLines * smallH
     local ctaH = midH + G + (locked and (smallH + 4) or 0)
@@ -490,12 +490,12 @@ local function drawTitle(state, out)
     love.graphics.setFont(fonts.mid)
     if locked then
         local denied = fx.lockedAt and now() - fx.lockedAt < 0.4
-        ui.heading("LOCKED", x, ctaY, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
+        ui.heading(Lang.t("title.locked"), x, ctaY, w, denied and CORAL or IVORY, CORAL, denied and 6 or 2)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, 1))
-        Say.printf("TO UNLOCK: " .. Creatures.unlockText(c.id), x, ctaY + midH + G, w, "center")
+        Say.printf(Lang.t("title.to_unlock", { how = Creatures.unlockText(c.id) }), x, ctaY + midH + G, w, "center")
     else
-        ui.heading("PRESS " .. p.start .. " TO HUNT", x, ctaY, w, AMBER, CORAL, 3)
+        ui.heading(Lang.t("title.hunt", { key = p.start }), x, ctaY, w, AMBER, CORAL, 3)
     end
     if showWarn then
         love.graphics.setFont(fonts.small)
@@ -591,7 +591,7 @@ function ui.drawRoster(state, x, y, w, out)
             ui.button(ui.rosterUpHot == i and "focus" or "normal", bx, by, bw, bh)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(AMBER, 1))
-            local label = "UPGRADES"
+            local label = Lang.t("title.upgrades")
             Say.print(label, math.floor(bx + (bw - Say.width(fonts.small, label)) / 2),
                 by + math.floor((bh - Say.height(fonts.small)) / 2) + (fonts.pixel and 1 or 0))
             ui.rosterUpRects[i] = { bx, by, bw, bh }
