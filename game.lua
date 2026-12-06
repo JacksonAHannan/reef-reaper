@@ -1605,7 +1605,7 @@ local function startBoss(state, force)
     end,
   }
   state.bossCtx = ctx
-  emit(state, "bossenter", b.cx, state.world.top + 120, { kind = kind })
+  emit(state, "bossenter", b.cx, state.world.top + 120, { bossKind = kind })
 end
 
 Game.startBoss = startBoss
@@ -1652,7 +1652,7 @@ local function bossDefeated(state)
   state.mode = "waveclear"
   PaceLog.endWave(state, "cleared")
   state.waveTimer = BOSS.CLEAR_DELAY
-  emit(state, "bossdead", x, y, { kind = b.kind, boss = b })
+  emit(state, "bossdead", x, y, { bossKind = b.kind, boss = b })
 end
 
 -- Hurt one boss part. Returns Boss.damage's result.

@@ -136,6 +136,9 @@ return {
             t.ok(g.boss, "a boss after wave " .. n)
             t.eq(g.boss.kind, kind)
             t.ok(H.hasEvent(g, "bossenter"), "announced")
+            for _, e in ipairs(g.events) do
+                if e.kind == "bossenter" then t.eq(e.bossKind, kind, "the banner names this boss") end
+            end
             t.eq(#g.aliens, 0, "alone")
         end
         local g = atBoss(3)
@@ -271,6 +274,9 @@ return {
         t.eq(g.boss, nil, "beaten")
         t.eq(g.mode, "waveclear")
         t.ok(H.hasEvent(g, "bossdead"))
+        for _, e in ipairs(g.events) do
+            if e.kind == "bossdead" then t.eq(e.bossKind, "bloom", "the toast names the boss") end
+        end
         t.ok(g.score >= score + Boss.DEFS.bloom.score, "its score")
         local meat, shard = 0, false
         for _, k in ipairs(g.pickups) do
