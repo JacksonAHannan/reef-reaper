@@ -1673,6 +1673,13 @@ local function bossDefeated(state)
   emit(state, "bossdead", x, y, { bossKind = b.kind, boss = b })
 end
 
+-- The creature's own share of its hits on boss b (the Harpoon Eel's on the
+-- squids, BOSS.EEL_SQUID), 1 for the rest; none on the finale's blow.
+function Game.bossCut(state, b)
+  if state.creatureId == "harpoon_eel" and b.kind == "squid" and not state.finishing then return BOSS.EEL_SQUID end
+  return 1
+end
+
 -- Hurt one boss part. Returns Boss.damage's result.
 -- quiet: venom eating at the part (no flash, no spark, no Giant's Bane, as
 -- venom on a fish takes no hit multiplier).
@@ -1681,7 +1688,7 @@ local function hitBoss(state, part, amount, quiet, src)
   local px, py, pw, ph = Boss.box(b, part)
   local x, y = px + pw / 2, py + ph / 2
   local hp0 = part.hp
-  if state.creatureId == "harpoon_eel" and b.kind == "squid" and not state.finishing then amount = amount * BOSS.EEL_SQUID end
+  amount = amount * Game.bossCut(state, b)
   local plain = quiet or state.plain or (state.hitGlob and state.hitGlob.plain)
   if not plain then amount = amount * require("ink").coverMul(state) end   -- Cover (Ink 4): the first hit out of ink
   local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet)   -- Giant's Bane

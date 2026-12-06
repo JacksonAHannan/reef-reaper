@@ -33,10 +33,15 @@ function Dev.hurtBoss(g, kill)
     if guards and not kill then return "BOSS GUARDS BROKEN" end
     local x, y, w, h = Boss.box(b, core)
     local dmg = kill and (core.hp + 1) or math.max(core.max * 0.25, 1)
-    -- (A rigged boss's core may take a share of a hit: the glob carries
-    -- enough that the core loses what is promised. Its armor, bosskit.lua,
-    -- is opened, so the hit passes it by.)
+    -- (A rigged boss's core may take a share of a hit, and a creature its
+    -- own share at a boss (the Harpoon Eel's at the squids, game.lua
+    -- Game.bossCut): the glob carries enough that the core loses what is
+    -- promised. Without the creature's share a kill left the Dread Squid's
+    -- eye at 10%, its Embrace shielding it from every press after: the
+    -- screen walk stalled there, 2026-12-06. Its armor, bosskit.lua, is
+    -- opened, so the hit passes it by.)
     local mul = (b.rig and b.rig.damageMul) and b.rig.damageMul(b, core) or 1
+    mul = mul * require("game").bossCut(g, b)
     dmg = dmg / math.max(mul, 1e-6)
     if b.rig then b.open = math.max(b.open or 0, 0.5) end
     g.bullets[#g.bullets + 1] = { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player",

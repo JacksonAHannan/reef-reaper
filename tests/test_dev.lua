@@ -96,6 +96,24 @@ return {
         end
     end,
 
+    -- (2026-12-06: the Harpoon Eel's cut at the squids left the Dread
+    -- Squid's eye at 10% after a kill, its Embrace then shielding it from
+    -- every press; the screen walk stalled there.)
+    ["kill boss ends each depth's boss in one press, whatever the creature"] = function(t)
+        for _, c in ipairs(require("creatures").ORDER) do
+            for _, w in ipairs({ 4, 8, 12 }) do
+                local g = H.startAtWave(w, 1, c)
+                g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
+                g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
+                t.ok(g.boss, c .. " " .. w .. ": the boss")
+                g.player.invulnerable = 99
+                t.eq(Dev.clearWave(g), "BOSS KILLED")
+                g:update(DT, {})
+                t.eq(g.boss, nil, c .. " at wave " .. w .. ": one press")
+            end
+        end
+    end,
+
     ["levels and refills"] = function(t)
         local g = H.started(2)
         Dev.levelUp(g)
