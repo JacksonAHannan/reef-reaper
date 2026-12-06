@@ -228,7 +228,7 @@
 --   brood_eye        a mint eyeball with an acid slit iris, three eggs at its foot
 --   nautilus_eye     a striped nautilus shell, its coral hood and pinhole eye
 --   acid_bloat       a coral stomach full of glowing acid, dripping
---   storm_gut        a violet thunderhead, a bolt striking down out of it
+--   storm_gut        a coral stomach with a violet storm inside, its bolt forking out through the wall
 --   ink_gut          a pink coiled gut with lumps of ink, spewing a puff of it
 --   ink_bladder      a dark ink sac in a steel sheath, its ink spilling out
 --   toxic_hide       a cracked chitin scute bursting violet venom
@@ -5863,21 +5863,21 @@ return {
                 "........e.......",
             },
             {
-                "....hhhh........",
-                "..hhiihhg..hhh..",
-                ".hiihhgggghiihg.",
-                ".hihggggggghhggg",
-                "hhhggggw7wgggggg",
-                "hhggggw7wggggggg",
-                ".gggggw77777wgg.",
-                ".ggggggggw7wggg.",
-                "..gggggggw7wgg..",
-                "....ggggw7wgg...",
-                "........w7w.....",
-                ".......w7w......",
-                ".......x7.......",
-                "......x7........",
-                "......x.........",
+                ".....tsrr.......",
+                ".....tsrr.......",
+                "...ttsghgsrr....",
+                "..tsfhiggihfrr..",
+                ".tsghiihxhiigqr.",
+                ".tsgghgx7xghgqr.",
+                ".ssggggx7xgggqr.",
+                ".srfggx7xgggfqr.",
+                ".rrffwx7xwfffqr.",
+                ".rrxx77x77xxfqr.",
+                "x7777xfffx77777x",
+                "7xxrffqqffffxxx7",
+                "x..rrfffqqfrr..x",
+                ".....rrrrrr.....",
+                "................",
                 "................",
             },
             {

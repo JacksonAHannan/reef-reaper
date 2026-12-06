@@ -1450,6 +1450,22 @@ with the music. Bosses go further.
      crackling, an arc chaining on. Icon: the thunderhead with a bolt
      striking down out of it. Its fish measure 0.49. Weakest: it reads as
      a storm cloud more than a gut (no organ in it); the forks are thin.
+   - Redrawn (2026-12-06, ART4; the owner: "Redraw"): **storm_gut** as a
+     gut with a storm inside (the commit that adds this line; `card_hd_31`
+     frame 9 and `icons_items` frame 306 only). A coral stomach over the
+     dish, its 2 px wall lit from the upper left, a ringed gullet curling
+     up over the top rim and a cut duct at its foot; inside, the violet
+     thunderhead billows over a dark floor of folds; the bolt, 3 px, forks
+     low in the sac and both forks burst out through the wall (scorched
+     amber round each breach), 3 px wide and jagged, on to the big fish
+     and the fish on the right, the chain arc to the small fish 3 px too
+     (the atmosphere's 1 px arcs removed). Icon: the coral sac, the storm
+     inside it, the bolt forking out through both sides. Preview with
+     acid_bloat and ink_gut, and the old one: research/art4-storm-gut/
+     preview.png (git-ignored). Weakest: the sac is round and about the
+     dish's size (the gullet, the duct and the folds carry the organ read;
+     STYLE.md warns a round sac can read as a porthole); the right fork's
+     run outside the wall is short (the fish sits by the rim).
    - Progress (2026-12-05): **ink_gut done** (`card_hd_31` frame 10,
      `icons_items` frame 307, its `art =` removed; the commit that adds
      this line). A pink gut coiled through the dish, lumps of ink passing
