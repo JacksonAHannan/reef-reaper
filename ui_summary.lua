@@ -18,6 +18,7 @@ local Workshop = require("workshop")
 local Effects = require("effects")
 local Kit = require("ui_kit")
 local Lang = require("lang")
+local Controls = require("controls")
 local VIEW_W, VIEW_H, HUD_H, FOOT_H, IVORY = app.VIEW_W, app.VIEW_H, app.HUD_H, app.FOOT_H, app.IVORY
 local MINT, CORAL, AMBER, tint, now, ROMAN = app.MINT, app.CORAL, app.AMBER, app.tint, app.now, app.ROMAN
 local fx, ui, fonts, prompts = app.fx, app.ui, app.fonts, app.prompts
@@ -250,7 +251,7 @@ function ui.summaryChoices()
     if app.game and app.game.mode == "victory" and not app.game.endless then
         list[#list + 1] = { id = "deeper", label = Lang.t("summary.deeper"), key = Lang.t("summary.deeper.sub") }
     end
-    list[#list + 1] = { id = "menu", label = Lang.t("summary.menu"), key = (app.lastDevice == "keyboard") and "ESC" or p.settings }
+    list[#list + 1] = { id = "menu", label = Lang.t("summary.menu"), key = (app.lastDevice == "keyboard") and Controls.key("esc") or p.settings }
     return list
 end
 function ui.summaryButton(i, n)

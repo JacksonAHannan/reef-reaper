@@ -67,28 +67,29 @@ function Controls.button(button, mode)
     return nil, false, false
 end
 
--- Prompt text per input family. RT/R2 also dash and LT/L2 also bomb; they
--- are left out of the prompts to keep them short.
-Controls.PROMPTS = {
-    keyboard = {
-        move = "ARROWS / WASD", dash = "SHIFT", bomb = "SPACE", bombShort = "SPACE",
-        pause = "P OR ESC", start = "ENTER", restart = "ENTER OR R",
-        mute = "M", settings = "O", workshop = "TAB",
-        choose = "ARROWS / 1-3", take = "ENTER", reroll = "R", banish = "B", inspect = "I / MOUSE", sell = "X / RIGHT-CLICK", upgrade = "U", putBack = "ESC",
-    },
-    xbox = {
-        move = "LEFT STICK / D-PAD", dash = "A / RB", bomb = "B / LB", bombShort = "B",
-        pause = "START", start = "START OR A", restart = "START",
-        choose = "D-PAD", take = "A", reroll = "X", settings = "VIEW", workshop = "Y", inspect = "Y", upgrade = "X", putBack = "B",
-        back = "B",
-    },
-    playstation = {
-        move = "LEFT STICK / D-PAD", dash = "CROSS / R1", bomb = "CIRCLE / L1", bombShort = "CIRCLE",
-        pause = "OPTIONS", start = "OPTIONS OR CROSS", restart = "OPTIONS",
-        choose = "D-PAD", take = "CROSS", reroll = "SQUARE", settings = "SHARE", workshop = "TRIANGLE", inspect = "TRIANGLE", upgrade = "SQUARE", putBack = "CIRCLE",
-        back = "CIRCLE",
-    },
-}
+-- Prompt text per input family: PROMPTS[family][what] ("keyboard", "xbox",
+-- "playstation"; take, dash, pause ...), worked out when read: the key and
+-- button names from lang/en.lua ("key.<name>", "pad.<family>.<button>"),
+-- the keyboard's play keys from its bindings and the pad's from its map
+-- (Controls.prompt). RT/R2 also dash and LT/L2 also bomb; they are left
+-- out of the prompts to keep them short.
+function Controls.key(name) return Lang.t("key." .. name) end
+local function either(a, b) return Lang.t("prompt.either", { a = a, b = b }) end
+local function orKey(a, b) return Lang.t("prompt.or", { a = a, b = b }) end
+-- The keyboard's fixed keys (the menus'), by what they do.
+local KEYBOARD_FIXED = { settings = "O", reroll = "R", banish = "B", upgrade = "U" }
+-- The pad's menu buttons, by what they do (the same buttons on every pad;
+-- their names per family).
+local PAD_FIXED = { pause = "menu", restart = "menu", take = "a", reroll = "x", settings = "view", workshop = "y",
+    inspect = "y", upgrade = "x", putBack = "b", back = "b" }
+local keyboardPrompt, padPrompt                     -- (below, with the bindings and the pad's map)
+Controls.PROMPTS = {}
+for _, fam in ipairs({ "keyboard", "xbox", "playstation" }) do
+    Controls.PROMPTS[fam] = setmetatable({}, { __index = function(_, what)
+        if fam == "keyboard" then return keyboardPrompt(what) end
+        return padPrompt(fam, what)
+    end })
+end
 
 -- Control remapping (2026-12-04, overnight: the keyboard's dash and Jaw;
 -- 2026-12-05, the owner's pick for 1.0: "full key remapping"). Every play
@@ -210,9 +211,10 @@ end
 
 -- A binding as a prompt shows it (a place: the key this keyboard has there,
 -- when known: Controls.applyLayout).
+-- (The named keys: "key.<name>".)
+local KEY_NAMES = { shift = "shift", lshift = "shift", rshift = "shift", lctrl = "ctrl", rctrl = "ctrl",
+    lalt = "alt", ralt = "alt", space = "space", lgui = "super", rgui = "super" }
 function Controls.keyName(binding)
-    local names = { shift = "SHIFT", lshift = "SHIFT", rshift = "SHIFT", lctrl = "CTRL", rctrl = "CTRL",
-        lalt = "ALT", ralt = "ALT", space = "SPACE", lgui = "SUPER", rgui = "SUPER" }
     binding = tostring(binding)
     if binding:sub(1, 1) == "@" then
         local k
@@ -222,34 +224,41 @@ function Controls.keyName(binding)
         end
         return (k or binding:sub(2)):upper()
     end
-    return names[binding] or binding:upper()
+    return KEY_NAMES[binding] and Controls.key(KEY_NAMES[binding]) or binding:upper()
 end
 
--- The keyboard prompts from the bindings (and the four moving keys as this
--- keyboard prints them).
-local function keyboardPrompts()
-    local K, P = Controls.keys, Controls.PROMPTS.keyboard
+-- A keyboard prompt: the play keys from the bindings (and the four moving
+-- keys as this keyboard prints them), the menus' keys fixed.
+function keyboardPrompt(what)
+    local K = Controls.keys or {}
     local function name(a) return Controls.keyName(K[a] or Controls.KEY_DEFAULTS[a]) end
-    local move = name("up") .. name("left") .. name("down") .. name("right")
-    P.move = "ARROWS / " .. ((#move == 4) and move or (name("up") .. " " .. name("left") .. " " .. name("down") .. " " .. name("right")))
-    P.dash = name("dash")
-    P.bomb = name("jaw")
-    P.bombShort = P.bomb
-    P.pause = name("pause") .. " OR ESC"
-    P.mute = name("mute")
-    P.inspect = name("body") .. " / MOUSE"
-    P.body = name("body")
+    if what == "move" then
+        local move = name("up") .. name("left") .. name("down") .. name("right")
+        return either(Controls.key("arrows"),
+            (#move == 4) and move or (name("up") .. " " .. name("left") .. " " .. name("down") .. " " .. name("right")))
+    elseif what == "dash" then return name("dash")
+    elseif what == "bomb" or what == "bombShort" then return name("jaw")
+    elseif what == "pause" then return orKey(name("pause"), Controls.key("esc"))
+    elseif what == "mute" then return name("mute")
+    elseif what == "inspect" then return either(name("body"), Controls.key("mouse"))
+    elseif what == "body" then return name("body")
+    elseif what == "start" or what == "take" then return Controls.key("enter")
+    elseif what == "restart" then return orKey(Controls.key("enter"), "R")
+    elseif what == "workshop" then return Controls.key("tab")
+    elseif what == "choose" then return either(Controls.key("arrows"), "1-3")
+    elseif what == "sell" then return either("X", Controls.key("right_click"))
+    elseif what == "putBack" then return Controls.key("esc")
+    end
+    return KEYBOARD_FIXED[what]
 end
 -- The keys' layout: keyAt is love.keyboard.getKeyFromScancode (nil: unknown).
 function Controls.applyLayout(keyAt)
     Controls.keyAt = keyAt
-    keyboardPrompts()
 end
 -- The bindings in force (all of them: t[action], defaults for the rest),
 -- and the keyboard's prompts with them.
 function Controls.applyKeys(t)
     Controls.setKeys(t)
-    keyboardPrompts()
 end
 
 -- The pad (the owner's pick: full remapping). Each of its play buttons
@@ -265,36 +274,46 @@ Controls.PAD_DEFAULT = { a = "dash", b = "jaw", x = "none", y = "body", leftshou
     lefttrigger = "jaw", righttrigger = "dash" }
 Controls.PAD_SWAPPED = { a = "jaw", b = "dash", x = "none", y = "body", leftshoulder = "dash", rightshoulder = "jaw",
     lefttrigger = "dash", righttrigger = "jaw" }
-Controls.PAD_NAMES = {
-    xbox = { a = "A", b = "B", x = "X", y = "Y", leftshoulder = "LB", rightshoulder = "RB", lefttrigger = "LT", righttrigger = "RT" },
-    playstation = { a = "CROSS", b = "CIRCLE", x = "SQUARE", y = "TRIANGLE", leftshoulder = "L1", rightshoulder = "R1",
-        lefttrigger = "L2", righttrigger = "R2" },
-}
+-- A pad's buttons by name, per family: PAD_NAMES[family][button]
+-- ("pad.<family>.<button>": a, b, x, y, the shoulders and triggers; menu
+-- and view, its Start and View buttons; shoulders, both shoulders at once).
+Controls.PAD_NAMES = {}
+for _, fam in ipairs({ "xbox", "playstation" }) do
+    Controls.PAD_NAMES[fam] = setmetatable({}, { __index = function(_, b) return Lang.t("pad." .. fam .. "." .. b) end })
+end
 Controls.padMap = {}
 local PAD_ACTION_OK = { dash = true, jaw = true, body = true, none = true }
 
--- The pad's prompts from its map: an action's face and shoulder buttons
--- (its triggers only when it has nothing else), "-" when none.
-local function padPrompts()
-    for fam, names in pairs(Controls.PAD_NAMES) do
-        local P = Controls.PROMPTS[fam]
-        local function list(action)
-            local out, triggers = {}, {}
-            for _, b in ipairs(Controls.PAD_BUTTONS) do
-                if Controls.padMap[b] == action then
-                    if b:find("trigger") then triggers[#triggers + 1] = names[b] else out[#out + 1] = names[b] end
-                end
+-- A pad prompt: a play action's face and shoulder buttons from the pad's
+-- map (its triggers only when it has nothing else), "-" when none; the
+-- menus' buttons fixed.
+function padPrompt(fam, what)
+    local names = Controls.PAD_NAMES[fam]
+    local function list(action)
+        local out, triggers = {}, {}
+        for _, b in ipairs(Controls.PAD_BUTTONS) do
+            if Controls.padMap[b] == action then
+                if b:find("trigger") then triggers[#triggers + 1] = names[b] else out[#out + 1] = names[b] end
             end
-            if #out == 0 then out = triggers end
-            return out
         end
-        local dash, jaw, body = list("dash"), list("jaw"), list("body")
-        P.dash = (#dash > 0) and table.concat(dash, " / ") or "-"
-        P.bomb = (#jaw > 0) and table.concat(jaw, " / ") or "-"
-        P.bombShort = jaw[1] or "-"
-        P.dashShort = dash[1] or "-"
-        P.body = body[1] or "-"
+        if #out == 0 then out = triggers end
+        return out
     end
+    local function all(action)
+        local got
+        for _, n in ipairs(list(action)) do got = got and either(got, n) or n end
+        return got or "-"
+    end
+    if what == "dash" then return all("dash")
+    elseif what == "bomb" then return all("jaw")
+    elseif what == "bombShort" then return list("jaw")[1] or "-"
+    elseif what == "dashShort" then return list("dash")[1] or "-"
+    elseif what == "body" then return list("body")[1] or "-"
+    elseif what == "move" then return either(Controls.key("left_stick"), Controls.key("d_pad"))
+    elseif what == "choose" then return Controls.key("d_pad")
+    elseif what == "start" then return orKey(names.menu, names.a)
+    end
+    return PAD_FIXED[what] and names[PAD_FIXED[what]]
 end
 -- The pad's map: map[button] for each, the default where map has none.
 function Controls.setPadMap(map)
@@ -305,7 +324,6 @@ function Controls.setPadMap(map)
     end
     Controls.padMap = M
     Controls.PAD_SWAP = (M.a == "jaw" and M.b == "dash")                -- (its first form's flag)
-    padPrompts()
     return M
 end
 -- The map as settings.lua keeps it ("a:dash,b:jaw,..."), and back.

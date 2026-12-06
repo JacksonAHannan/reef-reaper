@@ -434,8 +434,8 @@ function ui.drawSettingsBody(x, y)
     Say.printf(ui.settingHelp(ui.settingsFocusId()), x + 20, y + h - 112, w - 40, "center")   -- (room for two lines)
     local p = prompts()
     local kb = app.lastDevice ~= "gamepad"
-    local back = kb and "ESC" or p.back
-    local tabs = kb and "Q/E" or ((p == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB")
+    local back = kb and Controls.key("esc") or p.back
+    local tabs = kb and "Q/E" or Controls.PAD_NAMES[(p == Controls.PROMPTS.playstation) and "playstation" or "xbox"].shoulders
     love.graphics.setColor(tint(IVORY, 0.6))
     Say.printf(Lang.t("settings.footer", { tabs = tabs, back = back }), x + 20, y + h - 56, w - 40, "center")
 end

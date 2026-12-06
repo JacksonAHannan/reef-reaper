@@ -12,6 +12,7 @@ local Say = require("say")
 local app = require("app")
 local Kit = require("ui_kit")
 local Lang = require("lang")
+local Controls = require("controls")
 local VIEW_W, VIEW_H, IVORY, MINT, CORAL = app.VIEW_W, app.VIEW_H, app.IVORY, app.MINT, app.CORAL
 local AMBER, tint, now, ui, fonts, prompts = app.AMBER, app.tint, app.now, app.ui, app.fonts, app.prompts
 local drawPanel, drawFocus = Kit.drawPanel, Kit.drawFocus
@@ -258,8 +259,8 @@ function ui.drawFamiliesPage(x, y)
     love.graphics.setColor(tint(hc, 0.8))
     Say.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
-    local back = (app.lastDevice == "keyboard") and "ESC" or p.back
-    local switch = (app.lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
+    local back = (app.lastDevice == "keyboard") and Controls.key("esc") or p.back
+    local switch = Controls.key((app.lastDevice == "keyboard") and "left_right" or "d_pad")
     love.graphics.setColor(tint(IVORY, 0.6))
     Say.printf(Lang.t("workshop.footer.families", { switch = switch, take = p.take, back = back }),
         x + 20, y + h - 40, w - 40, "center")
@@ -378,8 +379,8 @@ function ui.drawWorkshopBody(x, y)
     love.graphics.setColor(tint(hc, 0.8))
     Say.printf(help, x + 20, top + (n + 2) * (rowH + gap) + 8, w - 40, "center")
     local p = prompts()
-    local back = (app.lastDevice == "keyboard") and "ESC" or p.back
-    local switch = (app.lastDevice == "keyboard") and "LEFT/RIGHT" or "D-PAD"
+    local back = (app.lastDevice == "keyboard") and Controls.key("esc") or p.back
+    local switch = Controls.key((app.lastDevice == "keyboard") and "left_right" or "d_pad")
     love.graphics.setColor(tint(IVORY, 0.6))
     Say.printf(Lang.t("workshop.footer", { switch = switch, take = p.take, back = back }),
         x + 20, y + h - 40, w - 40, "center")

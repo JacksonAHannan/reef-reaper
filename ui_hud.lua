@@ -357,7 +357,6 @@ local function drawHUD(state)
     love.graphics.pop()
 end
 
-ui.FOOT_SHORT = { ["ARROWS / MOUSE"] = "ARROWS", ["ENTER / DRAG"] = "ENTER" }
 local function drawFooter(state)
     local S = app.settings.hudScale
     local W = VIEW_W / S
@@ -388,7 +387,9 @@ local function drawFooter(state)
         .. (Game.opened(state, "banish") and "" or "n")
     if key ~= ui.footerKey then
         local list
-        local function f(keyName, id) return { keyName, Lang.t("foot." .. id), id } end   -- (a prompt: its key, its words, its id)
+        -- (A prompt: its key, its words, its id, and the key's short name for a crowded line.)
+        local function f(keyName, id, short) return { keyName, Lang.t("foot." .. id), id, short } end
+        local kn, either = Controls.key, function(a, b) return Lang.t("prompt.either", { a = a, b = b }) end
         local function muteWord() return Sound.muted and "muted" or "mute" end
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
@@ -402,9 +403,10 @@ local function drawFooter(state)
             -- The body and the shop (ui.shopKey): pick a card up, put it down.
             local kb = p == Controls.PROMPTS.keyboard
             if holding then
-                list = { f(kb and "ARROWS" or "D-PAD", "where"), f(p.take, "put_down"), f(p.putBack, "put_back") }
+                list = { f(kn(kb and "arrows" or "d_pad"), "where"), f(p.take, "put_down"), f(p.putBack, "put_back") }
             else
-                list = { f(kb and "ARROWS / MOUSE" or "D-PAD", "choose"), f(kb and "ENTER / DRAG" or p.take, "pick_up"),
+                list = { f(kb and either(kn("arrows"), kn("mouse")) or kn("d_pad"), "choose", kb and kn("arrows")),
+                         f(kb and either(kn("enter"), kn("drag")) or p.take, "pick_up", kb and kn("enter")),
                          f(p.upgrade, "upgrade") }
                 if kb then
                     list[#list + 1] = f(p.sell, "sell")
@@ -414,18 +416,18 @@ local function drawFooter(state)
         elseif menu then
             local kb = app.lastDevice == "keyboard"
             if state.mode == "paused" then
-                list = { f(kb and "UP/DOWN" or "D-PAD", "choose"), f(p.take, "select"), f(kb and "ESC" or p.pause, "resume") }
+                list = { f(kn(kb and "up_down" or "d_pad"), "choose"), f(p.take, "select"), f(kb and kn("esc") or p.pause, "resume") }
             elseif ui.menu == "main" then
-                list = { f(kb and "ARROWS" or "D-PAD", "choose"), f(kb and "ENTER" or p.take, "select"), f(p.workshop, "workshop") }
+                list = { f(kn(kb and "arrows" or "d_pad"), "choose"), f(kb and kn("enter") or p.take, "select"), f(p.workshop, "workshop") }
             else
-                list = { f(kb and "LEFT/RIGHT" or "D-PAD", "creature"), f(p.start, "hunt"), f(p.workshop, "modify"),
-                         f(kb and "ESC" or p.back, "menu") }
+                list = { f(kn(kb and "left_right" or "d_pad"), "creature"), f(p.start, "hunt"), f(p.workshop, "modify"),
+                         f(kb and kn("esc") or p.back, "menu") }
                 if ui.aspectOpen(state.creatureId) then table.insert(list, 3, f(kb and "F" or p.reroll, "aspect")) end
             end
             if p.mute then list[#list + 1] = f(p.mute, muteWord()) end
         elseif summary then
             -- The run summary's own keys (ui.summaryKey); Esc is MAIN MENU here.
-            list = { f(p.restart, "hunt_again"), f((p == Controls.PROMPTS.keyboard) and "ESC" or p.settings, "main_menu"),
+            list = { f(p.restart, "hunt_again"), f((p == Controls.PROMPTS.keyboard) and kn("esc") or p.settings, "main_menu"),
                      f(p.workshop, "workshop") }
             if p.mute then list[#list + 1] = f(p.mute, muteWord()) end
         else
@@ -458,7 +460,7 @@ local function drawFooter(state)
         -- names, and a line past even that is narrowed, never wrapped off
         -- the screen's foot.
         if width() > W - 24 then
-            for _, kv in ipairs(list) do kv[1] = ui.FOOT_SHORT[kv[1]] or kv[1] end
+            for _, kv in ipairs(list) do kv[1] = kv[4] or kv[1] end
         end
         ui.footerSqueeze = math.min(1, (W - 24) / width())
         local text = {}

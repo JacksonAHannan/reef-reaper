@@ -473,9 +473,9 @@ end
 function ui.drawRecordsFooter(x, y, w, h)
     local pr = prompts()
     local kb = app.lastDevice ~= "gamepad"
-    local back = kb and "ESC" or pr.back
-    local group = kb and Lang.t("hint.next_group", { key = "TAB" })
-        or Lang.t("hint.group", { key = (pr == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB" })
+    local back = kb and Controls.key("esc") or pr.back
+    local group = kb and Lang.t("hint.next_group", { key = Controls.key("tab") })
+        or Lang.t("hint.group", { key = Controls.PAD_NAMES[(pr == Controls.PROMPTS.playstation) and "playstation" or "xbox"].shoulders })
     local page = kb and ((ui.recordsPage() == 2)
         and Lang.t("records.hint.both_kb", { page = Lang.t("records.hint.page_kb"), scroll = Lang.t("records.hint.scroll_kb") })
         or Lang.t("records.hint.page_kb")) or Lang.t("records.hint.pad")
@@ -770,14 +770,14 @@ function ui.drawCollection()
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
         local p = prompts()
-        local back = (app.lastDevice == "keyboard") and (C.held and Lang.t("collection.back_held_kb") or "ESC") or p.back
+        local back = (app.lastDevice == "keyboard") and (C.held and Lang.t("collection.back_held_kb") or Controls.key("esc")) or p.back
         local variantKey = (not C.held and ui.collLayoutTab() == 2 and not noVariants)
             and ((app.lastDevice == "keyboard") and "V" or p.inspect) or nil   -- (p.inspect: the Y button's name)
         -- (A pad browses on the D-pad and changes group on the shoulders.)
         local kb = app.lastDevice ~= "gamepad"
-        local words = { i = C.index, n = #items, browse = kb and "ARROWS" or "D-PAD", back = back, variant = variantKey,
-            group = kb and Lang.t("hint.next_group", { key = "TAB" })
-                or Lang.t("hint.group", { key = (p == Controls.PROMPTS.playstation) and "L1/R1" or "LB/RB" }) }
+        local words = { i = C.index, n = #items, browse = Controls.key(kb and "arrows" or "d_pad"), back = back, variant = variantKey,
+            group = kb and Lang.t("hint.next_group", { key = Controls.key("tab") })
+                or Lang.t("hint.group", { key = Controls.PAD_NAMES[(p == Controls.PROMPTS.playstation) and "playstation" or "xbox"].shoulders }) }
         Say.printf(Lang.t(C.held and "collection.footer.held" or (variantKey and "collection.footer.variant") or "collection.footer", words),
             x + 20, y + h - 40, w - 40, "center")
     end, nil, nil, nil, 0, ui.pop(C.t0), 0, 0.6)
