@@ -122,14 +122,16 @@ return function(H, gameUpdate, gameDraw, frames)
 
     local function run(creature, seed)
         if fresh then H.ui.profile = require("save").defaults() end
+        H.game().mode = "title"
+        -- (The Workshop first: a buy there syncs the unlocks, which on a
+        -- fresh profile would close the creatures opened just below.)
+        workshop(creature)
         H.ui.devAllCreatures = not fresh                -- (every creature open: the walk's save has none)
         H.ui.syncUnlocks()
         local g = H.game()
         if fresh then g:setUnlocked(nil) end            -- (every creature still walks, the systems closed)
         g.mode = "title"
         g:setCreature(creature)
-        workshop(creature)
-        g = H.game()
         g:keypressed("return")
         frames(5)
         g = H.game()
