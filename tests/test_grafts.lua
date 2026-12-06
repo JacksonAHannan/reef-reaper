@@ -77,7 +77,6 @@ return {
         t.eq(g.mode, "draft"); t.eq(g.draft.kind, "graft")
         t.eq(#g.draft.offers, 3)
         t.ok(not g:draftReroll(), "no reroll of a boss's parts")
-        t.ok(not g:canDraftUpgrade(), "and no upgrade in their place")
         g:draftPick(3)                                    -- the bell
         t.eq(g.graft.path, "bell")
         t.ok(g.mode == "shop" or g.mode == "draft", "then on (the keystone pick, or the shop)")

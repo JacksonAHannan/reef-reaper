@@ -1,5 +1,6 @@
 -- Shared helpers for the simulation tests (loaded with love.filesystem.load).
 local Game = require("game")
+local Pool = require("pool")
 require("champions").ON = false   -- (tests of a wave's own fish clear it by emptying it: test_champions turns them on)
 require("descent").ON = false     -- (tests of a boss's spoils go straight to the molt: test_descent turns it on)
 -- A wave's own fish, as its table lays them out: the themed waves are
@@ -90,15 +91,12 @@ function H.give(g, id)
 end
 H.giveItem = H.give
 
--- Upgrade a held item one tier through draftUpgrade, without moving on a
--- wave (like H.give).
+-- Upgrade a held item one tier (as the shop's UPGRADE does), without moving
+-- on a wave (like H.give).
 function H.upgrade(g, id)
-    g.mode = "draft"
-    g.levelsBanked, g.bossPickDue = 1, false
-    g.draft = { kind = "item", offers = {} }
-    g.wave = g.wave - 1
-    assert(g:draftUpgrade(id), "could not upgrade " .. id)
-    H.calmTide(g)
+    assert(Pool.upgrade(g, id), "could not upgrade " .. id)
+    g.run.upgrades[#g.run.upgrades + 1] = id
+    Game.applyUpgrades(g)
     return g
 end
 

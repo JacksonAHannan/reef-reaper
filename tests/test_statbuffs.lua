@@ -34,7 +34,6 @@ return {
         local g = levelPick()
         t.eq(g.draft.kind, "stat")
         for _, k in ipairs(g.draft.offers) do t.ok(StatBuffs.DEFS[k], "a stat buff: " .. tostring(k)) end
-        t.ok(not g:canDraftUpgrade(), "no card upgrades on a stat pick")
         t.ok(not g:draftBanish(1), "stat buffs are never banished")
         local b = H.startAtWave(5)
         b.mode, b.levelsBanked, b.bossPickDue = "draft", 0, true

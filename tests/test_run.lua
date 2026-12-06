@@ -205,35 +205,6 @@ return {
         t.eq(a.rng.state, b.rng.state, "enemy randomness is untouched by the draft")
     end,
 
--- The user's idea (2026-11-29): "All items should have two upgraded
-    -- versions of themselves. If you don't like your choice of items, you can
-    -- choose to upgrade an existing item instead."
-    ["a pick can upgrade a held item instead of taking an offer"] = function(t)
-        -- (Ported to the new cards at the phase D cleanup.)
-        local g = H.give(H.started(1), "caustic_spit")
-        H.toDraft(g, { "acid_wake", "remora" }, 2)
-        t.ok(g:canDraftUpgrade())
-        local ok, id, tier = g:draftUpgrade("caustic_spit")
-        t.ok(ok); t.eq(id, "caustic_spit"); t.eq(tier, 2)
-        t.eq(Pool.tier(g, "caustic_spit"), 2, "Caustic Spit II")
-        t.eq(g.levelsBanked, 1, "it used up the pick's level")
-        t.eq(g.passed.acid_wake, 1, "the offers were passed over")
-        t.ok(not Pool.held(g, "acid_wake") and not Pool.held(g, "remora"))
-        t.eq(g.mode, "draft", "the second level's pick")
-        t.eq(g.draft.kind, "stat", "a stat pick (shop.lua)")
-        t.ok(not g:draftUpgrade("caustic_spit"), "upgrades no card")
-        g.draft.kind = "item"                     -- (as a card pick, for the rule)
-        t.ok(g:draftUpgrade("caustic_spit"), "up to III")
-        t.eq(Pool.tier(g, "caustic_spit"), 3)
-        t.eq(g.mode, "shop")
-        t.eq(#g.run.upgrades, 2)
-        H.calmTide(g)
-        H.toDraft(g, { "remora" }, 1)
-        t.ok(not g:draftUpgrade("caustic_spit"), "nothing past III")
-        t.ok(not g:canDraftUpgrade(), "nothing else to upgrade")
-        t.ok(not g:draftUpgrade("acid_wake"), "only held items")
-    end,
-
     ["skipping an item pick spends its level"] = function(t)
         local g = H.toDraft(H.started(1), nil, 1)
         t.ok(g:draftSkip())

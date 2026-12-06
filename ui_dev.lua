@@ -32,8 +32,6 @@ function ui.devKey(key)
         ui.devAllCreatures = not ui.devAllCreatures
         ui.syncUnlocks()
         label = ui.devAllCreatures and "ALL CREATURES, ZONES AND SYSTEMS OPEN" or "CREATURE, ZONE AND SYSTEM LOCKS BACK"
-    elseif key == "f11" then
-        label = Dev.jelly(app.game)
     elseif key == "f12" then
         -- Both boss reworks, the gulper (the second boss) and the Dread
         -- Squid (the final), from the next of their fights (boss.lua).

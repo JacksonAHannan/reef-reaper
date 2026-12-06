@@ -4087,32 +4087,6 @@ function Game:draftPick(i)
   return true, id
 end
 
--- Upgrade a held item instead of taking an offer (the user's idea,
--- 2026-11-29: "If you don't like your choice of items, you can choose to
--- upgrade an existing item instead"). It uses up the pick: a level pick
--- spends its level, and the offers count as passed over. Returns true, the
--- id and its new tier; false when id is not held or is already III.
-function Game:draftUpgrade(id)
-  local state = self
-  if state.mode ~= "draft" or state.draft.kind == "stat" or state.draft.kind == "graft" then return false end   -- (cards upgrade in the shop; a boss's parts are taken)
-  if not Pool.upgrade(state, id) then return false end
-  local d = state.draft
-  PaceLog.draftPass(state)
-  PaceLog.choice(state, d.kind, "upgrade", { id = id, tier = Pool.tier(state, id) })
-  markPassed(state, d.offers)
-  if d.kind == "item" then state.levelsBanked = math.max(0, state.levelsBanked - 1) end
-  state.run.upgrades[#state.run.upgrades + 1] = id
-  applyUpgrades(state)
-  continuePicks(state)
-  return true, id, Pool.tier(state, id)
-end
-
--- Whether this pick could upgrade an item (one is held below III).
-function Game:canDraftUpgrade()
-  -- (Not on a stat pick: cards are upgraded in the shop now.)
-  return self.mode == "draft" and self.draft.kind ~= "stat" and self.draft.kind ~= "graft" and #Pool.upgradeable(self) > 0
-end
-
 -- Spend a reroll charge for new cards (different ones while enough remain).
 function Game:draftReroll()
   local state = self
