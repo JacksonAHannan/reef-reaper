@@ -84,4 +84,46 @@ return {
         t.ok(archive:find(" THIRD-PARTY-NOTICES.txt", 1, true), "into the .love: " .. archive)
         t.ok(cmd:find("-Notices dist\\ReefReaper\\THIRD-PARTY-NOTICES.txt", 1, true), "and beside the exe")
     end,
+
+    -- tools/release/shaping.ps1 and check.ps1 read text.lua's Text.LANGS and the
+    -- notices as text: these keep that reading honest.
+    ["the release gate reads text.lua's languages and fonts as they are"] = function(t)
+        local Text = require("text")
+        local block = read("text.lua"):match("\nText%.LANGS = {\r?\n(.-)\r?\n}")
+        t.ok(block, "text.lua's Text.LANGS table, as the gate finds it")
+        local found, fonts = 0, {}
+        for code, font in ("\n" .. block):gmatch("\n%s*(%w+)%s*=%s*{[^}]-font%s*=%s*\"(%w+)\"") do
+            found = found + 1
+            t.eq(Text.LANGS[code].font, font, code)
+            fonts[font] = true
+        end
+        local n = 0
+        for _ in pairs(Text.LANGS) do n = n + 1 end
+        t.eq(found, n, "every language read")
+        local listed = {}
+        for _, f in ipairs(Text.FONTS) do listed[f] = true; t.ok(fonts[f], "Text.FONTS names a font no language uses: " .. f) end
+        for f in pairs(fonts) do t.ok(listed[f], "a language's font missing from Text.FONTS: " .. f) end
+        t.eq(#Text.FONTS, 4, "the four Noto fonts")
+    end,
+
+    ["the notices have section 1.3 and name a licence file for each library and font shaping ships"] = function(t)
+        local notices = read("THIRD-PARTY-NOTICES.txt"):gsub("\r", "")
+        t.ok(notices:find("\n1.3 Text shaping", 1, true), "section 1.3")
+        local named = {}
+        for name in notices:gmatch("licenses\\([%w%._%-]+%.txt)") do named[name] = true end
+        for _, name in ipairs({ "HarfBuzz-COPYING.txt", "HarfBuzz-ms-use-COPYING.txt", "SheenBidi-LICENSE.txt" }) do
+            t.ok(named[name], "the notices name licenses\\" .. name)
+        end
+        for _, font in ipairs(require("text").FONTS) do
+            t.ok(named["OFL-" .. font .. ".txt"], "the notices name the licence of " .. font)
+        end
+    end,
+
+    ["Package.cmd runs the shaping gate on the .love before anything is built"] = function(t)
+        local cmd = read("Package.cmd")
+        local gate = cmd:find("tools\\release\\shaping.ps1", 1, true)
+        t.ok(gate, "the gate is called")
+        t.ok(cmd:find("goto :refused", gate, true), "and a refusal ends the build")
+        t.ok(gate < cmd:find("tools\\release\\stage.ps1", 1, true), "before the stage step")
+    end,
 }

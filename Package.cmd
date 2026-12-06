@@ -8,9 +8,10 @@ rem   dist\ReefReaper-windows.zip     unzip and run ReefReaper.exe (no install)
 rem Only committed files go in (git archive of HEAD): the root .lua files,
 rem lang\*.lua, assets\ and THIRD-PARTY-NOTICES.txt. Commit first; uncommitted
 rem changes are left out on purpose. The release's own steps are in
-rem tools\release: stage.ps1 (the release flag, the exe's icon and file
-rem properties; it downloads rcedit once, into runtime\tools) and check.ps1
-rem (checks what was built).
+rem tools\release: shaping.ps1 (refuses a build that needs text shaping's
+rem libraries and fonts and has not got them), stage.ps1 (the release flag, the
+rem exe's icon and file properties; it downloads rcedit once, into
+rem runtime\tools) and check.ps1 (checks what was built).
 setlocal
 cd /d "%~dp0"
 set KIND=%~1
@@ -29,6 +30,12 @@ if exist dist rmdir /s /q dist
 mkdir dist\ReefReaper || exit /b 1
 
 git archive --format=zip -o dist\reef-reaper.love HEAD ":(glob)*.lua" ":(glob)lang/*.lua" assets THIRD-PARTY-NOTICES.txt || exit /b 1
+
+rem Text shaping (text.lua) is off today and then nothing more is needed. A build
+rem that switches it on, or offers a shaped language, is refused here unless
+rem runtime\shaping holds its DLLs, the four Noto fonts and their licences
+rem (tools\release\shaping.ps1 says what is missing).
+%PS% tools\release\shaping.ps1 -Love dist\reef-reaper.love -Shape runtime\shaping || goto :refused
 
 rem The kind of build into the .love, the notices beside the exe, and a copy of
 rem love.exe with the game's icon and file properties (dist\stub.exe).
@@ -53,3 +60,8 @@ powershell -NoProfile -Command "Compress-Archive -Path 'dist\ReefReaper' -Destin
 %PS% tools\release\check.ps1 -Kind %KIND% || exit /b 1
 echo Built dist\reef-reaper.love and dist\ReefReaper-windows.zip (%KIND%)
 exit /b 0
+
+:refused
+rem (dist holds only the .love by now: not a build to hand out.)
+if exist dist rmdir /s /q dist
+exit /b 1

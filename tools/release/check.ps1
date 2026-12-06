@@ -4,7 +4,9 @@
 #               third-party notices without their maintainers' notes;
 #   the exe     the .love appended whole; its file properties; its icon at
 #               every size, read back through Windows, pixel for pixel;
-#   the folder  and the zip: the licence and notices beside the exe;
+#   the folder  and the zip: the licence and notices beside the exe; when the
+#               text-shaping DLLs are in, their fonts, section 1.3 of the
+#               notices and every licence file the notices name too;
 #   the game    the packaged game run with lovec (a minimised window off the
 #               screen, silent, its own save folder, deleted after): in a
 #               release F1 and the other cheat keys do nothing, and a saved
@@ -48,6 +50,7 @@ try {
     $v = Get-BuildVersion $zip
     Check $true "the .love's version: $($v.Version), commit $($v.Commit)"
     $notices = Read-Entry $zip "THIRD-PARTY-NOTICES.txt"
+    $langs = Get-ShapingLangs $zip
     Check ($notices.StartsWith("REEF REAPER: THIRD-PARTY NOTICES") -and $notices -notmatch "(?m)^#") "the .love carries the third-party notices"
 
     $bytes = [IO.File]::ReadAllBytes($exe)
@@ -98,6 +101,26 @@ try {
     $names = $packed.Entries | ForEach-Object { $_.FullName.Replace("\", "/") }
     foreach ($f in "ReefReaper.exe", "LOVE-license.txt", "THIRD-PARTY-NOTICES.txt") {
         Check ($names -contains "ReefReaper/$f") "ReefReaper-windows.zip holds $f"
+    }
+
+    # Text shaping's libraries, when they are in the package (Package.cmd copies
+    # runtime\shaping's): both DLLs, the fonts, section 1.3 of the notices and
+    # every licence file the notices name, in the folder and in the zip.
+    $inFolder = @("harfbuzz.dll", "SheenBidi.dll") | Where-Object { Test-Path -LiteralPath (Join-Path $folder $_) }
+    if (@($inFolder).Count -gt 0) {
+        foreach ($f in "harfbuzz.dll", "SheenBidi.dll") {
+            Check ((Test-Path -LiteralPath (Join-Path $folder $f)) -and ($names -contains "ReefReaper/$f")) "text shaping: $f beside the exe and in the zip"
+        }
+        foreach ($f in @($langs.Values | Sort-Object -Unique)) {
+            Check ((Test-Path -LiteralPath (Join-Path $folder "fonts\$f.ttf")) -and ($names -contains "ReefReaper/fonts/$f.ttf")) "text shaping: fonts\$f.ttf beside the exe and in the zip"
+        }
+        $shipped = [IO.File]::ReadAllText((Join-Path $folder "THIRD-PARTY-NOTICES.txt"), [Text.Encoding]::UTF8)
+        Check ($shipped -match "(?m)^1\.3 Text shaping") "text shaping: THIRD-PARTY-NOTICES.txt has its section 1.3"
+        $named = @(Get-NoticeLicences $shipped)
+        Check ($named.Count -gt 0) "text shaping: the notices name licence files ($($named.Count))"
+        foreach ($l in $named) {
+            Check ((Test-Path -LiteralPath (Join-Path $folder "licenses\$l")) -and ($names -contains "ReefReaper/licenses/$l")) "text shaping: licenses\$l beside the exe and in the zip"
+        }
     }
 }
 finally { $packed.Dispose() }

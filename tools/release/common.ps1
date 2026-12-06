@@ -70,3 +70,50 @@ function Get-IconPicture($zip, $size) {
     }
     return @{ Width = $size; Height = $size; Bytes = $big }
 }
+
+# ---------------------------------------------------------------------------
+# Text shaping (text.lua; tools\shaping\build.ps1 builds what it needs). What
+# a package needs of it follows the code, read from the .love: Package.cmd
+# refuses a build that needs it and lacks it (shaping.ps1), and check.ps1
+# checks the notices of a package that carries it.
+# ---------------------------------------------------------------------------
+
+# Text.LANGS from text.lua in the .love: language code -> its Noto font's name
+# (the font file is <name>.ttf). Throws when it reads none, so a text.lua laid
+# out differently can never make a gate pass by finding nothing.
+function Get-ShapingLangs($zip) {
+    $lua = Read-Entry $zip "text.lua"
+    if ($lua -notmatch '(?ms)^Text\.LANGS = \{\r?\n(.*?)^\}') { throw "text.lua has no 'Text.LANGS = {' table, which tools\release\common.ps1 reads" }
+    $block = $Matches[1]
+    $langs = @{}
+    foreach ($m in [regex]::Matches($block, '(?m)^\s*(\w+)\s*=\s*\{[^}]*?\bfont\s*=\s*"(\w+)"')) { $langs[$m.Groups[1].Value] = $m.Groups[2].Value }
+    if ($langs.Count -eq 0) { throw "tools\release\common.ps1 read no language from text.lua's Text.LANGS" }
+    return $langs
+}
+
+# Where the game's code switches text shaping on (text.lua leaves it off: Text.lang
+# is nil until something calls Text.setLanguage with a code): "file:line" of each
+# call or assignment outside text.lua (wrap the call in @() for a list). A reading of the source, comments left
+# out; it does not follow an alias of the module.
+function Get-ShapingSwitchHits($zip) {
+    $hits = @()
+    foreach ($e in $zip.Entries) {
+        if ($e.FullName -notlike "*.lua" -or $e.FullName -eq "text.lua") { continue }
+        $n = 0
+        foreach ($line in ((Read-Entry $zip $e.FullName) -split "\r?\n")) {
+            $n++
+            $code = $line -replace '--.*$', ''
+            if ($code -cmatch '(\bText|require\(\s*["'']text["'']\s*\))\s*\.\s*setLanguage\s*\(' -or $code -cmatch '\bText\s*\.\s*lang\s*=[^=]') { $hits += "$($e.FullName):$n" }
+        }
+    }
+    return $hits
+}
+
+# The licence files THIRD-PARTY-NOTICES.txt names (licenses\<name>.txt), once each.
+function Get-NoticeLicences($notices) {
+    $names = @()
+    foreach ($m in [regex]::Matches($notices, 'licenses\\([A-Za-z0-9._-]+\.txt)')) {
+        if ($names -notcontains $m.Groups[1].Value) { $names += $m.Groups[1].Value }
+    }
+    return $names
+}

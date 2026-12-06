@@ -243,6 +243,14 @@ send nothing.
   needs a network connection. They then check what they built
   (`tools\release\check.ps1`), running the packaged game off screen with its
   own save folder. Playtest and release builds use the same save folder.
+  Text shaping (`text.lua`) is off today, and then the build needs nothing
+  more. A build whose code switches it on, or that offers a shaped language
+  (`lang\<code>.lua` for a code in `Text.LANGS`), is refused unless
+  `runtime\shaping` holds `harfbuzz.dll`, `SheenBidi.dll`, the four Noto fonts
+  and the licence files the notices name (`tools\release\shaping.ps1` lists
+  what is missing; `tools\shaping\build.ps1` builds them). When the DLLs are
+  in a package, `check.ps1` checks the notices' section 1.3 and every licence
+  file they name.
 - **Localisation tools:** `lovec tools/loc` counts the player text still to
   move into the string tables (`lang/`), exports and imports translators' TSV
   files, and checks translations' keys, placeholders, characters and lengths
