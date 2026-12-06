@@ -400,7 +400,7 @@ local function drawTitle(state, out)
     if not locked then
         local fam = ui.aspectOpen(state.creatureId) and ui.profile.aspect and ui.profile.aspect[state.creatureId]
         traits[#traits + 1] = { "ASPECT", (not ui.aspectOpen(state.creatureId)) and "opens with its first prestige"
-            or (fam and (Families.NAME[fam]:lower() .. " always in the water") or "none: choose a family always in the water") }
+            or (fam and (Families.name(fam):lower() .. " always in the water") or "none: choose a family always in the water") }
     end
     local rec = ui.profile and ui.profile.creature and ui.profile.creature[state.creatureId]
     local record = (rec and (rec.runs or 0) > 0)

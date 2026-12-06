@@ -138,7 +138,7 @@ return {
     -- common cards": families.lua EACH, on the card, the family and the Collection.)
     ["a common Venom card and the Venom family say what each grown gives"] = function(t)
         local Families = require("families")
-        local E = Families.EACH.VENOM
+        local E = { text = Families.each("VENOM", "text"), stinger = Families.each("VENOM", "stinger") }
         local g = H.started(1)
         t.ok(text(Inspect.card(g, "venom_glands", 1)):find(E.text, 1, true), "a common Venom card: chance and damage")
         t.ok(not text(Inspect.card(g, "death_bloom", 1)):find(E.text, 1, true), "an epic: not")
@@ -372,9 +372,9 @@ return {
                                 local r = Families.RANKS[fam] and Families.RANKS[fam][step]
                                 if r then
                                     local a, b = (was[fam] or 0) >= step, (after[fam] or 0) >= step
-                                    local gain = s:find(fam .. " " .. (was[fam] or 0) .. " TO " .. step .. ": " .. r.name:upper(), 1, true)
+                                    local gain = s:find(fam .. " " .. (was[fam] or 0) .. " TO " .. step .. ": " .. Families.rankName(r):upper(), 1, true)
                                     local line = s:match("SWAPPING [^\n]- OUT LOSES [^\n]+")
-                                    local lost = line and line:find(fam .. " " .. step .. ": " .. r.name:upper(), 1, true)
+                                    local lost = line and line:find(fam .. " " .. step .. ": " .. Families.rankName(r):upper(), 1, true)
                                     t.eq(gain ~= nil, (not a) and b, id .. " for " .. out .. ": " .. fam .. " " .. step .. " reached\n" .. s)
                                     t.eq(lost ~= nil, a and not b, id .. " for " .. out .. ": " .. fam .. " " .. step .. " lost\n" .. s)
                                     if gain then seen.gain = seen.gain + 1 end

@@ -246,7 +246,7 @@ function SH.bodyLayout(state, E, focus)
     return E
 end
 
-function SH.famLabel(fam) return ((Families.NAME[fam] or fam):upper()):sub(1, 3) end
+function SH.famLabel(fam) return (Families.name(fam):upper()):sub(1, 3) end
 -- Where a badge's name and count go, in a badge w wide: the name's x, the
 -- count's x (against the right edge), and the name's narrowing when the
 -- count is too wide to leave SH.FAM_GAP between them.

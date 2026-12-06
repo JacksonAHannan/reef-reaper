@@ -3,6 +3,7 @@
 -- its sounds, particles, rings, texts and screens. Split from main.lua
 -- (2026-12-05); its functions fill app.fx and app.ui.
 
+local Families = require("families")
 local Lang = require("lang")
 local app = require("app")
 local Sound = require("sound")
@@ -77,7 +78,8 @@ local function handleEvent(e)
     elseif kind == "rank" then
         ui.tip("families")
         -- A family rank reached (the item overhaul: families.lua).
-        app.toast = { text = e.family .. " " .. e.rank .. ": " .. e.name:upper(), color = AMBER, t0 = now() }
+        app.toast = { text = e.family .. " " .. e.rank .. ": " .. Families.rankName(Families.RANKS[e.family][e.rank]):upper(),
+            color = AMBER, t0 = now() }
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)

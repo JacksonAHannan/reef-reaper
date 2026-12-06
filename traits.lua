@@ -685,7 +685,7 @@ function Traits.refreshRanks(state)
         local R = Families.RANKS[fam] or {}
         for _, step in ipairs(Families.RANK_STEPS) do
             if R[step] and (now[fam] or 0) >= step and (before[fam] or 0) < step then
-                fresh[#fresh + 1] = { family = fam, rank = step, name = R[step].name }
+                fresh[#fresh + 1] = { family = fam, rank = step }
             end
         end
     end

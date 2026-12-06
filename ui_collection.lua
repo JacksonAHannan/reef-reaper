@@ -198,12 +198,12 @@ function ui.collectionItems(tab)
             if def.keystone then
                 local m = Milestones.forKeystone(id)
                 local open = m and ui.profile and Milestones.done(ui.profile, m)
-                local fam = def.family and (Families.NAME[def.family] or def.family):upper()
+                local fam = def.family and Families.name(def.family):upper()
                 note = "KEYSTONE: in a boss's spoils, one a run" .. (fam and
                     (", once you have grown " .. fam .. " (RANK 4 FROM THE SECOND BOSS).") or ".")
-                    .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. m.name:upper() .. ".") or "")
+                    .. ((m and not open) and ("  OPENS WITH THE MILESTONE " .. Milestones.name(m):upper() .. ".") or "")
                 extra = "KEYSTONE: from a boss, one a run" .. (fam and (", with " .. fam) or "") .. "."
-                    .. ((m and not open) and (" OPENS WITH " .. m.name:upper() .. ".") or "")
+                    .. ((m and not open) and (" OPENS WITH " .. Milestones.name(m):upper() .. ".") or "")
             end
             local found = {}
             for _, v in ipairs(Cards.VARIANT_ORDER) do found[v] = Save.hasVariant(ui.profile, id, v) end
@@ -225,11 +225,11 @@ function ui.collectionItems(tab)
                 .. (opens and (((m.cores > 0) and "; " or "") .. "OPENS " .. opens
                     .. (((ui.closedSystems() or {})[m.opens[1]]) and "" or " (OPEN)")) or "")
                 .. (m.keystone and ("; OPENS THE KEYSTONE " .. Pool.def(m.keystone).name:upper()) or "")
-                .. (m.family and ("; OPENS " .. Families.NAME[m.family]:upper() .. "'S " .. Milestones.familySize(m.family)
+                .. (m.family and ("; OPENS " .. Families.name(m.family):upper() .. "'S " .. Milestones.familySize(m.family)
                     .. " EXPANSION CARDS" .. ((ui.profile and Milestones.familyOpen(ui.profile, m.family)) and " (OPEN)" or "")) or "")
-                .. (m.perk and ("; OPENS THE " .. Milestones.PERKS[m.perk].name:upper() .. ": " .. Milestones.PERKS[m.perk].text) or "")
+                .. (m.perk and ("; OPENS THE " .. Milestones.perkName(m.perk):upper() .. ": " .. Milestones.perkText(m.perk)) or "")
             local note = done and ("DONE.  " .. reward) or (have .. " / " .. goal .. ".  " .. reward)
-            out[#out + 1] = { name = m.name:upper(), text = m.text, note = note, locked = not done,
+            out[#out + 1] = { name = Milestones.name(m):upper(), text = Milestones.text(m), note = note, locked = not done,
                 icon = function(cx, cy)
                     local k = goal > 0 and math.min(1, have / goal) or 0
                     love.graphics.setColor(tint(RULE, 1))
@@ -255,11 +255,11 @@ function ui.collectionItems(tab)
             local lines = {}
             for _, step in ipairs(Families.RANK_STEPS) do
                 local r = Families.RANKS[tag][step]
-                if r then lines[#lines + 1] = step .. ". " .. r.name .. ": " .. r.text end
+                if r then lines[#lines + 1] = step .. ". " .. Families.rankName(r) .. ": " .. Families.rankText(r) end
             end
             local note = "GROW " .. tag .. " ITEMS TO RANK UP."
             local E = Families.EACH[tag]                  -- (its bonus for each card grown: Venom's commons)
-            if E then note = note .. " " .. E.short end
+            if E then note = note .. " " .. Families.each(tag, "short") end
             if app.game and app.game.mode ~= "title" and n > 0 then note = note .. "  THIS RUN: " .. n end
             local size = Milestones.familySize(tag)
             local open = ui.profile and Milestones.familyOpen(ui.profile, tag)
@@ -272,7 +272,7 @@ function ui.collectionItems(tab)
             end
             -- (Its note goes under the grid, beside the rules, which fill the
             -- panel: side, drawCollection.)
-            out[#out + 1] = { name = Families.NAME[tag]:upper(), text = table.concat(lines, "\n"), side = note,
+            out[#out + 1] = { name = Families.name(tag):upper(), text = table.concat(lines, "\n"), side = note,
                 sideColor = open and MINT or AMBER, tags = { tag },
                 icon = function(cx, cy)
                     local c = ui.TAG_COLOR[tag] or IVORY
@@ -291,8 +291,8 @@ function ui.collectionItems(tab)
         if noFusions then                                  -- (not open yet: the milestone to reach for them)
             local m = Milestones.opener("fusions")
             out[#out + 1] = { name = "FUSIONS", text = "Two cards of the right families in one part can fuse into one.",
-                side = "FUSIONS OPEN WITH THE MILESTONE " .. m.name:upper() .. ": " .. m.text:upper(),
-                sideColor = AMBER, locked = true, note = "OPENS WITH " .. m.name:upper() .. ": " .. m.text:upper(),
+                side = "FUSIONS OPEN WITH THE MILESTONE " .. Milestones.name(m):upper() .. ": " .. Milestones.text(m):upper(),
+                sideColor = AMBER, locked = true, note = "OPENS WITH " .. Milestones.name(m):upper() .. ": " .. Milestones.text(m):upper(),
                 icon = function(cx, cy)
                     love.graphics.setColor(tint(RULE, 1))
                     love.graphics.setLineWidth(4)
@@ -307,7 +307,7 @@ function ui.collectionItems(tab)
             local D = Fuse.DUOS[id]
             local f1, f2 = D.fams[1], D.fams[2]
             out[#out + 1] = { name = D.name:upper(), text = D.text,
-                side = "A FUSION: A " .. Families.NAME[f1]:upper() .. " CARD AND A " .. Families.NAME[f2]:upper()
+                side = "A FUSION: A " .. Families.name(f1):upper() .. " CARD AND A " .. Families.name(f2):upper()
                     .. " CARD IN ONE PART FUSE ONCE BOTH ARE AT III. THEY TAKE ONE PLACE, AND THE PART GROWS ONE FREE.",
                 sideColor = AMBER, tags = { f1, f2 },
                 icon = function(cx, cy)
@@ -621,7 +621,7 @@ function ui.drawCollection()
         local variantNote
         if noVariants then
             local m = Milestones.opener("variants")
-            variantNote = "CARD VARIANTS OPEN WITH THE MILESTONE " .. m.name:upper() .. ": " .. m.text:upper()
+            variantNote = "CARD VARIANTS OPEN WITH THE MILESTONE " .. Milestones.name(m):upper() .. ": " .. Milestones.text(m):upper()
         end
         local chipsH = chipsOn and ui.variantChips(nil, gx, 0, cols * cell, true)
             or (variantNote and (#select(2, Say.wrap(fonts.small, variantNote, cols * cell)) * Say.height(fonts.small) + 8)) or 0

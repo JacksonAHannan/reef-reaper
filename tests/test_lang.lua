@@ -119,6 +119,15 @@ return {
         fresh()
     end,
 
+    ["a list of names is joined by list.comma and list.and"] = function(t)
+        fresh()
+        t.eq(Lang.list({}), nil)
+        t.eq(Lang.list({ "THE TRAY" }), "THE TRAY")
+        t.eq(Lang.list({ "THE TRAY", "BANISH" }), "THE TRAY AND BANISH")
+        t.eq(Lang.list({ "THE TRAY", "BANISH", "FUSIONS", "THE DESCENT" }), "THE TRAY, BANISH, FUSIONS AND THE DESCENT")
+        fresh()
+    end,
+
     ["a key English lacks shows as itself and is noted"] = function(t)
         fresh()
         t.eq(Lang.t("no.such.key", { count = 1 }), "no.such.key")

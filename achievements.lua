@@ -21,6 +21,7 @@ local Platform = require("platform")
 local Save = require("save")
 local Workshop = require("workshop")
 local Boss = require("boss")
+local Lang = require("lang")
 
 local Achievements = {}
 
@@ -101,89 +102,100 @@ end
 -- the milestone's (milestones.lua), so the two cannot drift apart.
 local function milestone(id, api, mid)
     local m = assert(Milestones.BY_ID[mid], "no milestone " .. mid)
-    return { id = id, api = api, name = m.name, desc = m.text, milestone = mid,
+    return { id = id, api = api, milestone = mid,
         test = function(p) return Milestones.done(p, m) or m.value(p) >= m.goal end }
 end
 
-local function row(id, api, name, desc, test)
-    return { id = id, api = api, name = name, desc = desc, test = test }
+local function row(id, api, test)
+    return { id = id, api = api, test = test }
 end
 
 -- In the order the store lists them.
 Achievements.LIST = {
-    row("first_dive", "ACH_FIRST_DIVE", "First Dive", "Finish your first run.",
+    row("first_dive", "ACH_FIRST_DIVE",
         function(p) return (p.runs or 0) >= 1 end),
-    row("past_shallows", "ACH_PAST_SHALLOWS", "Past the Shallows", "Clear wave 4.",
+    row("past_shallows", "ACH_PAST_SHALLOWS",
         function(p) return best(p, "wave") >= 4 end),
     milestone("abyss", "ACH_ABYSS", "abyss"),
     milestone("first_giant", "ACH_FIRST_GIANT", "first_boss"),
     milestone("gulpers_bane", "ACH_GULPERS_BANE", "shellbreaker"),
-    row("third_depth", "ACH_THIRD_DEPTH", "Eight Arms Down", "Beat the third depth's boss.",
+    row("third_depth", "ACH_THIRD_DEPTH",
         function(p) return Boss.beaten(p, 3) end),
     milestone("apex", "ACH_APEX", "apex"),
-    row("win_spitfin", "ACH_WIN_SPITFIN", "Spitfin Ascendant", "Win with the Spitfin.", wonWith("spitfin")),
-    row("win_tiger", "ACH_WIN_TIGER", "Tiger Ascendant", "Win with the Tiger.", wonWith("harpoon_eel")),
-    row("win_moray", "ACH_WIN_MORAY", "Moray Ascendant", "Win with the Moray.", wonWith("moray")),
-    row("win_medusa", "ACH_WIN_MEDUSA", "Medusa Ascendant", "Win with the Glass Medusa.", wonWith("glass_medusa")),
-    row("win_deepshell", "ACH_WIN_DEEPSHELL", "Deepshell Ascendant", "Win with the Deepshell.", wonWith("deepshell")),
-    row("win_angler", "ACH_WIN_ANGLER", "Angler Ascendant", "Win with the Anglerfish.", wonWith("anglerfish")),
+    row("win_spitfin", "ACH_WIN_SPITFIN", wonWith("spitfin")),
+    row("win_tiger", "ACH_WIN_TIGER", wonWith("harpoon_eel")),
+    row("win_moray", "ACH_WIN_MORAY", wonWith("moray")),
+    row("win_medusa", "ACH_WIN_MEDUSA", wonWith("glass_medusa")),
+    row("win_deepshell", "ACH_WIN_DEEPSHELL", wonWith("deepshell")),
+    row("win_angler", "ACH_WIN_ANGLER", wonWith("anglerfish")),
     milestone("every_predator", "ACH_EVERY_PREDATOR", "every_predator"),
-    row("twilight_win", "ACH_TWILIGHT_WIN", "Twilight Hunter", "Win at Twilight I or deeper.", wonAt(2)),
+    row("twilight_win", "ACH_TWILIGHT_WIN", wonAt(2)),
     milestone("rising_tide", "ACH_RISING_TIDE", "rising_tide"),
-    row("abyssal_win", "ACH_ABYSSAL_WIN", "Abyssal", "Win at Abyssal I or deeper.", wonAt(6)),
+    row("abyssal_win", "ACH_ABYSSAL_WIN", wonAt(6)),
     milestone("deep_wakes", "ACH_DEEP_WAKES", "deep_wakes"),
-    row("the_bottom", "ACH_THE_BOTTOM", "The Bottom", "Win at Hadal II.", wonAt(9)),
+    row("the_bottom", "ACH_THE_BOTTOM", wonAt(9)),
     milestone("devourer", "ACH_DEVOURER", "devourer"),
     milestone("bottomless", "ACH_BOTTOMLESS", "bottomless"),
-    row("feast", "ACH_FEAST", "Feast", "Eat 2,200 fish in one run.",
+    row("feast", "ACH_FEAST",
         function(p) return best(p, "kills") >= Achievements.FEAST end),
-    row("unbroken", "ACH_UNBROKEN", "Unbroken", "Reach a chain of 125.",
+    row("unbroken", "ACH_UNBROKEN",
         function(p) return best(p, "chain") >= Achievements.CHAIN end),
-    row("quick_kill", "ACH_QUICK_KILL", "Quick Kill", "Win a run in under 35 minutes.",
+    row("quick_kill", "ACH_QUICK_KILL",
         function(p) local s = best(p, "winTime"); return s > 0 and s < Achievements.QUICK_WIN end),
     milestone("old_hunter", "ACH_OLD_HUNTER", "veteran"),
-    row("endless_16", "ACH_ENDLESS_16", "Deeper Still", "Reach endless wave 16.",
+    row("endless_16", "ACH_ENDLESS_16",
         function(p) return best(p, "endless") >= 16 end),
-    row("endless_24", "ACH_ENDLESS_24", "No Floor", "Reach endless wave 24.",
+    row("endless_24", "ACH_ENDLESS_24",
         function(p) return best(p, "endless") >= 24 end),
-    row("family_ties", "ACH_FAMILY_TIES", "Family Ties", "Grow any family to rank 4 in a run.",
+    row("family_ties", "ACH_FAMILY_TIES",
         function(p) return familiesAt(p, 4) >= 1 end),
-    row("pure_blood", "ACH_PURE_BLOOD", "Pure Blood", "Grow any family to rank 6 in a run.",
+    row("pure_blood", "ACH_PURE_BLOOD",
         function(p) return familiesAt(p, 6) >= 1 end),
-    row("all_families", "ACH_ALL_FAMILIES", "All in the Family", "Grow every family to rank 4, across your runs.",
+    row("all_families", "ACH_ALL_FAMILIES",
         function(p) return familiesAt(p, 4) >= #Families.ORDER end),
-    row("pearls_1000", "ACH_PEARLS_1000", "Pearl Diver", "Earn 1,000 Pearls.",
+    row("pearls_1000", "ACH_PEARLS_1000",
         function(p) return (p.coresEarned or 0) >= 1000 end),
-    row("pearls_10000", "ACH_PEARLS_10000", "Hoard", "Earn 10,000 Pearls.",
+    row("pearls_10000", "ACH_PEARLS_10000",
         function(p) return (p.coresEarned or 0) >= 10000 end),
-    row("fully_grown", "ACH_FULLY_GROWN", "Fully Grown", "Max out one creature's Workshop.",
+    row("fully_grown", "ACH_FULLY_GROWN",
         function(p) return anyCreature(p, function(c, id)
             return (c.prestige or 0) >= 1 or Workshop.complete(p.tree and p.tree[id], id) end) end),
-    row("second_skin", "ACH_SECOND_SKIN", "Second Skin", "Prestige a creature.",
+    row("second_skin", "ACH_SECOND_SKIN",
         function(p) return anyCreature(p, function(c) return (c.prestige or 0) >= 1 end) end),
-    row("first_variant", "ACH_FIRST_VARIANT", "Something Glows", "Find a card variant.",
+    row("first_variant", "ACH_FIRST_VARIANT",
         function(p)
             for _, v in ipairs(Cards.VARIANT_ORDER) do if variantFound(p, v) then return true end end
             return false
         end),
-    row("all_variants", "ACH_ALL_VARIANTS", "Four Colours of the Deep", "Find all four card variants.",
+    row("all_variants", "ACH_ALL_VARIANTS",
         function(p) return hasAll(Cards.VARIANT_ORDER, function(v) return variantFound(p, v) end) end),
-    row("cards_seen", "ACH_CARDS_SEEN", "Curious Hunter", "See 100 different cards.",
+    row("cards_seen", "ACH_CARDS_SEEN",
         function(p) return cardsIn(p.seen) >= Achievements.CARDS_SEEN end),
-    row("cards_won", "ACH_CARDS_WON", "Trophy Case", "Win with 50 different cards.",
+    row("cards_won", "ACH_CARDS_WON",
         function(p) return cardsIn(p.badge) >= Achievements.CARDS_BADGED end),
-    row("field_notes", "ACH_FIELD_NOTES", "Field Notes", "Meet 12 kinds of fish.",
+    row("field_notes", "ACH_FIELD_NOTES",
         function(p) return fishMet(p) >= Achievements.FISH_MET end),
-    row("whole_book", "ACH_WHOLE_BOOK", "The Whole Book", "Meet every fish.",
+    row("whole_book", "ACH_WHOLE_BOOK",
         function(p) return fishMet(p) >= #Fishbook.ORDER end),
-    row("all_champions", "ACH_ALL_CHAMPIONS", "Something Big", "Eat all three champions.",
+    row("all_champions", "ACH_ALL_CHAMPIONS",
         function(p) return hasAll(Champions.ORDER, function(id) return p.champBeat and p.champBeat[id] end) end),
-    row("first_fusion", "ACH_FIRST_FUSION", "Two Become One", "Fuse two cards.",
+    row("first_fusion", "ACH_FIRST_FUSION",
         function(p) return next(p.fused or {}) ~= nil end),
-    row("flawless_boss", "ACH_FLAWLESS_BOSS", "Untouched", "Beat a boss without losing a chitin layer.",
+    row("flawless_boss", "ACH_FLAWLESS_BOSS",
         function(p) return next(p.flawless or {}) ~= nil end),
     milestone("whaler", "ACH_WHALER", "whaler"),
 }
+
+-- Achievement a's name and description: a milestone's twin has the
+-- milestone's, and the rest are lang/en.lua's "achievement.<id>.*".
+function Achievements.name(a)
+    if a.milestone then return Milestones.name(Milestones.BY_ID[a.milestone]) end
+    return Lang.t("achievement." .. a.id .. ".name")
+end
+function Achievements.desc(a)
+    if a.milestone then return Milestones.text(Milestones.BY_ID[a.milestone]) end
+    return Lang.t("achievement." .. a.id .. ".desc")
+end
 
 Achievements.BY_ID = {}
 for _, a in ipairs(Achievements.LIST) do Achievements.BY_ID[a.id] = a end

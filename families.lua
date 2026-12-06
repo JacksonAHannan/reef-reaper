@@ -15,6 +15,8 @@
 -- run holds, the Native card leaning to the creature's two native families,
 -- the Wild card from any.
 
+local Lang = require("lang")
+
 local Families = {}
 
 Families.ORDER = { "VENOM", "ACID", "LIGHT", "SPORE", "INK", "BLOOD", "SHELL" }
@@ -41,7 +43,7 @@ Families.WATER, Families.OUT_OF_WATER = 4, 0.25
 function Families.rollWater(rng, creature, aspect)
     local water, inW = {}, {}
     for _, f in ipairs(Families.NATIVE[creature] or {}) do water[#water + 1] = f; inW[f] = true end
-    if aspect and Families.NAME[aspect] and not inW[aspect] then water[#water + 1] = aspect; inW[aspect] = true end
+    if aspect and Families.inWater(Families.ORDER, aspect) and not inW[aspect] then water[#water + 1] = aspect; inW[aspect] = true end
     local rest = {}
     for _, f in ipairs(Families.ORDER) do if not inW[f] then rest[#rest + 1] = f end end
     while #water < Families.WATER and #rest > 0 do
@@ -64,54 +66,28 @@ function Families.inWater(water, fam)
     return false
 end
 
-Families.NAME = { VENOM = "Venom", ACID = "Acid", LIGHT = "Light", SPORE = "Spore", INK = "Ink",
-                  BLOOD = "Blood", SHELL = "Shell", GUT = "Gut" }
+-- A family's name: lang/en.lua "family.<id>.name" (fam itself if it has none).
+function Families.name(fam)
+    local k = "family." .. fam:lower() .. ".name"
+    return Lang.has(k) and Lang.t(k) or fam
+end
 
--- The rank rules built so far: [family][2|4|6] = { name, text }. The rest
+-- The rank rules: [family][2|4|6], each { family, step }, its name and words
+-- in lang/en.lua ("family.<id>.rank.<step>.name" and ".text": rankName and
+-- rankText). (Acid 4 and 6, Light 6, Spore 4 and 6, Shell 4: the owner's
+-- picks, 2026-12-01, from research/item-rework-study.md, local. Ink's:
+-- clouds and cover, the owner's rework, 2026-12-04: research/ink-rework.md,
+-- local; ink.lua. Ink takes enemy shots, which become yours, and hides you.
+-- Were Deep Ink, Phantom and Spreading Ink.) The rest
 -- (research/item-overhaul.md 4.4) need the marks or the evolutions' move.
-Families.RANKS = {
-    VENOM = {
-        [2] = { name = "Virulence", text = "Poison stacks 2 higher." },
-        [4] = { name = "Contagion", text = "A poisoned fish that dies passes half its poison to the nearest fish." },
-        [6] = { name = "Plague Carrier", text = "Every 2 s, poison spreads from each poisoned fish to a clean neighbour." },
-    },
-    -- (Acid 4 and 6, Light 6, Spore 4 and 6, Shell 4: the owner's picks,
-    -- 2026-12-01, from research/item-rework-study.md, local)
-    ACID = {
-        [2] = { name = "Corrosive Maw", text = "Your hits splash acid: a wide pool that burns for 2.5 s; a hit in it keeps it burning." },
-        [4] = { name = "Brittle", text = "A fish at full corrode shatters on your next hit: half that hit again to fish within 50 px; its stacks clear." },
-        [6] = { name = "Corrosive Sea", text = "Your acid pools last twice as long and corrode 1 more stack." },
-    },
-    LIGHT = {
-        [2] = { name = "Abyssal Lantern", text = "+1 lure, and your lures light the Deep Dark." },
-        [4] = { name = "Paralysing Light", text = "Paralysed fish take 50% more from you." },
-        [6] = { name = "Conduct", text = "A hit on a paralysed fish paralyses the nearest fish for 0.5 s." },
-    },
-    SPORE = {
-        [2] = { name = "Spore Mother", text = "Every 8th kill releases 3 spores that hunt fish." },
-        [4] = { name = "Seeded", text = "A fish turned on its school bursts into 3 spores when it dies." },
-        [6] = { name = "Turncoat Tide", text = "Each wave, the first fish to arrive is turned on its school." },
-    },
-    INK = {
-        -- (Clouds and cover, the owner's rework, 2026-12-04: research/ink-
-        -- rework.md, local; ink.lua. Ink takes enemy shots, which become
-        -- yours, and hides you. Were Deep Ink, Phantom and Spreading Ink.)
-        [2] = { name = "Spilled Ink", text = "An inked fish that dies spills an ink cloud: it takes enemy shots and hides you." },
-        [4] = { name = "Cover", text = "Each dash begins in an ink cloud. Your first hit after leaving one deals 50% more." },
-        [6] = { name = "Black Tide", text = "Every shot your ink takes inks the fish it hits." },
-    },
-    BLOOD = {
-        [2] = { name = "Blood Frenzy", text = "Kill chains last 0.8 s longer." },
-        [4] = { name = "Bloodrush", text = "Once a kill chain reaches 3, it never drops below 3." },
-        [6] = { name = "Apex Jaws", text = "Dash bites and the Jaw hit bosses twice as hard, and a dash bite kills a wounded fish outright." },
-    },
-    SHELL = {
-        [2] = { name = "Living Reef", text = "+1 chitin layer, and a crack paralyses the fish around you for 1 s." },
-        [4] = { name = "Coral Crown", text = "+1 shell held at most; every 5th shell you load regrows a chitin layer, once a wave." },
-        [6] = { name = "Return to Sender", text = "Every shot you swallow is spat back at the nearest fish." },
-    },
-}
 Families.RANK_STEPS = { 2, 4, 6 }
+Families.RANKS = {}
+for _, fam in ipairs(Families.ORDER) do
+    Families.RANKS[fam] = {}
+    for _, step in ipairs(Families.RANK_STEPS) do Families.RANKS[fam][step] = { family = fam, step = step } end
+end
+function Families.rankName(r) return Lang.t("family." .. r.family:lower() .. ".rank." .. r.step .. ".name") end
+function Families.rankText(r) return Lang.t("family." .. r.family:lower() .. ".rank." .. r.step .. ".text") end
 
 -- A family's bonus for each of its cards of one rarity grown, whatever the
 -- tier (traits.lua Traits.mods). Venom's (the owner, 2026-12-05: "get rid of
@@ -124,17 +100,17 @@ Families.RANK_STEPS = { 2, 4, 6 }
 -- gets +10% poison damage instead, every poison of hers (stats.poisonMul).
 -- (Every creature but her had both until the owner's pick the same day,
 -- after the doubled poison measured on a Spitfin: the chance alone; and
--- for her, "Get rid of chance for medusa and replace it with damage".) text: the rule;
--- stinger: that creature's; note: where no creature is in view (a family's
--- inspect); short: the Collection's note under its grid (its panel is full
+-- for her, "Get rid of chance for medusa and replace it with damage".) Its
+-- words (Families.each, lang/en.lua "family.<id>.each.*"): text, the rule;
+-- stinger, that creature's; note, where no creature is in view (a family's
+-- inspect); short, the Collection's note under its grid (its panel is full
 -- with the ranks).
 Families.EACH = {
-    VENOM = { rarity = "common", chance = 0.10, damage = 0.10,
-        text = "Each common Venom card grown: +10% chance your hits poison.",
-        stinger = "Each common Venom card grown: +10% poison damage (your stings poison every fish already).",
-        note = "The Glass Medusa gets +10% poison damage instead.",
-        short = "EACH COMMON ONE GROWN: +10% POISON CHANCE (THE MEDUSA: +10% POISON DAMAGE)." },
+    VENOM = { rarity = "common", chance = 0.10, damage = 0.10 },
 }
+
+-- One of fam's EACH words: "text", "stinger", "note" or "short".
+function Families.each(fam, part) return Lang.t("family." .. fam:lower() .. ".each." .. part) end
 
 -- How many cards the run has grown that earn fam's EACH bonus (items: the
 -- run's grown cards, id -> tier).

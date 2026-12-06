@@ -100,19 +100,19 @@ function Inspect.card(state, id, tier, variant)
     local E = Families.EACH[def.family or ""]
     if E and (def.rarity or "common") == E.rarity and Cards.DEFS[id] then
         local stings = state and StatBuffs.stinger(state)
-        lines[#lines + 1] = { text = stings and E.stinger or E.text, color = famColor(def.family) }
+        lines[#lines + 1] = { text = Families.each(def.family, stings and "stinger" or "text"), color = famColor(def.family) }
     end
     -- What it ranks up, for a card not yet grown, and any rank that goes
     -- with the card it takes the place of.
     if state and not Pool.held(state, id) then
         local gains, lost = Inspect.rankChanges(state, id, variant, out)
         for _, g in ipairs(gains) do
-            lines[#lines + 1] = { text = g.fam .. " " .. g.from .. " TO " .. g.step .. ": " .. g.rule.name:upper() .. ". "
-                .. g.rule.text, color = C.amber }
+            lines[#lines + 1] = { text = g.fam .. " " .. g.from .. " TO " .. g.step .. ": " .. Families.rankName(g.rule):upper() .. ". "
+                .. Families.rankText(g.rule), color = C.amber }
         end
         if #lost > 0 then
             local names = {}
-            for _, l in ipairs(lost) do names[#names + 1] = l.fam .. " " .. l.step .. ": " .. l.rule.name:upper() end
+            for _, l in ipairs(lost) do names[#names + 1] = l.fam .. " " .. l.step .. ": " .. Families.rankName(l.rule):upper() end
             lines[#lines + 1] = { text = "SWAPPING " .. Pool.def(out).name:upper() .. " OUT LOSES "
                 .. table.concat(names, "; AND ") .. ".", color = C.coral }
         end
@@ -265,13 +265,13 @@ function Inspect.rank(fam, n, inWater)
             if got then head = "* " .. step .. " "
             elseif not nextShown then head = step .. " (" .. (step - n) .. " MORE) "; nextShown = true
             else head = step .. " " end
-            lines[#lines + 1] = { text = head .. r.name:upper() .. ": " .. r.text,
+            lines[#lines + 1] = { text = head .. Families.rankName(r):upper() .. ": " .. Families.rankText(r),
                 color = got and C.amber or (head:find("MORE") and C.ivory or C.dim) }
         end
     end
     if #lines == 0 then lines[1] = { text = "No rules yet.", color = C.dim } end
     local E = Families.EACH[fam]                            -- (its bonus for each card grown: families.lua)
-    if E then table.insert(lines, 1, { text = E.text .. " " .. E.note, color = C.ivory }) end
+    if E then table.insert(lines, 1, { text = Families.each(fam, "text") .. " " .. Families.each(fam, "note"), color = C.ivory }) end
     if inWater ~= nil then                                  -- (the water: Currents; first, as the rules can fill the pane)
         -- (A family grown is never dealt rarely: pool.lua thins only the
         -- families neither in the water nor grown. The water is the run's
@@ -281,7 +281,7 @@ function Inspect.rank(fam, n, inWater)
             or "OUT OF THE WATER: dealt rarely, until you grow one of its cards."
         table.insert(lines, 1, { text = text, color = (inWater or n > 0) and C.mint or C.dim })
     end
-    return { title = (Families.NAME[fam] or fam):upper() .. "  " .. n, color = famColor(fam),
+    return { title = Families.name(fam):upper() .. "  " .. n, color = famColor(fam),
         sub = "FAMILY: RULES AT 2, 4 AND 6 GEMS", lines = lines }
 end
 

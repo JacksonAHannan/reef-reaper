@@ -129,13 +129,13 @@ return {
     -- Rift Gulper, renamed; profiles keep it by its id.)
     ["the second depth's milestone is Gulper's Bane, still saved as shellbreaker"] = function(t)
         local m = Milestones.BY_ID.shellbreaker
-        t.eq(m.name, "Gulper's Bane")
+        t.eq(Milestones.name(m), "Gulper's Bane")
         t.eq(m.keystone, "meat_shield", "the same keystone")
         local p = Save.parse("version = " .. Save.VERSION .. "\nmilestone.shellbreaker = 1\n")
         t.ok(Milestones.done(p, m), "a profile that claimed it keeps it")
         t.ok(not Milestones.lockedKeystones(p).meat_shield)
         for _, other in ipairs(Milestones.LIST) do
-            t.ok(other.name ~= "Shell Breaker", "the old name is gone")
+            t.ok(Milestones.name(other) ~= "Shell Breaker", "the old name is gone")
         end
     end,
 
@@ -143,9 +143,9 @@ return {
         local function name(depth) return Boss.DEFS[Boss.forDepth(depth)].name end
         t.eq(Creatures.get("moray").unlock.text, "BEAT THE " .. name(1):upper())
         t.eq(Creatures.get("anglerfish").unlock.text, "BEAT THE " .. name(2):upper())
-        t.eq(Milestones.BY_ID.shellbreaker.text, "Beat the " .. name(2) .. ".")
+        t.eq(Milestones.text(Milestones.BY_ID.shellbreaker), "Beat the " .. name(2) .. ".")
         local texts = {}
-        for _, m in ipairs(Milestones.LIST) do texts[#texts + 1] = m.text end
+        for _, m in ipairs(Milestones.LIST) do texts[#texts + 1] = Milestones.text(m) end
         for _, id in ipairs(Creatures.ORDER) do
             local u = Creatures.get(id).unlock
             if u then texts[#texts + 1] = u.text end

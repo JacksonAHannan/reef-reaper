@@ -884,7 +884,7 @@ local function drawItemCard(state, i, id)
             for _, step in ipairs(Families.RANK_STEPS) do
                 local r = Families.RANKS[f][step]
                 if r and n < step and n + w >= step then
-                    note, noteColor, noteAlpha = f .. " " .. step .. ": " .. r.name:upper(), AMBER, 0.75 + 0.25 * ui.wave(5)
+                    note, noteColor, noteAlpha = f .. " " .. step .. ": " .. Families.rankName(r):upper(), AMBER, 0.75 + 0.25 * ui.wave(5)
                 end
             end
         end

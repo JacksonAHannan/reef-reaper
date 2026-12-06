@@ -158,7 +158,7 @@ function ui.damageShares(state)
         elseif pct >= 1 then
             local fam = src:match("^rank:(%u+)$")
             local rule = fam and Families.RANKS[fam] and Families.RANKS[fam][2]
-            local name = (rule and rule.name:upper()) or SOURCE_NAMES[src]
+            local name = (rule and Families.rankName(rule):upper()) or SOURCE_NAMES[src]
                 or (Pool.def(src) and Pool.def(src).name:upper()) or src:upper()
             rest[#rest + 1] = { name, pct }
         end
@@ -345,9 +345,9 @@ local function drawSummaryBody(state, x, y, w, h)
         Say.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + L.noteY, w, "center")
     elseif #reached > 0 then
         local m = reached[1]
-        local line = "MILESTONE: " .. m.name:upper() .. ((m.cores > 0) and ("  +" .. m.cores .. " PEARLS") or "")
+        local line = "MILESTONE: " .. Milestones.name(m):upper() .. ((m.cores > 0) and ("  +" .. m.cores .. " PEARLS") or "")
         if m.keystone then line = line .. "  OPENS " .. Pool.def(m.keystone).name:upper() end
-        if m.perk then line = line .. "  OPENS " .. Milestones.PERKS[m.perk].name:upper() end
+        if m.perk then line = line .. "  OPENS " .. Milestones.perkName(m.perk):upper() end
         if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         Say.printf(line, x, y + L.noteY, w, "center")

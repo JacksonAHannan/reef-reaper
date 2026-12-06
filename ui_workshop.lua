@@ -225,7 +225,7 @@ function ui.drawFamiliesPage(x, y)
             local fam = order[i]
             local c = ui.TAG_COLOR[fam] or IVORY
             love.graphics.setColor(c[1], c[2], c[3], 1)
-            Say.print(Families.NAME[fam]:upper(), rx + 18, ty)
+            Say.print(Families.name(fam):upper(), rx + 18, ty)
             love.graphics.setFont(fonts.small)
             local drop = fonts.pixel and 6 or 2
             if Milestones.familyOpen(prof, fam) then
@@ -249,7 +249,7 @@ function ui.drawFamiliesPage(x, y)
         help, hc = (denied.why == "open") and "ALREADY OPEN." or "NOT ENOUGH PEARLS.", CORAL
     elseif f <= n then
         local fam = order[f]
-        local name = Families.NAME[fam]
+        local name = Families.name(fam)
         if Milestones.familyOpen(prof, fam) then
             help = name .. "'s " .. Milestones.familySize(fam) .. " expansion cards are in the shop."
         else

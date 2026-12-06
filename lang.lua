@@ -380,4 +380,15 @@ function Lang.t(key, params)
     return Lang.fill(s, params)
 end
 
+-- names, each already in the current language, as one list: "A", "A AND B",
+-- "A, B AND C" ("list.comma" and "list.and"). nil for none.
+function Lang.list(names)
+    local n = #names
+    if n == 0 then return nil end
+    local head = names[1]
+    for i = 2, n - 1 do head = Lang.t("list.comma", { head = head, tail = names[i] }) end
+    if n == 1 then return head end
+    return Lang.t("list.and", { head = head, last = names[n] })
+end
+
 return Lang

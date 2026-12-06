@@ -2,12 +2,13 @@
 -- profile (save.lua). Each pays Cores once when it is reached, and four open
 -- the keystones (keystones.lua), which stay out of every offer until then.
 -- A milestone can open a perk instead: a lasting change to a creature's kit
--- (Milestones.PERKS; the game reads them with Game:setPerks). And some open
+-- (m.perk; the game reads them with Game:setPerks). And some open
 -- the game's systems to a new profile, which meets them in steps (m.opens:
 -- "Progressive disclosure", below).
 -- Pure Lua: no LOVE calls.
 
 local Boss = require("boss")
+local Lang = require("lang")
 
 local Milestones = {}
 
@@ -29,39 +30,39 @@ Milestones.LIST = {
     -- (It pays Pearls like the early milestones beside what it opens, the
     -- owner's pick, 2026-12-05. fullpool: the first shops' plain pool ends,
     -- pool.lua opts.plain.)
-    { id = "first_boss", name = "First Giant", text = "Beat a boss.", goal = 1,
+    { id = "first_boss", goal = 1,
       value = function(p) return beatABoss(p) and 1 or 0 end, cores = 60,
       opens = { "tray", "banish", "fusions", "fullpool" } },
     -- (best.reached: the deepest wave begun; best.wave, the waves cleared,
     -- stands in for profiles from before it was kept.)
-    { id = "abyss", name = "Into the Abyss", text = "Reach wave 9.", goal = 9,
+    { id = "abyss", goal = 9,
       value = function(p) return math.max(p.best.wave or 0, p.best.reached or 0) end, cores = 60, keystone = "undertow",
       opens = { "routes", "descent" } },
     -- (Named for the second depth's boss since 2026-12-05, the owner; the id
     -- kept, as profiles save it.)
-    { id = "shellbreaker", name = "Gulper's Bane", text = "Beat the " .. Boss.DEFS[Boss.forDepth(2)].name .. ".", goal = 1,
+    { id = "shellbreaker", goal = 1,
       value = function(p) return Boss.beaten(p, 2) and 1 or 0 end, cores = 60, keystone = "meat_shield" },
     -- (Devourer and Bottomless count fish, set for the waves of 60-75 s: a
     -- winning run eats about 7,200 fish, about 2,800 before the pace table
     -- (lovec lab pace). They were 2,500 and 10,000, 0.9 and 3.6 such runs,
     -- and are the same share of a run now.)
-    { id = "devourer", name = "Devourer", text = "Eat 6,500 fish across all runs.", goal = 6500,
+    { id = "devourer", goal = 6500,
       value = function(p) return p.fish or 0 end, cores = 80, keystone = "thrall" },
-    { id = "apex", name = "Apex", text = "Win a run.", goal = 1,
+    { id = "apex", goal = 1,
       value = function(p) return p.wins or 0 end, cores = 100, keystone = "living_jaw",
       opens = { "variants" } },
-    { id = "whaler", name = "Whaler", text = "Clear wave 8 with the Tiger.", goal = 8,
+    { id = "whaler", goal = 8,
       value = function(p) return ((p.creature or {}).harpoon_eel or {}).bestWave or 0 end, cores = 80,
       perk = "harpoon_tip" },
-    { id = "veteran", name = "Old Hunter", text = "Play 50 runs.", goal = 50,
+    { id = "veteran", goal = 50,
       value = function(p) return p.runs or 0 end, cores = 120 },
-    { id = "bottomless", name = "Bottomless", text = "Eat 26,000 fish across all runs.", goal = 26000,
+    { id = "bottomless", goal = 26000,
       value = function(p) return p.fish or 0 end, cores = 200 },
-    { id = "rising_tide", name = "Rising Tide", text = "Win at Midnight I or deeper.", goal = 1,
+    { id = "rising_tide", goal = 1,
       value = function(p) return creatureWins(p, 4) end, cores = 250 },        -- (threat.lua: Midnight I)
-    { id = "every_predator", name = "Every Predator", text = "Win with every creature.", goal = 6,
+    { id = "every_predator", goal = 6,
       value = function(p) return creatureWins(p, 0) end, cores = 300 },
-    { id = "deep_wakes", name = "The Deep Wakes", text = "Win at Hadal I or deeper.", goal = 1,
+    { id = "deep_wakes", goal = 1,
       value = function(p) return creatureWins(p, 8) end, cores = 500 },        -- (Hadal I)
 }
 
@@ -74,18 +75,31 @@ Milestones.LIST = {
 local Families = require("families")
 Milestones.EXPANSION_RANK, Milestones.EXPANSION_PRICE, Milestones.EXPANSION_PEARLS = 4, 150, 40
 for _, fam in ipairs(Families.ORDER) do
-    local name = Families.NAME[fam]
-    Milestones.LIST[#Milestones.LIST + 1] = { id = "grown_" .. fam:lower(), name = name .. " Grown",
-        text = "Grow " .. name .. " to rank " .. Milestones.EXPANSION_RANK .. " in a run.",
+    Milestones.LIST[#Milestones.LIST + 1] = { id = "grown_" .. fam:lower(),
         goal = Milestones.EXPANSION_RANK, cores = Milestones.EXPANSION_PEARLS, family = fam,
         value = function(p) return (p.famBest and p.famBest[fam]) or 0 end }
 end
--- The perks a milestone can open (cardfx2.lua snapHit reads harpoon_tip:
--- the id kept, as profiles save it; the harpoon's, until the snap).
-Milestones.PERKS = {
-    harpoon_tip = { name = "Explosive Bite",
-        text = "Every fish the Tiger's bite kills bursts, hurting the fish around it." },
-}
+-- The perks a milestone can open (m.perk; cardfx2.lua snapHit reads
+-- harpoon_tip: the id kept, as profiles save it; the harpoon's, until the
+-- snap), named in lang/en.lua "perk.<id>.*".
+function Milestones.perkName(id) return Lang.t("perk." .. id .. ".name") end
+function Milestones.perkText(id) return Lang.t("perk." .. id .. ".text") end
+
+-- Milestone m's name and what to do, in lang/en.lua "milestone.<id>.*" (a
+-- family's expansion milestones share "milestone.grown.*").
+function Milestones.name(m)
+    if m.family then return Lang.t("milestone.grown.name", { family = Families.name(m.family) }) end
+    return Lang.t("milestone." .. m.id .. ".name")
+end
+function Milestones.text(m)
+    if m.family then
+        return Lang.t("milestone.grown.text", { family = Families.name(m.family), rank = Milestones.EXPANSION_RANK })
+    end
+    if m.id == "shellbreaker" then
+        return Lang.t("milestone.shellbreaker.text", { boss = Boss.DEFS[Boss.forDepth(2)].name })
+    end
+    return Lang.t("milestone." .. m.id .. ".text")
+end
 
 Milestones.BY_ID = {}
 for _, m in ipairs(Milestones.LIST) do Milestones.BY_ID[m.id] = m end
@@ -102,10 +116,8 @@ for _, m in ipairs(Milestones.LIST) do Milestones.BY_ID[m.id] = m end
 -- that had played before this has everything (save.lua allOpen, version 6).
 -- A run keeps what it started with (game.lua state.run.closed).
 Milestones.SYSTEMS = { "tray", "banish", "fusions", "fullpool", "routes", "descent", "variants" }
--- What each is called where it is announced (fullpool is not: nobody saw it
--- go).
-Milestones.SYSTEM_NAME = { tray = "THE TRAY", banish = "BANISH", fusions = "FUSIONS",
-    routes = "THEMED ROUTES", descent = "THE DESCENT", variants = "CARD VARIANTS" }
+-- What each is called where it is announced is lang/en.lua
+-- "system.<id>.name" (fullpool has none: nobody saw it go).
 -- The one switch that opens everything, whatever the profile says: the
 -- screen walk and the render harness set it. (A game never handed a set,
 -- Game:setGates, has everything too: the tests, the lab and the bot.)
@@ -144,10 +156,10 @@ end
 -- A list of systems in words ("THE TRAY, BANISH AND FUSIONS"), or nil.
 function Milestones.namesOf(systems)
     local names = {}
-    for _, s in ipairs(systems or {}) do names[#names + 1] = Milestones.SYSTEM_NAME[s] end
-    if #names == 0 then return nil end
-    if #names == 1 then return names[1] end
-    return table.concat(names, ", ", 1, #names - 1) .. " AND " .. names[#names]
+    for _, s in ipairs(systems or {}) do
+        if Lang.has("system." .. s .. ".name") then names[#names + 1] = Lang.t("system." .. s .. ".name") end
+    end
+    return Lang.list(names)
 end
 
 -- What milestone m opens, in words, or nil.

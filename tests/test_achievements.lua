@@ -1,6 +1,7 @@
 -- Achievements (achievements.lua): the list, each one's test on made-up
 -- profiles, awarding from a profile that had played before them, and the
 -- feats a run records for them (game.lua Game.feat, save.lua Save.FEATS).
+local Lang = require("lang")
 local Achievements = require("achievements")
 local Boss = require("boss")
 local Cards = require("cards")
@@ -205,14 +206,17 @@ return {
     ["the list: ids, store names and names all their own, in player words"] = function(t)
         local seen = {}
         for _, a in ipairs(Achievements.LIST) do
-            for _, key in ipairs({ "id:" .. a.id, "api:" .. a.api, "name:" .. a.name }) do
+            for _, key in ipairs({ "id:" .. a.id, "api:" .. a.api, "name:" .. Achievements.name(a) }) do
                 t.ok(not seen[key], "twice: " .. key)
                 seen[key] = true
             end
             t.ok(a.id:match("^[a-z0-9_]+$"), "a profile key: " .. a.id)
             t.ok(a.api:match("^ACH_[A-Z0-9_]+$"), "a store name: " .. a.api)
-            t.ok(#a.name > 0 and #a.desc > 0 and type(a.test) == "function", a.id)
-            t.ok(not (a.name .. " " .. a.desc):lower():find("%f[%a]held%f[%A]"), "grown, never held: " .. a.id)
+            local name, desc = Achievements.name(a), Achievements.desc(a)
+            t.ok(not Lang.missing["achievement." .. a.id .. ".name"] and not Lang.missing["achievement." .. a.id .. ".desc"],
+                a.id .. "'s words are in lang/en.lua")
+            t.ok(#name > 0 and #desc > 0 and type(a.test) == "function", a.id)
+            t.ok(not (name .. " " .. desc):lower():find("%f[%a]held%f[%A]"), "grown, never held: " .. a.id)
         end
         t.eq(#Achievements.LIST, 44)
         t.ok(#Achievements.LIST <= 100, "Steam's limit for a new app")
@@ -251,14 +255,15 @@ return {
         for _, a in ipairs(Achievements.LIST) do
             if a.milestone then
                 n = n + 1
-                t.eq(a.name, Milestones.BY_ID[a.milestone].name)
-                t.eq(a.desc, Milestones.BY_ID[a.milestone].text)
+                t.eq(Achievements.name(a), Milestones.name(Milestones.BY_ID[a.milestone]))
+                t.eq(Achievements.desc(a), Milestones.text(Milestones.BY_ID[a.milestone]))
+                t.ok(not Lang.has("achievement." .. a.id .. ".name"), a.id .. ": no words of its own to drift")
             end
         end
         t.eq(n, 11, "every milestone but the families'")
-        t.eq(Achievements.BY_ID.first_giant.name, "First Giant")
-        t.eq(Achievements.BY_ID.abyss.desc, "Reach wave 9.")
-        t.eq(Achievements.BY_ID.gulpers_bane.name, "Gulper's Bane")
+        t.eq(Achievements.name(Achievements.BY_ID.first_giant), "First Giant")
+        t.eq(Achievements.desc(Achievements.BY_ID.abyss), "Reach wave 9.")
+        t.eq(Achievements.name(Achievements.BY_ID.gulpers_bane), "Gulper's Bane")
         -- (One claimed in a profile stands, whatever its numbers say.)
         local p = Save.defaults()
         p.milestone.abyss = 1
@@ -267,7 +272,7 @@ return {
 
     ["the counts are those their descriptions name"] = function(t)
         local Milestones = require("milestones")
-        local function says(id, words) t.ok(Achievements.BY_ID[id].desc:find(words, 1, true), id .. ": " .. words) end
+        local function says(id, words) t.ok(Achievements.desc(Achievements.BY_ID[id]):find(words, 1, true), id .. ": " .. words) end
         local function thousands(n) return (tostring(n):gsub("(%d)(%d%d%d)$", "%1,%2")) end
         says("feast", thousands(Achievements.FEAST) .. " fish")
         says("unbroken", "chain of " .. Achievements.CHAIN)

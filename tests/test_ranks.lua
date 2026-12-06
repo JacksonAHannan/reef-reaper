@@ -107,10 +107,13 @@ return {
         H.give(g, "acid_wake")
         t.ok(Traits.rank(g, "ACID", 2), "two are")
         local ev = H.hasEvent(g, "rank")
-        t.ok(ev and ev.family == "ACID" and ev.rank == 2 and ev.name == "Corrosive Maw", "announced")
+        t.ok(ev and ev.family == "ACID" and ev.rank == 2 and Families.rankName(Families.RANKS[ev.family][ev.rank]) == "Corrosive Maw",
+            "announced")
         for f, R in pairs(Families.RANKS) do
             for step, r in pairs(R) do
-                t.ok(#r.name > 0 and #r.text > 0, f .. " " .. step .. " is named and says what it does")
+                t.ok(#Families.rankName(r) > 0 and #Families.rankText(r) > 0, f .. " " .. step .. " is named and says what it does")
+                local k = "family." .. f:lower() .. ".rank." .. step
+                t.ok(require("lang").has(k .. ".name") and require("lang").has(k .. ".text"), k)
             end
         end
     end,

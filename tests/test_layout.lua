@@ -146,7 +146,7 @@ return {
             for _, f in ipairs(Families.list(id)) do
                 for _, step in ipairs(Families.RANK_STEPS) do
                     local r = Families.RANKS[f][step]
-                    if r then note = math.max(note, small.lines(f .. " " .. step .. ": " .. r.name:upper(), w - 36)) end
+                    if r then note = math.max(note, small.lines(f .. " " .. step .. ": " .. Families.rankName(r):upper(), w - 36)) end
                 end
             end
             -- drawCardShell: the text from 146 down, 8 clear of the footnote.

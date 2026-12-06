@@ -177,7 +177,7 @@ return {
     ["every system has a milestone that opens it, named in its words"] = function(t)
         for _, s in ipairs(Milestones.SYSTEMS) do
             t.ok(Milestones.opener(s), s)
-            t.ok(s == "fullpool" or Milestones.SYSTEM_NAME[s], s .. " named")
+            t.ok(s == "fullpool" or require("lang").has("system." .. s .. ".name"), s .. " named")
         end
         t.eq(Milestones.opensText(Milestones.BY_ID.first_boss), "THE TRAY, BANISH AND FUSIONS")
         t.eq(Milestones.opensText(Milestones.BY_ID.abyss), "THEMED ROUTES AND THE DESCENT")
