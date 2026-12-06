@@ -17,6 +17,7 @@ local Waves = require("waves")
 local Workshop = require("workshop")
 local Effects = require("effects")
 local Kit = require("ui_kit")
+local Lang = require("lang")
 local VIEW_W, VIEW_H, HUD_H, FOOT_H, IVORY = app.VIEW_W, app.VIEW_H, app.HUD_H, app.FOOT_H, app.IVORY
 local MINT, CORAL, AMBER, tint, now, ROMAN = app.MINT, app.CORAL, app.AMBER, app.tint, app.now, app.ROMAN
 local fx, ui, fonts, prompts = app.fx, app.ui, app.fonts, app.prompts
@@ -142,8 +143,9 @@ end
 -- The run's damage by source (game.lua credit) as shares: { [item id] =
 -- percent } for the grown items, and one line for the rest (the creature's
 -- own attacks, poison, set bonuses), most first. nil when nothing was dealt.
-local SOURCE_NAMES = { spit = "SPIT", shell = "SHELLS", harpoon = "HARPOON", bite = "BITE", burst = "BURST",
-    jaw = "JAW", lures = "LURES", aura = "AURA", poison = "POISON", frenzy = "FRENZIED FISH", other = "OTHER" }
+-- (The creature's own sources, named "damage.<source>".)
+local SOURCES = { spit = true, shell = true, harpoon = true, bite = true, burst = true,
+    jaw = true, lures = true, aura = true, poison = true, frenzy = true, other = true }
 function ui.damageShares(state)
     local d = state.run and state.run.damage
     if not d then return nil end
@@ -158,17 +160,20 @@ function ui.damageShares(state)
         elseif pct >= 1 then
             local fam = src:match("^rank:(%u+)$")
             local rule = fam and Families.RANKS[fam] and Families.RANKS[fam][2]
-            local name = (rule and Families.rankName(rule):upper()) or SOURCE_NAMES[src]
-                or (Pool.def(src) and Pool.name(src):upper()) or src:upper()
+            local name = (rule and Lang.upper(Families.rankName(rule))) or (SOURCES[src] and Lang.t("damage." .. src))
+                or (Pool.def(src) and Lang.upper(Pool.name(src))) or src:upper()
             rest[#rest + 1] = { name, pct }
         end
     end
     -- (Ties by name: the list came in a table's order, which changes from one
     -- launch to the next.)
     table.sort(rest, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
-    local parts = {}
-    for i = 1, math.min(5, #rest) do parts[#parts + 1] = rest[i][1] .. " " .. rest[i][2] .. "%" end
-    return share, (#parts > 0) and table.concat(parts, "  /  ") or nil
+    local line
+    for i = 1, math.min(5, #rest) do
+        local part = Lang.t("summary.damage.part", { name = rest[i][1], pct = rest[i][2] })
+        line = line and Lang.t("summary.damage.join", { head = line, tail = part }) or part
+    end
+    return share, line
 end
 
 -- The line under the heading: how the run ended.
@@ -178,15 +183,15 @@ function ui.summarySub(state)
     -- A death names its killing hit, finishing the heading: "DEVOURED / by a
     -- Comb Jelly's ram, at wave 5." (game.lua Game.causeText).
     local cause = not won and Game.causeText(run.cause)
-    local sub = won and ("You ate your way down through all " .. Game.LAST_WAVE .. " waves.")
-        or (cause and ("By " .. cause .. ", at wave " .. state.wave .. "."))
-        or ("Something bigger was hungrier than this " .. Creatures.name(state.creatureId) .. ".")
+    local sub = won and Lang.t("summary.sub.won", { n = Game.LAST_WAVE })
+        or (cause and Lang.t("summary.sub.cause", { cause = cause, wave = state.wave }))
+        or Lang.t("summary.sub.eaten", { creature = Creatures.name(state.creatureId) })
     if state.endless then
         local pay = (ui.bankedEndless == run and ui.payout) or { earned = 0, beat = {} }
-        sub = "The endless deep took it at wave " .. state.wave .. (cause and (", by " .. cause) or "") .. "." ..
-            (pay.beat.endless and "  YOUR DEEPEST DIVE." or "")
+        sub = Lang.t(cause and "summary.sub.endless_cause" or "summary.sub.endless", { wave = state.wave, cause = cause })
+        if pay.beat.endless then sub = Lang.t("summary.sub.deepest", { sub = sub }) end
     end
-    if (run.threat or 0) > 0 then sub = sub .. "  At " .. Threat.name(run.threat) .. "." end
+    if (run.threat or 0) > 0 then sub = Lang.t("summary.sub.depth", { sub = sub, depth = Threat.name(run.threat) }) end
     return sub
 end
 
@@ -241,11 +246,11 @@ end
 -- run not yet diving) DIVE DEEPER, into endless waves (Game:diveDeeper).
 function ui.summaryChoices()
     local p = prompts()
-    local list = { { id = "again", label = "HUNT AGAIN", key = p.restart } }
+    local list = { { id = "again", label = Lang.t("summary.again"), key = p.restart } }
     if app.game and app.game.mode == "victory" and not app.game.endless then
-        list[#list + 1] = { id = "deeper", label = "DIVE DEEPER", key = "ENDLESS WAVES" }
+        list[#list + 1] = { id = "deeper", label = Lang.t("summary.deeper"), key = Lang.t("summary.deeper.sub") }
     end
-    list[#list + 1] = { id = "menu", label = "MAIN MENU", key = (app.lastDevice == "keyboard") and "ESC" or p.settings }
+    list[#list + 1] = { id = "menu", label = Lang.t("summary.menu"), key = (app.lastDevice == "keyboard") and "ESC" or p.settings }
     return list
 end
 function ui.summaryButton(i, n)
@@ -263,7 +268,7 @@ local function drawSummaryBody(state, x, y, w, h)
     drawPanel(x, y, w, h)
 
     love.graphics.setFont(fonts.big)
-    ui.heading(won and "VICTORY" or "DEVOURED", x, y + ui.SUMMARY_TITLE_Y, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
+    ui.heading(Lang.t(won and "summary.victory" or "summary.devoured"), x, y + ui.SUMMARY_TITLE_Y, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.78))
     local L = ui.summaryLayout(state)
@@ -279,22 +284,23 @@ local function drawSummaryBody(state, x, y, w, h)
     local beat = pay.beat
     -- The hunt on the left, the feeding on the right. A new record is tagged
     -- NEW right after its label, its value in amber.
+    local function label(id) return Lang.t("summary.stat." .. id) end
+    local pearls = { earned = up(pay.earned), held = ui.profile and ui.profile.cores or 0 }
     local cols = {
         {
-            { "WAVES CLEARED", state.endless and tostring(run.wavesCleared)
-                or string.format("%d / %d", run.wavesCleared, Game.LAST_WAVE), beat.wave },
-            { "DEPTH REACHED", state.endless and "ENDLESS" or depth:upper() },
-            { "TIME", formatTime(run.time), beat.winTime },
-            { "LEVEL REACHED", tostring(state.level or 1) },
-            { "SCORE", string.format("%06d", up(math.max(0, math.floor(state.score or 0)))), beat.score },
+            { label("waves"), state.endless and tostring(run.wavesCleared)
+                or Lang.t("unit.of", { a = run.wavesCleared, b = Game.LAST_WAVE }), beat.wave },
+            { label("depth"), state.endless and Lang.t("summary.endless") or Lang.t("sector." .. depth) },
+            { label("time"), formatTime(run.time), beat.winTime },
+            { label("level"), tostring(state.level or 1) },
+            { label("score"), string.format("%06d", up(math.max(0, math.floor(state.score or 0)))), beat.score },
         },
         {
-            { "FISH EATEN", tostring(up(run.kills)), beat.kills },
-            { "FISH BITTEN", tostring(up(run.bites)) },
-            { "BEST CHAIN", tostring(up(run.bestChain)), beat.chain },
-            { "MEAT EATEN", tostring(up(state.meat)) },
-            { "PEARLS", string.format("+%d  (%d HELD)", up(pay.earned), ui.profile and ui.profile.cores or 0),
-              nil, AMBER, string.format("+%d (%d)", up(pay.earned), ui.profile and ui.profile.cores or 0) },
+            { label("eaten"), tostring(up(run.kills)), beat.kills },
+            { label("bitten"), tostring(up(run.bites)) },
+            { label("chain"), tostring(up(run.bestChain)), beat.chain },
+            { label("meat"), tostring(up(state.meat)) },
+            { label("pearls"), Lang.t("summary.pearls", pearls), nil, AMBER, Lang.t("summary.pearls.short", pearls) },
         },
     }
     local labelDrop = fonts.pixel and 6 or 2          -- small caps on the caps font's baseline
@@ -309,7 +315,7 @@ local function drawSummaryBody(state, x, y, w, h)
             Say.print(r[1], cx, ry + labelDrop)
             if r[3] then
                 love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-                Say.print("NEW", cx + Say.width(fonts.small, r[1]) + 10, ry + labelDrop)
+                Say.print(Lang.t("summary.new"), cx + Say.width(fonts.small, r[1]) + 10, ry + labelDrop)
             end
             -- A value too long for its row falls back to its short form.
             local value = r[2]
@@ -326,7 +332,7 @@ local function drawSummaryBody(state, x, y, w, h)
     -- The damage screen (the design review, 2026-11-30): each item's share
     -- of the run's damage under it, and what wasn't an item on one line.
     local share, rest, held = L.share, L.rest, L.held
-    Say.printf(share and "ITEMS AND THEIR SHARE OF THE DAMAGE" or "ITEMS", x, my, w, "center")
+    Say.printf(Lang.t(share and "summary.items.share" or "summary.items"), x, my, w, "center")
     for r, cy in ipairs(L.rowY) do
         local i0 = (r - 1) * L.per + 1
         drawIconRow(state, y + cy, w - 80, { unpack(held, i0, math.min(#held, i0 + L.per - 1)) }, nil, share)
@@ -342,25 +348,29 @@ local function drawSummaryBody(state, x, y, w, h)
     local reached = (ui.bankedRun == run and ui.payout and ui.payout.milestones) or {}
     if #opened > 0 then
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        Say.printf("NEW CREATURE: " .. table.concat(opened, ", "):upper(), x, y + L.noteY, w, "center")
+        local names
+        for _, name in ipairs(opened) do names = names and Lang.t("list.comma", { head = names, tail = name }) or name end
+        Say.printf(Lang.t("summary.new_creature", { names = Lang.upper(names) }), x, y + L.noteY, w, "center")
     elseif #reached > 0 then
+        -- (Its name, then each piece's words take the line so far as {line}.)
         local m = reached[1]
-        local line = "MILESTONE: " .. Milestones.name(m):upper() .. ((m.cores > 0) and ("  +" .. m.cores .. " PEARLS") or "")
-        if m.keystone then line = line .. "  OPENS " .. Pool.name(m.keystone):upper() end
-        if m.perk then line = line .. "  OPENS " .. Milestones.perkName(m.perk):upper() end
-        if #reached > 1 then line = line .. "  (+" .. (#reached - 1) .. " MORE)" end
+        local line = Lang.t("summary.milestone", { name = Lang.upper(Milestones.name(m)) })
+        if m.cores > 0 then line = Lang.t("summary.milestone.pearls", { line = line, n = m.cores }) end
+        if m.keystone then line = Lang.t("summary.milestone.opens", { line = line, what = Lang.upper(Pool.name(m.keystone)) }) end
+        if m.perk then line = Lang.t("summary.milestone.opens", { line = line, what = Lang.upper(Milestones.perkName(m.perk)) }) end
+        if #reached > 1 then line = Lang.t("summary.milestone.more", { line = line, n = #reached - 1 }) end
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         Say.printf(line, x, y + L.noteY, w, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
         love.graphics.setColor(tint(CORAL, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        Say.printf(Threat.name(ui.profile.threat):upper() .. " OPENED: DIVE DEEPER",
+        Say.printf(Lang.t("summary.depth_opened", { depth = Lang.upper(Threat.name(ui.profile.threat)) }),
             x, y + L.noteY, w, "center")
     end
 
     if L.nowOpen then                                  -- (a new profile's next step: milestones.lua)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(MINT, 1))
-        Say.printf("NOW OPEN FROM YOUR NEXT RUN: " .. L.nowOpen, x, y + L.openY, w, "center")
+        Say.printf(Lang.t("summary.now_open", { what = L.nowOpen }), x, y + L.openY, w, "center")
     end
 
     -- The buttons: hunt again, dive deeper (a won run), or back to the title
@@ -506,11 +516,11 @@ local function drawWaveClear(state)
     local last = state.wave >= Game.LAST_WAVE
     love.graphics.setFont(fonts.mid)
     love.graphics.setColor(tint(AMBER, 1))
-    Say.printf(last and "FINAL WAVE CLEARED" or "WAVE CLEARED", x, y + 30, w, "center")
+    Say.printf(Lang.t(last and "waveclear.final" or "waveclear.title"), x, y + 30, w, "center")
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.8))
-    Say.printf("CATCH THE MEAT", x, y + 62, w, "center")
+    Say.printf(Lang.t("waveclear.sub"), x, y + 62, w, "center")
     love.graphics.pop()
 end
 
