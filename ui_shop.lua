@@ -1290,13 +1290,13 @@ end
 -- upgrade"), in the card's colour; the tiers past it give way to the rest.
 function SH.nextTierOnly(info, tier)
     if not (info and info.lines) then return info end
-    local want = (tier < Pool.MAX_TIER) and ("AT " .. ROMAN[tier + 1] .. ": ") or nil
+    local want = (tier < Pool.MAX_TIER) and (tier + 1) or nil
     local kept = { info.lines[1] }
     for k = 2, #info.lines do
         local l = info.lines[k]
         if l.inspectOnly then                       -- (the inspect's alone: every duo its families make)
-        elseif l.text:find("^AT I+: ") then
-            if want and l.text:sub(1, #want) == want then
+        elseif l.atTier then                        -- (a tier to come: Inspect.card)
+            if l.atTier == want then
                 kept[#kept + 1] = { text = l.text, color = info.color or l.color }
             end
         else
@@ -1360,7 +1360,7 @@ function SH.paneFor(state, e)
         if cost and info then
             local rest = {}
             for k = 2, #info.lines do
-                if not info.lines[k].text:find("^AT I+: ") then rest[#rest + 1] = info.lines[k] end
+                if not info.lines[k].atTier then rest[#rest + 1] = info.lines[k] end
             end
             info.lines = { info.lines[1],
                 { text = "UPGRADED TO " .. ROMAN[tier + 1] .. (free and " (FREE):" or (" (" .. cost .. " MEAT):")), color = say[2], keep = true },

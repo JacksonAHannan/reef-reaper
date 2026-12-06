@@ -27,6 +27,22 @@ function Inspect.colors(c) for k, v in pairs(c) do C[k] = v end end
 
 local function famColor(f) return (C.family and C.family[f]) or C.ivory end
 
+-- A family's name as the panes show it, in capitals; and one or two of
+-- them ("inspect.families": a card with a bridge, a fusion's pair).
+local function famWord(f) return Lang.upper(Families.name(f)) end
+local function famWords(list)
+    if #list == 0 then return nil end
+    if #list == 1 then return famWord(list[1]) end
+    return Lang.t("inspect.families", { a = famWord(list[1]), b = famWord(list[2]) })
+end
+
+-- items (each already in words) joined by key ("{head}...{tail}").
+local function joined(items, key)
+    local out
+    for _, s in ipairs(items) do out = out and Lang.t(key, { head = out, tail = s }) or s end
+    return out
+end
+
 -- What growing card id (with variant) does to the family ranks, the card
 -- out leaving its part (or nil) taking its gems with it (the owner,
 -- 2026-12-05: a swap named ranks it would not reach). gains: the rules
@@ -62,9 +78,9 @@ function Inspect.card(state, id, tier, variant)
     local creature = state and state.creatureId
     local slot = Body.slot(id)
     local fams = Families.list(id)
-    local famText = (#fams > 0) and table.concat(fams, " + ") or "NO FAMILY"   -- (Twin Maws; "Gut" left the interface)
-    local sub = (slot and Body.name(slot):upper() or "PASSIVE") .. "  |  " .. famText .. "  |  "
-        .. (def.rarity or "common"):upper()
+    local famText = famWords(fams) or Lang.t("inspect.no_family")   -- (Twin Maws; "Gut" left the interface)
+    local sub = Lang.t("inspect.card_sub", { part = slot and Lang.upper(Body.name(slot)) or Lang.t("inspect.passive"),
+        families = famText, rarity = Lang.t("rarity." .. (def.rarity or "common")) })
     local lines = { { text = Pool.text(id, creature, tier), color = C.ivory } }
     -- Dormant under the grown shot type, or a shot type that would leave grown
     -- cards so (shots.lua): said first, under its own text.
@@ -89,10 +105,11 @@ function Inspect.card(state, id, tier, variant)
     -- player needs to be able to see what an upgrade is going to do for a
     -- card before committing to the upgrade"; at I it showed only III).
     for k = tier + 1, Pool.MAX_TIER do
-        lines[#lines + 1] = { text = "AT " .. ROMAN[k] .. ": " .. Pool.text(id, creature, k), color = C.dim }
+        lines[#lines + 1] = { text = Lang.t("inspect.at_tier", { tier = ROMAN[k], text = Pool.text(id, creature, k) }),
+            color = C.dim, atTier = k }
     end
     if variant and Cards.VARIANTS[variant] then
-        lines[#lines + 1] = { text = Cards.variantName(variant) .. ": " .. Cards.variantJob(variant) .. ".",
+        lines[#lines + 1] = { text = Lang.t("inspect.variant", { name = Cards.variantName(variant), job = Cards.variantJob(variant) }),
             color = C.variant and C.variant[variant] or C.amber }
     end
     local rule = state and not Pool.held(state, id) and Inspect.partRule(state, slot, variant, out)
@@ -109,18 +126,21 @@ function Inspect.card(state, id, tier, variant)
     if state and not Pool.held(state, id) then
         local gains, lost = Inspect.rankChanges(state, id, variant, out)
         for _, g in ipairs(gains) do
-            lines[#lines + 1] = { text = g.fam .. " " .. g.from .. " TO " .. g.step .. ": " .. Families.rankName(g.rule):upper() .. ". "
-                .. Families.rankText(g.rule), color = C.amber }
+            lines[#lines + 1] = { text = Lang.t("inspect.rank_gain", { family = famWord(g.fam), from = g.from, step = g.step,
+                rank = Lang.upper(Families.rankName(g.rule)), text = Families.rankText(g.rule) }), color = C.amber }
         end
         if #lost > 0 then
             local names = {}
-            for _, l in ipairs(lost) do names[#names + 1] = l.fam .. " " .. l.step .. ": " .. Families.rankName(l.rule):upper() end
-            lines[#lines + 1] = { text = "SWAPPING " .. Pool.name(out):upper() .. " OUT LOSES "
-                .. table.concat(names, "; AND ") .. ".", color = C.coral }
+            for _, l in ipairs(lost) do
+                names[#names + 1] = Lang.t("inspect.rank_lost.item", { family = famWord(l.fam), step = l.step,
+                    rank = Lang.upper(Families.rankName(l.rule)) })
+            end
+            lines[#lines + 1] = { text = Lang.t("inspect.rank_lost", { card = Lang.upper(Pool.name(out)),
+                ranks = joined(names, "inspect.rank_lost.join") }), color = C.coral }
         end
     end
     if slot and not (state and Body.isOpen(state, slot)) and state then
-        lines[#lines + 1] = { text = "ITS PART, THE " .. Body.name(slot):upper() .. ", IS NOT GROWN YET.", color = C.coral,
+        lines[#lines + 1] = { text = Lang.t("inspect.part_shut", { part = Lang.upper(Body.name(slot)) }), color = C.coral,
             locked = true }
     end
     -- Its fusions (fuse.lua; the owner, 2026-12-04: "some kind of indication
@@ -132,15 +152,16 @@ function Inspect.card(state, id, tier, variant)
         local fused = slot and state.fusions and state.fusions[slot]
         if fused and Pool.held(state, id) and (fused.a == id or fused.b == id) then
             local D = Fuse.DUOS[fused.duo]
-            lines[#lines + 1] = { text = "FUSED: " .. Fuse.name(fused.duo):upper() .. ". " .. Fuse.text(fused.duo), color = C.amber }
+            lines[#lines + 1] = { text = Lang.t("inspect.fused", { duo = Lang.upper(Fuse.name(fused.duo)), text = Fuse.text(fused.duo) }),
+                color = C.amber }
         elseif Pool.held(state, id) then
             for _, f in ipairs(Fuse.ready(state)) do
                 if f.a == id or f.b == id then
                     local other = (f.a == id) and f.b or f.a
                     local ta, tb = Fuse.tiers(state, f)
-                    lines[#lines + 1] = { text = "PAIRED WITH " .. Pool.name(other):upper() .. ": "
-                        .. Fuse.name(f.duo):upper() .. " AT III + III (NOW " .. ROMAN[math.min(3, ta)] .. " + "
-                        .. ROMAN[math.min(3, tb)] .. ").", color = C.amber }
+                    lines[#lines + 1] = { text = Lang.t("inspect.paired", { card = Lang.upper(Pool.name(other)),
+                        duo = Lang.upper(Fuse.name(f.duo)), a = ROMAN[math.min(3, ta)], b = ROMAN[math.min(3, tb)] }),
+                        color = C.amber }
                 end
             end
         else
@@ -150,13 +171,13 @@ function Inspect.card(state, id, tier, variant)
             -- tray or is sold: the two fuse only if another card makes room.)
             local with, instead = {}, nil
             for _, p in ipairs(Fuse.partnersFor(state, id)) do
-                local name, duo = Pool.name(p.partner):upper(), Fuse.name(p.duo):upper()
+                local name, duo = Lang.upper(Pool.name(p.partner)), Lang.upper(Fuse.name(p.duo))
                 if p.partner == out then
-                    instead = "TO FUSE WITH YOUR " .. name .. " (" .. duo .. " AT III + III), FREE ANOTHER PLACE FIRST."
-                else with[#with + 1] = "YOUR " .. name .. ": " .. duo end
+                    instead = Lang.t("inspect.fuse_free_first", { card = name, duo = duo })
+                else with[#with + 1] = Lang.t("inspect.fuses_with.item", { card = name, duo = duo }) end
             end
             if #with > 0 then
-                lines[#lines + 1] = { text = "FUSES WITH " .. table.concat(with, "; OR ") .. ", ONCE BOTH ARE AT III.",
+                lines[#lines + 1] = { text = Lang.t("inspect.fuses_with", { list = joined(with, "inspect.fuses_with.join") }),
                     color = C.amber }
             end
             if instead then lines[#lines + 1] = { text = instead, color = C.amber } end
@@ -164,12 +185,16 @@ function Inspect.card(state, id, tier, variant)
     end
     local makes = {}
     for _, f in ipairs((not state or Fuse.open(state)) and fams or {}) do
-        for _, d in ipairs(Fuse.duosOf(f)) do makes[#makes + 1] = d.with .. " IN ITS PART: " .. Fuse.name(d.duo):upper() end
+        for _, d in ipairs(Fuse.duosOf(f)) do
+            makes[#makes + 1] = Lang.t("inspect.makes.item", { family = famWord(d.with), duo = Lang.upper(Fuse.name(d.duo)) })
+        end
     end
     if #makes > 0 then
-        lines[#lines + 1] = { text = "FUSES WITH " .. table.concat(makes, "; WITH ") .. ".", color = C.dim, inspectOnly = true }
+        lines[#lines + 1] = { text = Lang.t("inspect.makes", { list = joined(makes, "inspect.makes.join") }), color = C.dim,
+            inspectOnly = true }
     end
-    return { title = Pool.name(id):upper() .. ((tier > 1) and (" " .. ROMAN[tier]) or ""),
+    return { title = (tier > 1) and Lang.t("inspect.title_tier", { name = Lang.upper(Pool.name(id)), tier = ROMAN[tier] })
+            or Lang.upper(Pool.name(id)),
         color = famColor(fams[1] or "GUT"), sub = sub, lines = lines }
 end
 
@@ -180,15 +205,15 @@ end
 -- takes the place of, or nil. Nil for other parts.
 function Inspect.partRule(state, slot, variant, out)
     if slot == "FINS" then
-        return "FINS: +1 DASH FOR EACH CARD GROWN HERE." .. (out and " IT SWAPS ONE OUT: NO MORE." or "")
+        return Lang.t(out and "inspect.fins_rule.swap" or "inspect.fins_rule")
     end
     if slot ~= "MAW" then return nil end
     local c = require("creatures").get(state.creatureId)
-    local more = c.aura and "20% GLOW" or c.jawWeapon and "1 JAW" or c.dashBurst and "1 BITE A DASH" or "1 GLOB"
-    local text = "MAW: +" .. more .. " FOR EACH CARD PAST THE FIRST."
-    if out then return text .. " IT SWAPS ONE OUT: NO MORE." end
+    local more = Lang.t(c.aura and "inspect.maw_more.glow" or c.jawWeapon and "inspect.maw_more.jaw"
+        or c.dashBurst and "inspect.maw_more.bite" or "inspect.maw_more.glob")
+    if out then return Lang.t("inspect.maw_rule.swap", { more = more }) end
     local counted = Body.grown(state, "MAW") - require("fuse").places(state, "MAW")
-    return text .. ((counted >= 1) and " THIS IS ONE." or "")
+    return Lang.t((counted >= 1) and "inspect.maw_rule.counted" or "inspect.maw_rule", { more = more })
 end
 
 -- The shop's outcome line for an offer at price, and its colour. What it
@@ -197,23 +222,24 @@ end
 function Inspect.outcome(state, info, id, variant, price)
     local Shop = require("shop")
     local part = Body.slot(id)
-    local name = (Body.name(part or "MAW") or "BODY"):upper()
+    local name = Lang.upper(Body.name(part or "MAW") or Lang.t("outcome.body"))
     local purse = state.purse or 0
     local tray, full = Shop.traySize(state) > 0, not Shop.trayFree(state)
-    if purse < price then return "YOU NEED " .. (price - purse) .. " MORE MEAT", C.coral end
+    if purse < price then return Lang.t("outcome.need_meat", { n = price - purse }), C.coral end
     if not Body.isOpen(state, part) then
         for k = #info.lines, 1, -1 do
             if info.lines[k].locked then table.remove(info.lines, k) end
         end
-        return "YOUR " .. name .. " IS NOT GROWN YET"
-            .. ((not tray) and "" or full and ", AND THE TRAY IS FULL" or ": INTO THE TRAY IT CAN GO"), C.coral
+        return Lang.t((not tray) and "outcome.part_shut" or full and "outcome.part_shut.full" or "outcome.part_shut.tray",
+            { part = name }), C.coral
     end
     local old = Body.replaces(state, id, variant)
     if old then
-        return "ON YOUR " .. name .. ", " .. Pool.name(old):upper()
-            .. (full and (" IS SOLD (+" .. Shop.sellValue(state, old) .. ")") or " GOES TO THE TRAY"), C.amber
+        local card = Lang.upper(Pool.name(old))
+        return full and Lang.t("outcome.sold", { part = name, card = card, value = Shop.sellValue(state, old) })
+            or Lang.t("outcome.to_tray", { part = name, card = card }), C.amber
     end
-    return "IT GROWS ON YOUR " .. name, C.mint
+    return Lang.t("outcome.grows", { part = name }), C.mint
 end
 
 -- A fused pair, one combined card (fuse.lua; the owner, 2026-12-04): its
@@ -226,17 +252,18 @@ function Inspect.fusion(state, f)
     local lines = { { text = Fuse.text(f.duo), color = C.amber } }
     for _, id in ipairs({ f.a, f.b }) do
         local t = Cards.tier(state and state.items or {}, id)
-        lines[#lines + 1] = { text = Pool.name(id):upper() .. " " .. (ROMAN[t] or "") .. ": "
-            .. Pool.text(id, creature, math.max(1, t)), color = C.ivory }
+        lines[#lines + 1] = { text = Lang.t("inspect.fusion_card", { card = Lang.upper(Pool.name(id)), tier = ROMAN[t] or "",
+            text = Pool.text(id, creature, math.max(1, t)) }), color = C.ivory }
         local by = state and require("shots").dormant(state, id)
         if by then
             lines[#lines + 1] = { text = Lang.t("inspect.dormant_in_fusion", { card = Pool.name(id):upper(), by = Pool.name(by):upper() }),
                 color = C.coral, dormant = true }
         end
     end
-    lines[#lines + 1] = { text = "ONE CARD: IT SELLS WHOLE AND NEVER GOES TO THE TRAY.", color = C.dim }
-    return { title = Fuse.name(f.duo):upper(), color = famColor(D.fams[1]),
-        sub = (slot and Body.name(slot):upper() or "FUSION") .. "  |  " .. D.fams[1] .. " + " .. D.fams[2] .. "  |  FUSION",
+    lines[#lines + 1] = { text = Lang.t("inspect.fusion_whole"), color = C.dim }
+    return { title = Lang.upper(Fuse.name(f.duo)), color = famColor(D.fams[1]),
+        sub = Lang.t("inspect.fusion_sub", { part = slot and Lang.upper(Body.name(slot)) or Lang.t("inspect.fusion"),
+            families = famWords(D.fams) }),
         lines = lines }
 end
 
@@ -246,11 +273,12 @@ function Inspect.stat(kind, n, offered, state)
     local S = StatBuffs.def(kind, state)
     if not S then return nil end
     n = n or 0
-    local lines = { { text = StatBuffs.text(S) .. ".", color = C.ivory } }
-    if n > 0 then lines[#lines + 1] = { text = "YOU HAVE " .. n .. ": IT STACKS.", color = C.mint } end
-    if offered then lines[#lines + 1] = { text = "TAKE IT TO STACK ONE MORE.", color = C.dim } end
-    return { title = StatBuffs.name(S):upper() .. ((n > 1) and (" x" .. n) or ""), color = C.mint,
-        sub = "STAT BUFF  |  NO FAMILY", lines = lines }
+    local lines = { { text = Lang.t("inspect.stat_text", { text = StatBuffs.text(S) }), color = C.ivory } }
+    if n > 0 then lines[#lines + 1] = { text = Lang.t("inspect.stat_have", { n = n }), color = C.mint } end
+    if offered then lines[#lines + 1] = { text = Lang.t("inspect.stat_take"), color = C.dim } end
+    local name = Lang.upper(StatBuffs.name(S))
+    return { title = (n > 1) and Lang.t("inspect.stat_title", { name = name, n = n }) or name, color = C.mint,
+        sub = Lang.t("inspect.stat_sub"), lines = lines }
 end
 
 -- A family's rank: n cards grown; its rules, reached or not.
@@ -263,28 +291,29 @@ function Inspect.rank(fam, n, inWater)
         local r = Families.RANKS[fam] and Families.RANKS[fam][step]
         if r then
             local got = n >= step
-            local head
-            if got then head = "* " .. step .. " "
-            elseif not nextShown then head = step .. " (" .. (step - n) .. " MORE) "; nextShown = true
-            else head = step .. " " end
-            lines[#lines + 1] = { text = head .. Families.rankName(r):upper() .. ": " .. Families.rankText(r),
-                color = got and C.amber or (head:find("MORE") and C.ivory or C.dim) }
+            local words = { step = step, more = step - n, rank = Lang.upper(Families.rankName(r)), text = Families.rankText(r) }
+            local key, isNext = "inspect.rank.later", false
+            if got then key = "inspect.rank.got"
+            elseif not nextShown then key, isNext, nextShown = "inspect.rank.next", true, true end
+            lines[#lines + 1] = { text = Lang.t(key, words),
+                color = got and C.amber or (isNext and C.ivory or C.dim) }
         end
     end
-    if #lines == 0 then lines[1] = { text = "No rules yet.", color = C.dim } end
+    if #lines == 0 then lines[1] = { text = Lang.t("inspect.no_rules"), color = C.dim } end
     local E = Families.EACH[fam]                            -- (its bonus for each card grown: families.lua)
-    if E then table.insert(lines, 1, { text = Families.each(fam, "text") .. " " .. Families.each(fam, "note"), color = C.ivory }) end
+    if E then
+        table.insert(lines, 1, { text = Lang.t("inspect.each", { text = Families.each(fam, "text"), note = Families.each(fam, "note") }),
+            color = C.ivory })
+    end
     if inWater ~= nil then                                  -- (the water: Currents; first, as the rules can fill the pane)
         -- (A family grown is never dealt rarely: pool.lua thins only the
         -- families neither in the water nor grown. The water is the run's
         -- start's: no tide brings a family in.)
-        local text = inWater and "IN THE WATER: the shop deals it."
-            or (n > 0) and "NOT IN THE WATER, BUT GROWN: the shop deals it as if it were."
-            or "OUT OF THE WATER: dealt rarely, until you grow one of its cards."
+        local text = Lang.t(inWater and "inspect.water.in" or (n > 0) and "inspect.water.grown" or "inspect.water.out")
         table.insert(lines, 1, { text = text, color = (inWater or n > 0) and C.mint or C.dim })
     end
-    return { title = Families.name(fam):upper() .. "  " .. n, color = famColor(fam),
-        sub = "FAMILY: RULES AT 2, 4 AND 6 GEMS", lines = lines }
+    return { title = Lang.t("inspect.rank_title", { family = famWord(fam), n = n }), color = famColor(fam),
+        sub = Lang.t("inspect.rank_sub"), lines = lines }
 end
 
 -- A body part: its cards, or locked.
@@ -292,29 +321,29 @@ function Inspect.part(state, slot)
     local lines = {}
     local open = Body.isOpen(state, slot)
     if not open then
-        local when = (slot == "HEART") and "the second boss" or "the first boss"
-        lines[1] = { text = "Grows after " .. when .. ".", color = C.coral }
+        lines[1] = { text = Lang.t((slot == "HEART") and "inspect.part.after_second" or "inspect.part.after_first"),
+            color = C.coral }
     else
         local occ = Body.occupants(state, slot)
-        lines[1] = { text = (#occ == 0) and "Empty: a card for it can grow here." or
-            (#occ .. " of " .. Body.capacity(state, slot) .. " places grown."), color = C.ivory }
+        lines[1] = { text = (#occ == 0) and Lang.t("inspect.part.empty")
+            or Lang.t("inspect.part.places", { n = #occ, of = Body.capacity(state, slot) }), color = C.ivory }
     end
     if Body.job(slot) then table.insert(lines, 1, { text = Body.job(slot), color = C.mint or C.ivory }) end   -- (its job)
     local Fuse = require("fuse")                                           -- (fusions)
     local f = state.fusions and state.fusions[slot]
     if f and Fuse.DUOS[f.duo] then
-        lines[#lines + 1] = { text = "Fused: " .. Fuse.name(f.duo) .. ". " .. Fuse.text(f.duo), color = C.amber or C.ivory }
+        lines[#lines + 1] = { text = Lang.t("inspect.part.fused", { duo = Fuse.name(f.duo), text = Fuse.text(f.duo) }),
+            color = C.amber or C.ivory }
     else
         for _, r in ipairs(Fuse.ready(state)) do
             if r.slot == slot then
                 local ta, tb = Fuse.tiers(state, r)              -- (they fuse at III + III: fuse.lua)
-                lines[#lines + 1] = { text = "Fuses once both its cards are at III (now " .. ROMAN[math.min(3, ta)]
-                    .. " + " .. ROMAN[math.min(3, tb)] .. "): " .. Fuse.name(r.duo) .. ". "
-                    .. Fuse.text(r.duo), color = C.amber or C.ivory }
+                lines[#lines + 1] = { text = Lang.t("inspect.part.fuses_once", { a = ROMAN[math.min(3, ta)],
+                    b = ROMAN[math.min(3, tb)], duo = Fuse.name(r.duo), text = Fuse.text(r.duo) }), color = C.amber or C.ivory }
             end
         end
     end
-    return { title = Body.name(slot):upper(), color = C.ivory, sub = "BODY PART", lines = lines }
+    return { title = Lang.upper(Body.name(slot)), color = C.ivory, sub = Lang.t("inspect.part.sub"), lines = lines }
 end
 
 -- How the shop's panel lays an info out, so every line shows (the coherence
@@ -557,8 +586,9 @@ end
 -- Every stat row of creature name, for the stats' inspect.
 function Inspect.allStats(rows, name)
     local lines = {}
-    for _, r in ipairs(rows) do lines[#lines + 1] = { text = r[1] .. ":  " .. r[2], color = C.ivory } end
-    return { title = "ALL STATS", color = C.mint, sub = name:upper() .. ", NOW", lines = lines }
+    for _, r in ipairs(rows) do lines[#lines + 1] = { text = Lang.t("inspect.stat_row", { label = r[1], value = r[2] }), color = C.ivory } end
+    return { title = Lang.t("inspect.all_stats"), color = C.mint, sub = Lang.t("inspect.all_stats.sub", { name = Lang.upper(name) }),
+        lines = lines }
 end
 
 -- Card names on their faces, at full size (the owner, 2026-12-05: long ones
