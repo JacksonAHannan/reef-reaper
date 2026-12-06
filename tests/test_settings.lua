@@ -32,6 +32,20 @@ return {
         t.ok(Lang.t("notice.flash.title") ~= "notice.flash.title", "a title")
     end,
 
+    -- (Erasing progress tells the player, with the cheats off: the settings
+    -- help line says so for a few seconds, rather than a note only F1 shows.)
+    ["erasing progress is confirmed to the player, not by a developer note"] = function(t)
+        local Lang = require("lang")
+        local S = love.filesystem.load("source.lua")()
+        local text = S.read("ui_settings.lua")
+        local body = text:sub(text:find("function ui.eraseProgress", 1, true), text:find("-- Credits (the GAME tab", 1, true))
+        t.ok(not body:find("devNote", 1, true), "no developer note")
+        t.ok(body:find('key = "setting.erase.done"', 1, true) and body:find('key = "setting.erase.failed"', 1, true),
+            "both the success and the failure are told")
+        t.ok(Lang.t("setting.erase.done"):find("ERASED", 1, true), "the words")
+        t.ok(Lang.t("setting.erase.failed") ~= "setting.erase.failed", "the failure's words")
+    end,
+
     ["the enemy shots' contrast: standard by default, kept, and stepped within its three"] = function(t)
         t.eq(Settings.defaults().shotContrast, 1)
         t.eq(Settings.parse(Settings.serialize({ hudScale = 1, shotContrast = 3 })).shotContrast, 3)

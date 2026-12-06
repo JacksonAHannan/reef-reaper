@@ -83,6 +83,10 @@ ui.SETTING = {
         change = function(dir) if dir == 1 then ui.openCredits() end; return "nosave" end },
     erase = { label = "ERASE PROGRESS",
         help = function()
+            -- What the erase did, for a few seconds after (the owner's list: a
+            -- confirmation a player sees, not only one with the cheats on).
+            local n = ui.eraseNote
+            if n and now() - n.t0 < ui.ERASE_NOTE_SECONDS then return Lang.t(n.key) end
             if not ui.settingEnabled("erase") then return "Only from the title screen, between runs." end
             if ui.eraseArmed and now() - ui.eraseArmed < 3 then
                 return "All Pearls, unlocks, records and cards found go. Press again."
@@ -482,9 +486,14 @@ end
 -- Erase progress (the GAME tab's ERASE PROGRESS, asked twice, from the title
 -- only; save.lua Save.erase keeps the old profile aside): a fresh profile,
 -- and the title set back to its first creature and depth.
+ui.ERASE_NOTE_SECONDS = 6
 function ui.eraseProgress()
     local ok, p = pcall(Save.erase, love.filesystem, os.date("%Y%m%d-%H%M%S"))
-    if not ok or not p then Sound.play("hit", 0.6); return end
+    if not ok or not p then
+        Sound.play("hit", 0.6)
+        ui.eraseNote = { key = "setting.erase.failed", t0 = now() }
+        return
+    end
     ui.discardSavedRun()
     ui.profile = p
     ui.bankedRun, ui.payout = nil, nil
@@ -496,7 +505,7 @@ function ui.eraseProgress()
     end
     app.flash = math.max(app.flash, 0.3)
     Sound.play("shieldbreak")
-    ui.devNote = { text = "PROGRESS ERASED", t0 = now() }
+    ui.eraseNote = { key = "setting.erase.done", t0 = now() }
 end
 
 -- Credits (the GAME tab's CREDITS; the owner, 2026-12-05: credited as

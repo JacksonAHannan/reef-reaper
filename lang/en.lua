@@ -71,6 +71,8 @@ return {
         ["records.hint.page_kb"] = "LEFT/RIGHT  PAGE",
         ["records.hint.scroll_kb"] = "UP/DOWN  SCROLL",
         ["records.hint.pad"] = "D-PAD  PAGE, SCROLL",
+        ["setting.erase.done"] = "PROGRESS ERASED. Everything starts afresh.",
+        ["setting.erase.failed"] = "Could not erase progress.",
         ["setting.key.help_pad"] = "Binding a key needs a keyboard. The CONTROLLER tab sets the buttons.",
 
         ["family.venom.name"] = "Venom",
