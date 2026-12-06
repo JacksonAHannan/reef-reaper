@@ -170,8 +170,11 @@ English accented, about 35% longer, in brackets: `[VÉÉNÖÖM …]`.
    `s:gmatch(Lang.UTF8)`, or the first accent is a crash.
 8. **One text module** should own printing, width and wrapping: LÖVE's calls
    for pixel and Korean text, `cjkwrap.lua` where
-   `Lang.INFO[code].wrap == "cjk"`, and the shaping module (the spike's
-   `text.lua`, whose language codes match these) where `fonts == "shaped"`.
+   `Lang.INFO[code].wrap == "cjk"`, and the shaping module (`text.lua`, whose
+   language codes match these) where `fonts == "shaped"`. On every change of
+   language call `Text.setLanguage(code)` for a shaped one and
+   `Text.setLanguage(nil)` for any other; it returns false and why when its
+   libraries or fonts are missing.
 9. **In the screen walk,** add a switch for `Lang.setLanguage("qps")`, set
    `Lang.canDraw` from the fonts' `hasGlyphs`, and fail the walk if
    `next(Lang.missing)` is not nil.
