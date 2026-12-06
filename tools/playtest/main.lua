@@ -13,7 +13,9 @@
 -- tail after its last fish set out, the waiting on spawns), kills a
 -- second, what cost layers, the Wrasses' mending against the damage dealt,
 -- the bosses' and champions' fights; the real time in menus after each wave,
--- by screen, and each run's combat against menus.
+-- by screen, and each run's combat against menus; and from choices-v1.csv,
+-- what was offered and what was done with it, per card, keystone, graft,
+-- tide and descent stop (choices.lua; runs with cheats on left out).
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -31,6 +33,7 @@ end
 function love.load(args)
     package.path = repoRoot() .. "/?.lua;" .. package.path
     local PaceLog = require("pacelog")
+    local Choices = require("tools.playtest.choices")
     local folders = {}
     local appdata = os.getenv("APPDATA")
     if appdata then
@@ -38,18 +41,23 @@ function love.load(args)
         folders[#folders + 1] = appdata .. "/reef-reaper/playtest"
     end
     for _, a in ipairs(args or {}) do folders[#folders + 1] = a end
-    local waves, runs, used = {}, {}, {}
-    local wname, rname = PaceLog.WAVES_FILE:match("[^/]+$"), PaceLog.RUNS_FILE:match("[^/]+$")
+    local waves, runs, choices, used = {}, {}, {}, {}
+    local wname, rname, cname = PaceLog.WAVES_FILE:match("[^/]+$"), PaceLog.RUNS_FILE:match("[^/]+$"),
+        PaceLog.CHOICES_FILE:match("[^/]+$")
     for _, dir in ipairs(folders) do
         local w = readFile(dir .. "/" .. wname)
         local r = readFile(dir .. "/" .. rname)
-        if w or r then
+        local c = readFile(dir .. "/" .. cname)
+        if w or r or c then
             used[#used + 1] = dir
             for _, row in ipairs(PaceLog.parse(w)) do waves[#waves + 1] = row end
             for _, row in ipairs(PaceLog.parse(r)) do runs[#runs + 1] = row end
+            for _, row in ipairs(PaceLog.parse(c)) do choices[#choices + 1] = row end
         end
     end
     local L = PaceLog.report(waves, runs)
+    table.insert(L, "")
+    for _, line in ipairs(Choices.report(Choices.summarise(choices, runs))) do L[#L + 1] = line end
     table.insert(L, 2, "")
     table.insert(L, 3, "From: " .. ((#used > 0) and table.concat(used, "; ") or "no playtest logs found yet") ..
         ". Written " .. os.date("%Y-%m-%d %H:%M") .. " by tools/playtest.")

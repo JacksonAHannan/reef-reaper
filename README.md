@@ -264,9 +264,13 @@ send nothing.
   shop, boss spoils, keystone pick, stat pick, graft, tide and descent stop,
   with whether it was taken, banished or passed over, and the upgrades,
   sales, rerolls and fusions (its columns: the head of `pacelog.lua`; join it
-  to `runs-v1.csv` by date, seed and creature). The report does not read it
-  yet. A run's row ends with `cheats` (the F1 cheats were on in it) and
-  `release` (a store build).
+  to `runs-v1.csv` by date, build, seed, creature and threat). `PaceReport.cmd`
+  reads it too and adds a Choices section: per card, keystone, graft, tide and
+  descent stop, the times offered, taken, banished and passed over and its take
+  rate, with the sample size and fewer than 10 offers marked; runs whose row in
+  `runs-v1.csv` says `cheats` (the F1 cheats were on in it), or has none, are
+  left out of every figure and counted apart (`tools/playtest/choices.lua`).
+  A run's row ends with `cheats` and `release` (a store build).
 - **Frame benchmark:** `Bench.cmd` times the last commit's frames in a few
   representative scenes (wave 12, a boss, the shop); `tools/bench/main.lua`
   lists what it measures and its switches.

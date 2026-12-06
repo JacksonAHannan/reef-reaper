@@ -12,7 +12,7 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 
 ## The owner's road to 1.0 (their order)
 
-1. **Pacing and balance measurement tools: done.** pacelog.lua records each wave and now each choice (`playtest/choices-v1.csv`) and whether cheats were on; PaceReport.cmd writes `research/playtest-report.md` (it doesn't summarise the choices yet).
+1. **Pacing and balance measurement tools: done.** pacelog.lua records each wave and now each choice (`playtest/choices-v1.csv`) and whether cheats were on; PaceReport.cmd writes `research/playtest-report.md` and summarises the choices (take rates per card, keystone, graft, tide and descent stop; cheat runs left out).
 2. **Expected features: done** (settings in tabs, game speed, erase, credits and splash, remapping, colour-blind families, RECORDS, mid-run saves, F1 cheats off in release builds).
 3. **Audio: done by the sound agent.** Waiting on the owner: the listening pass and the boss layers' LMMS samples call.
 4. **Content: done for 1.0** (biomes step A, the four events, themed waves and routes, six new fish and their forms, champions, the descent). Two boss reworks (the gulper, the Dread Squid) are drawn and wired but switched off (`Boss.GULPER`, `Boss.DREAD`); whether they ship is the owner's call.

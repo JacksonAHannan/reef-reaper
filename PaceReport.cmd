@@ -1,7 +1,8 @@
 @echo off
 rem Reef Reaper -- the playtest pace report: every run's waves the game has
-rem logged (playtest\waves-v1.csv in the save folder; pacelog.lua), with any
-rem folders named (a friend's playtest folder), summed up in
+rem logged (playtest\waves-v1.csv in the save folder; pacelog.lua), and its
+rem choices (choices-v1.csv: take rates per card; runs with cheats left out),
+rem with any folders named (a friend's playtest folder), summed up in
 rem research\playtest-report.md (local) and on the console.
 rem   PaceReport.cmd                    this machine's playtests
 rem   PaceReport.cmd D:\friend-logs     theirs too

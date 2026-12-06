@@ -431,7 +431,7 @@ end
 -- are appended: cells past it are named from today's columns (which only
 -- ever grow at the end). The file itself is never rewritten.
 local function fullHeader(head)
-    for _, cols in ipairs({ PaceLog.COLUMNS, PaceLog.RUN_COLUMNS }) do
+    for _, cols in ipairs({ PaceLog.COLUMNS, PaceLog.RUN_COLUMNS, PaceLog.CHOICE_COLUMNS }) do
         local same = #head <= #cols
         for i = 1, #head do same = same and head[i] == cols[i] end
         if same then return cols end
