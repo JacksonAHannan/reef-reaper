@@ -651,7 +651,6 @@ Cards.DEFS = {
     },
     brood_eye = {
         name = "Brood Eye", part = "EYES", family = "SPORE", rarity = "rare",
-        art = "hatchlings",                     -- (its pictures, borrowed until its own are drawn)
         requires = "brood",
         text = {
             "Your brood hits 20% harder.",

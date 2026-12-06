@@ -225,6 +225,7 @@
 --   Job 4's last cards (frames 301 on, 2026-12-05), each its own picture at last:
 --   stonefish_gaze   a violet slit eye hooded in warty rust-and-amber skin
 --   fever_sight      a bloodshot eye, a magenta-ringed dilated pupil, heat rising
+--   brood_eye        a mint eyeball with an acid slit iris, three eggs at its foot
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -332,6 +333,7 @@ return {
             "clam_heart",
             "stonefish_gaze",
             "fever_sight",
+            "brood_eye",
         }, frames = {
             {
                 "................",
@@ -5768,6 +5770,24 @@ return {
                 "....55888r555...",
                 "......55555.....",
                 "................",
+            },
+            {
+                "....bbbbb.......",
+                "..bbeeddcbb.....",
+                ".beeddddddcb....",
+                ".bedAAAAAddcb...",
+                "bedABCCBBAdcb...",
+                "beAB7CBBBBAcb...",
+                "bdAB00000BAcb...",
+                "bdAB00000BAcb...",
+                "bddABBBBBAccAAA.",
+                ".bddAAAAAccABCBA",
+                ".bddddddcccABBdA",
+                "..bbdcccAAAABBBA",
+                "....bbbACBBAAAA.",
+                ".......ABdwAACBA",
+                ".......ABBBAABwA",
+                "........AAA..AA.",
             },
         } },
     },

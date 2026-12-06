@@ -1248,6 +1248,15 @@ with the music. Bosses go further.
      eye, its magenta-ringed pupil, heat rising. Its fish measure 0.34.
      Weakest: the heat strands are thin single pixels; the eye sits
      inside the ring (only the heat breaks the rim); the welts are small.
+   - Progress (2026-12-05): **brood_eye done** (`card_hd_31` frame 6,
+     `icons_items` frame 303, its `art =` removed; the commit that adds
+     this line). The brood mother's eye, a lit mint eyeball with an acid
+     slit iris, its clutch of acid eggs heaped against it over the rim,
+     one hatching; three hatchlings biting a snapper and a dead jack
+     belly-up with a spore bursting out. Icon: the eyeball with three
+     eggs at its foot. Its fish measure 0.41. Weakest: the eye sits left
+     of centre, leaving the dish's upper right empty; the spore ball is
+     half under the right arm; the hatchlings are small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

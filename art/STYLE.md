@@ -3123,6 +3123,19 @@ rebuilding the item set, so it may be redesigned.
     `violet` cross on `violet_dark`) and violet wisps rising: a two-spot
     bream 39x16 on the left, a mullet 31x11 with dashed stripes on the
     right, a big-eyed cardinalfish 17x8 low between them).
+    brood_eye (the brood mother's eye, 25 px across, set left of centre
+    in the dish on the emblem layer: a mint eyeball lit from the upper
+    left, `mint_light` on the lit rim, `mint` across it, `mint_mid` to
+    the lower right, outlined `mint_dark`; an acid iris 15 px across
+    ringed `acid_dark`, an `acid` glint and a horizontal void slit; a
+    clutch of 9-px acid eggs heaped against its lower right and over the
+    rim, each with a `mint` embryo and an `amber` eye dot, one on the
+    upper rim hatching, its `ivory` fangs out; on the left a snapper
+    36x14 bitten at the belly, tail and lip by three hatchlings, drawn
+    as the ally is in play (mint, `mint_light` back, `amber` eyes,
+    `ivory` fangs), `coral_mid` and `coral_dark` blood at each bite; on
+    the right a dead jack belly-up, its pale belly to the light and X
+    eyes, an acid spore ball bursting from it, motes drifting up).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
