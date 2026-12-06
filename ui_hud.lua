@@ -165,8 +165,9 @@ local function drawHUD(state)
     -- Fit: the full layout (a slot per chitin layer and Jaw charge, a SCORE
     -- label) when it fits at the chosen scale, else compact counters ("X3");
     -- and never a scale whose layout would overrun the screen.
-    local labelW, countW = Say.width(fonts.small, "SCORE") + 9, Say.width(fonts.small, "X0") + 6
-    local core = 22 + Say.width(fonts.hud, scoreText) + 26 + 30 + Say.width(fonts.hud, "LV 00") + 10 + 72 + 10
+    local scoreLabel, lvWidest = Lang.t("hud.score"), Lang.t("hud.level", { level = "00" })
+    local labelW, countW = Say.width(fonts.small, scoreLabel) + 9, Say.width(fonts.small, "X0") + 6
+    local core = 22 + Say.width(fonts.hud, scoreText) + 26 + 30 + Say.width(fonts.hud, lvWidest) + 10 + 72 + 10
         + Say.width(fonts.small, "+00") + 24 + 22 + 24 * maxCharges + 14 + 48 + 18
     local full = core + labelW + 24 * jawMax + 26 * slots
     local compactW = core + 24 + countW + 26 + countW
@@ -194,7 +195,7 @@ local function drawHUD(state)
     if not compact then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.6))
-        Say.print("SCORE", x, sy)
+        Say.print(scoreLabel, x, sy)
         x = x + labelW
     end
     love.graphics.setFont(fonts.hud)
@@ -206,10 +207,10 @@ local function drawHUD(state)
     drawHudIcon(hudIconName("meat", "scrap"), x + 12, midY, 1)
     x = x + 30
     love.graphics.setColor(tint(AMBER, 1))
-    local lvText = "LV " .. (state.level or 1)
+    local lvText = Lang.t("hud.level", { level = state.level or 1 })
     local lp = motion and (1 + 0.5 * fx.lvPop) or 1
     Say.print(lvText, x, ty + capsH / 2, 0, lp, lp, 0, capsH / 2)
-    x = x + Say.width(fonts.hud, "LV 00") + 10
+    x = x + Say.width(fonts.hud, lvWidest) + 10
     local need = Game.levelNeed(state.level or 1, state.wave)
     local fill = math.max(0, math.min(1, (state.xp or 0) / need))
     if fill < fx.barShown - 0.02 then fx.barShown = fill end     -- a level up empties it at once
@@ -228,8 +229,9 @@ local function drawHUD(state)
     x = x + Say.width(fonts.small, "+00") + 6
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(tint(IVORY, 0.6))
-    Say.print("MEAT", x, sy)
-    x = x + Say.width(fonts.small, "MEAT ") + 2
+    local meatLabel = Lang.t("hud.meat")
+    Say.print(meatLabel, x, sy)
+    x = x + Say.width(fonts.small, meatLabel .. " ") + 2
     love.graphics.setFont(fonts.hud)
     love.graphics.setColor(tint(AMBER, 1))
     Say.print(tostring(state.purse or 0), x, ty)
@@ -241,7 +243,7 @@ local function drawHUD(state)
     if (state.chain or 0) >= 2 then
         local pop = motion and (1 + 0.35 * app.comboPop) or 1
         drawHudIcon("combo", 22 + 12, subCy, mult > 1 and 1 or 0.6)
-        local text = (mult > 1) and string.format("X%g", mult) or ("CHAIN " .. state.chain)
+        local text = (mult > 1) and string.format("X%g", mult) or Lang.t("hud.chain", { n = state.chain })
         love.graphics.setFont(fonts.hud)
         love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85)
         Say.print(text, 22 + 33, subCy + 3, 0, pop, pop, 0, capsH / 2)
@@ -317,15 +319,17 @@ local function drawHUD(state)
     -- nothing covers the mothership's lane just under the bar; whatever does
     -- not fit drops to the quiet row under the bar's right end.
     love.graphics.setFont(fonts.small)
-    local waveText = state.boss and Boss.name(state.boss.kind):upper() or ("WAVE " .. math.max(1, math.floor(state.wave or 1)))
+    local waveText = state.boss and Lang.upper(Boss.name(state.boss.kind)) or Lang.t("hud.wave", { wave = math.max(1, math.floor(state.wave or 1)) })
     local runThreat = state.run and state.run.threat or 0
-    if runThreat > 0 and state.mode ~= "title" then waveText = waveText .. "   " .. Threat.name(runThreat):upper() end
+    if runThreat > 0 and state.mode ~= "title" then
+        waveText = Lang.t("hud.wave_depth", { wave = waveText, depth = Lang.upper(Threat.name(runThreat)) })
+    end
     local status, statusColor
     local live = state.mode == "playing" or state.mode == "rescue"
     if live and shields == 0 then
-        status, statusColor = "NO CHITIN", CORAL
+        status, statusColor = Lang.t("hud.no_chitin"), CORAL
     elseif live and state.gorgeReady then
-        status, statusColor = "GORGE PRIMED", AMBER
+        status, statusColor = Lang.t("hud.gorge_primed"), AMBER
     end
     local gapL, gapR = leftEnd + 16, x - 16
     local subY = subCy - (fonts.pixel and 8 or 9)
@@ -368,7 +372,7 @@ local function drawFooter(state)
     local p = prompts()
     local draft = state.mode == "draft"
     local jawKind = Creatures.get(state.creatureId).jaw
-    local jawWord = jawKind and ((jawKind == "gorge") and "GORGE" or "JAW") or "NONE"
+    local jawWord = jawKind and ((jawKind == "gorge") and "gorge" or "jaw") or "none"   -- (an id: "foot.<id>")
     local cards = (draft and state.draft) and #state.draft.offers or 3
     local summary = state.mode == "gameover" or state.mode == "victory"
     local menu = (state.mode == "title" and "t" .. ui.menu) or (state.mode == "paused" and "pz") or nil
@@ -384,54 +388,56 @@ local function drawFooter(state)
         .. (Game.opened(state, "banish") and "" or "n")
     if key ~= ui.footerKey then
         local list
+        local function f(keyName, id) return { keyName, Lang.t("foot." .. id), id } end   -- (a prompt: its key, its words, its id)
+        local function muteWord() return Sound.muted and "muted" or "mute" end
         if draft then
             -- Number keys reach every card: 1-4 with the Third Eye.
             local choose = p.choose:gsub("1%-3", "1-" .. cards)
-            list = { { choose, "CHOOSE" }, { p.take, "TAKE" }, { p.reroll, "REROLL" }, { p.inspect, "INSPECT" } }
-            if p.banish and Game.opened(state, "banish") then list[#list + 1] = { p.banish, "BANISH" } end   -- a pad reaches it on the button row
-            if fromShop then list[#list + 1] = { p.putBack, "BACK" } end      -- (to the Den)
+            list = { f(choose, "choose"), f(p.take, "take"), f(p.reroll, "reroll"), f(p.inspect, "inspect") }
+            if p.banish and Game.opened(state, "banish") then list[#list + 1] = f(p.banish, "banish") end   -- a pad reaches it on the button row
+            if fromShop then list[#list + 1] = f(p.putBack, "back") end      -- (to the Den)
         elseif tide then
-            list = { { (p.choose:gsub("1%-3", descent and "1-3" or "1-2")), "CHOOSE" }, { p.take, "TAKE" }, { p.pause, "PAUSE" } }
+            list = { f((p.choose:gsub("1%-3", descent and "1-3" or "1-2")), "choose"), f(p.take, "take"), f(p.pause, "pause") }
         elseif shop then
             -- The body and the shop (ui.shopKey): pick a card up, put it down.
             local kb = p == Controls.PROMPTS.keyboard
             if holding then
-                list = { { kb and "ARROWS" or "D-PAD", "WHERE" }, { p.take, "PUT DOWN" }, { p.putBack, "PUT BACK" } }
+                list = { f(kb and "ARROWS" or "D-PAD", "where"), f(p.take, "put_down"), f(p.putBack, "put_back") }
             else
-                list = { { kb and "ARROWS / MOUSE" or "D-PAD", "CHOOSE" }, { kb and "ENTER / DRAG" or p.take, "PICK UP" },
-                         { p.upgrade, "UPGRADE" } }
+                list = { f(kb and "ARROWS / MOUSE" or "D-PAD", "choose"), f(kb and "ENTER / DRAG" or p.take, "pick_up"),
+                         f(p.upgrade, "upgrade") }
                 if kb then
-                    list[#list + 1] = { p.sell, "SELL" }
-                    list[#list + 1] = { p.reroll, "REROLL" }
+                    list[#list + 1] = f(p.sell, "sell")
+                    list[#list + 1] = f(p.reroll, "reroll")
                 end
             end
         elseif menu then
             local kb = app.lastDevice == "keyboard"
             if state.mode == "paused" then
-                list = { { kb and "UP/DOWN" or "D-PAD", "CHOOSE" }, { p.take, "SELECT" }, { kb and "ESC" or p.pause, "RESUME" } }
+                list = { f(kb and "UP/DOWN" or "D-PAD", "choose"), f(p.take, "select"), f(kb and "ESC" or p.pause, "resume") }
             elseif ui.menu == "main" then
-                list = { { kb and "ARROWS" or "D-PAD", "CHOOSE" }, { kb and "ENTER" or p.take, "SELECT" }, { p.workshop, "WORKSHOP" } }
+                list = { f(kb and "ARROWS" or "D-PAD", "choose"), f(kb and "ENTER" or p.take, "select"), f(p.workshop, "workshop") }
             else
-                list = { { kb and "LEFT/RIGHT" or "D-PAD", "CREATURE" }, { p.start, "HUNT" }, { p.workshop, "MODIFY CREATURE" },
-                         { kb and "ESC" or p.back, "MENU" } }
-                if ui.aspectOpen(state.creatureId) then table.insert(list, 3, { kb and "F" or p.reroll, "ASPECT" }) end
+                list = { f(kb and "LEFT/RIGHT" or "D-PAD", "creature"), f(p.start, "hunt"), f(p.workshop, "modify"),
+                         f(kb and "ESC" or p.back, "menu") }
+                if ui.aspectOpen(state.creatureId) then table.insert(list, 3, f(kb and "F" or p.reroll, "aspect")) end
             end
-            if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
+            if p.mute then list[#list + 1] = f(p.mute, muteWord()) end
         elseif summary then
             -- The run summary's own keys (ui.summaryKey); Esc is MAIN MENU here.
-            list = { { p.restart, "HUNT AGAIN" }, { (p == Controls.PROMPTS.keyboard) and "ESC" or p.settings, "MAIN MENU" },
-                     { p.workshop, "WORKSHOP" } }
-            if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
+            list = { f(p.restart, "hunt_again"), f((p == Controls.PROMPTS.keyboard) and "ESC" or p.settings, "main_menu"),
+                     f(p.workshop, "workshop") }
+            if p.mute then list[#list + 1] = f(p.mute, muteWord()) end
         else
-            list = { { p.move, "MOVE" }, { p.dash, "DASH" } }
-            if jawKind then list[#list + 1] = { p.bomb, jawWord } end
+            list = { f(p.move, "move"), f(p.dash, "dash") }
+            if jawKind then list[#list + 1] = f(p.bomb, jawWord) end
             -- What the run's items do (ui.openHeld): a key on the keyboard,
             -- the pause menu on a gamepad.
-            list[#list + 1] = { (app.lastDevice == "gamepad") and (p.body or p.inspect) or p.inspect, "YOUR BODY" }   -- inspect (inspect.lua; a pad's: its map's)
-            list[#list + 1] = { p.pause, "PAUSE" }
-            if p.mute then list[#list + 1] = { p.mute, Sound.muted and "MUTED" or "MUTE" } end
+            list[#list + 1] = f((app.lastDevice == "gamepad") and (p.body or p.inspect) or p.inspect, "your_body")   -- inspect (inspect.lua; a pad's: its map's)
+            list[#list + 1] = f(p.pause, "pause")
+            if p.mute then list[#list + 1] = f(p.mute, muteWord()) end
         end
-        if Sound.muted and not p.mute then list[#list + 1] = { "", "MUTED" } end
+        if Sound.muted and not p.mute then list[#list + 1] = f("", "muted") end
         -- At larger scales the least needed prompts drop off the end (QUIT,
         -- then MUTE unless muted, then MOVE) until the rest fits.
         local function width()
@@ -441,11 +447,11 @@ local function drawFooter(state)
             end
             return n
         end
-        local order = { "QUIT", "MUTE", "MOVE", "DASH" }
+        local order = { "quit", "mute", "move", "dash" }
         for _, drop in ipairs(order) do
             if width() <= W - 24 then break end
             for i = #list, 1, -1 do
-                if list[i][2] == drop then table.remove(list, i) end
+                if list[i][3] == drop then table.remove(list, i) end
             end
         end
         -- Still too long (the shop's at the largest HUD): the shorter key
@@ -459,7 +465,7 @@ local function drawFooter(state)
         for i, kv in ipairs(list) do
             text[#text + 1] = { IVORY[1], IVORY[2], IVORY[3], 0.9 }
             text[#text + 1] = ((i > 1) and "   " or "") .. kv[1] .. ((kv[1] ~= "") and "  " or "")
-            text[#text + 1] = (kv[2] == "MUTED") and { AMBER[1], AMBER[2], AMBER[3], 1 } or { IVORY[1], IVORY[2], IVORY[3], 0.6 }
+            text[#text + 1] = (kv[3] == "muted") and { AMBER[1], AMBER[2], AMBER[3], 1 } or { IVORY[1], IVORY[2], IVORY[3], 0.6 }
             text[#text + 1] = kv[2]
         end
         ui.footerKey, ui.footerText = key, text
@@ -481,7 +487,7 @@ local function drawFooter(state)
     -- The build, at the left of the title's footer: a player can name it in
     -- a report (version.lua; 2026-12-05, overnight).
     if state.mode == "title" then
-        ui.buildText = ui.buildText or ("BUILD " .. tostring(require("version")):upper())
+        ui.buildText = ui.buildText or Lang.t("hud.build", { version = tostring(require("version")):upper() })
         local plain = {}
         for _, part in ipairs(ui.footerText) do if type(part) == "string" then plain[#plain + 1] = part end end
         local font = love.graphics.getFont()
@@ -707,11 +713,11 @@ function ui.drawFusion(state)
         local ta = math.min(1, k / 0.3)
         love.graphics.setFont(fonts.mid)
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], ta)
-        Say.printf("FUSION", 0, 70, VIEW_W, "center")
+        Say.printf(Lang.t("fuse.title"), 0, 70, VIEW_W, "center")
         love.graphics.setFont(fonts.big)
-        ui.heading(Fuse.name(f.duo):upper(), 0, 100, VIEW_W, ca, cb, 4)
+        ui.heading(Lang.upper(Fuse.name(f.duo)), 0, 100, VIEW_W, ca, cb, 4)
         love.graphics.setFont(fonts.small)
-        ui.shadowPrintf(Pool.name(f.a):upper() .. "  +  " .. Pool.name(f.b):upper(), 0, cy + ch / 2 + 26,
+        ui.shadowPrintf(Lang.t("fuse.pair", { a = Lang.upper(Pool.name(f.a)), b = Lang.upper(Pool.name(f.b)) }), 0, cy + ch / 2 + 26,
             VIEW_W, "center", IVORY, 0.85 * ta)
         love.graphics.setFont(fonts.body)
         ui.shadowPrintf(Fuse.text(f.duo), VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)
