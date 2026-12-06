@@ -35,6 +35,9 @@ local REQUIRED = {
     hurt_burst       = { "burst" },
     deflector        = { "pulse", "break" },
     hud_icons        = { "icons" },
+    -- The creature's readability sprites (art job 38; fx_world.lua).
+    creature_core    = { "core" },
+    chitin_pips      = { "full", "empty", "crack", "empty_low" },
     -- Phase 3: glob looks, draft cards, upgrade icons.
     shot_heavy       = { "fly" },
     shot_pierce      = { "fly" },

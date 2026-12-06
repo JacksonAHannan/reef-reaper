@@ -16,8 +16,10 @@
 -- molt, drawn bigger as the camera pulls back (growK), its hurt box half as
 -- much (hurtK).
 --
--- The drawing of all four is a code-drawn stand-in; the sprites an art agent
--- would draw are listed in PLAN.md (the readability entry).
+-- The marker's core and the pips are drawn sprites (creature_core,
+-- chitin_pips; art job 38), placed by the functions at the end of this file,
+-- with the code-drawn rectangles kept as the fallback; the marker's rim is
+-- drawn from the rig's mesh.
 
 local Clarity = {}
 
@@ -146,6 +148,47 @@ function Clarity.pipKind(P, i, shields, t, flicker)
         return (math.floor((t or 0) * Clarity.FLASH_HZ * 2) % 2 == 0) and "crack" or "empty"
     end
     return "empty"
+end
+
+-- Where the drawn sprites go (art job 38: `creature_core`, 4x4, and
+-- `chitin_pips`, 5x6; fx_world.lua draws them). k is world units per art
+-- pixel, Sprites.SCALE * the camera's world-per-screen-pixel, so an art pixel
+-- is a wave-1 art pixel on screen at every depth. Positions are snapped to
+-- whole world units, as the stand-in rectangles' were.
+Clarity.CORE_MID = 2          -- the core's frame middle (art px), on the hitbox's middle
+Clarity.PIP_W, Clarity.PIP_H = 5, 6
+Clarity.CRACK_FRAMES = 3      -- the crack anim's frames, CRACK / 3 s each (300 ms)
+
+-- The core frame's top-left, its middle on (cx, cy).
+function Clarity.corePlace(cx, cy, k)
+    return math.floor(cx - Clarity.CORE_MID * k + 0.5), math.floor(cy - Clarity.CORE_MID * k + 0.5)
+end
+
+-- Pip i of max's top-left: the pitch is a pip and a one-art-pixel gap, the row
+-- centred on cx, the frame's bottom row on bottom (where the stand-in
+-- squares' bottom was).
+function Clarity.pipPlace(i, max, k, cx, bottom)
+    local pitch = (Clarity.PIP_W + 1) * k
+    local row = max * pitch - k
+    local x0 = cx - row / 2
+    return math.floor(x0 + (i - 1) * pitch + 0.5), math.floor(bottom - Clarity.PIP_H * k + 0.5)
+end
+
+-- The sprite anim of a pip of pipKind kind at low chitin level low (see
+-- Clarity.low): an empty socket turns coral with none left.
+function Clarity.pipAnim(kind, low)
+    if kind == "full" then return "full" end
+    if kind == "crack" then return "crack" end
+    return (low == 2) and "empty_low" or "empty"
+end
+
+-- The crack anim's frame (1-3) while P.crack runs down from CRACK: the flash,
+-- the plate in two, the socket with flecks. The flash's off beats (pipKind
+-- "empty") still blink it; a steady flicker plays it through.
+function Clarity.crackFrame(P)
+    local n = Clarity.CRACK_FRAMES
+    local f = 1 + math.floor((Clarity.CRACK - (P.crack or 0)) / (Clarity.CRACK / n) + 1e-9)
+    return math.max(1, math.min(n, f))
 end
 
 return Clarity

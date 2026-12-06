@@ -800,8 +800,10 @@ end
 -- chitin pips), and the growth at each molt, which is the game's rule. The
 -- design library: make the most important thing the most salient, and quiet
 -- its competitors rather than only enlarging it (hierarchy.md). All of it is
--- drawn in code, STAND-INS for the art an art agent would draw (PLAN.md, the
--- readability entry).
+-- drawn in code from the rig's mesh (the marker's rim) or as drawn sprites
+-- (the core and the chitin pips: creature_core, chitin_pips), with the
+-- rectangles that stood in for them kept when a sprite is missing (PLAN.md,
+-- the readability entry).
 fx.markPose, fx.growK, fx.drawNo, fx.pips = {}, 1, 0, Clarity.newPips()
 
 -- World units per screen px (more once a molt pulls the camera back).
@@ -939,12 +941,32 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 fx.MARK_RIM = { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 },
     { 2, 1 }, { 2, -1 }, { -2, 1 }, { -2, -1 }, { 1, 2 }, { -1, 2 }, { 1, -2 }, { -1, -2 } }
 fx.MARK_LINE = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }
+-- A readability sprite's entity when it and every anim named are loaded, else
+-- nil (the art is missing: the drawing falls back to rectangles).
+function fx.readabilityArt(name, anims)
+    local e = app.sprites and app.sprites.entities and app.sprites.entities[name]
+    if not e then return nil end
+    for _, a in ipairs(anims) do
+        if not (e.anims[a] and e.anims[a].quads[1]) then return nil end
+    end
+    return e
+end
 function fx.drawCreatureMarker(state, part)
     local p = state.player
     if not (app.settings.creatureMarker and p and p.w) then return end
     local cx, cy = p.x + p.w / 2, p.y + p.h / 2
     local v, S = worldPerPx(state), Sprites.SCALE
     if part == "core" then
+        -- (The drawn bead: creature_core's frame middle on the hitbox's middle, an art
+        -- pixel k world units across. The rectangles are the fallback.)
+        local art = fx.readabilityArt("creature_core", { "core" })
+        if art then
+            local k = S * v
+            local x, y = Clarity.corePlace(cx, cy, k)
+            love.graphics.setColor(1, 1, 1, 1)
+            love.graphics.draw(art.image, art.anims.core.quads[1], x, y, 0, k, k)
+            return
+        end
         local size = math.max(2, math.floor(2 * S * v + 0.5))
         local rim = math.max(1, math.floor(v + 0.5))
         local x, y = math.floor(cx - size / 2 + 0.5), math.floor(cy - size / 2 + 0.5)
@@ -1025,6 +1047,31 @@ function fx.drawChitinPips(state)
     -- at - above - 8 * S: fx.drawShellPips.)
     local y = math.floor(cy - above - (state.absorbs and 8 or 4) * S - 2 * gap - size + 0.5)
     local flicker = fx.flickerK()
+    -- (The drawn plates, each a 5x6 frame of k world units an art pixel, the row's
+    -- bottom where the rectangles' was; the rectangles below are the fallback.)
+    local art = fx.readabilityArt("chitin_pips", { "full", "empty", "crack", "empty_low" })
+    if art then
+        local k = S * v
+        local bottom = y + size
+        for i = 1, max do
+            local kind = Clarity.pipKind(P, i, shields, t, flicker)
+            local anim = Clarity.pipAnim(kind, low)
+            local quads = art.anims[anim].quads
+            local pa = a
+            if kind == "crack" then
+                pa = 1
+            elseif anim == "empty_low" then
+                pa = beat
+            elseif kind == "full" and low == 1 then
+                pa = beat
+            end
+            local frame = (kind == "crack") and Clarity.crackFrame(P) or 1
+            local px, py = Clarity.pipPlace(i, max, k, cx, bottom)
+            love.graphics.setColor(1, 1, 1, pa)
+            love.graphics.draw(art.image, quads[frame] or quads[1], px, py, 0, k, k)
+        end
+        return
+    end
     for i = 1, max do
         local x = x0 + (i - 1) * (size + gap)
         local kind = Clarity.pipKind(P, i, shields, t, flicker)

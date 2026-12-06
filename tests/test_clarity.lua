@@ -309,4 +309,81 @@ return {
         t.near(Clarity.pipAlpha(P, 1, 3), 1, 1e-9, "the last layer: lit")
         t.near(Clarity.pipAlpha(P, 0, 3), 1, 1e-9, "none left: lit")
     end,
+
+    -- The drawn core and pips (art job 38): where they go, which anim, which crack frame.
+    ["the core's frame middle lands on the hitbox's middle at every depth"] = function(t)
+        for _, v in ipairs({ 1, 1.2, 1.44 }) do
+            local k = 3 * v
+            local x, y = Clarity.corePlace(100.4, 60.7, k)
+            t.eq(x, math.floor(100.4 - 2 * k + 0.5)); t.eq(y, math.floor(60.7 - 2 * k + 0.5))
+            t.eq(x, math.floor(x), "on a whole world unit"); t.eq(y, math.floor(y))
+            t.near(x + 2 * k, 100.4, 0.5 + 1e-9, "its middle is the creature's")
+            t.near(y + 2 * k, 60.7, 0.5 + 1e-9)
+        end
+    end,
+
+    ["the pips' row is centred, a pip and one art pixel apart, its bottom row on the line"] = function(t)
+        for _, v in ipairs({ 1, 1.44 }) do
+            local k = 3 * v
+            for _, max in ipairs({ 1, 2, 3, 5 }) do
+                local x1, y1 = Clarity.pipPlace(1, max, k, 200, 80)
+                local xn = Clarity.pipPlace(max, max, k, 200, 80)
+                t.eq(y1, math.floor(80 - 6 * k + 0.5), "bottom row on the line")
+                t.near(((x1 + 5 * k / 2) + (xn + 5 * k / 2)) / 2, 200, 0.5 + 1e-9, "centred")
+                if max > 1 then
+                    local x2 = Clarity.pipPlace(2, max, k, 200, 80)
+                    t.near(x2 - x1, 6 * k, 1 + 1e-9, "pitch: 5 art px and a gap of one")
+                end
+            end
+        end
+    end,
+
+    ["each pip kind picks its anim; none left turns the sockets coral"] = function(t)
+        t.eq(Clarity.pipAnim("full", 0), "full"); t.eq(Clarity.pipAnim("full", 1), "full")
+        t.eq(Clarity.pipAnim("empty", 0), "empty"); t.eq(Clarity.pipAnim("empty", 1), "empty")
+        t.eq(Clarity.pipAnim("empty", 2), "empty_low")
+        t.eq(Clarity.pipAnim("crack", 0), "crack"); t.eq(Clarity.pipAnim("crack", 2), "crack")
+    end,
+
+    ["the crack plays its three frames over CRACK, clamped, from the pips' own timer"] = function(t)
+        t.near(Clarity.CRACK / Clarity.CRACK_FRAMES, 0.3, 1e-9, "300 ms a frame, as the sprite's")
+        local P = Clarity.newPips()
+        Clarity.stepPips(P, 1 / 60, 3, 3)
+        Clarity.stepPips(P, 1 / 60, 2, 3)                 -- (a layer lost: the crack starts)
+        t.eq(Clarity.crackFrame(P), 1, "the flash")
+        local seen = {}
+        for _ = 1, 70 do
+            Clarity.stepPips(P, 1 / 60, 2, 3)
+            if P.crack > 0 then seen[Clarity.crackFrame(P)] = true end
+        end
+        t.ok(seen[1] and seen[2] and seen[3], "all three frames play")
+        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK }), 1)
+        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK - 0.31 }), 2)
+        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK - 0.61 }), 3)
+        t.eq(Clarity.crackFrame({ crack = 0.0001 }), 3, "the end holds the last")
+        t.eq(Clarity.crackFrame({ crack = 0 }), 3)
+        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK + 1 }), 1, "clamped below")
+    end,
+
+    -- (Drawing runs only in the game, so the code is read: the sprites, and the rectangles as the fallback.)
+    ["the core and the pips are drawn from their sprites, the rectangles kept as the fallback"] = function(t)
+        local src = mainSource(t)
+        local marker = src:match("function fx%.drawCreatureMarker.-\nend")
+        t.ok(marker, "drawCreatureMarker found")
+        t.ok(marker:find('fx.readabilityArt("creature_core", { "core" })', 1, true), "the core's sprite")
+        t.ok(marker:find("Clarity.corePlace(cx, cy, k)", 1, true), "placed by Clarity")
+        local drawn, fallback = marker:find("love.graphics.draw(art.image", 1, true), marker:find('rectangle("fill", x - rim', 1, true)
+        t.ok(drawn and fallback and drawn < fallback, "the rectangles follow, for a missing sprite")
+        t.ok(marker:find("fx.MARK_RIM", 1, true), "the rim is still drawn from the rig's mesh")
+        local pips = src:match("function fx%.drawChitinPips.-\nend")
+        t.ok(pips, "drawChitinPips found")
+        t.ok(pips:find('fx.readabilityArt("chitin_pips", { "full", "empty", "crack", "empty_low" })', 1, true), "the pips' sprite")
+        t.ok(pips:find("Clarity.pipPlace(", 1, true) and pips:find("Clarity.pipAnim(", 1, true)
+            and pips:find("Clarity.crackFrame(P)", 1, true), "placed and picked by Clarity")
+        local art, fb = pips:find("if art then", 1, true), pips:find('love.graphics.rectangle("fill", x - rim', 1, true)
+        t.ok(art and fb and art < fb, "the rectangles follow, for a missing sprite")
+        local helper = src:match("function fx%.readabilityArt.-\nend")
+        t.ok(helper and helper:find("if not e then return nil end", 1, true), "a missing entity gives nil")
+        t.ok(helper:find("not (e.anims[a] and e.anims[a].quads[1])", 1, true), "and so does a missing anim")
+    end,
 }
