@@ -331,19 +331,15 @@ local function playRun(creature, seed, threat, mortal, opts)
             local ok, id = false, nil
             local offered = table.concat(d.offers, " ")
             -- The build bot (opts.build) takes the card that best fits what it
-            -- has grown (shared tags, an evolution partner), and upgrades
-            -- only when nothing fits; the plain bot picks at random.
+            -- has grown (shared tags, an evolution partner); the plain bot
+            -- picks at random. (Upgrades are the shop's, below: a draft
+            -- offers only new cards, stats and grafts.)
             local best = opts.build and n > 0 and buildChoice(g, d, rng) or nil
-            local up = g:canDraftUpgrade() and ((opts.build and not best) or (not opts.build and rng:random() < 1 / 3))
-            if up then
-                local list = Pool.upgradeable(g)
-                ok, id = g:draftUpgrade(list[math.floor(rng:random() * #list) + 1])
-                if ok then r.upgrades = r.upgrades + 1 end
-            elseif n > 0 then
+            if n > 0 then
                 ok, id = g:draftPick(best or (math.floor(rng:random() * n) + 1))
             end
             r.offers[#r.offers + 1] = { wave = g.wave, kind = kind, offers = offered,
-                taken = ok and ((up and "upgrade:" or "") .. tostring(id)) or "skip" }
+                taken = ok and tostring(id) or "skip" }
             if ok then
                 if kind == "boss" then r.bossPicks = r.bossPicks + 1 else r.picks = r.picks + 1 end
                 r.perWave[g.wave] = (r.perWave[g.wave] or 0) + 1
