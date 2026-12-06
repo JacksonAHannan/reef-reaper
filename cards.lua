@@ -912,7 +912,6 @@ Cards.DEFS = {
     },
     nacre_bulwark = {
         name = "Nacre Bulwark", part = "HIDE", family = "SHELL", rarity = "epic",
-        art = "plated_hide",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A cracked layer regrows after 20 s, once a wave.",
             "A cracked layer regrows after 14 s, once a wave.",

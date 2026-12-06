@@ -239,6 +239,8 @@
 --   husk_pod         a pale split husk, acid spores bursting out of it
 --   cuttle_ghost     a dark ink double of the scute, struck by a shot
 --   blood_oath       a blood-red scute, its crack sewn shut, a drip of blood
+--   nacre_bulwark    a pearly scute, its crack healed in mint, a new layer
+--                      growing round it
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -360,6 +362,7 @@ return {
             "husk_pod",
             "cuttle_ghost",
             "blood_oath",
+            "nacre_bulwark",
         }, frames = {
             {
                 "................",
@@ -6048,6 +6051,24 @@ return {
                 "....rrrrrrrr....",
                 ".......r........",
                 ".......r........",
+            },
+            {
+                "................",
+                "...eeeeee.e.....",
+                "...e66666666....",
+                "..e67777c77i6...",
+                ".e677iiibcihh6..",
+                "e677iiicbiihhh6.",
+                "677iiiiciiihhhh6",
+                "67iiiiibcihhhhh6",
+                "6iiniiiicihhhhh6",
+                "6iiiniicbihhhhh6",
+                ".6iiiiicihhhhh6.",
+                "..6iiiiichhhh6..",
+                "...6iiiichh66...",
+                "....66666666....",
+                "................",
+                "................",
             },
         } },
     },

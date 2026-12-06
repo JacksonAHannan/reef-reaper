@@ -1366,6 +1366,14 @@ with the music. Bosses go further.
      Icon: the red scute, its crack sewn shut, a drip of blood. Its fish
      measure 0.52. Weakest: the stitches are a plain ladder; the blood
      off the wounds is small.
+   - Progress (2026-12-05): **nacre_bulwark done** (`card_hd_32` frame 10,
+     `icons_items` frame 317, its `art =` removed; the commit that adds
+     this line). The scute in pearl, its crack healed in a mint seam, a
+     new layer of mint light growing round it, flakes of the old layer
+     drifting to a triggerfish and a cardinalfish. Icon: the pearly
+     scute, its mint seam, the new layer round its upper left. Its fish
+     measure 0.45. Next: the Hearts on a new `card_hd_33`. Weakest:
+     the new layer is a thin line; a quiet plate, nothing in it acts.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

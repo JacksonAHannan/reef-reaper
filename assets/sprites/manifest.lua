@@ -3904,7 +3904,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 316,
+                frames = 317,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -4222,6 +4222,7 @@ return {
                     "husk_pod",
                     "cuttle_ghost",
                     "blood_oath",
+                    "nacre_bulwark",
                 },
             },
         },
@@ -5074,7 +5075,7 @@ return {
         anims = {
             art = {
                 row = 0,
-                frames = 9,
+                frames = 10,
                 names = {
                     "ink_bladder",
                     "toxic_hide",
@@ -5085,6 +5086,7 @@ return {
                     "husk_pod",
                     "cuttle_ghost",
                     "blood_oath",
+                    "nacre_bulwark",
                 },
             },
         },

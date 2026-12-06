@@ -3287,6 +3287,15 @@ rebuilding the item set, so it may be redesigned.
     with a scute line to its fork tail, on the left and a damselfish
     20x10 on the right, each gashed in `coral_mid` and `coral`, blood
     curling off in `coral_dark`).
+    nacre_bulwark (`card_hd_32` frame 10; toxic_hide's scute, the same
+    rows, in pearl: `haze` rim, `ivory` bevels, `violet_light` face,
+    `violet` and `violet_dark` shade, `glow_light` and `ivory` sheen
+    streaks down its face; its crack healed in a seam of `mint_mid` over
+    `mint_light`, motes rising off it; a new layer in `mint_light`
+    growing round its upper left, solid, then in dashes; flakes of the
+    old layer in `violet_light` and `haze` drifting off, a triggerfish
+    30x17, deep with its spine up, picking at one on the left and a
+    cardinalfish 18x9, big-eyed with two dorsals, on the right).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
