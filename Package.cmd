@@ -21,6 +21,15 @@ copy /b "%RT%\love.exe" + dist\reef-reaper.love dist\ReefReaper\ReefReaper.exe >
 copy "%RT%\*.dll" dist\ReefReaper\ >nul || exit /b 1
 copy "%RT%\license.txt" dist\ReefReaper\LOVE-license.txt >nul || exit /b 1
 
+rem Text shaping (text.lua), when its libraries are built (tools\shaping\build.ps1;
+rem not committed): the DLLs, the Noto fonts and their licences beside the exe.
+set SHAPE=runtime\shaping
+if exist "%SHAPE%\harfbuzz.dll" (
+  copy "%SHAPE%\*.dll" dist\ReefReaper\ >nul || exit /b 1
+  xcopy /i /q "%SHAPE%\fonts" dist\ReefReaper\fonts >nul || exit /b 1
+  xcopy /i /q "%SHAPE%\licenses" dist\ReefReaper\licenses >nul || exit /b 1
+)
+
 powershell -NoProfile -Command "Compress-Archive -Path 'dist\ReefReaper' -DestinationPath 'dist\ReefReaper-windows.zip'" || exit /b 1
 echo Built dist\reef-reaper.love and dist\ReefReaper-windows.zip
 exit /b 0
