@@ -65,6 +65,23 @@ with the music. Bosses go further.
    - Not wired: nothing in the game shows these yet (the RECORDS page's
      ACHIEVEMENTS grid is text). They could sit beside each name there at
      1x through sprites.lua (entity `achievement_icons`, anim = the id).
+   - Reworked (2026-12-06, ART4), the seven the owner named weak, all
+     hand-drawn on the same frame; new 256 px uploads in
+     research/steam-achievements/ (the old ones kept in its v1/ folder),
+     before and after in research/art4-badges/preview.png:
+     gulpers_bane draws the reworked gulper (boss_gulper_head stunned +
+     glow, spliced) with its jaw broken and pouch torn, not the old eel;
+     pearls_1000 is a ribbed scallop fan with a pearl in it (the saucer
+     dome gone); second_skin has the Spitfin rising out of a pale, hollow
+     copy of its own outline, split down the back (no flaps at the head);
+     all_champions puts the bellwether lit in front and the coiler and
+     tyrant behind as dim shapes, eyes lit; fully_grown has the leviathan
+     Spitfin pushed through a tight bone hoop, knuckles lit, a crack in it,
+     amber rays; apex sets the fang crown on a pile of prey bones with rays
+     behind; whaler is a raised fluke with a barbed harpoon driven through
+     it, its rope and a splash. Weak spots: gulpers_bane is still dark at
+     1x (the gulper is a dark boss); second_skin's pair stays small, since
+     the Spitfin is spliced at 1x like every other badge.
 
 38. [x] **The creature's readability sprites** (2026-12-05, readiness A6,
    ART3; W9's prototypes, clarity.lua and PLAN.md "The readability
