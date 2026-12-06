@@ -206,7 +206,7 @@ them:
 | F8 | Game speed |
 | F9 | +500 Pearls (saved) |
 | F10 | Unlock every creature, keystone, milestone perk and system (this session) |
-| F12 | Turn the boss reworks (the gulper and the Dread Squid) on or off, from their next fights |
+| F12 | The old eel and squid bosses in place of the gulper and the Dread Squid, from their next fights (again: back) |
 
 Try a run without them first. Use them to reach later depths and bosses
 quickly.

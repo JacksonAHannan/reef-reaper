@@ -116,6 +116,27 @@ return {
         same(t, a, b, "15 s into the fight")
     end,
 
+    -- The reworks shipped (2026-12-06). A boss checkpoint is taken before the
+    -- boss is built, so a save made by a build with the old eel or squid
+    -- comes back as the gulper or the Dread Squid; and a run that fought the
+    -- gulper saves at the next wave as before.
+    ["a boss save from the old eel's or squid's build resumes as the rework; a run past the gulper saves"] = function(t)
+        for _, c in ipairs({ { 8, "gulper" }, { 12, "dreadsquid" } }) do
+            local _, snap, kind = H.switched({ GULPER = false, DREAD = false }, toCheckpoint, c[1], "boss", c[1] + 1)
+            t.ok(snap, "a checkpoint before the boss of wave " .. c[1])
+            t.eq(kind, "boss")
+            local b = assert(RunSave.load(snap, Game))
+            Game.resumeCheckpoint(b, kind)
+            t.eq(b.boss and b.boss.rig, require(c[2]), c[2])
+            for tick = 1, 120 * 15 do step(b, tick) end
+            t.ok(b.boss, "15 s into the fight")
+        end
+        local _, snap9, kind9 = toCheckpoint(9, "wave", 9)
+        t.ok(snap9, "a checkpoint at wave 9, after the gulper")
+        t.eq(kind9, "wave")
+        t.ok(RunSave.load(snap9, Game), "and it loads")
+    end,
+
     ["the state holds nothing a save could not keep"] = function(t)
         local g = toCheckpoint(5, nil, 5)
         local snap, why = RunSave.snapshot(g, "wave")

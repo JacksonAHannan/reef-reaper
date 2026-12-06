@@ -3,8 +3,9 @@
 -- and extends like a snake eating an egg, like how gulper eels behave in real
 -- life"; their picks: swallowed, bite out; the moves rebuilt around the
 -- mouth; research/gulper-rework.md, local). Pure Lua: no LOVE calls. A rigged
--- boss (boss.lua builds it for the eel's def while Boss.GULPER is on; the
--- old eel.lua stays until its art lands).
+-- boss (boss.lua builds it for the eel's def while Boss.GULPER is on, as it
+-- is since it shipped, 2026-12-06; the old eel.lua stays dormant behind the
+-- switch's off).
 --
 -- The real one (Wikipedia, "Pelican eel"): a loosely hinged lower jaw, a
 -- quarter of its length, hinged at the base of the head; hunting, the mouth
@@ -106,7 +107,6 @@ Gulper.T = {
 -- the six creatures lands near 140 s (it was 24 s at x1).
 -- Every part scales alike, so the armour (a share of the core), its regrowth
 -- and the openings keep their proportions; Threat's and endless's multipliers apply on top.
--- (Behind Boss.GULPER, off: set to the eel's target in case it goes in.)
 Gulper.HP_SCALE = 5.7
 Gulper.SUMMON = "fry"
 -- The strikes a dash through earns a close dodge (boss.lua closeDodge).

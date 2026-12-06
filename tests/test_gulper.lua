@@ -19,10 +19,7 @@ local function ctxFor(W, px, py)
     return ctx
 end
 local function arrived(W)
-    Boss.GULPER = true
-    local ok, b = pcall(Boss.new, "eel", W)
-    Boss.GULPER = false
-    if not ok then error(b, 0) end
+    local b = H.switched({ GULPER = true }, Boss.new, "eel", W)
     b.entering, b.cy = 0, b.targetY
     return b
 end
@@ -72,12 +69,13 @@ return {
         end
     end,
 
-    ["the switch: on, the eel boss is the gulper; off, the eel"] = function(t)
+    ["the switch: on, the eel boss is the gulper (by default); off, the old eel"] = function(t)
         local b = arrived(world())
         t.eq(b.rig, Gulper, "the gulper")
         t.eq(b.kind, "eel", "with the eel's kind (its sounds, hazards, light)")
         for _, id in ipairs({ "maw", "jaw", "plate", "coil1", "coil2", "coil3", "lure" }) do t.ok(b.parts[id], id) end
-        t.eq(Boss.new("eel", world()).rig, require("eel"), "off: the eel")
+        t.eq(Boss.new("eel", world()).rig, Gulper, "on by default (shipped, 2026-12-06)")
+        t.eq(H.switched({ GULPER = false }, Boss.new, "eel", world()).rig, require("eel"), "off: the old eel")
     end,
 
     ["shut, the jaw folds under the snout; open, it drops and lengthens"] = function(t)
@@ -233,14 +231,11 @@ return {
 
     -- The game's side (game.lua: ctx.swallow, Game.swallowedTick).
     ["in a run: swallowed is a hit; dashes from inside bite the throat, the third bursts out"] = function(t)
-        Boss.GULPER = true
         local g = H.startAtWave(8, 3, "spitfin")
-        local ok, err = pcall(function()
+        H.switched({ GULPER = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
         end)
-        Boss.GULPER = false
-        if not ok then error(err, 0) end
         local b = g.boss
         t.eq(b.rig, Gulper, "the gulper")
         b.entering, b.cy = 0, b.targetY
@@ -264,14 +259,11 @@ return {
     end,
 
     ["in a run: not out in time, digested: spat out, another layer"] = function(t)
-        Boss.GULPER = true
         local g = H.startAtWave(8, 3, "spitfin")
-        local ok, err = pcall(function()
+        H.switched({ GULPER = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
         end)
-        Boss.GULPER = false
-        if not ok then error(err, 0) end
         local b = g.boss
         b.entering, b.cy = 0, b.targetY
         g.shields = 3
@@ -286,14 +278,11 @@ return {
     end,
 
     ["in a run: a dash through the snap is untouchable (and a close dodge)"] = function(t)
-        Boss.GULPER = true
         local g = H.startAtWave(8, 3, "spitfin")
-        local ok, err = pcall(function()
+        H.switched({ GULPER = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
         end)
-        Boss.GULPER = false
-        if not ok then error(err, 0) end
         local b = g.boss
         b.entering = 0
         g.player.dashTimer, g.player.dashSafe = 0.1, 0.2
@@ -303,9 +292,8 @@ return {
     end,
 
     ["a whole fight runs, the creature untouchable, without error"] = function(t)
-        Boss.GULPER = true
         local g = H.startAtWave(8, 5, "anglerfish")
-        local ok, err = pcall(function()
+        H.switched({ GULPER = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
             local b = g.boss
@@ -316,8 +304,6 @@ return {
                 g:update(DT, { dash = (i % 50 == 0), moveX = math.sin(i * 0.01), moveY = 0.3 })
             end
         end)
-        Boss.GULPER = false
-        if not ok then error(err, 0) end
         t.ok(true)
     end,
 }

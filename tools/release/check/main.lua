@@ -53,7 +53,7 @@ local function state()
         "pearls " .. tostring(ui.profile.cores), "levels " .. tostring(g.levelsBanked or 0),
         "chitin " .. tostring(g.shields), "fish " .. tostring(g.aliens and #g.aliens),
         "to come " .. tostring(g.budgetLeft), "boss " .. boss,
-        "reworks " .. tostring((Boss.GULPER or Boss.DREAD) and true or false) }, ", ")
+        "reworks " .. tostring(Boss.GULPER) .. "/" .. tostring(Boss.DREAD) }, ", ")
 end
 
 -- (F11 is not here: it is the fullscreen key, and has no cheat.)

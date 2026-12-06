@@ -34,12 +34,14 @@ function ui.devKey(key)
         ui.syncUnlocks()
         label = ui.devAllCreatures and "ALL CREATURES, ZONES AND SYSTEMS OPEN" or "CREATURE, ZONE AND SYSTEM LOCKS BACK"
     elseif key == "f12" then
-        -- Both boss reworks, the gulper (the second boss) and the Dread
-        -- Squid (the final), from the next of their fights (boss.lua).
+        -- The old second and final bosses (the eel and the squid) in place
+        -- of the shipped reworks, the gulper and the Dread Squid (2026-12-06),
+        -- from the next of their fights, and back (boss.lua). ui.devReworks
+        -- marks the run a cheat's while the old ones are in.
         local Boss = require("boss")
         local on = not (Boss.GULPER and Boss.DREAD)
-        Boss.GULPER, Boss.DREAD, ui.devReworks = on, on, on
-        label = on and "BOSS REWORKS ON: THE GULPER AND THE DREAD SQUID (THEIR NEXT FIGHTS)" or "BOSS REWORKS OFF"
+        Boss.GULPER, Boss.DREAD, ui.devReworks = on, on, not on
+        label = on and "THE GULPER AND THE DREAD SQUID BACK (THEIR NEXT FIGHTS)" or "THE OLD EEL AND SQUID (THEIR NEXT FIGHTS)"
     elseif key == "f9" then
         ui.profile.cores = ui.profile.cores + 500
         pcall(Save.write, love.filesystem, ui.profile)
@@ -60,6 +62,7 @@ function ui.drawDev()
         local v = ""
         if k.key == "f2" and app.game.devGod then v = " ON" end
         if k.key == "f8" then v = " X" .. (ui.devSpeed or 1) end
+        if k.key == "f12" and ui.devReworks then v = " ON" end
         parts[#parts + 1] = k.key:upper() .. " " .. k.short .. v
     end
     local line = table.concat(parts, "   ")

@@ -4,7 +4,8 @@
 -- that feels appropriately epic"; their picks: all three acts, the dark acts,
 -- about two minutes, the Embrace; research/squid-rework.md, local). Pure Lua:
 -- no LOVE calls. A rigged boss: boss.lua builds it for the squid's def while
--- Boss.DREAD is on (the old squid.lua stays until its art lands).
+-- Boss.DREAD is on, as it is since it shipped (2026-12-06; the old squid.lua
+-- stays dormant behind the switch's off).
 --
 -- The real one: the largest eyes of any animal, eight arms and two long
 -- feeding tentacles with clubs, the beak in the ring of arms, jet
@@ -99,8 +100,8 @@ Dread.T = {
 -- the six creatures lands near 180 s (it was 92 s at x1).
 -- Every part scales alike, so the armour (a share of the core), its regrowth
 -- and the openings keep their proportions; Threat's and endless's multipliers apply on top.
--- (Behind Boss.DREAD, off. Its x1 eye of 1900 was tuned to about two
--- minutes for a good build on 2026-12-02; the new depth-3 target replaces it.)
+-- (Its x1 eye of 1900 was tuned to about two minutes for a good build on
+-- 2026-12-02; the new depth-3 target replaces it.)
 Dread.HP_SCALE = 2.1
 Dread.SUMMON = "lanternfish"
 -- The strikes a dash through earns a close dodge (boss.lua closeDodge).

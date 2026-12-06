@@ -756,35 +756,46 @@ return {
     end,
 
     -- The lab's outliers (the owner's picks, 2026-12-03).
+    -- (The Dread Squid keeps the squid's kind, so the cut is its too, 2026-12-06;
+    -- the old squid behind its switch's off.)
     ["the Harpoon Eel hits a squid EEL_SQUID times; the Spitfin in full; the finale still kills"] = function(t)
-        local function hit(creature)
-            local g = atBoss(12, creature, true)                 -- (the real order: the squid)
+        local function hit(creature, dread)
+            local g = H.switched({ DREAD = dread }, atBoss, 12, creature, true)   -- (the real order: the squid)
             local b = arrived(g)
             t.eq(b.kind, "squid")
+            t.eq(b.rig, require(dread and "dreadsquid" or "squid"))
             g.player.invulnerable = 999
             g.fireCooldown = math.huge
-            local part
+            local part                                    -- (a part in play: the Dread Squid's eye at first)
             for _, p in ipairs(b.list) do
-                if not p.core and not p.dead and not Boss.shielded(b, p) then part = p; break end
+                local x, y, w, h = Boss.box(b, p)
+                if not p.dead and not Boss.shielded(b, p) and (dread or not p.core)
+                    and Boss.hitTest(b, x + w / 2 - 4, y + h / 2 - 4, 8, 8) == p then part = p; break end
             end
+            t.ok(part, "a part to hit")
             local x, y, w, h = Boss.box(b, part)
-            local function lost() local n = 0; for _, p in ipairs(b.list) do n = n + (p.max - p.hp) end; return n end
+            local function lost()                         -- (health and the core's armor: bosskit.lua)
+                local n = b.armorMax and (b.armorMax - b.armor) or 0
+                for _, p in ipairs(b.list) do n = n + (p.max - p.hp) end
+                return n
+            end
             local before = lost()
             g.bullets = { { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0, damage = 4 } }
             g:update(DT, {})
             return (lost() - before) / require("traits").bossHitMul(g)
         end
-        t.near(hit("harpoon_eel"), 4 * Game.BOSS.EEL_SQUID, 1e-6, "the Eel's: cut")
-        t.near(hit("spitfin"), 4, 1e-6, "the Spitfin's: in full")
+        for _, dread in ipairs({ true, false }) do
+            local full = hit("spitfin", dread)
+            t.ok(full > 0, "the Spitfin's hit lands")
+            t.near(hit("harpoon_eel", dread), full * Game.BOSS.EEL_SQUID, 1e-6, "the Eel's: cut")
+            if not dread then t.near(full, 4, 1e-6, "the Spitfin's: in full") end
+        end
         -- The Dread Squid's finale beats it whole, whoever bit it.
-        Boss.DREAD = true
         local g = H.startAtWave(12, 3, "harpoon_eel")
-        local ok, err = pcall(function()
+        H.switched({ DREAD = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
         end)
-        Boss.DREAD = false
-        if not ok then error(err, 0) end
         local b = g.boss
         b.entering, b.trans = 0, nil
         b.parts.eye.hp = 40
@@ -1092,6 +1103,9 @@ return {
             t.eq(g.boss.kind, Boss.forDepth(depth))
             local b = arrived(g)
             g.fireCooldown = math.huge
+            -- (The Dread Squid's first act strikes with its arms in the dark;
+            -- its gripping arms' sucker rings come from act 2, It Rises.)
+            if b.rig == require("dreadsquid") then b.parts.eye.hp = b.parts.eye.max * 0.69 end
             local seen = 0
             for _ = 1, math.floor(30 / DT) do
                 g.player.invulnerable = 999
@@ -1113,26 +1127,37 @@ return {
     -- step for about 100 / 140 / 180 s; Threat's Boss Fury and endless's
     -- growth still multiply that new base.
     ["boss health: the lab's scales on every part, Threat and endless on top"] = function(t)
-        local base = { jelly = 450, eel = 1000, squid = 1900 }
-        local mod = { jelly = require("jelly"), eel = require("eel"), squid = require("squid") }
+        -- Each boss's parts at x1, by its module: the shipped gulper and Dread
+        -- Squid (2026-12-06), and the old eel and squid behind the switches' off.
+        local base = { jelly = 450, eel = 1000, squid = 1900, gulper = 810, dreadsquid = 3840 }
+        local mod = {}
+        for name in pairs(base) do mod[name] = require(name) end
         local function total(g)
             local s = 0
             for _, p in ipairs(g.boss.list) do s = s + p.max end
             return s
         end
-        local scales = {}
-        for _, kind in ipairs(Boss.ORDER) do
-            local g = H.startAtWave(4)
-            Game.startBoss(g, kind)
-            t.near(total(g), base[kind] * mod[kind].HP_SCALE, 1e-6, kind .. " at x1 times its scale")
-            t.ok(mod[kind].HP_SCALE > 1, kind .. ": scaled up from the old fights")
-            scales[#scales + 1] = base[kind] * mod[kind].HP_SCALE
-            local fury = H.startAtWave(4)
-            fury.threatRules.bossHp = 1.3
-            Game.startBoss(fury, kind)
-            t.near(total(fury), 1.3 * base[kind] * mod[kind].HP_SCALE, 1e-6, kind .. ": Boss Fury on top")
+        local function start(g, kind, on)
+            H.switched({ GULPER = on, DREAD = on }, Game.startBoss, g, kind)
+            for name, m in pairs(mod) do if g.boss.rig == m then return name end end
+            error("no module for " .. kind)
         end
-        t.ok(scales[1] < scales[2] and scales[2] < scales[3], "each depth's boss sturdier than the last")
+        for _, on in ipairs({ true, false }) do
+            local scales = {}
+            for _, kind in ipairs(Boss.ORDER) do
+                local g = H.startAtWave(4)
+                local name = start(g, kind, on)
+                t.eq(name, ({ jelly = "jelly", eel = on and "gulper" or "eel", squid = on and "dreadsquid" or "squid" })[kind])
+                t.near(total(g), base[name] * mod[name].HP_SCALE, 1e-6, name .. " at x1 times its scale")
+                t.ok(mod[name].HP_SCALE > 1, name .. ": scaled up from the old fights")
+                scales[#scales + 1] = base[name] * mod[name].HP_SCALE
+                local fury = H.startAtWave(4)
+                fury.threatRules.bossHp = 1.3
+                start(fury, kind, on)
+                t.near(total(fury), 1.3 * base[name] * mod[name].HP_SCALE, 1e-6, name .. ": Boss Fury on top")
+            end
+            t.ok(scales[1] < scales[2] and scales[2] < scales[3], "each depth's boss sturdier than the last")
+        end
         -- Endless: wave 16 brings the jelly round again at 16/4 = 4x.
         local g = H.startAtWave(16)
         g.budgetLeft, g.aliens = 0, {}

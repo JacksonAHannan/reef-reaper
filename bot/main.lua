@@ -731,10 +731,11 @@ function love.load(args)
     package.path = repoRoot() .. "/?.lua;" .. package.path
     Game, Creatures, RNG, Pool, Boss = require("game"), require("creatures"), require("rng"), require("pool"), require("boss")
     Cards = require("cards")
-    -- GULPER=1: the eel boss as the gulper rework (boss.lua Boss.GULPER),
-    -- to sweep its fights for crashes before the switch is on.
-    if os.getenv("GULPER") == "1" then Boss.GULPER = true end
-    if os.getenv("DREAD") == "1" then Boss.DREAD = true end        -- (the Dread Squid rework: dreadsquid.lua)
+    -- GULPER=0 / DREAD=0: the old eel or old squid in place of the shipped
+    -- gulper and Dread Squid (boss.lua Boss.GULPER, Boss.DREAD; on since
+    -- 2026-12-06), to sweep the old fights.
+    if os.getenv("GULPER") == "0" then Boss.GULPER = false end
+    if os.getenv("DREAD") == "0" then Boss.DREAD = false end
     local mode = MODES[args[1] or "levels"]
     if not mode then
         print("usage: lovec bot levels|sweep|balance|report ... (see bot/main.lua)")

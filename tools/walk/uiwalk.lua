@@ -10,7 +10,8 @@
 -- through the game's own calls (logged). An error: its traceback and the
 -- last actions, then the next run.
 -- Env: WALK_SEEDS (runs per creature, default 2), WALK_ONLY (one creature),
--- WALK_GULPER=1 (the eel boss as the gulper rework: boss.lua Boss.GULPER),
+-- WALK_OLD_BOSSES=1 (the old eel and squid in place of the shipped gulper
+-- and Dread Squid: boss.lua Boss.GULPER and Boss.DREAD off),
 -- WALK_FRESH=1 (each run on a new profile, with a new player's systems still
 -- to open: milestones.lua. Without it every system is open).
 -- Returns the number of failed runs (an error, or a run that did not win).
@@ -19,7 +20,7 @@ return function(H, gameUpdate, gameDraw, frames)
     local Creatures = require("creatures")
     local seeds = tonumber(os.getenv("WALK_SEEDS") or "2")
     local only = os.getenv("WALK_ONLY")
-    if os.getenv("WALK_GULPER") == "1" then require("boss").GULPER = true end
+    if os.getenv("WALK_OLD_BOSSES") == "1" then require("boss").GULPER, require("boss").DREAD = false, false end
     local fresh = os.getenv("WALK_FRESH") == "1"
     require("milestones").ALL_OPEN = not fresh          -- (the all-open switch: the walk reaches every system)
     local KEYS = {

@@ -18,10 +18,7 @@ local function ctxFor(W, px, py)
     return ctx
 end
 local function arrived(W)
-    Boss.DREAD = true
-    local ok, b = pcall(Boss.new, "squid", W)
-    Boss.DREAD = false
-    if not ok then error(b, 0) end
+    local b = H.switched({ DREAD = true }, Boss.new, "squid", W)
     b.entering = 0
     return b
 end
@@ -45,19 +42,18 @@ local function toAct(b, ctx, act)
 end
 
 return {
-    ["the switch: on, the squid boss is the Dread Squid; off, the squid"] = function(t)
+    ["the switch: on, the squid boss is the Dread Squid (by default); off, the old squid"] = function(t)
         local b = arrived(world())
         t.eq(b.rig, Dread, "the rework")
         t.eq(b.kind, "squid", "with the squid's kind")
         for _, id in ipairs({ "eye", "beak", "mantle", "arm1", "arm2", "club1", "club2" }) do t.ok(b.parts[id], id) end
         t.eq(b.parts.core, b.parts.eye, "the eye is its core")
-        t.eq(Boss.new("squid", world()).rig, require("squid"), "off: the squid")
+        t.eq(Boss.new("squid", world()).rig, Dread, "on by default (shipped, 2026-12-06)")
+        t.eq(H.switched({ DREAD = false }, Boss.new, "squid", world()).rig, require("squid"), "off: the old squid")
     end,
 
     ["the prelude: the eye opens in the dark, untouchable"] = function(t)
-        Boss.DREAD = true
-        local b = Boss.new("squid", world())
-        Boss.DREAD = false
+        local b = H.switched({ DREAD = true }, Boss.new, "squid", world())
         local ctx = ctxFor(world())
         t.ok(b.entering > 0 and Dread.shielded(b, b.parts.eye), "untouchable")
         run(b, ctx, 1.0)
@@ -205,14 +201,11 @@ return {
     -- The lab's boss step (2026-12-02) crashed here: the finale beat it in its
     -- own update, and the venom on its parts then hit a boss that was gone.
     ["in a run: the finale with venom on its parts"] = function(t)
-        Boss.DREAD = true
         local g = H.startAtWave(12, 3, "glass_medusa")
-        local ok, err = pcall(function()
+        H.switched({ DREAD = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
         end)
-        Boss.DREAD = false
-        if not ok then error(err, 0) end
         local b = g.boss
         b.entering = 0
         b.act, b.phase = 3, 3                              -- (Last Light)
@@ -227,14 +220,11 @@ return {
 
     -- The game's side (game.lua: the arena's walls, ctx.finish).
     ["in a run: the walls keep the creature in; the whole fight runs to its finale"] = function(t)
-        Boss.DREAD = true
         local g = H.startAtWave(12, 3, "spitfin")
-        local ok, err = pcall(function()
+        H.switched({ DREAD = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
             g:update(DT, {}); g.waveTimer = 0; g:update(DT, {})
         end)
-        Boss.DREAD = false
-        if not ok then error(err, 0) end
         local b = g.boss
         t.eq(b.rig, Dread, "the rework")
         local p = g.player

@@ -227,15 +227,18 @@ function Boss.artBox(def, p)
     error("Boss: part " .. tostring(p.id) .. " has no box")
 end
 
--- The gulper rework (gulper.lua; the owner's pick, 2026-12-02: the code now,
--- behind this switch, on the eel's pictures until the gulper's art lands):
--- on, the eel boss is built by gulper.lua. It keeps the eel's name and kind,
--- so its sounds, hazards and light are the eel's.
-Boss.GULPER = false
+-- The gulper rework (gulper.lua; the owner's pick, 2026-12-02): on, the eel
+-- boss is built by gulper.lua. It keeps the eel's name and kind, so its
+-- sounds, hazards, light, music, records and achievements are the eel's.
+-- Shipped (the owner, 2026-12-06: "Ship the Gulper and Dread rework"): on.
+-- Off brings back the old eel.lua, kept dormant for the lab, its tests and
+-- the dev key F12 (ui_dev.lua).
+Boss.GULPER = true
 -- The Dread Squid's rework (dreadsquid.lua; the owner's picks, 2026-12-02:
 -- the final boss in three acts), the same way: on, the squid boss is built
--- by dreadsquid.lua, keeping the squid's name and kind.
-Boss.DREAD = false
+-- by dreadsquid.lua, keeping the squid's name and kind. Shipped, on; off,
+-- the old squid.lua.
+Boss.DREAD = true
 
 -- A new boss of kind entering from above the world (game.lua's world table).
 function Boss.new(kind, world)

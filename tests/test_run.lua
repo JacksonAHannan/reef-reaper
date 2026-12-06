@@ -309,16 +309,22 @@ return {
         t.eq(g.mode, "playing", "the last wave leads to its boss")
         t.eq(g.boss and g.boss.kind, Boss.ORDER[3], "the last depth's boss")
         local b = g.boss
-        b.entering, b.cy = 0, b.targetY                  -- skip its entrance
-        for _, part in ipairs(b.list) do
-            if not part.core then part.hp, part.dead = 0, true end
-        end
-        b.parts.core.hp = 0.5
-        b.open = 1                                   -- (open: the killing hit passes its armor by, bosskit.lua)
-        local x, y, w, h = Boss.box(b, b.parts.core)
+        local Dread = require("dreadsquid")
+        t.eq(b.rig, Dread, "the Dread Squid (shipped, 2026-12-06)")
+        b.entering = 0                                   -- skip its entrance
         g.player.invulnerable = 99
-        g.bullets = { { x = x + w / 2 - 4, y = y + h / 2 - 4, w = 8, h = 8, owner = "player", vx = 0, vy = 0, damage = 1 } }
-        g:update(DT, {})
+        -- It is beaten through its Embrace: three bites on the eye, then
+        -- its finale (dreadsquid.lua; the old squid fell to a last shot).
+        b.parts.eye.hp = b.parts.eye.max * 0.09         -- (its acts pass, then the Embrace)
+        for _ = 1, math.floor(15 / DT) do
+            if b.embrace then break end
+            b.parts.eye.hp = math.min(b.parts.eye.hp, b.parts.eye.max * 0.09)
+            g:update(DT, {})
+        end
+        t.ok(b.embrace, "the Embrace")
+        for _ = 1, require("bosskit").T.channel.bites do Dread.onBite(b, b.parts.eye) end
+        H.run(g, Dread.T.finale + 0.5)
+        t.eq(g.boss, nil, "beaten")
         H.run(g, Game.BOSS_CLEAR_DELAY + 0.1)
         t.eq(g.mode, "victory")
         t.eq(g.run.result, "won")
