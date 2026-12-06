@@ -20,7 +20,7 @@ Keystones.T = {
     undertow    = { r = { 70, 85, 85 }, every = { 0.6, 0.45, 0.45 }, mul = 1.5 },
     living_jaw  = { every = { 12, 9, 9 }, school = 90 },
     thrall      = { chance = { 0.10, 0.15, 0.15 }, life = 8, speed = 220, dmg = 1, rebite = 0.4, max = 12 },
-    meat_shield = { cost = { 15, 10, 10 }, invuln = 1.0, clear = 120 }   -- purse meat (the owner, answer 8),
+    meat_shield = { cost = { 15, 10, 10 }, invuln = 1.0, clear = 120 }   -- purse meat (the owner, answer 8), before the fish scale (shieldCost)
 }
 local T = Keystones.T
 
@@ -172,13 +172,20 @@ local function thralls(state, dt)
     end
 end
 
+-- The purse meat a hit takes with Meat Shield at tier n in wave: its cost,
+-- grown by the fish scale the shop prices by (shop.lua Shop.fishScale), as a
+-- wave's meat has grown. (cards.lua's text names waves 1 and 12.)
+function Keystones.shieldCost(n, wave)
+    return math.floor(T.meat_shield.cost[n] * require("shop").fishScale(wave or 1) + 0.5)
+end
+
 -- Meat Shield (from game.lua hurtPlayer, before the chitin): with enough
 -- meat in the purse, a hit eats it instead. True when it took the hit.
 function Keystones.meatShield(state)
     local n = tier(state, "meat_shield")
     if n <= 0 then return false end
     -- (It takes purse meat, the owner's answer 8; III swallows shots.)
-    local cost = T.meat_shield.cost[n]
+    local cost = Keystones.shieldCost(n, state.wave)
     if (state.purse or 0) < cost then return false end
     state.purse = state.purse - cost
     local p = state.player

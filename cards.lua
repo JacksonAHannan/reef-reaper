@@ -1076,9 +1076,10 @@ Cards.DEFS = {
     meat_shield = {
         name = "Meat Shield", part = "CREST", family = "SHELL", rarity = "keystone", keystone = true,
         text = {
-            "A hit takes 15 meat from your purse instead of cracking your chitin, while you have it.",
-            "A hit takes 10 meat from your purse instead of cracking your chitin, while you have it.",
-            "A hit takes 10 meat instead of cracking you, and swallows the shots within 120 px.",
+            -- (the meat as keystones.lua Keystones.shieldCost grows it)
+            "A hit takes purse meat instead of cracking your chitin: 82 at wave 1, 27 by wave 12.",
+            "A hit takes purse meat instead of cracking your chitin: 54 at wave 1, 18 by wave 12.",
+            "A hit takes meat (54 at wave 1, 18 by wave 12), not chitin, and swallows shots within 120 px.",
         },
     },
     thornback = {

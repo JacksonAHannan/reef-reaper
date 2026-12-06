@@ -182,21 +182,49 @@ return {
         t.eq(at30, at5, "and a chain of 30 (x3)")
     end,
 
-    ["Meat Shield: a hit takes 15 purse meat (10 from II) instead of chitin; III swallows the shots near"] = function(t)
+    ["Meat Shield: a hit takes purse meat (less from II) instead of chitin; III swallows the shots near"] = function(t)
         crest(function()
             local g = with("meat_shield", 1)
-            g.purse, g.xp = 20, 100
+            local cost = Keystones.shieldCost(1, g.wave)
+            g.purse, g.xp = cost + 5, 100
             t.ok(Keystones.meatShield(g), "taken")
             t.eq(g.purse, 5, "from the purse")
             t.eq(g.xp, 100, "not growth")
             t.ok(not Keystones.meatShield(g), "too little left")
             local g3 = with("meat_shield", 3)
             local px, py = center(g3)
-            g3.purse = 50
+            g3.purse = 500
             g3.bullets = { { x = px + 50, y = py, w = 6, h = 6, owner = "alien", vx = 0, vy = 0 } }
             Keystones.meatShield(g3)
-            t.eq(g3.purse, 40)
+            t.eq(g3.purse, 500 - Keystones.shieldCost(3, g3.wave))
             t.eq(#g3.bullets, 0, "III swallows")
+        end)
+    end,
+
+    ["Meat Shield's cost grows with the fish scale the shop prices by, and its card says what it is"] = function(t)
+        local Shop = require("shop")
+        for _, w in ipairs({ 1, 4, 9, 12 }) do
+            t.eq(Keystones.shieldCost(1, w), math.floor(15 * Shop.fishScale(w) + 0.5), "I, wave " .. w)
+            t.eq(Keystones.shieldCost(2, w), math.floor(10 * Shop.fishScale(w) + 0.5), "II, wave " .. w)
+        end
+        t.ok(Keystones.shieldCost(1, 1) > 4 * 15, "wave 1's waves hold over four times the fish")
+        local on = Shop.FISH_PRICES
+        Shop.FISH_PRICES = false
+        local plain = Keystones.shieldCost(1, 9)
+        Shop.FISH_PRICES = on
+        t.eq(plain, 15, "prices by depth alone: the old cost")
+        local text = Pool.def("meat_shield").text
+        for tier = 1, 3 do
+            for _, w in ipairs({ 1, 12 }) do
+                t.ok(text[tier]:find(Keystones.shieldCost(tier, w) .. " ", 1, true),
+                    "tier " .. tier .. "'s text names wave " .. w .. "'s cost, " .. Keystones.shieldCost(tier, w))
+            end
+        end
+        crest(function()
+            local g = with("meat_shield", 1)
+            g.wave, g.purse = 9, 1000
+            Keystones.meatShield(g)
+            t.eq(g.purse, 1000 - Keystones.shieldCost(1, 9), "taken at the wave's cost")
         end)
     end,
 
