@@ -241,6 +241,7 @@
 --   blood_oath       a blood-red scute, its crack sewn shut, a drip of blood
 --   nacre_bulwark    a pearly scute, its crack healed in mint, a new layer
 --                      growing round it
+--   acid_rain        a mint heart, acid drops falling on it
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -363,6 +364,7 @@ return {
             "cuttle_ghost",
             "blood_oath",
             "nacre_bulwark",
+            "acid_rain",
         }, frames = {
             {
                 "................",
@@ -6069,6 +6071,24 @@ return {
                 "....66666666....",
                 "................",
                 "................",
+            },
+            {
+                "..d..d..........",
+                "..e..e.ccc......",
+                "d..ccc.cac.bbb..",
+                "e..cac.dcc.bab..",
+                "...dcc.dcc.bbb..",
+                "...ddcccbccccc..",
+                "..ddecccbccbbbc.",
+                ".ddeccccbbbbbbc.",
+                ".ddeccbcbbbbbbc.",
+                ".ddccbcbbbbbbbc.",
+                "..ddbccbbbbbcc..",
+                "..dcccbbbbbbc...",
+                "...dccbbbbbc....",
+                "...dcccbbcc.....",
+                "....dcccc.......",
+                ".....cc.........",
             },
         } },
     },

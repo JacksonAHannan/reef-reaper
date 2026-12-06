@@ -944,7 +944,6 @@ Cards.DEFS = {
     },
     acid_rain = {
         name = "Acid Rain", part = "HEART", family = "ACID", rarity = "rare",
-        art = "bitter_bile",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 10 s, acid rains on the thickest school: fish within 110 px corrode 3 stacks and take a hit.",
             "Every 8 s, acid rains on the thickest school: fish within 110 px corrode 3 stacks and take a hit.",

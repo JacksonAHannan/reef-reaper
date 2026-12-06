@@ -3296,6 +3296,24 @@ rebuilding the item set, so it may be redesigned.
     old layer in `violet_light` and `haze` drifting off, a triggerfish
     30x17, deep with its spine up, picking at one on the left and a
     cardinalfish 18x9, big-eyed with two dorsals, on the right).
+  - **Sheet 33 (job 4's last: the Heart's four, plate style, 2026-12-05):** a
+    file copy of sheet 32's master with its scenes cleared (water and the
+    bone-ring frame layer kept), registered in `art/src/index.lua`; its gems
+    redrawn ACID, SPORE, BLOOD, SHELL for acid_rain ... coral_heart in
+    cards.lua order (the one gem shape, the family's four steps). Each shows
+    the heart itself in the dish as sheet 30's do: the same anatomical heart
+    (its rows unchanged) in the family's ramp, its plague marks gone or
+    turned to the card's own.
+    acid_rain (`card_hd_33` frame 1; the heart in mint: `mint` lit edge,
+    `mint_light` shine, `mint_mid` flesh, `mint_dark` band and coronary
+    groove, `mint_deep` rim, the plague's pustules left as `mint_dark`
+    rings; acid welling out of the aorta and trunk, `mint` and
+    `mint_light`, arcing up over the left rim in drops and falling as rain,
+    streaks of `mint` over `mint_light` with a `mint_dark` trail, on four
+    anchovies 12x5, pitted in `mint_deep`, splashes on them, `mint` pools
+    on the seabed; a parrotfish 30x13, dorsal spines up and a forked tail,
+    on the right, out of the rain). The ACID ramp here is mint, as the
+    family's gems are.
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

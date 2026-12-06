@@ -1374,6 +1374,13 @@ with the music. Bosses go further.
      scute, its mint seam, the new layer round its upper left. Its fish
      measure 0.45. Next: the Hearts on a new `card_hd_33`. Weakest:
      the new layer is a thin line; a quiet plate, nothing in it acts.
+   - Progress (2026-12-05): **acid_rain done** (a new `card_hd_33` frame 1,
+     `icons_items` frame 318, its `art =` removed; the commit that adds
+     this line). The heart in mint, acid welling out of it and raining on
+     a school of four anchovies, pitting them, pools on the seabed, a
+     parrotfish out of the rain. Icon: the mint heart, drops falling on
+     it. Its fish measure 0.52. Weakest: the spray's arc is a thin dotted
+     line; the rain is sparse.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

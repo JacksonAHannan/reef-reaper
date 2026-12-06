@@ -3904,7 +3904,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 317,
+                frames = 318,
                 names = {
                     "barbed_tongue",
                     "spore_pod",
@@ -4223,6 +4223,7 @@ return {
                     "cuttle_ghost",
                     "blood_oath",
                     "nacre_bulwark",
+                    "acid_rain",
                 },
             },
         },
@@ -5088,6 +5089,18 @@ return {
                     "blood_oath",
                     "nacre_bulwark",
                 },
+            },
+        },
+    },
+    card_hd_33 = {
+        image = "card_hd_33.png",
+        frameW = 216,
+        frameH = 84,
+        anims = {
+            art = {
+                row = 0,
+                frames = 1,
+                names = { "acid_rain" },
             },
         },
     },
