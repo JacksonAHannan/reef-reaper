@@ -77,11 +77,19 @@ local function run()
     if release then
         check(version:match("^%d+%.%d+%.%d+[%-%w%.]*$") ~= nil, "the version is the semantic version alone: " .. version)
     else
-        check(version:match("^%d+%.%d+%.%d+[%-%w%.]* %x+ %d%d%d%d%-%d%d%-%d%d$") ~= nil,
-            "the version names the commit: " .. version)
+        check(version:match("^%d+%.%d+%.%d+[%-%w%.]*%+%x+$") ~= nil, "the version names the commit: " .. version)
+    end
+    -- The footer shows the version only where it clears the key prompts, so
+    -- it is asked what it printed at the footer's left, not only what it built.
+    local printed = false
+    local print0 = love.graphics.print
+    love.graphics.print = function(text, ...)
+        if text == "BUILD " .. version:upper() then printed = true end
+        return print0(text, ...)
     end
     frames(2)
-    check(H.ui.buildText == "BUILD " .. version:upper(), "the title's footer names it: " .. tostring(H.ui.buildText))
+    love.graphics.print = print0
+    check(printed, "the title's footer shows it: " .. tostring(H.ui.buildText))
 
     if release then releaseKeys("title") end
 

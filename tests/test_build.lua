@@ -36,11 +36,11 @@ return {
 
     ["a playtest build's version names its commit; a release's is the semantic version alone"] = function(t)
         local v = require("version")
-        t.ok(v:match("^" .. SEMVER .. "[%-%w%.]* dev$"), "from the repo: " .. v)
+        t.ok(v:match("^" .. SEMVER .. "[%-%w%.]*%+dev$"), "from the repo: " .. v)
         asRelease(function()
             local r = require("version")
             t.ok(r:match("^" .. SEMVER .. "$") or r:match("^" .. SEMVER .. "%-rc%.%d+$"), "a release: " .. r)
-            t.eq(v, r .. " dev", "the same version")
+            t.eq(v, r .. "+dev", "the same version")
         end)
     end,
 
