@@ -1,8 +1,9 @@
 # Reef Reaper -- Package.cmd's gate on text shaping (text.lua). Fails (exit 1)
 # with what is missing when the build needs it and runtime\shaping lacks it:
 #
-#   needed   when the code switches shaping on (something outside text.lua calls
-#            Text.setLanguage or sets Text.lang), or when a shaped language of
+#   needed   when the code switches shaping on (something outside text.lua and
+#            say.lua calls Text.setLanguage or Say.setLanguage, or sets
+#            Text.lang), or when a shaped language of
 #            text.lua's Text.LANGS is offered, i.e. has its lang\<code>.lua in
 #            the .love;
 #   then     harfbuzz.dll and SheenBidi.dll, the Noto font of each language in

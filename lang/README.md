@@ -209,7 +209,9 @@ English accented, about 35% longer, in brackets: `[VÉÉNÖÖM …]`.
    language codes match these) where `fonts == "shaped"`. On every change of
    language call `Text.setLanguage(code)` for a shaped one and
    `Text.setLanguage(nil)` for any other; it returns false and why when its
-   libraries or fonts are missing.
+   libraries or fonts are missing. (Done: `say.lua`. The language menu is to
+   call `Say.setLanguage(code)`, which does all of this; Package.cmd's gate,
+   `tools/release/shaping.ps1`, counts a call of it as switching shaping on.)
 9. **In the screen walk,** add a switch for `Lang.setLanguage("qps")`, set
    `Lang.canDraw` from the fonts' `hasGlyphs`, and fail the walk if
    `next(Lang.missing)` is not nil. (Done: `WALK_LANG=qps`; the game sets
