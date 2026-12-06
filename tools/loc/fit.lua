@@ -16,10 +16,9 @@
 --   pick4        the four-card pick (the Third Eye): DRAFT_NARROW_W wide, a
 --                one-line footnote; a card's short text where it has one
 --   graft        a graft's card (ui.GRAFT_CARD), a one-line footnote
---   rank note, replaces note, shapes note, shaped-by note (each on pick and
---                pick4)   a footnote on the pick's cards: a family rank's
---                ("BLOOD 2: BLOOD FRENZY"), "REPLACES {card} {tier}", "SHAPES
---                YOUR {card}", "SHAPED BY {card}". Each is always one line
+--   rank note, replaces note (each on pick and pick4)   a footnote on the
+--                pick's cards: a family rank's ("BLOOD 2: BLOOD FRENZY"),
+--                "REPLACES {card} {tier}". Each is always one line
 --                (fit.lua Fit.note), so the texts above count it as one. It is
 --                squeezed, else its short form ("BLOOD 2", "REPLACES {card}"),
 --                else a card's name cut with "...", else cut: "over" is the
@@ -193,14 +192,12 @@ function Fit.rankNotes()
     return out
 end
 
--- Every footnote that names a card, as ui_cards.lua drawItemCard builds them:
+-- Every footnote that names a card, as ui_cards.lua drawItemCard builds it:
 -- "REPLACES {card} {tier}" for each card that can be replaced at each tier (a
--- slot card), "SHAPES YOUR {card}" for each shot card the Twin Maws shapes,
--- "SHAPED BY {card}" for the Twin Maws. Each { text, short, build, name }, in
--- the language now set.
+-- slot card). Each { text, short, build, name }, in the language now set.
 function Fit.cardNotes(FitLib)
-    local Pool, Body, Shots = require("pool"), require("body"), require("shots")
-    local replaces, shapes, shapedBy = {}, {}, {}
+    local Pool, Body = require("pool"), require("body")
+    local replaces = {}
     local function add(list, key, shortKey, card, extra)
         local name = Lang.upper(Pool.name(card))
         local text, short, build = FitLib.named(key, shortKey, name, extra)
@@ -214,16 +211,12 @@ function Fit.cardNotes(FitLib)
             end
         end
     end
-    for _, sid in ipairs(Common.keys(Shots.NOT_GLOB)) do
-        add(shapes, "card.note.shapes", "card.note.shapes_short", sid)
-    end
-    add(shapedBy, "card.note.shaped_by", "card.note.shaped_by_short", "twin_cannons")
-    return replaces, shapes, shapedBy
+    return replaces
 end
 
--- The footnote rows (rank, replaces, shapes, shaped-by) on each pick.
+-- The footnote rows (rank, replaces) on each pick.
 Fit.NOTE_ROWS = {}
-for _, kind in ipairs({ "rank note", "replaces note", "shapes note", "shaped-by note" }) do
+for _, kind in ipairs({ "rank note", "replaces note" }) do
     for _, pick in ipairs({ "pick", "pick4" }) do Fit.NOTE_ROWS[#Fit.NOTE_ROWS + 1] = kind .. ", " .. pick end
 end
 
@@ -278,9 +271,7 @@ function Fit.measure(root, G, sets, g)
         -- (The game's fit.lua by its path: from here "fit" is this file.)
         local FitLib = assert(loadfile(root .. "/fit.lua"))()
         local font = { getWidth = function(_, s) return fonts.width(face, s) end }
-        local replaces, shapes, shapedBy = Fit.cardNotes(FitLib)
-        local groups = { { "rank note", Fit.rankNotes() }, { "replaces note", replaces }, { "shapes note", shapes },
-            { "shaped-by note", shapedBy } }
+        local groups = { { "rank note", Fit.rankNotes() }, { "replaces note", Fit.cardNotes(FitLib) } }
         for _, grp in ipairs(groups) do
             for _, room in ipairs({ { grp[1] .. ", pick", G.pickW - 36 }, { grp[1] .. ", pick4", G.narrowW - 36 } }) do
                 local how = { as_is = 0, squeezed = 0, short = 0, cut = 0 }

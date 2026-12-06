@@ -974,22 +974,6 @@ local function drawItemCard(state, i, id)
             end
         end
     end
-    -- Twin Maws shapes a shot type (shots.lua: the Maws' globs): the card
-    -- says so when the run has the other half.
-    if note == new then
-        if id == "twin_cannons" then
-            for sid in pairs(require("shots").NOT_GLOB) do
-                if Pool.held(state, sid) then
-                    note, noteColor, noteAlpha = named("card.note.shapes", "card.note.shapes_short", sid), MINT, 0.8
-                end
-            end
-        elseif require("shots").NOT_GLOB[id] then
-            local by = Pool.held(state, "twin_cannons") and "twin_cannons"
-            if by then
-                note, noteColor, noteAlpha = named("card.note.shaped_by", "card.note.shaped_by_short", by), MINT, 0.8
-            end
-        end
-    end
     -- Its variant and tier (game.lua dressOffers): a levelled-up card says so.
     local d = state.draft
     local variant = d and d.variants and d.variants[i]
