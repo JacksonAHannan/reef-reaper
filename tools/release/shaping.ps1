@@ -2,8 +2,9 @@
 # with what is missing when the build needs it and runtime\shaping lacks it:
 #
 #   needed   when the code switches shaping on (something outside text.lua and
-#            say.lua calls Text.setLanguage or Say.setLanguage, or sets
-#            Text.lang), or when a shaped language of
+#            say.lua calls Text.setLanguage, or Say.setLanguage with a shaped
+#            language's code written out, or sets Text.lang; common.ps1
+#            Get-ShapingSwitchHits), or when a shaped language of
 #            text.lua's Text.LANGS is offered, i.e. has its lang\<code>.lua in
 #            the .love;
 #   then     harfbuzz.dll and SheenBidi.dll, the Noto font of each language in
@@ -27,7 +28,7 @@ $Love = (Resolve-Path -LiteralPath $Love).Path
 $zip = [System.IO.Compression.ZipFile]::OpenRead($Love)
 try {
     $langs = Get-ShapingLangs $zip
-    $hits = @(Get-ShapingSwitchHits $zip)
+    $hits = @(Get-ShapingSwitchHits $zip $langs)
     $offered = @($langs.Keys | Sort-Object | Where-Object { $zip.GetEntry("lang/$_.lua") })
     # (as shipped: stage.ps1 drops the "#" lines, which are notes for maintainers)
     $notices = ((Read-Entry $zip "THIRD-PARTY-NOTICES.txt") -split "\r?\n" | Where-Object { $_ -notmatch '^#' }) -join "`n"

@@ -8,7 +8,7 @@
 -- can fail the game: every one is caught.
 --
 -- A backend is a table of any of: name, unlock(apiName), setStat(name, n),
--- storeStats(), isOverlayActive(), update(dt), shutdown().
+-- storeStats(), isOverlayActive(), language(), update(dt), shutdown().
 
 local Platform = {}
 
@@ -58,6 +58,9 @@ function Platform.steamBackend(Steam)
         end,
         storeStats = function() return Steam.UserStats.StoreStats() end,
         isOverlayActive = function() return overlay end,
+        -- (the language the player runs the game in, Steam's API name:
+        -- "german", "schinese" ...; ISteamApps::GetCurrentGameLanguage)
+        language = function() return Steam.Apps.GetCurrentGameLanguage() end,
         update = function() Steam.RunCallbacks() end,
         shutdown = function() Steam.Shutdown() end,
     }
@@ -91,6 +94,14 @@ function Platform.setStat(name, n) return call("setStat", name, n) and true or f
 function Platform.storeStats() return call("storeStats") and true or false end
 
 function Platform.isOverlayActive() return call("isOverlayActive") and true or false end
+
+-- The store's language for the game (Steam's API name, as Lang.INFO's steam
+-- lists them), or nil: no store, or it says none. The game's first language
+-- when the player has chosen none (settings.lua Settings.firstLanguage).
+function Platform.language()
+    local name = call("language")
+    return (type(name) == "string" and name ~= "") and name or nil
+end
 
 -- Once a frame: the store's callbacks run. Returns true on the frame its
 -- overlay opens (the game pauses then).

@@ -11,6 +11,7 @@ local function fakeSteam(opts)
         Init = function() note("Init"); return opts.starts ~= false end,
         Shutdown = function() note("Shutdown") end,
         Friends = {},
+        Apps = { GetCurrentGameLanguage = function() if opts.broken then error("steam is gone") end return opts.language or "english" end },
         UserStats = {
             SetAchievement = function(api)
                 if opts.broken then error("steam is gone") end
@@ -97,6 +98,22 @@ return {
             local steam = fakeSteam({ broken = true })
             Platform.init(function() return steam end)
             t.eq(Platform.unlock("ACH_APEX"), false)
+        end)
+    end,
+
+    ["the store's language: Steam's name on Steam, nil without a store or when it fails"] = function(t)
+        with(function()
+            t.eq(Platform.language(), nil, "no store")
+            Platform.init(function() return (fakeSteam({ language = "german" })) end)
+            t.eq(Platform.language(), "german")
+        end)
+        with(function()
+            Platform.init(function() return (fakeSteam({ language = "" })) end)
+            t.eq(Platform.language(), nil, "none given")
+        end)
+        with(function()
+            Platform.init(function() return (fakeSteam({ broken = true })) end)
+            t.eq(Platform.language(), nil, "caught")
         end)
     end,
 }

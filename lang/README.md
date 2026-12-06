@@ -209,12 +209,25 @@ English accented, about 35% longer, in brackets: `[VÉÉNÖÖM …]`.
    language codes match these) where `fonts == "shaped"`. On every change of
    language call `Text.setLanguage(code)` for a shaped one and
    `Text.setLanguage(nil)` for any other; it returns false and why when its
-   libraries or fonts are missing. (Done: `say.lua`. The language menu is to
-   call `Say.setLanguage(code)`, which does all of this; Package.cmd's gate,
-   `tools/release/shaping.ps1`, counts a call of it as switching shaping on.)
+   libraries or fonts are missing. (Done: `say.lua`. The language menu
+   calls `Say.setLanguage(code)`, which does all of this. Package.cmd's gate,
+   `tools/release/shaping.ps1`, counts a call that names a shaped language
+   outright, `Say.setLanguage("hi")`, as switching shaping on; the menu's
+   call passes a value, which can only reach a language whose file is in the
+   build, and the gate counts a shaped one of those as offered.)
 9. **In the screen walk,** add a switch for `Lang.setLanguage("qps")`, set
    `Lang.canDraw` from the fonts' `hasGlyphs`, and fail the walk if
    `next(Lang.missing)` is not nil. (Done: `WALK_LANG=qps`; the game sets
    `Lang.canDraw` itself, `Say.useFonts` in main.lua.)
-10. **The language menu and its saved setting** come after the split. Steam
-    cannot report six of the languages, so the menu is required.
+10. **The language menu and its saved setting.** (Done: the settings' GAME
+    tab, LANGUAGE, first row.) It lists each language whose
+    `lang/<code>.lua` is in the build (`Lang.available()`), each in its own
+    name (`Lang.INFO[code].native`), and the pseudo-language while the F1
+    cheats are on. Left and right change it at once, through
+    `Say.setLanguage`; `settings.txt` keeps it as `language = <code>`
+    (`auto` until the player chooses). At start: the saved choice, else
+    Steam's language (`platform.lua` `Platform.language()`, nothing without
+    luasteam; `Lang.fromSteam`), else English (LÖVE 11.5 cannot ask the
+    system). Steam cannot report six of the languages, so the menu is
+    required. A language's own name must be drawable in the fonts the menu
+    uses before that language ships (the CJK and shaped scripts' names).

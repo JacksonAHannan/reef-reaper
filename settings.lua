@@ -39,6 +39,11 @@
 --                  the creature's readability (clarity.lua; 2026-12-05, the
 --                  owner's pick: each its own setting, on by default; an
 --                  older file without them gets them on).
+--   language       the language the player chose (GAME's LANGUAGE row: a
+--                  lang.lua code, or "qps", the pseudo-language), nil until
+--                  they choose one: the game then starts in Steam's language
+--                  if it has it, else English (Settings.firstLanguage). An
+--                  older file has none.
 
 local Controls = require("controls")
 local Lang = require("lang")
@@ -97,7 +102,42 @@ function Settings.defaults()
         keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1,
         keyUp = "@w", keyDown = "@s", keyLeft = "@a", keyRight = "@d", keyPause = "p", keyBody = "i", keyMute = "m",
         padMap = Controls.padMapText(Controls.PAD_DEFAULT), colourblind = false,
-        creatureMarker = true, fadeOwnFx = true, chitinPips = true, flashNoticeSeen = false }
+        creatureMarker = true, fadeOwnFx = true, chitinPips = true, flashNoticeSeen = false, language = nil }
+end
+
+-- The languages the LANGUAGE row offers: each whose lang/<code>.lua is in
+-- the build, in Lang.ORDER, and the pseudo-language too when pseudo (the F1
+-- cheats are on).
+function Settings.languages(pseudo)
+    local list = Lang.available()
+    if pseudo then list[#list + 1] = Lang.PSEUDO end
+    return list
+end
+
+-- The language dir steps away in list from current (1 = next), wrapping
+-- round; a current not in the list steps from before its first.
+function Settings.stepLanguage(current, dir, list)
+    local at = 0
+    for i, code in ipairs(list) do
+        if code == current then at = i end
+    end
+    if at == 0 and dir < 0 then at = 1 end
+    return list[(at - 1 + dir) % #list + 1]
+end
+
+-- The language the game starts in: the player's choice (saved) when the
+-- build has it, else the store's language (storeName: Steam's API name, from
+-- platform.lua; nil without a store) when the build has it, else English.
+-- A release build never starts in the pseudo-language.
+function Settings.firstLanguage(saved, storeName, release)
+    local function has(code)
+        if code == Lang.PSEUDO then return not release end
+        return code ~= nil and Lang.INFO[code] ~= nil and Lang.data(code) ~= nil
+    end
+    if has(saved) then return saved end
+    local store = storeName and Lang.fromSteam(storeName)
+    if has(store) then return store end
+    return Lang.FALLBACK
 end
 
 -- A volume (musicVol, sfxVol: 0..1) dir steps of 10% away, stopping at the
@@ -163,6 +203,8 @@ function Settings.parse(text)
             if Controls.validBinding(FIELD_KEY[k], v) then s[k] = v end
         elseif k == "padMap" then
             s.padMap, mapSeen = Controls.padMapText(Controls.parsePadMap(v)), true
+        elseif k == "language" then
+            if v ~= "auto" and (Lang.INFO[v] or v == Lang.PSEUDO) then s.language = v end
         elseif k == "musicVol" or k == "sfxVol" then
             local n = tonumber(v)
             if n and n >= 0 and n <= 1 then s[k] = math.floor(n * 10 + 0.5) / 10 end
@@ -178,7 +220,7 @@ function Settings.serialize(s)
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
         "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n" ..
         "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\ncolourblind = %s\n" ..
-        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\nflashNoticeSeen = %s\n",
+        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\nflashNoticeSeen = %s\nlanguage = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
@@ -188,7 +230,8 @@ function Settings.serialize(s)
         s.keyUp or "@w", s.keyDown or "@s", s.keyLeft or "@a", s.keyRight or "@d", s.keyPause or "p", s.keyBody or "i",
         s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT), tostring(s.colourblind == true),
         tostring(s.creatureMarker ~= false), tostring(s.fadeOwnFx ~= false), tostring(s.chitinPips ~= false),
-        tostring(s.flashNoticeSeen == true))
+        tostring(s.flashNoticeSeen == true),
+        (s.language and (Lang.INFO[s.language] or s.language == Lang.PSEUDO)) and s.language or "auto")
 end
 
 -- The game's pace (2026-12-05, the owner's list for 1.0: a slower game speed

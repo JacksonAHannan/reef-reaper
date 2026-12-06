@@ -195,6 +195,7 @@ function love.load()
     Say.useFonts(app.fonts)                            -- (the pseudo-language's accents: those the fonts draw)
     ui.loadSettings()
     ui.loadProfile()
+    ui.applyLanguage()                                 -- (the saved or the store's language: ui_settings.lua)
     ui.startFlashNotice()                              -- (the first title says bosses strobe: ui_title.lua)
 
     -- A controller already plugged in sets the prompts from the start.

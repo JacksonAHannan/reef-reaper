@@ -339,6 +339,16 @@ function Lang.available()
     return out
 end
 
+-- The language code Steam's API name stands for (Lang.INFO's steam), or nil.
+function Lang.fromSteam(apiName)
+    for _, code in ipairs(Lang.ORDER) do
+        for _, name in ipairs(Lang.INFO[code].steam or {}) do
+            if name == apiName then return code end
+        end
+    end
+    return nil
+end
+
 -- Whether English has key.
 function Lang.has(key)
     local en = Lang.data(Lang.FALLBACK)

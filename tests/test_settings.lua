@@ -188,4 +188,78 @@ return {
             t.ok(Lang.has("music." .. m.id .. ".name") and Lang.has("music." .. m.id .. ".style"), m.id)
         end
     end,
+
+    -- (The language menu, localisation L3: the settings' LANGUAGE row and its
+    -- saved choice.)
+    ["the language is kept as chosen, auto until then, and an older file has none"] = function(t)
+        local Lang = require("lang")
+        t.eq(Settings.defaults().language, nil)
+        t.eq(Settings.parse("hudScale = 1\n").language, nil, "an older file")
+        t.ok(Settings.serialize(Settings.defaults()):find("\nlanguage = auto\n", 1, true), "auto until chosen")
+        t.eq(Settings.parse(Settings.serialize(Settings.defaults())).language, nil)
+        for _, code in ipairs({ "en", "de", "zh", Lang.PSEUDO }) do
+            local s = Settings.defaults()
+            s.language = code
+            t.eq(Settings.parse(Settings.serialize(s)).language, code, code)
+        end
+        t.eq(Settings.parse("language = tlh\n").language, nil, "a code no language has")
+        local s = Settings.defaults()
+        s.language = "tlh"
+        t.ok(Settings.serialize(s):find("\nlanguage = auto\n", 1, true), "never written")
+        t.eq(Settings.parse("language = en\nhudScale = 1.5\n").hudScale, 1.5, "the rest still read")
+    end,
+
+    ["the LANGUAGE row offers the languages the build has, the pseudo-language only with the cheats on"] = function(t)
+        local Lang = require("lang")
+        local plain, cheats = Settings.languages(false), Settings.languages(true)
+        t.eq(plain[1], "en", "English first")
+        for _, code in ipairs(plain) do t.ok(Lang.data(code), code .. " has its file") end
+        t.eq(#cheats, #plain + 1)
+        t.eq(cheats[#cheats], Lang.PSEUDO)
+        for _, code in ipairs(plain) do t.ok(code ~= Lang.PSEUDO) end
+        -- Stepping wraps round, and from a language not offered starts at an end.
+        local list = { "en", "de", "fr" }
+        t.eq(Settings.stepLanguage("en", 1, list), "de")
+        t.eq(Settings.stepLanguage("fr", 1, list), "en")
+        t.eq(Settings.stepLanguage("en", -1, list), "fr")
+        t.eq(Settings.stepLanguage(Lang.PSEUDO, 1, list), "en")
+        t.eq(Settings.stepLanguage(Lang.PSEUDO, -1, list), "fr")
+        t.eq(Settings.stepLanguage("en", 1, { "en" }), "en", "only one: it stays")
+    end,
+
+    ["the first language: the saved choice, else the store's, else English"] = function(t)
+        local Lang = require("lang")
+        t.eq(Lang.fromSteam("english"), "en")
+        t.eq(Lang.fromSteam("latam"), "es", "both of Steam's Spanish")
+        t.eq(Lang.fromSteam("spanish"), "es")
+        t.eq(Lang.fromSteam("schinese"), "zh")
+        t.eq(Lang.fromSteam("klingon"), nil)
+        t.eq(Settings.firstLanguage(nil, nil, false), "en", "no choice, no store")
+        t.eq(Settings.firstLanguage("en", "german", false), "en", "the choice over the store")
+        t.eq(Settings.firstLanguage(Lang.PSEUDO, nil, false), Lang.PSEUDO, "the pseudo-language, in development")
+        t.eq(Settings.firstLanguage(Lang.PSEUDO, nil, true), "en", "never in a store release")
+        local ok, err = pcall(function()
+            t.eq(Settings.firstLanguage("de", nil, false), Lang.data("de") and "de" or "en", "a language the build lacks")
+            Lang.register("de", { lang = "de", strings = {} })
+            t.eq(Settings.firstLanguage(nil, "german", true), "de", "the store's, when the build has it")
+            t.eq(Settings.firstLanguage("de", "english", true), "de")
+            t.eq(Settings.firstLanguage(nil, "klingon", true), "en")
+        end)
+        Lang.reset()
+        if not ok then error(err, 0) end
+    end,
+
+    ["the LANGUAGE row heads the GAME tab and changes the language through say.lua"] = function(t)
+        local S = love.filesystem.load("source.lua")()
+        local text = S.read("ui_settings.lua")
+        t.ok(text:find('{ key = "game", rows = { "language",', 1, true), "first in GAME")
+        local row = text:sub(text:find("    language = { key = \"language\"", 1, true), text:find("    aimAssist = {", 1, true))
+        t.ok(row:find("Say.setLanguage(code)", 1, true), "Say.setLanguage, by that name (the release gate)")
+        t.ok(row:find("Settings.languages(ui.dev)", 1, true), "the pseudo-language with the F1 cheats")
+        t.ok(row:find("app.settings.language = code", 1, true), "saved")
+        t.ok(not text:find("Text.setLanguage", 1, true) and not text:find("Lang.setLanguage", 1, true), "only through say.lua")
+        local main = S.read("main.lua")
+        local profile, lang = main:find("ui.loadProfile()", 1, true), main:find("ui.applyLanguage()", 1, true)
+        t.ok(profile and lang and profile < lang, "at start, after the profile starts the platform")
+    end,
 }

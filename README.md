@@ -100,7 +100,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Remapping: every play key (KEYBOARD: move, dash, Jaw, pause, Your Body, mute; a key another action has swaps the two) and what each pad button does in play (CONTROLLER: A, B, X, Y, LB, RB, LT, RT) | Settings, KEYBOARD | Settings, CONTROLLER |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
-| Settings, in tabs: GAME (dash aim assist, first-time tips, credits, erase progress, asked twice, from the title only), VIDEO (fullscreen, HUD size, motion amount), AUDIO (the song on every screen, music and effects volume), KEYBOARD (every play key), CONTROLLER (each button's action in play, rumble), ACCESSIBILITY (reduced motion, flashes (a note about flashing lights shows once, on the first launch), how hard enemy shots stand out, family colours: standard or colour-blind, game speed; three readability aids, on by default: a creature marker, your effects faded near you, chitin pips at your creature) | O, or Options in a menu; Q/E or Tab change the tab (then the arrows, or click) | View; LB/RB change the tab |
+| Settings, in tabs: GAME (the language: those the build has, each in its own name, changed at once and kept; dash aim assist, first-time tips, credits, erase progress, asked twice, from the title only), VIDEO (fullscreen, HUD size, motion amount), AUDIO (the song on every screen, music and effects volume), KEYBOARD (every play key), CONTROLLER (each button's action in play, rumble), ACCESSIBILITY (reduced motion, flashes (a note about flashing lights shows once, on the first launch), how hard enemy shots stand out, family colours: standard or colour-blind, game speed; three readability aids, on by default: a creature marker, your effects faded near you, chitin pips at your creature) | O, or Options in a menu; Q/E or Tab change the tab (then the arrows, or click) | View; LB/RB change the tab |
 | Collection (every creature, item and evolution; the fish book: every fish met and how to beat it; records: your lifetime totals, each creature's record and your recent runs, and a page of every achievement; Left / Right changes the page) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant; Esc or a right-click closes | RB / LB switch group; Y views a card variant |
 | Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE (then the arrows and Enter, or click) | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |
@@ -250,8 +250,10 @@ send nothing.
   (`tools\release\check.ps1`), running the packaged game off screen with its
   own save folder. Playtest and release builds use the same save folder.
   Text shaping (`text.lua`) is off today, and then the build needs nothing
-  more. A build whose code switches it on, or that offers a shaped language
-  (`lang\<code>.lua` for a code in `Text.LANGS`), is refused unless
+  more. A build whose code switches it on (`Text.setLanguage`, or
+  `Say.setLanguage` with a shaped language's code written out; the LANGUAGE
+  row's call passes a value, so only what ships counts), or that offers a
+  shaped language (`lang\<code>.lua` for a code in `Text.LANGS`), is refused unless
   `runtime\shaping` holds `harfbuzz.dll`, `SheenBidi.dll`, the four Noto fonts
   and the licence files the notices name (`tools\release\shaping.ps1` lists
   what is missing; `tools\shaping\build.ps1` builds them). When the DLLs are

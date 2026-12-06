@@ -43,6 +43,23 @@ function ui.saveSettings()
     pcall(love.filesystem.write, Settings.FILE, Settings.serialize(app.settings))
 end
 
+-- The game's language at start (after the profile, which starts the
+-- platform): the player's choice, else the store's language, else English
+-- (settings.lua Settings.firstLanguage; LOVE 11.5 cannot ask the system).
+-- A language whose text cannot be drawn (say.lua: a shaped script without
+-- its libraries) falls back to English.
+function ui.applyLanguage()
+    local code = Settings.firstLanguage(app.settings.language, require("platform").language(), require("build").release)
+    if not Say.setLanguage(code) then Say.setLanguage(Lang.FALLBACK) end
+end
+
+-- A language's name as the LANGUAGE row shows it: in that language.
+function ui.languageName(code)
+    if code == Lang.PSEUDO then return Lang.t("setting.language.pseudo") end
+    local info = Lang.INFO[code]
+    return info and Lang.upper(info.native) or tostring(code)
+end
+
 -- The profile (save.lua): Cores and records, kept between runs.
 function ui.loadProfile()
     local ok, p = pcall(Save.load, love.filesystem)
@@ -69,6 +86,18 @@ end
 local function onOff(v) return Lang.t(v and "setting.value.on" or "setting.value.off") end
 local function pct(v) return Lang.t("setting.value.percent", { n = math.floor((v or 1) * 100 + 0.5) }) end
 ui.SETTING = {
+    -- The game's language (lang/README.md): those the build has, each in
+    -- its own name, the pseudo-language too while the F1 cheats are on. It
+    -- changes at once: every screen looks its text up as it draws.
+    language = { key = "language",
+        value = function() return ui.languageName(Lang.current) end,
+        change = function(dir)
+            local code = Settings.stepLanguage(Lang.current, dir, Settings.languages(ui.dev))
+            if code == Lang.current then Sound.play("hit", 0.6); return "nosave" end   -- (only one to choose)
+            if not Say.setLanguage(code) then Sound.play("hit", 0.6); return "nosave" end
+            app.settings.language = code
+            ui.footerKey = nil                                     -- (the footer's words, in the new language)
+        end },
     aimAssist = { key = "aim_assist",
         value = function() return onOff(app.settings.aimAssist ~= false) end,
         change = function()
@@ -253,7 +282,7 @@ ui.SETTING.padReset = { key = "reset_buttons",
 
 -- The tabs: each one's words, lang/en.lua "settings.tab.<key>" (ui.settingsTabLabel).
 ui.SETTINGS_TABS = {
-    { key = "game", rows = { "aimAssist", "tips", "credits", "erase", "back" } },
+    { key = "game", rows = { "language", "aimAssist", "tips", "credits", "erase", "back" } },
     { key = "video", rows = { "fullscreen", "hudScale", "motion", "back" } },
     { key = "audio", rows = { "music", "musicVol", "sfxVol", "back" } },
     { key = "keyboard", rows = { "key_up", "key_down", "key_left", "key_right", "key_dash", "key_jaw", "key_pause",

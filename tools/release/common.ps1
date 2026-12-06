@@ -94,10 +94,17 @@ function Get-ShapingLangs($zip) {
 # Where the game's code switches text shaping on (text.lua leaves it off: Text.lang
 # is nil until something calls Text.setLanguage with a code): "file:line" of each
 # call or assignment outside text.lua (wrap the call in @() for a list). say.lua's
-# Say.setLanguage is the game's way in (it hands text.lua the language), so a call
-# of it counts and say.lua's own call to Text.setLanguage does not. A reading of the
-# source, comments left out; it does not follow an alias of the module.
-function Get-ShapingSwitchHits($zip) {
+# Say.setLanguage is the game's way in (it hands text.lua the language), so
+# say.lua's own call to Text.setLanguage does not count. A call of Say.setLanguage
+# (or require("say").setLanguage) counts when it names a shaped language of
+# Text.LANGS outright (Say.setLanguage("hi")); one that passes a value (the
+# settings' LANGUAGE row, the saved choice) can only reach a language whose
+# lang\<code>.lua is in the build (Lang.setLanguage refuses any other), which
+# shaping.ps1 counts as offered. A reading of the source, comments left out; it
+# does not follow an alias of the module. langs: Get-ShapingLangs's table (read
+# from the .love when not given).
+function Get-ShapingSwitchHits($zip, $langs) {
+    if (-not $langs) { $langs = Get-ShapingLangs $zip }
     $hits = @()
     foreach ($e in $zip.Entries) {
         if ($e.FullName -notlike "*.lua" -or $e.FullName -eq "text.lua" -or $e.FullName -eq "say.lua") { continue }
@@ -105,7 +112,11 @@ function Get-ShapingSwitchHits($zip) {
         foreach ($line in ((Read-Entry $zip $e.FullName) -split "\r?\n")) {
             $n++
             $code = $line -replace '--.*$', ''
-            if ($code -cmatch '(\b(Text|Say)|require\(\s*["''](text|say)["'']\s*\))\s*\.\s*setLanguage\s*\(' -or $code -cmatch '\bText\s*\.\s*lang\s*=[^=]') { $hits += "$($e.FullName):$n" }
+            $hit = ($code -cmatch '(\bText|require\(\s*["'']text["'']\s*\))\s*\.\s*setLanguage\s*\(' -or $code -cmatch '\bText\s*\.\s*lang\s*=[^=]')
+            foreach ($m in [regex]::Matches($code, '(\bSay|require\(\s*["'']say["'']\s*\))\s*\.\s*setLanguage\s*\(\s*(?:"(\w+)"|''(\w+)'')')) {
+                if ($langs.ContainsKey($m.Groups[2].Value + $m.Groups[3].Value)) { $hit = $true }
+            }
+            if ($hit) { $hits += "$($e.FullName):$n" }
         }
     }
     return $hits
