@@ -5364,6 +5364,48 @@ return {
             full = { row = 0, frames = 1 },
         },
     },
+    achievement_icons = {
+        image = "achievement_icons.png",
+        frameW = 64,
+        frameH = 64,
+        anims = {
+            abyss = {
+                row = 2,
+                frames = 1,
+                durations = { 167 },
+            },
+            apex = {
+                row = 6,
+                frames = 1,
+                durations = { 167 },
+            },
+            first_dive = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+            },
+            first_giant = {
+                row = 3,
+                frames = 1,
+                durations = { 167 },
+            },
+            gulpers_bane = {
+                row = 4,
+                frames = 1,
+                durations = { 167 },
+            },
+            past_shallows = {
+                row = 1,
+                frames = 1,
+                durations = { 167 },
+            },
+            third_depth = {
+                row = 5,
+                frames = 1,
+                durations = { 167 },
+            },
+        },
+    },
     descent_events = {
         image = "descent_events.png",
         frameW = 84,
