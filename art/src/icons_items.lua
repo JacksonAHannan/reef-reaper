@@ -242,6 +242,7 @@
 --   nacre_bulwark    a pearly scute, its crack healed in mint, a new layer
 --                      growing round it
 --   acid_rain        a mint heart, acid drops falling on it
+--   spore_storm      a lime heart grown with spore pods, a ring of spores round it
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -365,6 +366,7 @@ return {
             "blood_oath",
             "nacre_bulwark",
             "acid_rain",
+            "spore_storm",
         }, frames = {
             {
                 "................",
@@ -6089,6 +6091,24 @@ return {
                 "...dcccbbcc.....",
                 "....dcccc.......",
                 ".....cc.........",
+            },
+            {
+                "................",
+                ".C.....BBB....C.",
+                "...BBB.BAB.CCC..",
+                "...BAB.CBB.CAC..",
+                "...CBB.CBB.CAA..",
+                "C..CCBBBABBBBB.C",
+                "..CCeBBBABBAAAB.",
+                ".CCeeCBBAAAAAAB.",
+                ".CCeBBABAAAAAAB.",
+                ".CCBBABAAAAAAAB.",
+                "..CCABBAAAAeCB..",
+                "C.CBBBAAAAAAB...",
+                "...CBBAAeCAB...C",
+                "...CBBBAABB.....",
+                "....CBBBB.......",
+                "...C.BB.....C...",
             },
         } },
     },

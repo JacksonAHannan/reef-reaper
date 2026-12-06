@@ -1381,6 +1381,13 @@ with the music. Bosses go further.
      parrotfish out of the rain. Icon: the mint heart, drops falling on
      it. Its fish measure 0.52. Weakest: the spray's arc is a thin dotted
      line; the rain is sparse.
+   - Progress (2026-12-05): **spore_storm done** (`card_hd_33` frame 2,
+     `icons_items` frame 319, its `art =` removed; the commit that adds this
+     line). The heart in lime grown with spore pods, a ring of eight spores
+     bursting out round it, one striking a banded snapper. Icon: the lime
+     heart, a ring of spores round it. Its fish measure 0.50. Weakest: the
+     lime heart is the brightest thing on the plate; the snapper is slim; its
+     bands were added to keep its measure under 0.6.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

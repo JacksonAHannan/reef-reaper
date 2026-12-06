@@ -3314,6 +3314,15 @@ rebuilding the item set, so it may be redesigned.
     on the seabed; a parrotfish 30x13, dorsal spines up and a forked tail,
     on the right, out of the rain). The ACID ramp here is mint, as the
     family's gems are.
+    spore_storm (`card_hd_33` frame 2; the heart in lime: `acid` lit edge,
+    `mint_light` shine, `acid_mid` flesh, `acid_dark` band and groove,
+    `mint_deep` rim; the plague's pustules turned to spore pods, `acid` in
+    `acid_dark` rings with `mint_light` hearts; a ring of eight spores 5x5
+    hand-placed round it, `acid` with `acid_mid` and `acid_dark` rims and a
+    `mint_light` glint, `acid_mid` motes trailing back; one striking a
+    snapper 30x12 on the left, banded three times in `glow_dark`, in
+    `mint_light` and `acid` sparks; a goby 14x6 low on the right keeping
+    clear).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

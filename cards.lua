@@ -976,7 +976,6 @@ Cards.DEFS = {
     },
     spore_storm = {
         name = "Spore Storm", part = "HEART", family = "SPORE", rarity = "rare",
-        art = "puffer_gland",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "Every 4 s, a ring of 8 spores bursts out of you.",
             "Every 3 s, a ring of 8 spores bursts out of you.",
