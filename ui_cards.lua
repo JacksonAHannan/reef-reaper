@@ -560,6 +560,16 @@ function ui.drawCardLabel(x, y, w, label, labelColor, tags)
     local gap = Say.width(font, "  ")
     if width(gap) > w - 48 then gap = Say.width(font, " ") end           -- clear of the frame's border
     if width(gap) > w - 48 and #parts > 1 then table.remove(parts, 1) end
+    -- A label alone (a stat upgrade's: no tags to drop the rarity for) that is
+    -- still wider than the card less its margins (as the names', w - 24), as a
+    -- translation's is on the four-card pick's narrow cards: squeezed to it,
+    -- not run past the frame (and on the last card, past the view). English's
+    -- 141 px on the 180 px card is as before.
+    if #parts == 1 and not parts[1].fam and width(0) > w - 24 then
+        love.graphics.setColor(tint(parts[1][2], parts[1][3]))
+        ui.fitPrintf(parts[1][1], x + 12, y, w - 24, "center")
+        return
+    end
     local total = width(gap)
     local px = math.floor(x + (w - total) / 2)
     for k, p in ipairs(parts) do

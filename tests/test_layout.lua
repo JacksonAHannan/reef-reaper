@@ -275,4 +275,30 @@ return {
             t.ok(lines <= 2, a.id .. "'s words take " .. lines .. " lines in " .. textW)
         end
     end,
+
+    -- (W35's QA sweep: in the pseudo-language the four-card stat pick's
+    -- "STAT UPGRADE" header ran 3 px past the view on the fourth card.)
+    ["a card's lone header wider than the four-card pick's room is squeezed to it"] = function(t)
+        local Lang = require("lang")
+        local small = font("font_pixel_small")
+        local w = setting("ui%.DRAFT_NARROW_W = (%d+)")
+        local room = w - 24                                  -- (drawCardLabel: the margins the names keep)
+        local en = Lang.t("card.stat.kind")
+        t.ok(small.width(en) <= room, "English's header fits: " .. small.width(en) .. " of " .. room)
+        -- A translation's is longer; the pseudo-language's growth stands for it
+        -- (its letters are accented, so their width is the plain ones' by count).
+        local was = Lang.current
+        Lang.setLanguage(Lang.PSEUDO)
+        local pseudo = Lang.t("card.stat.kind")
+        Lang.setLanguage(was)
+        local letters = 0
+        for _ in pseudo:gmatch(Lang.UTF8) do letters = letters + 1 end
+        t.ok(letters / #en * small.width(en) > room,
+            "the pseudo-language's header is wider than the room (else this checks nothing)")
+        local body = love.filesystem.load("source.lua")().read("ui_cards.lua"):match("function ui%.drawCardLabel(.-)\nend")
+        t.ok(body, "drawCardLabel is in ui_cards.lua")
+        local lone = body:match("if #parts == 1 and not parts%[1%]%.fam and width%(0%) > w %- 24 then(.-)\n    end")
+        t.ok(lone and lone:find("ui.fitPrintf(parts[1][1], x + 12, y, w - 24", 1, true) and lone:find("return", 1, true),
+            "a lone header wider than the room is squeezed with ui.fitPrintf and drawn no other way")
+    end,
 }
