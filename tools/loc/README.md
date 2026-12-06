@@ -8,6 +8,7 @@ lovec tools/loc extract [--list out.tsv]
 lovec tools/loc export <code|all> <folder>
 lovec tools/loc import <code> <file.tsv> [--out lang.lua]
 lovec tools/loc check [codes...] [--partial] [--drift] [--all] [--fonts folder]
+lovec tools/loc fit [--growth 0,0.15,0.3] [--list layout]
 ```
 
 ## extract: what is left to move
@@ -60,6 +61,33 @@ Exit code 1 when there is an error. `--drift` also lists English strings that
 no game file spells out (it was for the starter set's copies; now that the
 data files' words live only in `en.lua`, it lists nearly all of them).
 `--all` prints every finding.
+
+## fit: what overflows as text grows
+
+Translations run longer than English (German and French by about 15-30%).
+`fit` lengthens every string with the pseudo-language (accents off, `--growth`
+longer, default English, +15% and +30%) and counts what no longer fits, in
+the game's pixel fonts:
+
+- **Card texts**, every card at every tier and for every creature that reads
+  its own, the grafts and the stat upgrades, in each room they are drawn in.
+  The rooms come from the drawing code (`Fit.SOURCES` reads `ui_cards.lua`,
+  `ui_shop.lua` and `app.lua`), so a layout change is measured as drawn:
+  `collection` (the roomiest card, the Collection's), `pick` (the three-card
+  pick, a footnote), `pick4` (the four-card pick: a card's short text,
+  `card.<id>.short.<tier>`, where it has one), `graft`, `stat4`, `tooltip`
+  (the pick's inspect pane: a card's whole inspect, widening as the game
+  does) and `pane` (the shop's pane in one column; the game moves what does
+  not fit to a column under the offers). Each also "with a variant", its pill
+  on the card's foot.
+- **Every other string with a box** in `lang/en.lua`'s meta (`width`,
+  `lines`), as `check` measures it, by area.
+
+A card face cuts a text that does not fit at a whole line, with `card.cut`
+("..."); the whole text is in its inspect pane. `--list <layout or area>`
+names what overflows. `tests/test_loc.lua` holds the counts the layout
+reached (none in English but two four-card texts, none at +30% on the
+roomiest card or in the inspect pane).
 
 ## The fonts, and how coverage is read
 

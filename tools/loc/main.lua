@@ -4,6 +4,7 @@
 --   lovec tools/loc export <code|all> <folder>
 --   lovec tools/loc import <code> <file.tsv> [--out lang.lua]
 --   lovec tools/loc check [codes...] [--partial] [--drift] [--all] [--fonts folder]
+--   lovec tools/loc fit [--growth 0,0.15,0.3] [--list layout]
 -- Exit code 1 when the check finds errors or a command fails.
 
 local function repoRoot()
@@ -17,12 +18,13 @@ usage (from the repo's root):
   lovec tools/loc export <code|all> <folder>
   lovec tools/loc import <code> <file.tsv> [--out lang.lua]
   lovec tools/loc check [codes...] [--partial] [--drift] [--all] [--fonts folder]
+  lovec tools/loc fit [--growth 0,0.15,0.3] [--list layout]
 ]]
 
 -- Arguments as plain words, --flags and --name value pairs.
 local function parse(args)
     local words, opts = {}, {}
-    local VALUED = { list = true, out = true, fonts = true }
+    local VALUED = { list = true, out = true, fonts = true, growth = true }
     local i = 1
     while i <= #args do
         local a = args[i]
@@ -50,6 +52,7 @@ function love.load(args)
         if command == "export" then return require("tools.loc.tsv").runExport(root, words, opts) end
         if command == "import" then return require("tools.loc.tsv").runImport(root, words, opts) end
         if command == "check" then return require("tools.loc.check").run(root, words, opts) end
+        if command == "fit" then return require("tools.loc.fit").run(root, words, opts) end
         io.write(USAGE)
         return 1
     end)

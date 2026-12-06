@@ -75,6 +75,7 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `card.<id>.name`, `card.<id>.text.<tier>` | a card | `Pool.name`, `Pool.text` |
 | `card.<id>.alt.<creature>.<tier>` | a card's text for one creature | `Pool.text` |
 | `card.<id>.refund.<creature>.<tier>` | a creature's dash-refund line, `{dash}` from `dash.*` | `Cards.refundLine` |
+| `card.<id>.short.<tier>` | a card's text in fewer words, for the four-card pick | `Pool.short` |
 | `variant.<key>.name` / `job` / `short` | a card's variant | `Cards.variantName` … |
 | `graft.<creature>.<path>[.<variant>].name` / `text` | a graft | `Pool.name`, `Pool.text` |
 | `family.<id>.name`, `family.<id>.rank.<step>.name` / `text` | families and their ranks | `Families.name`, `rankName`, `rankText` |
@@ -143,10 +144,21 @@ existing pattern needs only its line in `strings`.
 | `sample` | values to measure placeholders with, `{ family = "Venom" }` |
 
 The `width` boxes for cards and settings were read from `drawCardShell` and
-`ui.drawSettingsBody`; a card's text holds 7 lines above a variant's pill,
+`ui.drawSettingsBody`; a card's text holds 9 lines of 216 px above a
+variant's pill on the Collection's card (8 of 188 on the three-card pick),
 and a graft's card 8 of 204 px (as `tests/test_layout.lua` measures them).
 The other `max` figures are starting guesses: measure them as each screen
 moves.
+
+**Fit** (the owner's L6, 2026-12-06): the cards are two lines taller than
+they were; `lovec tools/loc fit` counts what overflows each room at +15% and
++30% (tools/loc/README.md). A card face never draws a text past its room: it
+cuts it at a whole line with `card.cut` ("{text}..."), and the whole text is
+in the inspect pane, which widens when it would run off the screen. On the
+narrow four-card pick a card shows `card.<id>.short.<tier>` where it has one
+(`Pool.short`): the text in fewer words, its numbers and game terms kept.
+Add one when a translation's text is cut there; a creature's own text
+(`alt`, `refund`) takes none.
 
 A rule that decides by a card's words (`CardFx.canCause`, the Tiger's
 first-pick guarantee) reads them with `Lang.english`, so no translation can

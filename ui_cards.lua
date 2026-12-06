@@ -32,13 +32,16 @@ local drawItemIconPlain = Kit.drawItemIconPlain
 -- a moment after a draft opens, so a Dash or Bomb press meant for the last
 -- fish never takes a card by accident.
 local DRAFT_LOCK = 0.45
-local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 330, 30, 130   -- CARD_W also sizes the buttons
+-- (CARD_H was 330 until 2026-12-06: two lines taller for translations, the
+-- owner's L6; the buttons under the cards moved down with them. tools/loc fit
+-- measures what fits.)
+local CARD_W, CARD_H, CARD_GAP, CARD_Y = 252, 372, 30, 130   -- CARD_W also sizes the buttons
 -- The buttons' focus slots come after the cards (up to four, with the Third
 -- Eye from the Workshop), left to right: reroll, banish, skip.
 -- The buttons: reroll, banish (the card last in focus; it was REGROW
 -- CHITIN until skip took that over, 2026-11-30), skip.
 local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP = 5, 6, 7
-local BTN_H, BTN_Y = 58, 476
+local BTN_H, BTN_Y = 58, 518
 ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y = 500, BTN_Y + BTN_H + 10       -- (a first-time tip: under the buttons, clear of the stats)
 ui.DRAFT_NARROW_W = 180                                          -- a card of the four-card stat pick
 ui.GRAFT_CARD = { w = 240, gap = 16, h = 384, y = 148, btnY = 552 }
@@ -345,16 +348,28 @@ function ui.inspectable(key, x, y, w, h, info)
     L[#L + 1] = { key = key, x = x, y = y, w = w, h = h, info = info }
 end
 
--- An info table drawn as a tooltip beside rect r (view space).
+-- An info table drawn as a tooltip beside rect r (view space). Taller than
+-- the screen (a long language), it widens a step at a time (WIDER) until it
+-- fits: the inspect pane is where a cut card's whole text is read.
+ui.TOOLTIP_WIDER = { 420, 510 }
 function ui.drawTooltip(info, r)
     if not info then return end
     local W, pad = 330, 12
-    local tw = W - pad * 2
+    local tw, h
     love.graphics.setFont(fonts.small)
     local function hgt(text, font) local _, l = Say.wrap(font, text, tw); return #l * Say.height(font) end
-    local h = pad + Say.height(fonts.hud) + 4 + hgt(info.sub or "", fonts.small) + 8
-    for _, l in ipairs(info.lines or {}) do h = h + hgt(l.text, fonts.body) + 6 end
-    h = h + pad - 6
+    local function measure()
+        tw = W - pad * 2
+        h = pad + Say.height(fonts.hud) + 4 + hgt(info.sub or "", fonts.small) + 8
+        for _, l in ipairs(info.lines or {}) do h = h + hgt(l.text, fonts.body) + 6 end
+        h = h + pad - 6
+    end
+    measure()
+    for _, wider in ipairs(ui.TOOLTIP_WIDER) do
+        if h <= VIEW_H - 16 then break end
+        W = wider
+        measure()
+    end
     local x = r.x + r.w + 12
     if x + W > VIEW_W - 8 then x = r.x - W - 12 end
     if x < 8 then x = math.max(8, math.min(VIEW_W - W - 8, r.x + r.w / 2 - W / 2)) end
@@ -663,10 +678,32 @@ local function drawCardShell(x, y, w, frame, label, labelColor, drawIcon, name, 
     -- says its tier); returned as high, so the caller draws no pips.
     local textTop = art and Sprites.cardTextTop(nameY - y + Say.height(font), #lines * Say.height(fonts.body),
         foot - (note and noteLines * Say.height(fonts.small) or 0)) or (high and 146 or 170)
+    -- One fit rule (localisation, the owner's L6): a text still too long for
+    -- its room is cut at a whole line, "..." after it, never drawn over the
+    -- footnote; the whole of it is in the card's inspect pane.
+    local floor = art and (foot - (note and noteLines * Say.height(fonts.small) or 0)) or room(0)
+    local fit = math.max(1, math.floor((floor - textTop) / Say.height(fonts.body)))
+    local cut = #lines > fit
+    if cut then text = ui.cutText(lines, fit, w - 36, fonts.body) end
     love.graphics.setFont(fonts.body)
     love.graphics.setColor(tint(IVORY, 0.88))
     Say.printf(text, x + 18, y + textTop, w - 36, "center")
-    return x, y, high or art ~= nil
+    return x, y, high or art ~= nil, cut
+end
+
+-- A text's first n wrapped lines (lines: from Say.wrap), the last ending in
+-- "..." (lang/en.lua "card.cut"), words dropped from it until that fits
+-- width; one string, its lines joined by line breaks.
+function ui.cutText(lines, n, width, font)
+    local out = {}
+    for k = 1, n do out[k] = lines[k] end
+    local last = (out[n] or ""):gsub("%s+$", "")
+    local function more(s) return Lang.t("card.cut", { text = s }) end
+    while last ~= "" and Say.width(font, more(last)) > width do
+        last = last:match("^(.*%S)%s+%S+$") or last:match("^(.*)" .. Lang.UTF8 .. "$") or ""
+    end
+    out[n] = more(last)
+    return table.concat(out, "\n")
 end
 
 local function footnote(x, y, w, text, color, alpha, h, variant)
@@ -697,9 +734,13 @@ function ui.drawItemFace(state, id, x, y, w, tier, note, noteColor, noteAlpha, v
     local rarity = def.rarity or "common"
     local frame = ui.frameFor(id)
     local title = Pool.name(id) .. ((tier > 1) and (" " .. ROMAN[tier]) or "")
+    -- A narrow card (the four-card pick) shows its short text where it has
+    -- one (pool.lua Pool.short; the owner's L6), its whole text in the pane.
+    local creature = state and state.creatureId
+    local text = (w <= ui.DRAFT_NARROW_W and Pool.short(id, creature, tier)) or Pool.text(id, creature, tier)
     local _, _, high = drawCardShell(x, y, w, frame, RARITY_COLOR[rarity] and Lang.t("rarity." .. rarity) or "", RARITY_COLOR[rarity] or IVORY,
         function(cx, cy) drawItemIconPlain(state, id, cx, cy, 1) end,
-        title, Pool.text(id, state and state.creatureId, tier), ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
+        title, text, ui.cardFamilies(id, variant), note, ui.cardArt(id), h,
         id, tier, variant)
     if not high then drawTierPips(x, y, w, tier) end
     if note then footnote(x, y, w, note, noteColor, noteAlpha, h, variant) end

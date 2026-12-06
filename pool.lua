@@ -82,6 +82,21 @@ function Pool.text(id, creature, tier, english)
     return say("card." .. id .. ".text." .. tier)
 end
 
+-- Item id's short text at a tier for the narrow four-card pick (the owner's
+-- L6: a short text there, the whole one in the inspect pane): "card.<id>.
+-- short.<tier>", or nil (its text fits; a card face cuts what does not:
+-- ui_cards.lua drawCardShell). Not for a creature that reads its own text
+-- for the card (its words differ).
+function Pool.short(id, creature, tier)
+    local d = Pool.def(id)
+    if not d or d.graft then return nil end
+    tier = tier or 1
+    local key = "card." .. id .. ".short." .. tier
+    if not Lang.has(key) then return nil end
+    if creature and Pool.text(id, creature, tier, true) ~= Pool.text(id, nil, tier, true) then return nil end
+    return Lang.t(key)
+end
+
 -- A held item's tier: 1-3, or 0 when not held.
 function Pool.tier(state, id)
     local t = state.tiers and state.tiers[id]

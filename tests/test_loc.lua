@@ -276,4 +276,64 @@ everything.]]
                 first and (" (the first is line " .. first.line .. ": " .. first.text .. ")") or ""))
         end
     end,
+
+    -- (Localisation L5, the owner's L6: taller cards, a short text on the
+    -- four-card pick, the inspect pane for the rest. tools/loc fit measures
+    -- every card text in the rooms the drawing code sets; these hold what
+    -- the 2026-12-06 layout reached, as a ratchet.)
+    ["the fit report reads its rooms from the drawing code"] = function(t)
+        local Fit = require("tools.loc.fit")
+        local G = Fit.geometry(root())
+        t.eq(G.cardW, 252); t.ok(G.cardH >= 372, "the cards two lines taller: " .. G.cardH)
+        t.ok(G.narrowW < G.pickW and G.pickW < G.cardW)
+        t.eq(G.paneW, 324, "the shop's pane")
+        t.ok(#G.tipWider >= 1, "the inspect pane widens")
+    end,
+
+    ["every card text fits the roomiest card and the inspect pane, in English and 30% longer"] = function(t)
+        local Fit = require("tools.loc.fit")
+        local G = Fit.geometry(root())
+        local cards, grafts, stats = Fit.texts()
+        t.ok(#cards > 800, "every card text: " .. #cards)
+        local sets = { cards = cards, grafts = grafts, stats = stats }
+        local en, long = Fit.measure(root(), G, sets, 0), Fit.measure(root(), G, sets, 0.3)
+        local function none(r, what) t.eq(r.over, 0, what .. ": " .. (r.list[1] or "")) end
+        none(long["collection"], "the roomiest card at +30%")
+        none(long["collection, with a variant"], "the roomiest card with a variant at +30%")
+        none(long["tooltip"], "the pick's inspect pane at +30%")
+        for _, name in ipairs({ "collection", "collection, with a variant", "pick", "pick, with a variant", "graft", "stat4", "tooltip", "pane" }) do
+            none(en[name], name .. " in English")
+        end
+        -- On the four-card pick a card shows its short text where it has one;
+        -- only two creatures' own texts (no short) are cut in English.
+        t.ok(en["pick4"].over <= 2, "the four-card pick in English: " .. table.concat(en["pick4"].list, "; "))
+        t.eq(Lang.current, "en", "the language left as it was")
+    end,
+
+    ["a card's short text is its own at that tier, for the narrow pick only"] = function(t)
+        local Pool = require("pool")
+        local en = Common.loadLang(root(), "en")
+        local n = 0
+        for key in pairs(en.strings) do
+            local id, tier = key:match("^card%.([%w_]+)%.short%.(%d)$")
+            if id then
+                n = n + 1
+                tier = tonumber(tier)
+                t.ok(Pool.def(id) and Lang.has("card." .. id .. ".text." .. tier), key .. " shortens a text that exists")
+                t.eq(Pool.short(id, nil, tier), Lang.t(key))
+                -- Every number the short gives is one its full text gives.
+                local full = {}
+                for num in Lang.t("card." .. id .. ".text." .. tier):gmatch("%d+%.?%d*") do full[num] = true end
+                for num in Lang.t(key):gmatch("%d+%.?%d*") do t.ok(full[num], key .. ": " .. num .. " is not in its text") end
+            end
+        end
+        t.ok(n >= 10, "shorts: " .. n)
+        t.eq(Pool.short("clam_heart", nil, 1), Lang.t("card.clam_heart.short.1"))
+        t.eq(Pool.short("venom_glands", nil, 1), nil, "a card that fits has none")
+        local S = love.filesystem.load("source.lua")()
+        local cards = S.read("ui_cards.lua")
+        t.ok(cards:find("(w <= ui.DRAFT_NARROW_W and Pool.short(id, creature, tier)) or Pool.text(id, creature, tier)", 1, true),
+            "the narrow card shows it")
+        t.ok(cards:find("if cut then text = ui.cutText(lines, fit, w - 36, fonts.body) end", 1, true), "and every card face cuts what does not fit")
+    end,
 }
