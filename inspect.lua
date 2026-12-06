@@ -10,6 +10,7 @@
 -- draws it (ui.drawTooltip) for whatever the mouse is over, or what a pad's
 -- inspect has in focus. Pure Lua: no LOVE calls.
 
+local Lang = require("lang")
 local Pool = require("pool")
 local Body = require("body")
 local Families = require("families")
@@ -70,16 +71,17 @@ function Inspect.card(state, id, tier, variant)
     local Shots = state and require("shots")
     local by = Shots and Shots.dormant(state, id, tier, variant)
     if by then
-        local name = Pool.name(by):upper()
-        lines[#lines + 1] = { text = "DORMANT UNDER " .. name .. ": IT NEEDS THE SPIT THAT " .. name
-            .. " REPLACES. ITS FAMILY STILL COUNTS.", color = C.coral, dormant = true }
+        lines[#lines + 1] = { text = Lang.t("inspect.dormant_under", { name = Pool.name(by):upper() }),
+            color = C.coral, dormant = true }
     end
     local sleepers = Shots and Shots.wouldSilence(state, id, variant) or {}
     if #sleepers > 0 then
-        local names = {}
-        for _, c in ipairs(sleepers) do names[#names + 1] = Pool.name(c):upper() end
-        lines[#lines + 1] = { text = "IT REPLACES YOUR SPIT: " .. table.concat(names, ", ")
-            .. ((#names == 1) and " GOES DORMANT." or " GO DORMANT."), color = C.coral, dormant = true }
+        local names
+        for _, c in ipairs(sleepers) do
+            names = names and Lang.t("list.comma", { head = names, tail = Pool.name(c):upper() }) or Pool.name(c):upper()
+        end
+        lines[#lines + 1] = { text = Lang.t("inspect.replaces_spit", { names = names, count = #sleepers }),
+            color = C.coral, dormant = true }
     end
     -- The card that growing this one would take off its part, or nil.
     local out = state and slot and Body.isOpen(state, slot) and Body.replaces(state, id, variant) or nil
@@ -228,8 +230,8 @@ function Inspect.fusion(state, f)
             .. Pool.text(id, creature, math.max(1, t)), color = C.ivory }
         local by = state and require("shots").dormant(state, id)
         if by then
-            lines[#lines + 1] = { text = Pool.name(id):upper() .. " IS DORMANT UNDER " .. Pool.name(by):upper()
-                .. "; THE FUSION'S OWN RULE STAYS.", color = C.coral, dormant = true }
+            lines[#lines + 1] = { text = Lang.t("inspect.dormant_in_fusion", { card = Pool.name(id):upper(), by = Pool.name(by):upper() }),
+                color = C.coral, dormant = true }
         end
     end
     lines[#lines + 1] = { text = "ONE CARD: IT SELLS WHOLE AND NEVER GOES TO THE TRAY.", color = C.dim }

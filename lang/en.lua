@@ -127,6 +127,14 @@ return {
         ["credits.*"] = { note = "The credits.", max = 90 },
         ["music.*.name"] = { note = "A song's title, in capitals.", max = 22 },
         ["music.*.style"] = { note = "A song's style and tempo.", max = 40 },
+        ["shop.dormant"] = { note = "On a small card that does nothing under the creature's grown shot type. Two words may break over two lines.", max = 14 },
+        ["shop.half_dormant"] = { note = "On a fused card one of whose two halves is dormant. Its first word may go on a line of its own.", max = 16 },
+        ["inspect.dormant_under"] = { note = "{name} is the shot card that makes this one dormant.", max = 120, sample = { name = "ACID JET" } },
+        ["inspect.replaces_spit"] = { note = "{names}: the cards this shot card would make dormant.", max = 120, sample = { names = "VENOM STREAMERS, ACID LANCE", count = 2 } },
+        ["inspect.dormant_in_fusion"] = { note = "{card}: half of a fused card; {by}: the shot card.", max = 120, sample = { card = "ACID LANCE", by = "ACID JET" } },
+        ["notice.save.aside"] = { note = "On the title. {name} is a file name.", max = 200, width = 788, lines = 4, font = "small",
+            sample = { name = "run-unreadable-20261205-120000.txt" } },
+        ["notice.save.stuck"] = { note = "On the title.", max = 200, width = 788, lines = 4, font = "small" },
     },
 
     strings = {
@@ -2142,5 +2150,16 @@ return {
         ["music.shallows.name"] = "SHALLOWS",
         ["music.shallows.style"] = "The original dreamy techno, 126 BPM",
         ["prompt.back"] = "{key}  BACK",
+
+        -- A card that does nothing under the grown shot type (W22: shots.lua Shots.dormant).
+        ["shop.dormant"] = "DORMANT",
+        ["shop.half_dormant"] = "HALF DORMANT",
+        ["inspect.dormant_under"] = "DORMANT UNDER {name}: IT NEEDS THE SPIT THAT {name} REPLACES. ITS FAMILY STILL COUNTS.",
+        ["inspect.replaces_spit"] = { one = "IT REPLACES YOUR SPIT: {names} GOES DORMANT.", other = "IT REPLACES YOUR SPIT: {names} GO DORMANT." },
+        ["inspect.dormant_in_fusion"] = "{card} IS DORMANT UNDER {by}; THE FUSION'S OWN RULE STAYS.",
+
+        -- A saved run this build cannot continue (ui_menus.lua ui.checkSavedRun), on the title.
+        ["notice.save.aside"] = "YOUR SAVED RUN CAN'T BE READ BY THIS VERSION OF THE GAME, SO IT CAN'T BE CONTINUED. IT WAS NOT DELETED: IT IS KEPT IN THE SAVE FOLDER AS {name}.",
+        ["notice.save.stuck"] = "YOUR SAVED RUN CAN'T BE READ OR MOVED ASIDE. IT IS LEFT AS IT IS, AND NEW RUNS ARE NOT SAVED UNTIL THE GAME CAN MOVE IT.",
     },
 }

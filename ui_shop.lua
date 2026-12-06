@@ -1223,24 +1223,25 @@ function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColo
         else SH.miniFace(state, id, tier, x, y, w, h, label, labelColor, variant) end
         if asleep then SH.dormantBand(asleep, x, y, w, h) end
     end, nil, nil, nil, rot, (opts.sc or 1) * SH.squash(key), opts.dy or 0, opts.lift or 0.25, opts.alpha or 1,
-        { variant = variant, dim = math.max(opts.dim or 0, (asleep == "DORMANT") and 0.35 or 0) })
+        { variant = variant, dim = math.max(opts.dim or 0, (asleep == "dormant") and 0.35 or 0) })
 end
 
--- What a small card says when it does nothing under the grown shot type
--- (shots.lua Shots.dormant): "DORMANT", "HALF DORMANT" for a fused pair with
--- one card so, or nil.
+-- Whether a small card does nothing under the grown shot type (shots.lua
+-- Shots.dormant): "dormant", "half_dormant" for a fused pair with one card
+-- so, or nil. Its word: lang/en.lua "shop.<that>".
 function SH.asleep(state, f, id, tier, variant)
     local Shots = require("shots")
-    if not f then return Shots.dormant(state, id, tier, variant) and "DORMANT" or nil end
+    if not f then return Shots.dormant(state, id, tier, variant) and "dormant" or nil end
     local a, b = Shots.dormant(state, f.a), Shots.dormant(state, f.b)
-    return (a and b) and "DORMANT" or ((a or b) and "HALF DORMANT") or nil
+    return (a and b) and "dormant" or ((a or b) and "half_dormant") or nil
 end
 
 -- That word on a band across the card's middle; a card too narrow for it
 -- (a fanned part's edge) is struck through instead.
-function SH.dormantBand(word, x, y, w, h)
+function SH.dormantBand(asleep, x, y, w, h)
     local font = fonts.small
-    local lines = (Say.width(font, word) <= w - 4) and { word } or { word:match("^(%S+) (%S+)$") }
+    local word = Lang.t("shop." .. asleep)
+    local lines = (Say.width(font, word) <= w - 4) and { word } or { word:match("^(%S+) (.+)$") }
     if #lines == 0 then lines = { word } end
     local widest = 0
     for _, l in ipairs(lines) do widest = math.max(widest, Say.width(font, l)) end

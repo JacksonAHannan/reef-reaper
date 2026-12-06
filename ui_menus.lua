@@ -3,6 +3,7 @@
 -- pause menu, with their keys. Split from main.lua (2026-12-05); its
 -- functions fill app.ui.
 
+local Lang = require("lang")
 local Say = require("say")
 local app = require("app")
 local Sprites = require("sprites")
@@ -379,11 +380,9 @@ function ui.checkSavedRun()
     local status, name = RunSave.check(love.filesystem, Game, os.date("%Y%m%d-%H%M%S"))
     ui.savedRun, ui.saveLocked = status == "ok", status == "stuck"
     if status == "aside" then
-        ui.saveNotice = "YOUR SAVED RUN CAN'T BE READ BY THIS VERSION OF THE GAME, SO IT CAN'T BE CONTINUED. "
-            .. "IT WAS NOT DELETED: IT IS KEPT IN THE SAVE FOLDER AS " .. name .. "."
+        ui.saveNotice = { key = "notice.save.aside", name = name }              -- (its words: drawn, ui.drawSaveNotice)
     elseif status == "stuck" then
-        ui.saveNotice = "YOUR SAVED RUN CAN'T BE READ OR MOVED ASIDE. IT IS LEFT AS IT IS, "
-            .. "AND NEW RUNS ARE NOT SAVED UNTIL THE GAME CAN MOVE IT."
+        ui.saveNotice = { key = "notice.save.stuck" }
     end
     ui.refreshMenus()
 end
@@ -391,9 +390,10 @@ end
 -- That notice, on the title under the tagline, clear of the creature (above y).
 function ui.drawSaveNotice(y)
     if not ui.saveNotice then return end
+    local text = Lang.t(ui.saveNotice.key, ui.saveNotice)
     local font = fonts.small
     local w = 820
-    local _, lines = Say.wrap(font, ui.saveNotice, w - 32)
+    local _, lines = Say.wrap(font, text, w - 32)
     local h = #lines * Say.height(font) + 24
     local x = (VIEW_W - w) / 2
     love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.95)
@@ -402,7 +402,7 @@ function ui.drawSaveNotice(y)
     love.graphics.rectangle("line", x + 0.5, y - h + 0.5, w - 1, h - 1, 6, 6)
     love.graphics.setFont(font)
     love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
-    Say.printf(ui.saveNotice, x + 16, y - h + 12, w - 32, "center")
+    Say.printf(text, x + 16, y - h + 12, w - 32, "center")
 end
 
 function ui.menuActivate(id)
