@@ -56,8 +56,8 @@ local function state()
         "reworks " .. tostring((Boss.GULPER or Boss.DREAD) and true or false) }, ", ")
 end
 
--- (F11 is the fullscreen key; nothing of the state below may move with it.)
-local CHEATS = { "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12" }
+-- (F11 is not here: it is the fullscreen key, and has no cheat.)
+local CHEATS = { "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f12" }
 
 -- F1, then every other cheat key: in a release nothing may move.
 local function releaseKeys(where)
