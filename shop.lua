@@ -33,7 +33,8 @@
 -- draft) open in the same layout (Shop.openSpoils): SPOILS rare or epic
 -- cards, free; take one, or upgrade a grown card free instead, and the rest
 -- go; reroll and banish as in the shop; then on (the molt's shop, the shop).
--- Prices grow with depth (DEPTH a wave), as the meat a wave brings does.
+-- Prices grow with depth (DEPTH a wave) and with the wave's fish (FISH_PRICES,
+-- below), as the meat a wave brings does. The PRICE numbers are before both.
 -- Every number here is an Estimate for the owner's playtests: the plan's
 -- ratios (research/ui-shop-overhaul.md: common 10, rare 18, epic 30,
 -- keystone 40; reroll 3, +2) scaled so wave 1 bought about one common card
@@ -76,9 +77,10 @@ function Shop.trayFree(state) return #(state.tray or {}) < Shop.traySize(state) 
 -- The pace table (waves.lua Waves.BUDGET_BY_WAVE, 2026-12-05) brings x times
 -- the fish, so x times the meat, and meat is the purse too. FISH_PRICES on:
 -- prices, upgrades and rerolls grow by the same x (waves.lua Waves.fishScale)
--- and the shop keeps today's pace, as the levels do. Off: as built (the
--- owner's call: research/pacing-proposal.md, local).
-Shop.FISH_PRICES = false
+-- and the shop keeps the pace it had before the table, as the levels do. Off:
+-- by depth alone. On by the orchestrator's decision, under the owner's
+-- delegation (2026-12-05: research/pacing-proposal.md, local).
+Shop.FISH_PRICES = true
 local function depth(state)
     local d = 1 + Shop.DEPTH * math.max(0, (state.wave or 1) - 1)
     if Shop.FISH_PRICES then d = d * require("waves").fishScale(state.wave or 1) end

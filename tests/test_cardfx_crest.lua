@@ -234,7 +234,14 @@ return {
             local g = with("twin_cannons", 2)
             Pool.take(g, "caustic_spit")
             local plain = with("caustic_spit", 1)
-            t.eq(Shop.upgradeCost(g, "caustic_spit"), math.floor(Shop.upgradeCost(plain, "caustic_spit") * 0.5 + 0.5))
+            -- (the price by depth and the wave's fish, shop.lua, then halved)
+            local function cost(s, mul)
+                local w = s.wave
+                local d = (1 + Shop.DEPTH * (w - 1)) * require("waves").fishScale(w)
+                return math.floor(Shop.PRICE[Pool.rarity("caustic_spit")] * d * mul + 0.5)
+            end
+            t.eq(Shop.upgradeCost(plain, "caustic_spit"), cost(plain, 1), "plain: the whole price")
+            t.eq(Shop.upgradeCost(g, "caustic_spit"), cost(g, 0.5), "II: half")
         end)
     end,
 }

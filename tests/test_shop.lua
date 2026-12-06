@@ -34,6 +34,13 @@ local function newShop(offers, seed)
     return g
 end
 
+-- A wave's price for amount (wave 1 meat, before depth): by depth and, as
+-- Shop.FISH_PRICES is on, by the wave's fish (shop.lua; waves.lua fishScale).
+local function priced(amount, wave)
+    wave = wave or 1
+    return math.floor(amount * (1 + Shop.DEPTH * (wave - 1)) * require("waves").fishScale(wave) + 0.5)
+end
+
 -- The first n Fins cards.
 local function fins(n)
     local out = {}
@@ -74,7 +81,8 @@ return {
     ["buying pays the price and grows the card; short of meat, nothing"] = function(t)
         local g = inShop({ "razor_fins", "acid_wake" })
         local price = Shop.offerPrice(g, 1)
-        t.eq(price, Shop.PRICE[Pool.rarity("razor_fins")], "a wave 1 price")
+        t.eq(price, priced(Shop.PRICE[Pool.rarity("razor_fins")]), "a wave 1 price")
+        t.ok(price > Shop.PRICE[Pool.rarity("razor_fins")], "the wave's fish raise it")
         g.purse = price - 1
         t.ok(not g:shopBuy(1), "short")
         g.purse = price + 5
@@ -140,7 +148,9 @@ return {
         g:shopBuy(1)
         local cost = Shop.upgradeCost(g, "razor_fins")
         t.ok(g:shopUpgrade("razor_fins"))
-        local paid = Shop.PRICE[Pool.rarity("razor_fins")] + cost
+        local base = Shop.PRICE[Pool.rarity("razor_fins")]
+        t.eq(cost, priced(base), "the upgrade at the wave's price")
+        local paid = priced(base) + cost
         t.eq(g.paid.razor_fins, paid)
         local purse = g.purse
         local ok, v = g:shopSell("razor_fins")
@@ -169,13 +179,14 @@ return {
         local g = inShop({ "razor_fins" })
         g.purse = 10000
         g:shopBuy(1)
-        local p = Shop.PRICE[Pool.rarity("razor_fins")]
+        local base = Shop.PRICE[Pool.rarity("razor_fins")]
+        local p, p2 = priced(base), priced(2 * base)
         t.eq(Shop.upgradeCost(g, "razor_fins"), p, "I to II")
         t.ok(g:shopUpgrade("razor_fins")); t.eq(Pool.tier(g, "razor_fins"), 2)
-        t.eq(Shop.upgradeCost(g, "razor_fins"), 2 * p, "II to III")
-        g.purse = 2 * p - 1
+        t.eq(Shop.upgradeCost(g, "razor_fins"), p2, "II to III")
+        g.purse = p2 - 1
         t.ok(not g:shopUpgrade("razor_fins"), "short")
-        g.purse = 2 * p
+        g.purse = p2
         t.ok(g:shopUpgrade("razor_fins")); t.eq(Pool.tier(g, "razor_fins"), 3); t.eq(g.purse, 0)
         t.eq(Shop.upgradeCost(g, "razor_fins"), nil)
         g.purse = 10000
@@ -187,16 +198,16 @@ return {
         local g = inShop()
         g.purse = 10000
         local c1 = Shop.rerollCost(g)
-        t.eq(c1, Shop.REROLL)
+        t.eq(c1, priced(Shop.REROLL))
         local first = table.concat(g.shop.offers, ",")
         t.ok(g:shopReroll())
         t.eq(g.purse, 10000 - c1)
         t.ok(table.concat(g.shop.offers, ",") ~= first, "new cards")
-        t.eq(Shop.rerollCost(g), Shop.REROLL + Shop.STEP)
+        t.eq(Shop.rerollCost(g), priced(Shop.REROLL + Shop.STEP))
         g.purse = 0
         t.ok(not g:shopReroll(), "short")
         g:shopLeave(); H.calmTide(g); H.toDraft(g, nil, 0)
-        t.eq(Shop.rerollCost(g), math.floor(Shop.REROLL * (1 + Shop.DEPTH) + 0.5), "back to the start (a depth deeper)")
+        t.eq(Shop.rerollCost(g), priced(Shop.REROLL, 2), "back to the start (a depth deeper)")
     end,
 
     ["banish: the card leaves the run's pool, a new one in its place"] = function(t)
@@ -218,6 +229,7 @@ return {
 
     ["the pace table moves the prices only with FISH_PRICES"] = function(t)
         local Waves = require("waves")
+        t.eq(Shop.FISH_PRICES, true, "on in the game")
         local g = inShop({ "barracuda_fang" })
         g.wave = 5
         local was, on = Waves.BUDGET_BY_WAVE, Shop.FISH_PRICES
@@ -232,20 +244,28 @@ return {
         for i = 1, 12 do ones[i], twos[i] = 1, 2 end
         local p1, r1 = at(ones, false)
         local p2, r2 = at(twos, false)
-        t.eq(p2, p1, "off: today's prices, whatever the fish"); t.eq(r2, r1)
+        t.eq(p2, p1, "off: the prices by depth alone, whatever the fish"); t.eq(r2, r1)
         local p3, r3, scale = at(twos, true)
         local p0 = at(ones, true)
-        t.eq(p0, p1, "on, with the table at 1: today's prices")
+        t.eq(p0, p1, "on, with the table at 1: the same")
         t.ok(scale > 1.5, "the wave holds more fish")
         t.near(p3 / p1, scale, 0.05, "on: the price grows with the fish")
         t.near(r3 / r1, scale, 0.1, "and the reroll")
     end,
 
-    ["prices grow with depth; a tier up or a variant costs more"] = function(t)
+    ["prices grow with depth and the wave's fish; a tier up or a variant costs more"] = function(t)
         local g = inShop({ "barracuda_fang" })                -- (a common: Razor Fins is an epic now)
+        local base = Shop.PRICE[Pool.rarity("barracuda_fang")]
         local p1 = Shop.price(g, "barracuda_fang", 1)
+        t.eq(p1, priced(base, 1), "wave 1")
+        for _, w in ipairs({ 5, 9, 12 }) do
+            g.wave = w
+            t.eq(Shop.price(g, "barracuda_fang", 1), priced(base, w), "wave " .. w)
+            t.ok(Shop.price(g, "barracuda_fang", 1) > math.floor(base * (1 + (w - 1) * Shop.DEPTH) + 0.5),
+                "more than by depth alone, wave " .. w)
+        end
         g.wave = 5
-        t.eq(Shop.price(g, "barracuda_fang", 1), math.floor(p1 * (1 + 4 * Shop.DEPTH) + 0.5), "deeper")
+        t.ok(Shop.price(g, "barracuda_fang", 1) > p1, "deeper, dearer (wave 5 against wave 1)")
         g.wave = 1
         t.ok(Shop.price(g, "barracuda_fang", 2) > p1 and Shop.price(g, "barracuda_fang", 3) > Shop.price(g, "barracuda_fang", 2))
         t.ok(Shop.price(g, "barracuda_fang", 2) < 2 * p1, "a tier up: less than buying and upgrading")
