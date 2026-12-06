@@ -56,7 +56,8 @@ of its throat), and the Dread Squid, the last, in three acts in the dark: its
 gaze marks where its arms will strike, two arms grip the walls and close the
 water in, and at the end eight arms spiral in around its eye. Every boss
 chases you between strings of quick attacks, wears
-armor that regrows if you stop hitting, lies open after each string, and
+armor your dash bites shred, which stays broken until its next big move or
+phase, lies open after each string, and
 has one big channelled move that three dash bites break. Beat the last and you can dive deeper, into endless waves, and
 each drops a rare pick, which can hold a **keystone**: a rare item that changes
 one rule of the game, such as enemy shots turning back as your own.
