@@ -3240,6 +3240,15 @@ rebuilding the item set, so it may be redesigned.
     middle behind the ring). Acid drawn in the mint ramp vanished into
     the mint scute and its spray read as sun rays: the acid ramp's
     yellow-green stands off the chitin.
+    static_hide (`card_hd_32` frame 5; toxic_hide's scute split top to
+    bottom by a crack shaped like a bolt, `amber` edges round an
+    `ivory` core with two jogs; arcs leaping off it, 1-px `amber`
+    zigzags tipped `amber_light`, and four spark crosses; the pulse
+    ring going out round the dish on the light layer, dashes of `amber`,
+    `amber_mid` and `amber_light` picked by hand, visible either side of
+    the ring below the arms; a trevally 34x14 and a chromis 20x9 locked
+    rigid, an `amber_light` mark for a shocked pupil, `amber` crackle
+    over them).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

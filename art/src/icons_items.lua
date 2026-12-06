@@ -234,6 +234,7 @@
 --   toxic_hide       a cracked chitin scute bursting violet venom
 --   fevered_hide     a broken scute baring raw fevered flesh, heat rising
 --   caustic_hide     a struck scute, acid bursting out along its cracks
+--   static_hide      a scute split by a bolt-shaped crack, sparks round it
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -350,6 +351,7 @@ return {
             "toxic_hide",
             "fevered_hide",
             "caustic_hide",
+            "static_hide",
         }, frames = {
             {
                 "................",
@@ -5948,6 +5950,24 @@ return {
                 "....bbbb0bbbb...",
                 "..B.....A.....B.",
                 ".C......C......C",
+            },
+            {
+                "x..........x...x",
+                ".w........w...w.",
+                "..x.....w7w.....",
+                "....bbbw7wbbb...",
+                "...beew7weddb...",
+                "..beew7wdddccb..",
+                ".beew77777wccb..",
+                "bedddddw7wccccb.",
+                "bddddw7wcccccccb",
+                "bdddw77777wccccb",
+                ".bdddddw7wcccb..",
+                "..bdddw7wcccb...",
+                "...bdw7wccbb....",
+                "....bw7wbbb.....",
+                "x...w7w.......w.",
+                ".x.w.........x..",
             },
         } },
     },

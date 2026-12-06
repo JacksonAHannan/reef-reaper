@@ -1329,6 +1329,13 @@ with the music. Bosses go further.
      cracks. Its fish measure 0.51. The acid is in the acid ramp, not
      the mint, so it stands off the mint chitin. Weakest: the cracks
      still read a little like a web; the pits are small.
+   - Progress (2026-12-05): **static_hide done** (`card_hd_32` frame 5,
+     `icons_items` frame 312, its `art =` removed; the commit that adds
+     this line). The scute split by a bolt-shaped crack, arcs leaping
+     off it, the pulse ring going out round the dish; a trevally and a
+     chromis locked stiff and crackling. Icon: the scute split by the bolt,
+     sparks round it. Its fish measure 0.56. Weakest: the bolt is close
+     to a stock lightning sign; the ring's dashes are faint.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

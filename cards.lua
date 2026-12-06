@@ -848,7 +848,6 @@ Cards.DEFS = {
     },
     static_hide = {
         name = "Static Hide", part = "HIDE", family = "LIGHT", rarity = "common",
-        art = "electric_organ",                     -- (its pictures, borrowed until its own are drawn)
         text = {
             "A crack paralyses every fish within 220 px for 1.5 s.",
             "A crack paralyses every fish within 220 px for 2 s.",
