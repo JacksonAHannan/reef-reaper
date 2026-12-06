@@ -185,7 +185,8 @@ opens card variants. Anyone who had already played keeps everything.
 
 ## Playtest cheats
 
-Press **F1** to turn on the developer cheats, and a line at the bottom lists
+Playtest builds, and the game run from source, have developer cheats; a store
+release has none. Press **F1** to turn them on, and a line at the bottom lists
 them:
 
 | Key | Cheat |
@@ -231,8 +232,17 @@ send nothing.
   Download it from [love2d.org](https://love2d.org/).
 - **Any OS:** with LÖVE 11.5 installed, run `love .` in the repo folder, and
   `love tests` for the tests.
-- **Builds:** `Package.cmd` builds the release downloads into `dist\` from the
-  last commit.
+- **Builds:** `Package.cmd` builds the store release downloads into `dist\`
+  from the last commit: no F1 cheats (`build.lua`'s `release` is set in the
+  package; the repo keeps it false) and the version alone (`version.lua`).
+  `Package.cmd playtest` builds the same two files with the cheats, and the
+  commit in the version. Both give `ReefReaper.exe` its icon and file
+  properties with [rcedit](https://github.com/electron/rcedit) (MIT, a build
+  tool that doesn't ship), downloaded once from its GitHub release into
+  `runtime\tools\` and checked against a pinned SHA-256, so the first build
+  needs a network connection. They then check what they built
+  (`tools\release\check.ps1`), running the packaged game off screen with its
+  own save folder. Playtest and release builds use the same save folder.
 - **Localisation tools:** `lovec tools/loc` counts the player text still to
   move into the string tables (`lang/`), exports and imports translators' TSV
   files, and checks translations' keys, placeholders, characters and lengths
@@ -260,5 +270,6 @@ The design plan and progress are in [PLAN.md](PLAN.md).
 
 - **Engine:** [LÖVE](https://love2d.org/), under the zlib licence. The Windows build includes its licence.
 - **Sound effects:** processed from [Kenney](https://www.kenney.nl/)'s CC0 packs; see [audio/AUDIO.md](audio/AUDIO.md).
-- **Music:** written for the game in [Strudel](https://strudel.cc) (its drums from Strudel's RolandTR909 sample bank) and, for the boss layers, [LMMS](https://lmms.io/) (with some of LMMS's bundled samples); see [audio/AUDIO.md](audio/AUDIO.md).
+- **Music:** written for the game in [Strudel](https://strudel.cc), its drums synthesised like every other voice (no samples), and, for the boss layers, [LMMS](https://lmms.io/) (with some of LMMS's bundled samples); see [audio/AUDIO.md](audio/AUDIO.md).
 - **Reference photos:** the deep-sea reference images in `art/reference/` are public domain or Creative Commons. Their authors and licences are in [art/reference/deep-sea/SOURCES.md](art/reference/deep-sea/SOURCES.md).
+- **Third-party notices:** everything of others' that ships, with its terms, is in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which both downloads carry.
