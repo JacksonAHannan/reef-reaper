@@ -227,6 +227,7 @@
 --   fever_sight      a bloodshot eye, a magenta-ringed dilated pupil, heat rising
 --   brood_eye        a mint eyeball with an acid slit iris, three eggs at its foot
 --   nautilus_eye     a striped nautilus shell, its coral hood and pinhole eye
+--   acid_bloat       a coral stomach full of glowing acid, dripping
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -336,6 +337,7 @@ return {
             "fever_sight",
             "brood_eye",
             "nautilus_eye",
+            "acid_bloat",
         }, frames = {
             {
                 "................",
@@ -5808,6 +5810,24 @@ return {
                 "t..t...uuuuu....",
                 "................",
                 "................",
+            },
+            {
+                ".......ssr......",
+                "..ssss.ssr......",
+                ".srrrrssrr......",
+                "sraaaaaaar......",
+                "sraaaaaaar....sr",
+                "sreedeeeer...srr",
+                "srddddddddr.srr.",
+                "srd7dddddddrsrr.",
+                "srdedddddcccrr..",
+                ".rddddcccccccr..",
+                ".rrccccccccbbr..",
+                "..rrcccbbbbbrr..",
+                "...rrrbbbbrrr...",
+                ".....rrrrrr.....",
+                "........d.......",
+                "........e.......",
             },
         } },
     },

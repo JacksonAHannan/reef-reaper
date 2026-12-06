@@ -3149,6 +3149,21 @@ rebuilding the item set, so it may be redesigned.
     reaching over the rim; a grouper 36x14 struck on the flank by a shell
     shot, a `bone_warm` and `ivory` star with `amber_dark` chips, more
     chips flung up; a goatfish 30x10 chipped the same way on the right).
+    acid_bloat (a stomach bloated with acid on the emblem layer, a J
+    tilted down to the right, 48 px from its fundus over the left rim to
+    the duodenum rising out over the right one: a two-pixel coral wall,
+    `coral` and `coral_light` on the lit upper left, `coral_mid` and
+    `coral_dark` round the bottom; the gas bubble `mint_deep` in the
+    fundus, a rippled `mint_light` surface, the acid `mint` falling to
+    `mint_mid` and `mint_dark` toward the bottom, `ivory`-glinted
+    bubbles, `coral_mid` veins across the stretched wall; a blister burnt
+    through at the bottom, dripping `mint` and `mint_light` into the dish.
+    A round sac the size of the dish reads as a porthole and a straight
+    bottom as a goblet: the J and the tilt read as a stomach. A dead fish
+    35x11 belly-up over the pool it left, pitted with `mint_mid` pits on
+    `mint_dark` cores and a hole eaten into its flank, its eye crossed
+    out, the pool glowing on the seabed with bubbles rising; a live fish
+    28x10 corroding in the haze on the right).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

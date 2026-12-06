@@ -1266,6 +1266,16 @@ with the music. Bosses go further.
      and pinhole eye. Its fish measure 0.50. Weakest: the stripes still
      read a little like wheel spokes; the grouper's dorsal is half under
      the left arm; the shell's shaded half reads grey.
+   - Progress (2026-12-05): **acid_bloat done** (`card_hd_31` frame 8,
+     `icons_items` frame 305, its `art =` removed; the commit that adds
+     this line). A stomach bloated with acid over the dish, its gas
+     bubble dark in the fundus, the acid glowing mint through the
+     stretched coral wall, a blister burnt through and dripping; a dead
+     fish pitted with acid belly-up over the pool it left, a live fish
+     corroding in the haze. Icon: the coral stomach full of glowing acid,
+     dripping. Its fish measure 0.53. Weakest: the gas region is a
+     large flat dark area with a near-vertical right edge; the fish's pits
+     are small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

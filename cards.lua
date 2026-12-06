@@ -725,7 +725,6 @@ Cards.DEFS = {
     },
     acid_bloat = {
         name = "Acid Bloat", part = "BELLY", family = "ACID", rarity = "common",
-        art = "second_stomach",                     -- (its pictures, borrowed until its own are drawn)
         requires = "corrode",
         text = {
             "A corroded fish that dies leaves an acid pool for 2 s: fish in it corrode 1 stack a second.",
