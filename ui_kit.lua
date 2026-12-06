@@ -14,6 +14,7 @@ local Pool = require("pool")
 local Util = require("util")
 local Effects = require("effects")
 local Lang = require("lang")
+local Fit = require("fit")
 local VIEW_W, VIEW_H, VOID, IVORY, MINT = app.VIEW_W, app.VIEW_H, app.VOID, app.IVORY, app.MINT
 local CORAL, AMBER, PANEL, RULE, VIOLET, tint = app.CORAL, app.AMBER, app.PANEL, app.RULE, app.VIOLET, app.tint
 local now, ROMAN, ART_SCALE, ART_W, ART_H, fx = app.now, app.ROMAN, app.ART_SCALE, app.ART_W, app.ART_H, app.fx
@@ -349,6 +350,14 @@ function ui.heading(text, x, y, w, c, c2, amp)
     local r, g, b = c[1] + (c2[1] - c[1]) * mix, c[2] + (c2[2] - c[2]) * mix, c[3] + (c2[3] - c[3]) * mix
     amp = amp or 4
     local x0 = math.floor(x + (w - Say.width(font, text)) / 2)
+    -- A heading wider than its room (a translation) is squeezed to it.
+    local k = (w and w > 0) and ui.fitK(font, text, w) or 1
+    if k < 1 then
+        love.graphics.push()
+        love.graphics.translate(x + w / 2, y + Say.height(font) / 2)
+        love.graphics.scale(k, k)
+        love.graphics.translate(-(x + w / 2), -(y + Say.height(font) / 2))
+    end
     local split = motion and (2 + math.floor(1.5 + 1.5 * math.sin(t * 3.7))) or 3
     local splitBlend = ui.splitBlend()
     for pass = 1, 4 do
@@ -377,6 +386,7 @@ function ui.heading(text, x, y, w, c, c2, amp)
         end
         if pass == 2 or pass == 3 then love.graphics.setBlendMode("alpha") end
     end
+    if k < 1 then love.graphics.pop() end
 end
 
 function ui.has(name, anim)
@@ -462,6 +472,79 @@ function ui.shadowPrintf(text, x, y, limit, align, c, a)
     Say.printf(text, x + 3, y + 3, limit, align)
     love.graphics.setColor(c[1], c[2], c[3], a or 1)
     Say.printf(text, x, y, limit, align)
+end
+
+-- Text that a translation made longer than its room (lang/README.md, "Fit"):
+-- the label is squeezed (all of it, evenly) to fit, never past MIN_FIT of its
+-- size, and what a squeeze cannot save is cut at a letter with "...". English
+-- that already fits is drawn exactly as before (k = 1, no transform). The
+-- measuring is fit.lua's (tests/test_fit_text.lua).
+ui.MIN_FIT = Fit.MIN_FIT
+
+function ui.fitK(font, text, w) return Fit.k(font, text, w) end
+function ui.fitCut(font, text, w, k) return Fit.cut(font, text, w, k) end
+
+-- One line of text, in the current font and colour, in a box w wide at x, y:
+-- Say.printf's call when it fits, else squeezed about the box's middle (the
+-- line keeps its top and its height's centre). Returns the squeeze.
+function ui.fitPrintf(text, x, y, w, align)
+    local font = love.graphics.getFont()
+    local k = Fit.k(font, text, w)
+    if k >= 1 then
+        Say.printf(text, x, y, w, align)
+        return 1
+    end
+    text = Fit.cut(font, text, w, k)
+    love.graphics.push()
+    love.graphics.translate(x, y + Say.height(font) * (1 - k) / 2)
+    love.graphics.scale(k, k)
+    Say.printf(text, 0, 0, w / k, align)
+    love.graphics.pop()
+    return k
+end
+
+-- Text in a box w wide and h tall, in the current font and colour: wrapped
+-- where it fits (as Say.printf does), else squeezed (the whole block, evenly,
+-- never past MIN_FIT) until it fits, else cut at its last whole line with
+-- "...". valign "middle" or "bottom" places a short block in the box (the
+-- default is the top). Returns the squeeze. English that fits is Say.printf's
+-- own call, unchanged.
+function ui.fitBlock(text, x, y, w, h, align, valign)
+    local font = love.graphics.getFont()
+    local k, lines, shown = Fit.block(font, text, w, h)
+    local bh = #lines * Say.height(font) * k
+    local top = y
+    if valign == "middle" then top = y + (h - bh) / 2 elseif valign == "bottom" then top = y + h - bh end
+    if k >= 1 then
+        Say.printf(shown, x, math.floor(top + 0.5), w, align)
+        return 1
+    end
+    love.graphics.push()
+    love.graphics.translate(x, math.floor(top + 0.5))
+    love.graphics.scale(k, k)
+    Say.printf(shown, 0, 0, w / k, align)
+    love.graphics.pop()
+    return k
+end
+
+-- A line of text at y (as Say.printf puts it) whose room is up to n lines:
+-- one line is drawn exactly where Say.printf draws it, a longer one grows
+-- upward from the same bottom edge (ui.fitBlock), squeezed or cut when n lines are not
+-- enough. For footers and hints.
+function ui.fitLines(text, x, y, w, n, align)
+    local lh = Say.height(love.graphics.getFont())
+    local H = lh * n + 2
+    -- (A second line grows upward: the line's own bottom edge stays put, which is
+    -- where a footer meets its panel's border.)
+    return ui.fitBlock(text, x, y + lh - H, w, H, align, "bottom")
+end
+
+-- ui.shadowPrintf for one line that is squeezed to its room (ui.fitPrintf).
+function ui.shadowFit(text, x, y, w, align, c, a)
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85 * (a or 1))
+    ui.fitPrintf(text, x + 3, y + 3, w, align)
+    love.graphics.setColor(c[1], c[2], c[3], a or 1)
+    ui.fitPrintf(text, x, y, w, align)
 end
 
 -- Card variants (cards.lua VARIANTS; the user's playtest notes, 2026-11-29):
@@ -842,7 +925,7 @@ local function drawIconRow(state, cy, maxW, ids, focusId, share)
     love.graphics.setFont(fonts.small)
     if #ids == 0 then
         love.graphics.setColor(tint(IVORY, 0.6))
-        Say.printf("NO ITEMS YET", 0, cy - 8, VIEW_W, "center")
+        Say.printf(Lang.t("summary.no_items"), 0, cy - 8, VIEW_W, "center")
         return
     end
     local step = math.min(76, maxW / #ids)

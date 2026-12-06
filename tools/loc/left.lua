@@ -34,7 +34,6 @@ return {
     ["traits.lua"] = 38,
     ["ui_hud.lua"] = 1,
     ["ui_input.lua"] = 2,
-    ["ui_kit.lua"] = 1,
     ["ui_menus.lua"] = 1,
     ["ui_settings.lua"] = 2,
     ["ui_shop.lua"] = 18,
