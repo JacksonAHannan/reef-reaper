@@ -50,8 +50,11 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   overlapping Rs, art/QUEUE.md job 34 as redrawn 2026-12-06: the logo's R
   twice, REEF's in front in the title's lit magenta and REAPER's behind in
   its lit violet, a dark fill under a lit rim with the up-facing edges
-  palest, a ring of water between them, on a rounded square of deep water;
-  drawn again at each size, solid 2 px strokes side by side at 16; job 30's
+  palest, a ring of water between them, on a rounded square of deep water,
+  the drone jelly large behind them, framing them (its dome over the
+  letters, its tentacles down the sides); drawn again at each size, at 16
+  the jelly as the icon's outline and the Rs 6x7 with solid 2 px strokes
+  side by side; job 30's
   Spitfin maw is kept as
   `art/pxo/app_icon_maw.pxo`); and the studio logo `studio_logo` (a portrait in a bone-ring
   medallion with a flower blooming as the eyepatch, its own `_glow`,

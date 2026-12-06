@@ -13,14 +13,25 @@
 -- violet_light up-facing edges). A ring of water cuts the front R out of
 -- the back one. On the rounded square of deep water (glow_deep, a glow_dark
 -- rim, the corners transparent) so it reads on light and dark taskbars.
+-- Behind the Rs, framing them (2026-12-06, ART5; the owner: "Put the
+-- jellyfish enemy behind the two Rs to frame them"): the early waves' drone
+-- jelly, large: its dome arches over the letters (coral_dark, a coral_deep
+-- inner rim, glow_mid radial canals, the rim lit from the upper left, the
+-- lit nub on top), the coronal band crosses behind them in glow, and its
+-- tentacles hang from the lappets down both sides and through the gaps,
+-- each lit stub running straight into its tentacle (art/QUEUE.md job 40).
+-- The Rs keep a 1 px ring of water and their counters, so they stay whole
+-- and in front. Layered masters (square, jelly, rs; the rs layer the Rs as
+-- drawn before, unchanged), read with --flatten.
 -- Hand-drawn at each size, never scaled: app_icon_16, app_icon (this one),
 -- app_icon_48 and the master app_icon_64 (the .ico's 256 px entry is it at
 -- 4x, nearest). Job 34's single neon R is in git history (to 2026-12-05);
 -- job 30's Spitfin maw is kept as art/pxo/app_icon_maw.pxo.
 -- 32x32, one frame: each R 12x16, the stroke 4 px (rim, two fill, rim), the
--- water cut 1 px, a 1 px square rim.
+-- water cut 1 px, a 1 px square rim; the jelly simplified to one canal a
+-- side and four tentacles.
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/app_icon.pxo is the master copy. This file
--- is derived from it with `lovec art/tool --from-pxo=app_icon` (rows copied
+-- is derived from it with `lovec art/tool --from-pxo=app_icon --flatten` (rows copied
 -- unchanged; only this header and the anim name added). Never run
 -- `--pxo-only=app_icon` or `--pxo-force`.
 return {
@@ -29,35 +40,35 @@ return {
         { name = "icon", frames = {
             {
                 "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
-                ".kjjjjjjjjjjjjjjjjjjjjjjjjjjjjk.",
-                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
-                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
-                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
-                "kjjjjjjjjjjjjjiiiiiiiijjjjjjjjjk",
-                "kjjjjjjjjjjjjiggggggggijjjjjjjjk",
-                "kjjjjjjjjjjjjhgggggggggijjjjjjjk",
-                "kjjjjjjjjjjjjhggghhhhgggijjjjjjk",
-                "kjjjjjjjjjjjjhgghjjjjhgghjjjjjjk",
-                "kjjjjjjjjjjjjjjghjjjjhgghjjjjjjk",
-                "kjjjjjjIIIIIIIIjhjjjjhgghjjjjjjk",
-                "kjjjjjIFFFFFFFFIjiiiiggghjjjjjjk",
-                "kjjjjjGFFFFFFFFFIjgggggghjjjjjjk",
-                "kjjjjjGFFFGGGGFFFIjgggghjjjjjjjk",
-                "kjjjjjGFFGjjjjGFFGjggghjjjjjjjjk",
-                "kjjjjjGFFGjjjjGFFGjgghjjjjjjjjjk",
-                "kjjjjjGFFGjjjjGFFGjhggijjjjjjjjk",
-                "kjjjjjGFFFIIIIFFFGjjhggijjjjjjjk",
-                "kjjjjjGFFFFFFFFFFGjjjhggijjjjjjk",
-                "kjjjjjGFFFFFFFFFGjjjjhhhhjjjjjjk",
-                "kjjjjjGFFFGFFFFGjjjjjjjjjjjjjjjk",
-                "kjjjjjGFFGjGFFGjjjjjjjjjjjjjjjjk",
-                "kjjjjjGFFGjjGFFIjjjjjjjjjjjjjjjk",
-                "kjjjjjGFFGjjjGFFIjjjjjjjjjjjjjjk",
-                "kjjjjjGFFGjjjjGFFIjjjjjjjjjjjjjk",
-                "kjjjjjjGGjjjjjGGGGjjjjjjjjjjjjjk",
-                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
-                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
-                "kjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjk",
+                ".kjjjjjjjjjjjjlmmkjjjjjjjjjjjjk.",
+                "kjjjjjjjjjllllqmmqkkkkjjjjjjjjjk",
+                "kjjjjjjlllppppqllqppppkkkjjjjjjk",
+                "kjjjjllpppqqqjjjjjjjjjjppkkjjjjk",
+                "kjjjlppqqqlqjjiiiiiiiijjqppkjjjk",
+                "kjjlpqqqqlqqjiggggggggijjqppkjjk",
+                "kjlpqqqlqqqqjhgggggggggijjqppkjk",
+                "kjlpqqlqqqqqjhggghhhhgggijqppkjk",
+                "kjkpqlqqqqqqjhgghjjjjhgghjlppkjk",
+                "kjkplqjjjjjjjjjghjjjjhgghjqlpkjk",
+                "kjkmnjjIIIIIIIIjhjjjjhgghjmmmkjk",
+                "kjkppjIFFFFFFFFIjiiiiggghjpppkjk",
+                "kjjkmjGFFFFFFFFFIjgggggghjkmkjjk",
+                "kjjjmjGFFFGGGGFFFIjgggghjjjmjjjk",
+                "kjjjmjGFFGjjjjGFFGjggghjjjjmjjjk",
+                "kjjjmjGFFGjjjjGFFGjgghjjjjjmjjjk",
+                "kjjjmjGFFGjjjjGFFGjhggijjjjmjjjk",
+                "kjjjmjGFFFIIIIFFFGjjhggijjjmjjjk",
+                "kjjljjGFFFFFFFFFFGjjjhggijjjljjk",
+                "kjjljjGFFFFFFFFFGjjljhhhhjjjljjk",
+                "kjjljjGFFFGFFFFGjjjljjjjjjjjljjk",
+                "kjjljjGFFGjGFFGjjjjljjjjjjjjljjk",
+                "kjjjljGFFGjjGFFIjjjjljjjjjjljjjk",
+                "kjjjkjGFFGjjjGFFIjjjkjjjjjjkjjjk",
+                "kjjjkjGFFGjkjjGFFIjjkjjjjjjkjjjk",
+                "kjjjjjjGGjjjjjGGGGjjjkjjjjkjjjjk",
+                "kjjjjkjjjjkjjjjjjjjjjkjjjjkjjjjk",
+                "kjjjjkjjjjkjjjjjjjjjjkjjjjkjjjjk",
+                "kjjjjkjjjjjjjjjjjjjjjjjjjjkjjjjk",
                 ".kjjjjjjjjjjjjjjjjjjjjjjjjjjjjk.",
                 "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
             },

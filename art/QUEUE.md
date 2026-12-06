@@ -467,6 +467,25 @@ with the music. Bosses go further.
      shows only the top of its stem, so it reads as an R by its bowl and
      leg; the front R's dark magenta fill is darker than the back R's
      violet, so the back one catches the eye first.
+   - The jelly behind (2026-12-06, ART5; the owner: "Put the jellyfish
+     enemy behind the two Rs to frame them"): the drone jelly, with job
+     40's attached tentacles, drawn large behind the Rs at 64, 48 and 32 on
+     a new `jelly` layer: its dome arches over the letters (coral_dark, a
+     coral_deep inner rim, glow_mid radial canals, the rim lit from the
+     upper left, the lit nub on top), the coronal band crosses behind them,
+     and its tentacles (8, 6 and 4) hang from the lappets down both sides
+     and through the gaps. The Rs sit on an `rs` layer above it, their
+     pixels unchanged, keeping a 1 px ring of water and their counters
+     (the back R's open counter filled with water so the dome doesn't show
+     through its bowl); the masters are read with `--from-pxo --flatten`.
+     At 16 there's no room behind the Rs, so the jelly is the icon's
+     outline instead: a domed top with the nub and a patch of coral dome,
+     the band, the lappet fringe and four tentacle tips, the Rs redrawn
+     6x7 (2 px strokes, the same colours) side by side with 1 px of water
+     between them. Preview: research/art5-icon/taskbar.png (1x and 4x on
+     #F3F3F3 and #202020, before and after; git-ignored). Weak spots: the
+     16 px Rs are two rows shorter than ART4's; at 32 the dome shows mostly
+     at the upper left.
 
 32. [x] **The studio logo: Ulysses Bloom Studios** (2026-12-05, the owner:
    "a pixel art version of James Joyce with a flower as an eyepatch for the
