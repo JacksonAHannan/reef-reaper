@@ -1,119 +1,66 @@
-# Reef Reaper: handover (2026-12-05)
+# Reef Reaper: handover (2026-12-06, overnight)
 
-This is the state at the end of the 2026-12-05 session, for whoever picks the work up next. PLAN.md is still the task record: its "The road to 1.0" entry has the owner's decisions, and every feature has a dated entry. This file is the shortcut into it.
+This is the state during the night of 2026-12-05 to 06, for whoever picks the work up next. PLAN.md is still the task record: its "The road to 1.0" entry has the owner's decisions, and every feature has a dated entry. The 1.0 team's live record is `research/BOARD.md` (local, git-ignored): its workstreams, merge queue, the owner's answers and the decisions taken overnight under the owner's delegation. The gap list to 1.0 is `research/1.0-readiness.md` (local).
 
 ## Where things stand
 
-- **Repo:** branch `phase-3b-predator` at `b7d4028`. There are 145 local commits since `04855bd`, and none are pushed. Pushes and releases wait for the owner's go-ahead.
-- **Tests:** 1179 pass at HEAD.
-- **Screen walk:**
-  - clean on `8fb2288` and `e1dd56a`, the Tiger and poison reworks;
-  - **not run** on `100e4f1`, `ab5e39d` or `b7d4028` (stopped at the owner's request). Run one first.
-- **Agents:** none running. Pixelorama is still open as PID 78024, started by an art agent.
-- **Working tree:** clean, apart from untracked files that must never be committed: `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, and `.claude/`.
+- **Repo:** branch `phase-3b-predator`; `origin` is at `421c0e8` (the v0.11 playtest build). Everything since is local. Pushes and releases wait for the owner's go-ahead.
+- **Tests:** 1353 pass at `c648921`.
+- **Screen walk:** clean at `c648921`, both all open and `WALK_FRESH=1`.
+- **The owner's delegation (2026-12-05, 22:00):** until the owner is back, agents' questions are decided by the orchestrator's recommendation and logged on the board under "Decided overnight", for the owner to review. Push, tag and release still need the owner.
+- **Working tree:** the art agent's uncommitted card-art edits (`art/`, `assets/`, `cards.lua`) are its own; never stash, reset or commit them. Untracked files that must never be committed: `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, and `.claude/`.
 
 ## The owner's road to 1.0 (their order)
 
-1. **Pacing and balance measurement tools: done.** pacelog.lua records each wave; PaceReport.cmd writes `research/playtest-report.md`.
-2. **Expected features: done.**
-   - Settings in tabs, game speed, erasing progress.
-   - Credits ("Ulysses Bloom") and the studio splash ("Ulysses Bloom Studios").
-   - Full key and pad remapping.
-   - Colour-blind family colours.
-   - A RECORDS tab in the Collection.
-   - Mid-run saves (`runsave.lua`).
-   - F1 cheats gated off in release builds (`build.lua`).
-3. **Audio: done by the sound agent.** Still waiting on the owner:
-   - a listening pass on the 16 new effects and the synthesised drums;
-   - a call on the boss layers' LMMS samples (`research/music-sample-licences.md`, local).
-4. **Content.**
-   - **Built:**
-     - biomes, step A (each depth its own themes and a banner);
-     - the Whale Fall, Sardine Run, Cold Seep and Ghost Net events.
-   - **Buffed:** themed waves are now as big as plain ones (`Waves.PARITY`), and the Conga is buffed.
-   - **Other ideas:** `research/event-brainstorm.md` (local).
-5. **Release package.**
-   - The exe icon is chosen: the neon R, art job 34.
-   - Steam's store and library asset sizes are recorded, checked against Valve's pages: `research/steam-store-assets.md` (local).
-   - No full builds until the owner calls the release.
-   - The owner's decisions: Steam plus Epic; mid-run saves; no F1 in release; full remapping; the credits name "Ulysses Bloom", the studio "Ulysses Bloom Studios"; a pixel-art Joyce logo, already drawn (art job 32).
+1. **Pacing and balance measurement tools: done.** pacelog.lua records each wave and now each choice (`playtest/choices-v1.csv`) and whether cheats were on; PaceReport.cmd writes `research/playtest-report.md` (it doesn't summarise the choices yet).
+2. **Expected features: done** (settings in tabs, game speed, erase, credits and splash, remapping, colour-blind families, RECORDS, mid-run saves, F1 cheats off in release builds).
+3. **Audio: done by the sound agent.** Waiting on the owner: the listening pass and the boss layers' LMMS samples call.
+4. **Content: done for 1.0** (biomes step A, the four events, themed waves and routes, six new fish and their forms, champions, the descent). Two boss reworks (the gulper, the Dread Squid) are drawn and wired but switched off (`Boss.GULPER`, `Boss.DREAD`); whether they ship is the owner's call.
+5. **Release package:** `Package.cmd` builds the store release (cheats off, version 1.0.0-rc.1, the neon R icon and file properties via rcedit, THIRD-PARTY-NOTICES.txt); `Package.cmd playtest` keeps the cheats. Steam: achievements.lua (44) and a platform layer that does nothing without luasteam; integration notes in `research/steam-integration.md` (local). The Steamworks account and app ID are the owner's.
 
-## Done this session (non-art commits, oldest first)
+## Merged on 2026-12-05 and that night (the 1.0 team; details in BOARD.md's merge queue)
 
-| Commit | What |
-|---|---|
-| 6ae82a3 | RECORDS in the Collection; runs saved at every wave and boss fight |
-| e141813 | Biomes; the Whale Fall; the seabed things drawn above the control bar (`fx.floorY`) |
-| cda759b | Saves keep a table used as a key. About 1 checkpoint in 6 had silently failed; a bot sweep showed 39 of 246 failing before, none after |
-| ea683e5 | Level warning lines draw a dash as one rectangle. The worst frames' draws halve; no frame-time regression since 12-04 |
-| 6a46357 | Themed waves as big as plain ones (the owner: "Conga comes in slow and easy to kill with few enemies") |
-| a5f6fcd | The Sardine Run, Cold Seep and Ghost Net |
-| 133622e | Art job 35: the creature's own spawn, lit for the dark depths |
-| 8fb2288, 100e4f1 | The Tiger: grace 0.05 s, one charge, refunds halved, bite at the Spitfin's glob damage (2.4x, gorge x3, 25% execute kept), bite reach capped at 2x base, plain bite width capped at 120°, no dead picks at the caps, gorge echoes twice from Thrashing Jaw II, refund figures on the cards |
-| e1dd56a, ab5e39d | Poison: Venomous only for the Glass Medusa. Each common VENOM card gives other creatures +10% chance a hit poisons; it gives the Medusa +10% poison damage instead |
-| b7d4028 | Card pictures looked up on every drawn `card_hd` sheet (was a fixed 30) |
+- Boss 2's spoils fallback; a keystone pick's reroll deals keystones; boss health by depth; stragglers rule A2; the per-wave budget table (waves of 60-75 s, the level cost to match).
+- The pace log's menu time; unlocks that read old boss ids (a 1.0 blocker); the shop panel; text overlaps; the tides' BRINGS removed and attunement cut; boss pattern tints; Gulper's Bane.
+- Readability: the creature marker, fading its own effects, chitin pips, growing at each molt (hitbox half as much); fish forms using their base fish's poses.
+- New profiles meet systems in steps (milestones.lua; First Giant pays 60 Pearls; Riptide pays a pick reroll before banish opens); the shop declutter; swap rank lines; Abyssal Maw counts as a Maw; the tier ornament on card frames.
+- Text shaping (text.lua, HarfBuzz + SheenBidi through FFI, switch off; `tools/shaping/build.ps1` builds the DLLs); localisation tooling (lang.lua, lang/en.lua, cjkwrap.lua, tools/loc).
+- Achievements and the platform layer; the release build lane; dormant shot-type cards no longer offered; unreadable saves kept aside (RunSave.VERSION 2); the choices log.
 
-The art agents also landed 11 card pictures: job 5, sheets 29 and 30.
+## Running or queued (see BOARD.md for the live state)
+
+- **The main.lua split by screen** (W27, Opus): Part 1 structural in slices, then Part 2, strings into lang.lua and all text through one module. It removes the unused item pick screen. Most UI work waits on it: the Steam Deck fixes (bars at 16:10, large depth badges, controller prompts, pause on the tide and descent screens), the spawn's light in the dark, a photosensitivity line, the language menu, card layout room for translations, the achievements list in RECORDS.
+- **The pace refit at HEAD** (W26), then retuning count thresholds (Devourer, Bottomless, the 50 chain, the 15-minute win) to the longer waves.
+- **QA sweeps** (W28): bot crashes, save round-trips, a long session, the frame benchmark.
+- **Art:** job 4 (cards still wearing borrowed pictures) is in progress; then the Coiler form bodies, the accented Latin and Cyrillic glyphs (A5), Steam capsule proposals (A3), achievement icons (A4), W9's readability sprites.
 
 ## Waiting on the owner
 
-- **A playtest of:** the buffed themed waves, the Whale Fall, the Sardine Run, Cold Seep, Ghost Net, the Tiger rework and the poison rework.
-- **The listening pass** and **the LMMS samples call**, both above.
-- **The go-ahead** to push and release.
-- **Whether to delete the gameplay agent's worktree** at `.claude/worktrees/agent-a9cc83cb209189b55` (branch `worktree-agent-a9cc83cb209189b55`). Its commits are already on the branch as cherry-picks. Its git-ignored `lab/out/` holds the measurement scripts `measure_tiger`, `measure_poison` and `shot`.
-
-## Next steps
-
-1. **Run a screen walk on HEAD** (how-to below). It must print `SCREEN WALK CLEAN`.
-2. **Relaunch an art agent (Opus) at `bile_heart`**, using the brief below.
-3. **The items the owner has not yet picked:**
-   - Steam Deck readiness: 1280x800, controller-only through every screen, legibility on a 7" screen.
-   - Store prep as proposals: page text, an achievements list built from the stats the game keeps, and the files Steam Cloud would sync.
-4. **After the owner's playtest:**
-   - biome step B (a standing feature per depth: PLAN, Phase 4);
-   - more brainstormed events;
-   - art for the seep's bubbles or the net if the code-drawn ones fall short.
-
-## The art agent, where it stopped
-
-**Job 5.** Sheet 29 is full. Sheet 30 (`card_hd_30`) has `plague_heart` on frame 1.
-
-1. **`bile_heart`** (ACID, common):
-   - Draw it on `card_hd_30` frame 2 (index 1); its gem is already drawn.
-   - In icons_items, run `add_frame after=287`; the new icon is frame 289.
-   - Round-trip both sheets with `lovec art/tool --from-pxo=<sheet> --flatten`.
-   - Splice with `splice_sheet.py card_hd_30 216 84 bile_heart` and `splice_sheet.py icons_items 16 16 bile_heart`.
-   - Add a header entry in `art/src/card_hd_30.lua`.
-   - Remove `like = "hydrothermal_vent"` from cards.lua.
-2. **The rest of sheet 30**, on frames 3-10: meltdown, thunderheart, lighthouse, bloom_heart, puppet_heart, ink_heart, tidal_heart, blood_pulse.
-3. **`card_hd_31`:** killing_beat, pearl_heart, clam_heart. Start the sheet with `new_sheet.py`. No code change is needed: the game looks through sheets up to 99.
-
-After job 5, the order is: job 33 (the six new fish's adult and elder forms), job 35, job 34, then job 4.
-
-**Its helpers** are in the session scratchpad: `C:\Users\User\AppData\Local\Temp\claude\ec29f026d20d029c\7135ef0d-3ab6-4ea5-8cc6-78a7ebb4f5fd\scratchpad`. It is temporary and may be cleared.
-- `k42/`: `rr.py` (runs to rows), `view.py` and `crop.py` (previews), `qins.py` (the QUEUE.md blob).
-- `splice_sheet.py`, `new_sheet.py`.
-- `fishmeasure.py`: keep every fish under 0.6.
-
-**Its brief must say:**
-- Hand-draw in Pixelorama through the MCP. Scripts only measure, check, preview, splice and build. Never `--pxo-only` or `--pxo-force`.
-- `lovec art/tool --check`, the build, and the full tests on a scratch copy before every commit; delete the copy after.
-- Commit each card. Stage only its own paths. Commit QUEUE.md as a blob built from HEAD plus its own note.
-- The game-name scan and the "held" scan before each commit.
-- Never touch processes it did not start.
+- A playtest of everything since v0.11 (above), then the outside playtest (5-10 people).
+- The listening pass and the LMMS samples call.
+- Whether the gulper and Dread Squid reworks ship.
+- Steamworks account and app ID; the AI disclosure wording; the store page (draft in `research/store-page-draft.md`, local); Next Fest timing and demo scope; paid native reviewers for the 16 languages; who runs the Steam Deck check for the shaped scripts.
+- The public repo's future (it hands out the game free), and whether the reference photos stay in it.
+- The engine's LGPL libraries: whether to ship a written source offer as well as the notices' links.
+- The go-ahead to push and release.
+- Review of the decisions taken overnight (BOARD.md, "Decided overnight").
 
 ## Known weak spots and loose ends
 
-- **Readability:**
-  - The Cold Seep's columns read only faintly at the Abyss's zoom.
-  - The whale carcass reads small at depth 3.
-  - At wave 6 the Conga's figure-eight brushes the formation's bottom row.
-- **The Tiger's cards:**
-  - The Heavy Pearls guard at the width cap never fires with today's cards: the widest without them is 50° a side, under the 60° cap.
-  - Thrashing Jaw II now bites three times, like III; III only adds its chain bonus.
-- **Mid-run saves:** `RunSave.snapshot` refuses functions and foreign metatables. Any new state must be plain data; tables as keys are fine. `tests/test_runsave.lua` catches a violation.
-- **Bump `RunSave.VERSION`** when a run saved by the build before would not play on rightly in the new one: a state field renamed, removed, reshaped or given a new meaning; a card, creature, boss, theme, tide or mode id renamed or removed; a new field read with no default; or the file format changed. New numbers, new cards and new fields with defaults need no bump. In doubt, bump: a save the build can't read is moved to `run-unreadable-<stamp>.sav` (never deleted) and the title says so once. The full rule is at the top of `runsave.lua`.
-- **A leftover folder:** `scratchpad/savesweep` (16 KB) could not be deleted (a safety check); it is harmless.
+- **Readability:** the Cold Seep's columns read faintly at the Abyss's zoom; the whale carcass reads small at depth 3; at wave 6 the Conga's figure-eight brushes the formation's bottom row.
+- **The Tiger's cards:** the Heavy Pearls guard at the width cap never fires with today's cards; Thrashing Jaw II bites three times like III.
+- **Mid-run saves:** `RunSave.snapshot` refuses functions and foreign metatables; new state must be plain data (tables as keys are fine). Bump `RunSave.VERSION` by the rules in runsave.lua whenever a save from the build before would not play on rightly.
+- **Developer notes** ("PROGRESS ERASED") draw only with F1 on, so a player never sees an erase confirmed (after the split).
+- **Spine Burst** could carry the 12 spit cards with a one-line change, but at several times the triggers: measure in the lab first.
+- **A leftover folder:** `scratchpad/savesweep` (16 KB) could not be deleted; it is harmless.
+
+## Art agent briefs must say
+
+- Hand-draw in Pixelorama through the MCP. Scripts only measure, check, preview, splice and build. Never `--pxo-only` or `--pxo-force`.
+- `lovec art/tool --check`, the build, and the full tests on a scratch copy before every commit; delete the copy after.
+- Commit each card or sprite, staging only its own paths; QUEUE.md as a blob built from HEAD plus its own note.
+- The game-name scan and the "held" scan before each commit.
+- Never touch processes it did not start. Only one art agent at a time (one Pixelorama).
 
 ## Standing rules
 
