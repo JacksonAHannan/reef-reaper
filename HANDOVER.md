@@ -5,10 +5,10 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 ## Where things stand
 
 - **Repo:** branch `phase-3b-predator`; `origin` is at `421c0e8` (the v0.11 playtest build). Everything since is local. Pushes and releases wait for the owner's go-ahead.
-- **Tests:** 1353 pass at `c648921`.
-- **Screen walk:** clean at `c648921`, both all open and `WALK_FRESH=1`.
+- **Tests:** 1402 pass at `355df09` (2026-12-06 morning).
+- **Screen walk:** clean at `5c98f70` (the last change a screen could show), both all open and `WALK_FRESH=1`. Release check: PACKAGE CHECK CLEAN, release and playtest, at `5c98f70`.
 - **The owner's delegation (2026-12-05, 22:00):** until the owner is back, agents' questions are decided by the orchestrator's recommendation and logged on the board under "Decided overnight", for the owner to review. Push, tag and release still need the owner.
-- **Working tree:** the art agent's uncommitted card-art edits (`art/`, `assets/`, `cards.lua`) are its own; never stash, reset or commit them. Untracked files that must never be committed: `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, and `.claude/`.
+- **Working tree:** clean of tracked edits (no art agent is running). Untracked files that must never be committed: `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, and `.claude/`.
 
 ## The owner's road to 1.0 (their order)
 
@@ -26,13 +26,16 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 - New profiles meet systems in steps (milestones.lua; First Giant pays 60 Pearls; Riptide pays a pick reroll before banish opens); the shop declutter; swap rank lines; Abyssal Maw counts as a Maw; the tier ornament on card frames.
 - Text shaping (text.lua, HarfBuzz + SheenBidi through FFI, switch off; `tools/shaping/build.ps1` builds the DLLs); localisation tooling (lang.lua, lang/en.lua, cjkwrap.lua, tools/loc).
 - Achievements and the platform layer; the release build lane; dormant shot-type cards no longer offered; unreadable saves kept aside (RunSave.VERSION 2); the choices log.
+- The pace refit (W26): shop prices by the fish scale and never falling, Pearls 1 per 65 fish, the descent's meat and Meat Shield scaled. The UI fixes (W29): flashing-lights note, large depth badges, pause on the tide and descent screens, letterbox bars, the achievements list in RECORDS.
+- The main.lua split, Part 1 (W27): main.lua from 19,307 lines to about 515, one module per screen; the spawn's light in the dark wired.
+- On 2026-12-06: QA sweeps (W28: no crashes in ~640 bot runs, 931/931 save round-trips, no leak over 42 runs, no frame regression) and its chitin tray fix; the core bead and chitin pips drawn from sprites (W30); PaceReport's choices summary and a release gate that refuses a build needing the shaping libraries without them (W31).
+- Art: every card has its own picture (job 4 done); the Coiler adult and elder bodies; accented Latin and Cyrillic glyphs in all three pixel fonts; the core and chitin pip sprites; all 44 achievement icons (256 px uploads in `research/steam-achievements/`, local); three Steam capsule concepts in `research/steam-capsules/` (local) for the owner to pick.
 
 ## Running or queued (see BOARD.md for the live state)
 
-- **The main.lua split by screen** (W27, Opus): Part 1 structural in slices, then Part 2, strings into lang.lua and all text through one module. It removes the unused item pick screen. Most UI work waits on it: the Steam Deck fixes (bars at 16:10, large depth badges, controller prompts, pause on the tide and descent screens), the spawn's light in the dark, a photosensitivity line, the language menu, card layout room for translations, the achievements list in RECORDS.
-- **The pace refit at HEAD** (W26), then retuning count thresholds (Devourer, Bottomless, the 50 chain, the 15-minute win) to the longer waves.
-- **QA sweeps** (W28): bot crashes, save round-trips, a long session, the frame benchmark.
-- **Art:** job 4 (cards still wearing borrowed pictures) is in progress; then the Coiler form bodies, the accented Latin and Cyrillic glyphs (A5), Steam capsule proposals (A3), achievement icons (A4), W9's readability sprites.
+- **W27 Part 2** (Opus, running): strings into lang/en.lua and all text through one module (Lang.canDraw from the fonts, so the pseudo-language uses the new accents; languages switched through `Text.setLanguage` by name, which the release gate looks for). Also W28's two bugs: HUNT AGAIN after a win skips the new-run reset (the "arena shrunk" report), and CONTINUE then HUNT AGAIN keeps the saved run's old Workshop trees.
+- **After Part 2** (queued on the board): the UI polish lane (the title's depth column overlap, the settings hint on a pad, a Deck glyph family, "Rift Gulper" in Gulper's Bane's text); the language menu and card layout room (L5); the achievement icons beside their names in RECORDS; Fusion Pixel and CJK (L4).
+- **Art waiting on the owner's picks:** the capsule concept before the full Steam set (A3); a look for the Shadow Twin, Husk Pod and the Pounding Heart cue (job 7); ART2's open items (the exe icon's pink bands, the drone thrall's pinkish body, Storm Gut reading as a cloud); redraws of the weakest achievement icons if wanted.
 
 ## Waiting on the owner
 
@@ -44,6 +47,7 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 - The engine's LGPL libraries: whether to ship a written source offer as well as the notices' links.
 - The go-ahead to push and release.
 - Review of the decisions taken overnight (BOARD.md, "Decided overnight").
+- The Steam capsule concept (A, B or C in `research/steam-capsules/`; ART3 recommends C), and whether locked achievement images are drawn or greyed copies.
 
 ## Known weak spots and loose ends
 
