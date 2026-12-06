@@ -313,14 +313,16 @@ local function drawSummaryBody(state, x, y, w, h)
             local ry = top + (i - 1) * 26
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, 0.66))
-            Say.print(r[1], cx, ry + labelDrop)
-            if r[3] then
-                love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-                Say.print(Lang.t("summary.new"), cx + Say.width(fonts.small, r[1]) + 10, ry + labelDrop)
-            end
             -- A value too long for its row falls back to its short form.
             local value = r[2]
             if r[5] and Say.width(fonts.small, r[1]) + 12 + Say.width(fonts.hud, value) > colW then value = r[5] end
+            -- (A translation's longer label, and its NEW tag, are squeezed clear of the value.)
+            local newW = r[3] and (Say.width(fonts.small, Lang.t("summary.new")) + 10) or 0
+            local lk = ui.fitPrintf(r[1], cx, ry + labelDrop, colW - Say.width(fonts.hud, value) - 12 - newW, "left")
+            if r[3] then
+                love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
+                Say.print(Lang.t("summary.new"), cx + Say.width(fonts.small, r[1]) * lk + 10, ry + labelDrop)
+            end
             love.graphics.setFont(fonts.hud)
             love.graphics.setColor(tint(r[4] or (r[3] and AMBER) or IVORY, 1))
             Say.printf(value, cx, ry, colW, "right")
@@ -341,7 +343,7 @@ local function drawSummaryBody(state, x, y, w, h)
     if rest then
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(IVORY, 0.8))
-        Say.printf(rest, x + 30, y + L.restY, w - 60, "center")
+        ui.fitBlock(rest, x + 30, y + L.restY, w - 60, 26, "center")
     end
 
     love.graphics.setFont(fonts.small)
@@ -351,7 +353,7 @@ local function drawSummaryBody(state, x, y, w, h)
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         local names
         for _, name in ipairs(opened) do names = names and Lang.t("list.comma", { head = names, tail = name }) or name end
-        Say.printf(Lang.t("summary.new_creature", { names = Lang.upper(names) }), x, y + L.noteY, w, "center")
+        ui.fitLines(Lang.t("summary.new_creature", { names = Lang.upper(names) }), x + 20, y + L.noteY, w - 40, 2, "center")
     elseif #reached > 0 then
         -- (Its name, then each piece's words take the line so far as {line}.)
         local m = reached[1]
@@ -361,17 +363,17 @@ local function drawSummaryBody(state, x, y, w, h)
         if m.perk then line = Lang.t("summary.milestone.opens", { line = line, what = Lang.upper(Milestones.perkName(m.perk)) }) end
         if #reached > 1 then line = Lang.t("summary.milestone.more", { line = line, n = #reached - 1 }) end
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        Say.printf(line, x, y + L.noteY, w, "center")
+        ui.fitLines(line, x + 20, y + L.noteY, w - 40, 2, "center")
     elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
         love.graphics.setColor(tint(CORAL, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        Say.printf(Lang.t("summary.depth_opened", { depth = Lang.upper(Threat.name(ui.profile.threat)) }),
-            x, y + L.noteY, w, "center")
+        ui.fitLines(Lang.t("summary.depth_opened", { depth = Lang.upper(Threat.name(ui.profile.threat)) }),
+            x + 20, y + L.noteY, w - 40, 2, "center")
     end
 
     if L.nowOpen then                                  -- (a new profile's next step: milestones.lua)
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(MINT, 1))
-        Say.printf(Lang.t("summary.now_open", { what = L.nowOpen }), x, y + L.openY, w, "center")
+        ui.fitLines(Lang.t("summary.now_open", { what = L.nowOpen }), x + 20, y + L.openY, w - 40, 2, "center")
     end
 
     -- The buttons: hunt again, dive deeper (a won run), or back to the title
@@ -385,14 +387,14 @@ local function drawSummaryBody(state, x, y, w, h)
         ui.button(focused and "focus" or "normal", bx, by, bw, bh)
         love.graphics.setFont(fonts.hud)
         if focused and ready then
-            ui.heading(b[1], bx, by + ui.SUMMARY_BTN.labelY, bw, IVORY, AMBER, 2)
+            ui.heading(b[1], bx + 8, by + ui.SUMMARY_BTN.labelY, bw - 16, IVORY, AMBER, 2)
         else
             love.graphics.setColor(tint(IVORY, ready and 0.85 or 0.6))
-            Say.printf(b[1], bx, by + ui.SUMMARY_BTN.labelY, bw, "center")
+            ui.fitPrintf(b[1], bx + 8, by + ui.SUMMARY_BTN.labelY, bw - 16, "center")
         end
         love.graphics.setFont(fonts.small)
         love.graphics.setColor(tint(AMBER, ready and 0.9 or 0.6))
-        Say.printf(b[2], bx, by + ui.SUMMARY_BTN.keyY, bw, "center")
+        ui.fitPrintf(b[2], bx + 8, by + ui.SUMMARY_BTN.keyY, bw - 16, "center")
         if focused then ui.lumenRim(bx + bw / 2, by + bh / 2, bw, bh, 1) end
     end
 end

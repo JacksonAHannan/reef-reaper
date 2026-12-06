@@ -33,7 +33,7 @@ function ui.drawTideCard(id, x, y, w, h, focused)
     ui.button(focused and "focus" or "normal", x, y, w, h)
     ui.drawOrb(ramp, math.floor(x + w / 2 - 7.5), y + 20)
     love.graphics.setFont(fonts.mid)
-    ui.shadowPrintf(ui.TIDES.name(id), x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
+    ui.shadowFit(ui.TIDES.name(id), x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
     love.graphics.rectangle("fill", x + 24, y + 94, w - 48, 3)
     for _, r in ipairs({ { Lang.t("tide.card.danger"), ui.TIDES.danger(id), CORAL, 112 },
@@ -43,7 +43,7 @@ function ui.drawTideCard(id, x, y, w, h, focused)
         Say.printf(r[1], x + 18, y + r[4], w - 36, "center")
         love.graphics.setFont(fonts.body)
         love.graphics.setColor(tint(IVORY, 0.88))
-        Say.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
+        ui.fitBlock(r[2], x + 18, y + r[4] + 26, w - 36, ((r[4] == 112) and 222 or (h - 12)) - r[4] - 26 - 4, "center")   -- (a long translation squeezes, never into the next heading)
     end
 end
 
@@ -110,7 +110,7 @@ function ui.drawDescentCard(id, x, y, w, h, focused, d)
     ui.button(focused and "focus" or "normal", x, y, w, h)
     ui.drawOrb(ramp, math.floor(x + w / 2 - 7.5), y + 20)
     love.graphics.setFont(fonts.mid)
-    ui.shadowPrintf(Descent.name(id), x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
+    ui.shadowFit(Descent.name(id), x + 10, y + 50 + (fonts.pixel and 3 or 0), w - 20, "center", ramp[3], 1)
     love.graphics.setColor(RULE[1], RULE[2], RULE[3], 1)
     love.graphics.rectangle("fill", x + 24, y + 94, w - 48, 3)
     local pic = 0
@@ -127,7 +127,7 @@ function ui.drawDescentCard(id, x, y, w, h, focused, d)
         Say.printf(r[1], x + 18, y + r[4], w - 36, "center")
         love.graphics.setFont(fonts.body)
         love.graphics.setColor(tint(IVORY, 0.88))
-        Say.printf(r[2], x + 18, y + r[4] + 26, w - 36, "center")
+        ui.fitBlock(r[2], x + 18, y + r[4] + 26, w - 36, ((r[4] == 112 + pic) and (222 + pic) or (h - 12)) - r[4] - 26 - 4, "center")
     end
 end
 
