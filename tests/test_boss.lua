@@ -1065,13 +1065,14 @@ return {
     end,
 
     -- (The owner, 2026-12-05: main.lua's pattern tints were keyed by retired
-    -- bosses, so the three depth bosses fired plain magenta.)
+    -- bosses, so the three depth bosses fired plain magenta. The tints are
+    -- fx_shots.lua's now.)
     ["every depth's boss tints its pattern shots its depth's colour"] = function(t)
-        local f = assert(io.open(repoRoot() .. "/main.lua", "r"))
+        local f = assert(io.open(repoRoot() .. "/fx_shots.lua", "r"))
         local src = f:read("*a")
         f:close()
         local expr = src:match("\nfx%.PAT_TINT = ([^\r\n]+)")
-        t.ok(expr, "main.lua sets fx.PAT_TINT")
+        t.ok(expr, "fx_shots.lua sets fx.PAT_TINT")
         local make = assert(loadstring("return " .. expr))
         setfenv(make, { Boss = Boss, hex = function(s) return s end, fx = { EMBER = "ember" } })
         local tint = make()
