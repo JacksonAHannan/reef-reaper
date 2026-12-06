@@ -15,6 +15,8 @@
 --   lovec lab pace [mid|bare|strong] [procs] [threat]   the waves' lengths at the table
 --                                  (at Threat 5 unless given: the table's own fish; 0 is
 --                                  the base game's 0.70 of them, threat.lua fishFactor)
+--   lovec lab beginner [beginner|practised] [seeds] [threat]   a new profile's first
+--                                  run, mortal, to the first boss (lab/beginner.lua)
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -613,6 +615,93 @@ function Step.pace(mode, procs, threat)
     write("pace-fit.json", J.encode({ target = target, tries = tries }))
     print("\nthe fitted table (paste into waves.lua):")
     print(tableLine(best.tbl))
+end
+
+-- The beginner yardstick (lab/beginner.lua): a new profile's first run at
+-- Threat 0, mortal, through the real game to the first boss's fall.
+--   lovec lab beginner [beginner|practised|<react>,<lapse>,<bite>] [seeds] [threat]
+-- Each creature a new profile can pick (LAB_CREATURE=<id> for one), seeds
+-- 1..seeds. Prints each run and, per wave, the medians and means.
+function Step.beginner(skill, seeds, threat)
+    local Bg, Save, Swarm = require("beginner"), require("save"), require("swarm")
+    Swarm.reinforce, Swarm.directSwarm = M.REAL.reinforce, M.REAL.directSwarm   -- (whole waves: the real swarm)
+    skill, seeds, threat = skill or "beginner", tonumber(seeds) or 6, tonumber(threat) or 0
+    local list = {}
+    if os.getenv("LAB_CREATURE") then
+        list[1] = os.getenv("LAB_CREATURE")
+    else
+        local open = Creatures.unlocked(Save.defaults())
+        for _, c in ipairs(Creatures.ORDER) do if open[c] then list[#list + 1] = c end end
+    end
+    local function median(t)
+        if #t == 0 then return 0 end
+        table.sort(t)
+        local n = #t
+        return (n % 2 == 1) and t[(n + 1) / 2] or (t[n / 2] + t[n / 2 + 1]) / 2
+    end
+    local all = {}
+    print(string.format("beginner yardstick: skill %s (react %.2f s, lapse %.2f), Threat %d, %d seeds",
+        skill, Bg.skill(skill).react, Bg.skill(skill).lapse, threat, seeds))
+    for _, c in ipairs(list) do
+        local runs = {}
+        for s = 1, seeds do
+            local r = Bg.run(c, s, skill, threat)
+            runs[#runs + 1] = r
+            local parts = {}
+            for w = 1, 4 do
+                local x = r.waves[w]
+                parts[#parts + 1] = x and string.format("w%d %3.0fs %2dh/%2dc", w, x.time, x.hits, x.cracks) or ("w" .. w .. "   -")
+            end
+            local bs = r.boss.reached and string.format("boss %3.0fs %2dh %s", r.boss.time, r.boss.hits, r.boss.won and "WON" or "lost") or "boss -"
+            print(string.format("  %-12s seed %2d: %-5s wave %d  %s  %s  %s", c, s, r.result, r.wave,
+                table.concat(parts, "  "), bs, r.cause))
+        end
+        all[c] = runs
+        local function summary(label, rs)
+            print(string.format("  %s:", label))
+            for w = 1, 4 do
+                local times, hits, cracks, rescues, shards, began, cleared, dashes, themes = {}, 0, 0, 0, 0, 0, 0, 0, {}
+                for _, r in ipairs(rs) do
+                    local x = r.waves[w]
+                    if x then
+                        began = began + 1
+                        if x.done then cleared = cleared + 1; times[#times + 1] = x.time end
+                        hits, cracks, rescues, shards = hits + x.hits, cracks + x.cracks, rescues + x.rescues, shards + x.shards
+                        dashes = dashes + (x.dashes or 0) / math.max(1, x.time)
+                        themes[x.theme or "plain"] = (themes[x.theme or "plain"] or 0) + 1
+                    end
+                end
+                local n = math.max(1, began)
+                local th = {}
+                for k, v in pairs(themes) do th[#th + 1] = k .. " " .. v end
+                table.sort(th)
+                print(string.format("    wave %d: began %d/%d, cleared %d, median %.0f s, hits %.1f, chitin lost %.1f, rescues %.1f, shards %.1f, dashes %.2f/s (a run that began it; %s)",
+                    w, began, #rs, cleared, median(times), hits / n, cracks / n, rescues / n, shards / n, dashes / n, table.concat(th, ", ")))
+            end
+            local reached, won, times, hits = 0, 0, {}, 0
+            for _, r in ipairs(rs) do
+                if r.boss.reached then
+                    reached, hits = reached + 1, hits + r.boss.hits
+                    if r.boss.won then won = won + 1; times[#times + 1] = r.boss.time end
+                end
+            end
+            print(string.format("    boss 1: reached %d/%d, won %d, median fight %.0f s, hits %.1f", reached, #rs, won,
+                median(times), hits / math.max(1, reached)))
+            local causes, order = {}, {}
+            for _, r in ipairs(rs) do
+                for k, n in pairs(r.causes or {}) do
+                    if not causes[k] then causes[k] = 0; order[#order + 1] = k end
+                    causes[k] = causes[k] + n
+                end
+            end
+            table.sort(order, function(x, y) return causes[x] > causes[y] end)
+            local parts = {}
+            for _, k in ipairs(order) do parts[#parts + 1] = string.format("%s %.1f", k, causes[k] / #rs) end
+            print("    what reached it (a run, dodged or not): " .. table.concat(parts, ", "))
+        end
+        summary(c, runs)
+    end
+    write("beginner-" .. skill:gsub("[^%w]", "_") .. ".json", J.encode(all))
 end
 
 function love.load(args)
