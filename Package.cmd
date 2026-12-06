@@ -2,8 +2,9 @@
 rem Reef Reaper -- build the playtest downloads from the last commit.
 rem   dist\reef-reaper.love           the game for any OS with LOVE 11.5
 rem   dist\ReefReaper-windows.zip     unzip and run ReefReaper.exe (no install)
-rem Only committed files go in (git archive of HEAD): the root .lua files and
-rem assets\. Commit first; uncommitted changes are left out on purpose.
+rem Only committed files go in (git archive of HEAD): the root .lua files,
+rem lang\*.lua and assets\. Commit first; uncommitted changes are left out on
+rem purpose.
 setlocal
 cd /d "%~dp0"
 set RT=runtime\love-11.5-win64
@@ -14,7 +15,7 @@ if not exist "%RT%\love.exe" (
 if exist dist rmdir /s /q dist
 mkdir dist\ReefReaper || exit /b 1
 
-git archive --format=zip -o dist\reef-reaper.love HEAD ":(glob)*.lua" assets || exit /b 1
+git archive --format=zip -o dist\reef-reaper.love HEAD ":(glob)*.lua" ":(glob)lang/*.lua" assets || exit /b 1
 
 rem A fused build: love.exe with the game appended runs the game directly.
 copy /b "%RT%\love.exe" + dist\reef-reaper.love dist\ReefReaper\ReefReaper.exe >nul || exit /b 1

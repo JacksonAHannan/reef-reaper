@@ -149,7 +149,7 @@ After job 5, the order is: job 33 (the six new fish's adult and elder forms), jo
 
 - **Tests:** `git archive HEAD | tar -x -C $S`, copy your changed files over it, then `runtime/love-11.5-win64/lovec.exe $S/tests`. To test exactly what is staged, use `git archive $(git write-tree)` instead. Delete `$S` afterwards.
 - **Screen walk:**
-  1. `git archive HEAD ":(glob)*.lua" assets` into `$W`.
+  1. `git archive HEAD ":(glob)*.lua" ":(glob)lang/*.lua" assets` into `$W`.
   2. In `$W`: `mv main.lua gamemain.lua`, `rm conf.lua`, and copy in `tools/walk/*.lua`.
   3. Add `t.modules.joystick = false` to that conf.lua.
   4. Run `WALK_SEEDS=1 lovec $W > $W.out` in the background. It takes 15-25 min.

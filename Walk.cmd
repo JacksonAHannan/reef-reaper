@@ -20,7 +20,7 @@ if not exist "%RT%\lovec.exe" (
 set W=%TEMP%\reef-reaper-walk
 if exist "%W%" rmdir /s /q "%W%"
 mkdir "%W%" || exit /b 1
-git archive --format=tar -o "%W%\game.tar" HEAD ":(glob)*.lua" assets || exit /b 1
+git archive --format=tar -o "%W%\game.tar" HEAD ":(glob)*.lua" ":(glob)lang/*.lua" assets || exit /b 1
 tar -xf "%W%\game.tar" -C "%W%" || exit /b 1
 del "%W%\game.tar"
 move /y "%W%\main.lua" "%W%\gamemain.lua" >nul || exit /b 1
