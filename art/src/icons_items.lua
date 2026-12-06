@@ -224,6 +224,7 @@
 --   shell_banner     a nacre pennant with a pearl, a pearl on its pin
 --   Job 4's last cards (frames 301 on, 2026-12-05), each its own picture at last:
 --   stonefish_gaze   a violet slit eye hooded in warty rust-and-amber skin
+--   fever_sight      a bloodshot eye, a magenta-ringed dilated pupil, heat rising
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/icons_items.pxo is the master copy. This
 -- file is derived from it with `lovec art/tool --from-pxo=icons_items` (rows
 -- copied unchanged; only this header, the names list and the particles flag
@@ -330,6 +331,7 @@ return {
             "pearl_heart",
             "clam_heart",
             "stonefish_gaze",
+            "fever_sight",
         }, frames = {
             {
                 "................",
@@ -5747,6 +5749,24 @@ return {
                 "...uuquuuuqquu..",
                 ".....uuuuuuuu...",
                 "................",
+                "................",
+            },
+            {
+                "....r...r...r...",
+                ".....r.r.....r..",
+                "....s...s...s...",
+                "......67786.....",
+                "....677888866...",
+                "...67888888r65..",
+                "..68888ggg88655.",
+                "..6888ghGhg8655.",
+                "..688gG700Gg655.",
+                "..6r8gG000Gg655.",
+                "..588iG000Gg555.",
+                "..5888ihGhg8555.",
+                "...5888igg8555..",
+                "....55888r555...",
+                "......55555.....",
                 "................",
             },
         } },

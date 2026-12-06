@@ -1239,6 +1239,15 @@ with the music. Bosses go further.
      the plate's right half is empty water; the stone crusts are small at
      1:1; the eye reads as a monster's eye more
      than a stonefish's (no mouth or fins).
+   - Progress (2026-12-05): **fever_sight done** (`card_hd_31` frame 5,
+     `icons_items` frame 302, its `art =` removed; the commit that adds
+     this line). A fevered eye bulges in the dish, bloodshot, its violet
+     iris flushed magenta round a dilated pupil, three violet veins lit
+     for the three poisoned fish round it (a two-spot bream, a mullet, a
+     cardinalfish), heat shimmering up over the rim. Icon: the bloodshot
+     eye, its magenta-ringed pupil, heat rising. Its fish measure 0.34.
+     Weakest: the heat strands are thin single pixels; the eye sits
+     inside the ring (only the heat breaks the rim); the welts are small.
 5. [ ] **Card pictures for the new cards** (the item expansion, 2026-11-30:
    two more cards for every family in every body part, 126 cards, landing
    part by part: cards.lua `MORE`). The same as job 4, for each new card

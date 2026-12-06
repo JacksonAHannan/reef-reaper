@@ -3109,6 +3109,20 @@ rebuilding the item set, so it may be redesigned.
     The skin in the frame's cool greys reads as a metal ball and merges
     with the ring; dithered single-pixel mottling reads as fur: warm
     ramp, broad shading and a few distinct warts read as a stonefish.
+    fever_sight (an eyeball 35 px across bulging in the dish on the
+    emblem layer, shaded as a ball lit from the upper left: `ivory`
+    highlight, `bone_warm`, `haze` and `steel` to the right, `slate` at
+    the lower rim; bloodshot with 1-px `coral_mid` veins wiggling in from
+    the rim; a violet iris 17 px across, ringed `violet_dark`, with
+    `violet_light` low on the left, a ring of `magenta_mid` round a
+    dilated void pupil for the fever, an `ivory` glint; three
+    `violet_dark` veins with `violet` tips, one toward each poisoned fish;
+    heat shimmer on the light layer, three 1-px strands rising over the
+    rim, `coral` at the eye to `coral_mid` and `coral_dark` at the top;
+    three poisoned fish, each with venom welts (a `violet_light` head in a
+    `violet` cross on `violet_dark`) and violet wisps rising: a two-spot
+    bream 39x16 on the left, a mullet 31x11 with dashed stripes on the
+    right, a big-eyed cardinalfish 17x8 low between them).
   - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown

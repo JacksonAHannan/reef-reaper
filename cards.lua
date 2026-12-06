@@ -617,7 +617,6 @@ Cards.DEFS = {
     },
     fever_sight = {
         name = "Fever Sight", part = "EYES", family = "VENOM", rarity = "common",
-        art = "bloodlust",                     -- (its pictures, borrowed until its own are drawn)
         requires = "poison",
         text = {
             "+10% damage for each poisoned fish in the water, up to +80%.",
