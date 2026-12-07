@@ -77,7 +77,7 @@ return {
 
     ["a husk knows the wait it is in: 1 s, then III's 2 s"] = function(t)
         local g = with("husk_pod", 3)
-        g.shields = math.max(0, (g.shields or 1) - 1)
+        require("health").take(g, 10)
         Traits.onCrack(g)
         local h = g.cardfx.husks[1]
         t.ok(h, "a crack leaves a husk")
@@ -86,7 +86,7 @@ return {
         t.eq(h.wait, CardFx.H.husk.again, "the second wait")
         t.near(h.t, CardFx.H.husk.again - 0.05, 0.05)
         local g1 = with("husk_pod", 1)
-        g1.shields = math.max(0, (g1.shields or 1) - 1)
+        require("health").take(g1, 10)
         Traits.onCrack(g1)
         t.eq(g1.cardfx.husks[1].wait, CardFx.H.husk.delay)
     end,

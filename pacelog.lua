@@ -20,8 +20,9 @@
 --   wait    seconds the water stood thin while fish were still to come:
 --           waiting on spawns
 --   kills, maxGap (the longest stretch without a kill, s)
---   layers  chitin layers lost (a fatal hit too); passes, hits met while
---           untouchable; hits, what cost a layer (cause -> n)
+--   layers  hits taken, on the chitin or the health (a fatal hit too; the
+--           name kept from the chitin layers before W52, health.lua);
+--           passes, hits met while untouchable; hits, what hit it (cause -> n)
 --   dashes, dealt (damage dealt, overkill left out), mended (health the
 --   Wrasses mended), blocked (globs glanced off shells), warded (damage the
 --   Bellshells' wards took away), latched (seconds slowed by Latchers),
@@ -146,11 +147,13 @@ function PaceLog.kill(state, a)
     if a and a.champion and a.paceT0 then w.champ = w.time - a.paceT0 end
 end
 
--- What reached the creature (game.lua logHit's outcome and cause).
+-- What reached the creature (game.lua logHit's outcome and cause). A hit
+-- taken: on the chitin, through it to the health, on the health alone, fatal.
+local TAKEN = { ["cracked chitin"] = true, ["chitin+health"] = true, health = true, fatal = true }
 function PaceLog.hit(state, outcome, cause)
     local w = cur(state)
     if not w then return end
-    if outcome == "cracked chitin" or outcome == "fatal" then
+    if TAKEN[outcome] then
         w.layers = w.layers + 1
         local c = cause and (tostring(cause.kind) .. (cause.who and (":" .. tostring(cause.who)) or "")) or "?"
         w.hits[c] = (w.hits[c] or 0) + 1

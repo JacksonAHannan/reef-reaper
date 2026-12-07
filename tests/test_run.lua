@@ -105,7 +105,7 @@ return {
         g:update(DT, { moveX = 1, dash = true })
         H.run(g, Game.DASH_TIME)
         t.ok(not H.contains(g.aliens, a), "bitten")
-        t.eq(g.shields, g.stats.shieldMax, "a bite costs no chitin")
+        t.eq(g.chitin, g.stats.chitinMax, "a bite costs no chitin"); t.eq(g.hp, g.stats.hpMax)
         t.eq(g.mode, "playing")
     end,
 
@@ -234,35 +234,36 @@ return {
         t.eq(next(g.upgrades), nil)
     end,
 
-    ["new chitin layers arrive filled"] = function(t)
+    ["new chitin arrives grown"] = function(t)
         -- (Ported to the new cards at the phase D cleanup.)
         local g = H.toDraft(H.started(1), { "quill_trail" })
         g:draftPick(1)
-        local base = g.stats.shieldMax
-        t.eq(g.shields, base)
-        H.calmTide(g)                            -- (at full chitin: Calm Waters pays Pearls, mends nothing)
-        g.shields = 0
+        local base = g.stats.chitinMax
+        t.eq(g.chitin, base)
+        H.calmTide(g)                            -- (at full health: Calm Waters pays Pearls, heals nothing)
+        g.chitin, g.chitinWait = 0, 1e9         -- (none regrowing meanwhile)
         H.toDraft(g, { "bone_shards" })
         g:draftPick(1)
-        -- Two Shell cards: Living Reef (Shell rank 2) adds a layer of its own.
-        t.eq(g.stats.shieldMax, base + 1); t.eq(g.shields, 1, "only the new layer is filled")
+        -- Two Shell cards: Living Reef (Shell rank 2) adds chitin of its own.
+        local LAYER = require("health").LAYER
+        t.eq(g.stats.chitinMax, base + LAYER); t.eq(g.chitin, LAYER, "only the new chitin is grown")
     end,
 
     -- Skipping a level's pick mends a missing layer (the owner, 2026-11-30);
-    -- it no longer pays Pearls.
-    ["skipping a level's pick mends a chitin layer, and takes no stat buff"] = function(t)
+    -- it no longer pays Pearls. Since W52 it heals (health.lua HEAL).
+    ["skipping a level's pick heals, and takes no stat buff"] = function(t)
         local g = H.toDraft(H.started(1), nil, 3)
-        g.shields = g.stats.shieldMax - 1
+        g.hp = g.stats.hpMax - 5
         t.eq(g:skipReward(), "chitin")
         t.ok(g:draftSkip())
         t.eq(next(g.statBuffs or {}), nil, "no stat buff")
-        t.eq(g.shields, g.stats.shieldMax, "one layer back")
+        t.eq(g.hp, g.stats.hpMax, "healed, never past the most")
         t.eq(g.levelsBanked, 2, "for one level")
         t.eq(g.mode, "draft", "the next banked level is still a pick")
         t.ok(H.hasEvent(g, "shieldup"))
-        t.eq(g:skipReward(), nil, "now whole: no mend")
+        t.eq(g:skipReward(), nil, "now whole: no heal")
         g:draftSkip()
-        t.eq(g.shields, g.stats.shieldMax, "never past the maximum")
+        t.eq(g.hp, g.stats.hpMax, "never past the most")
         t.eq(g.run.bonusPearls, nil, "skips pay no Pearls")
     end,
 
@@ -277,10 +278,10 @@ return {
     ["a boss pick's skip pays nothing"] = function(t)
         local g = H.toDraft(H.started(1), nil, 0)
         g.draft = { kind = "boss", offers = { "heavy_rounds" }, variants = {}, tiers = {} }
-        g.shields = 0
+        g.hp = 40
         t.eq(g:skipReward(), nil)
         g:draftSkip()
-        t.eq(g.shields, 0)
+        t.eq(g.hp, 40)
     end,
 
     ["banish: the card leaves the run's pool and a new one takes its place"] = function(t)
@@ -425,7 +426,7 @@ return {
         g:update(DT, {})
         t.ok(g.meat >= 1, "eaten meat is counted")
         local p = g.player
-        g.shields, g.bombCharge = 0, 0
+        H.lastHit(g); g.bombCharge = 0
         H.shootPlayer(g); p.invulnerable, p.dashSafe = 0, 0
         g:update(DT, {})
         t.eq(g.mode, "gameover"); t.eq(g.run.result, "dead"); t.eq(g.run.wavesCleared, 0)

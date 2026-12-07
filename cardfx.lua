@@ -233,8 +233,8 @@ function CardFx.mods(state)
     -- Ink Sac: you stay untouchable longer after a crack.
     local es = tier(state, "evasive")
     if es > 0 then out[#out + 1] = { stat = "invulnTime", add = CardFx.H.inksac.safe[es] } end
-    -- Nautilus Eye II: one more chitin layer.
-    if tier(state, "nautilus_eye") >= 2 then out[#out + 1] = { stat = "shieldMax", add = 1 } end
+    -- Nautilus Eye II: one more chitin layer's worth (health.lua Health.LAYER).
+    if tier(state, "nautilus_eye") >= 2 then out[#out + 1] = { stat = "chitinMax", add = require("health").LAYER } end
     -- Skewer: your attack passes through every fish.
     if tier(state, "skewer") > 0 then
         out[#out + 1] = { stat = "globPierce", add = 1000 }
@@ -1244,7 +1244,7 @@ end
 function CardFx.damageMul(state)
     local n = tier(state, "nautilus_eye")
     if n == 0 then return 1 end
-    local layers = (state.shields or 0) + (n >= 3 and (state.shellCharges or 0) or 0)
+    local layers = require("health").layers(state) + (n >= 3 and (state.shellCharges or 0) or 0)   -- (10 chitin a layer)
     return 1 + CardFx.E.nautilus.per * layers
 end
 
@@ -1690,13 +1690,14 @@ local function later(state, t, fn)
 end
 
 -- Fevered Hide: how many stacks one poisoning adds, and for how long
--- (game.lua Game.poison): doubled while a layer is missing, tripled at III
--- with none left; II and III's last 6 s.
-local function missing(state) return (state.shields or 0) < ((state.stats and state.stats.shieldMax) or 1) end
+-- (game.lua Game.poison): doubled below full health (W52: it was while a
+-- chitin layer was missing), tripled at III below half (it was with none
+-- left); II and III's last 6 s.
+local function missing(state) return require("health").wounded(state) end
 function CardFx.poisonStacks(state)
     local n = tier(state, "fevered_hide")
     if n == 0 or not missing(state) then return 1 end
-    if n >= 3 and (state.shields or 0) == 0 then return CardFx.H.fevered.bare end
+    if n >= 3 and require("health").low(state) then return CardFx.H.fevered.bare end
     return CardFx.H.fevered.mul[n]
 end
 function CardFx.poisonTime(state, base)
@@ -1805,7 +1806,7 @@ function CardFx.crackCards(state)
 end
 
 -- You cracked (traits.lua onCrack): the crack cards, and Nacre Bulwark's
--- regrowth (once a wave).
+-- heal (once a wave).
 function CardFx.onCrack(state)
     require("cardfx2").onCrack(state)                           -- the expansion's Hide
     CardFx.coralCrack(state)                           -- Coral Heart (the Heart)
@@ -1817,17 +1818,16 @@ function CardFx.onCrack(state)
     end
 end
 
--- A fish killed (CardFx.onKill): Last Stand III's layer; Blood Oath III's
--- refund.
+-- A fish killed (CardFx.onKill): Last Stand III's heal (below half health,
+-- W52: it was a layer with none left); Blood Oath III's refund.
 function CardFx.hideKill(state, a, bite)
     local cf = CardFx.state(state)
-    if tier(state, "last_stand") >= 3 and (state.shields or 0) == 0 and cf.standWave ~= state.wave then
+    local Health = require("health")
+    if tier(state, "last_stand") >= 3 and Health.low(state) and cf.standWave ~= state.wave then
         cf.standKills = (cf.standKills or 0) + 1
         if cf.standKills >= CardFx.H.stand.kills then
             cf.standKills, cf.standWave = 0, state.wave
-            state.shields = state.shields + 1
-            local x, y = api().playerCenter(state)
-            api().emit(state, "shieldup", x, y, { shields = state.shields })
+            api().heal(state, Health.HEAL)
         end
     end
     if bite and cf.oathUntil and (state.run and state.run.time or 0) <= cf.oathUntil then
@@ -1836,7 +1836,8 @@ function CardFx.hideKill(state, a, bite)
 end
 
 -- Each tick: the crack cards' later pulses, the husks, the ghost, Nacre
--- Bulwark's regrowth.
+-- Bulwark's heal (W52: it regrew the cracked layer; the chitin regrows on
+-- its own now, so it heals Health.HEAL below full health).
 function CardFx.hideTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
@@ -1876,10 +1877,8 @@ function CardFx.hideTick(state, dt)
         cf.bulwarkT = cf.bulwarkT - dt
         if cf.bulwarkT <= 0 then
             cf.bulwarkT = nil
-            if (state.shields or 0) < state.stats.shieldMax then
-                state.shields = state.shields + 1
-                local x, y = A.playerCenter(state)
-                A.emit(state, "shieldup", x, y, { shields = state.shields })
+            if require("health").wounded(state) then
+                A.heal(state, require("health").HEAL)
                 if tier(state, "nacre_bulwark") >= 3 then          -- III: the crack cards again
                     require("arsenal").onCrack(state)
                     CardFx.crackCards(state)
@@ -1965,11 +1964,12 @@ function CardFx.sporeRing(state)
     for i = before + 1, #state.bullets do state.bullets[i].ring = cf.ringN end
 end
 
--- A crack (CardFx.onCrack): the coral layer is the one that goes; III
--- throws spines.
+-- A crack (CardFx.onCrack): the coral layer is the one that goes (a spare
+-- layer taking the hit: game.lua hurtPlayer's state.spareTook); III throws
+-- spines.
 function CardFx.coralCrack(state)
     local cf = state.cardfx
-    if not (cf and cf.coral) then return end
+    if not (cf and cf.coral and state.spareTook) then return end
     cf.coral = nil
     if tier(state, "coral_heart") >= 3 and state.arsenal then
         state.arsenal.ring = state.arsenal.ring + CardFx.P.coral.spines
@@ -2016,13 +2016,14 @@ function CardFx.heartTick(state, dt)
         cf.beatUntil, cf.beatPaid = now + P.beat.window, false
         A.emit(state, "beat", px, py)
     end
-    -- Coral Heart: a coral layer over you, one at a time.
+    -- Coral Heart: a coral layer over you, one at a time: a spare layer
+    -- over the chitin that takes a hit whole (health.lua).
     n = tier(state, "coral_heart")
     local cf = state.cardfx
     if n > 0 and not (cf and cf.coral) and every(state, "coral_heart", P.coral.every[n], dt) then
         CardFx.state(state).coral = true
-        state.shields = (state.shields or 0) + 1
-        A.emit(state, "shieldup", px, py, { shields = state.shields })
+        state.spare = (state.spare or 0) + 1
+        A.emit(state, "shieldup", px, py, { spare = state.spare })
     end
 end
 
@@ -2063,11 +2064,12 @@ function CardFx.chainSteps(state, chain)
     return chain
 end
 
--- Thornback: whether a fish that rams you dies without cracking you (game.lua
--- stepWorld's ram check); III throws spines from it.
+-- Thornback: whether a fish that rams you dies without hurting you (game.lua
+-- stepWorld's ram check), with K.thorn.layers[n] layers' worth of chitin (10
+-- a layer: health.lua Health.layers); III throws spines from it.
 function CardFx.thornback(state, a)
     local n = tier(state, "thornback")
-    if n == 0 or (state.shields or 0) < CardFx.K.thorn.layers[n] then return false end
+    if n == 0 or require("health").layers(state) < CardFx.K.thorn.layers[n] then return false end
     if n >= 3 then
         local A, K = api(), CardFx.K.thorn
         local speed = state.stats.bulletSpeed
@@ -2119,10 +2121,8 @@ function CardFx.crestKill(state, a)
         state.chain = (state.chain or 0) + K.jaw.chain
     end
     if tier(state, "endless_hunger") >= 3 and (state.chain or 0) > 0 and state.chain % K.hunger.layerEvery == 0
-       and (state.shields or 0) < state.stats.shieldMax then
-        state.shields = state.shields + 1
-        local x, y = A.playerCenter(state)
-        A.emit(state, "shieldup", x, y, { shields = state.shields })
+       and require("health").wounded(state) then
+        A.heal(state, require("health").HEAL)
     end
 end
 

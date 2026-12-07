@@ -262,7 +262,7 @@ function StatBuffs.mods(state)
         out[#out + 1] = { stat = "shellSize", mul = 1 + 0.20 * n("nacre") }
     end
     if n("gulp") > 0 then out[#out + 1] = { stat = "biteReach", mul = 1 + 0.20 * n("gulp") } end
-    if n("shell") > 0 then out[#out + 1] = { stat = "shieldMax", add = n("shell") } end
+    if n("shell") > 0 then out[#out + 1] = { stat = "chitinMax", add = n("shell") * require("health").LAYER } end   -- (a layer: 10 chitin)
     if n("hungrier") > 0 then
         out[#out + 1] = { stat = "meatMult", mul = 1 + 0.10 * math.min(StatBuffs.HUNGRIER_CAP, n("hungrier")) }
     end

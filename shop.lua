@@ -167,6 +167,11 @@ end
 function Shop.open(state)
     state.mode = "shop"
     state.shop = { rerolls = 0, offers = {}, variants = {}, tiers = {}, gifts = {}, molt = state.shopSlots }
+    -- Between waves the creature heals a share of its most health (W52, the
+    -- owner's pick, 2026-12-07: health.lua Health.SHOP_HEAL; no full heal,
+    -- and meat heals nothing). (Not at a boss's spoils: Shop.openSpoils.)
+    local H = require("health")
+    state.shop.healed = B.heal and B.heal(state, H.hpMax(state) * H.SHOP_HEAL) or 0
     Shop.deal(state)
     state.shop.tides = require("tides").offer(state.draftRng)   -- the next wave's water: how you leave
     -- (before a themed wave: each water's theme, once routes are open)

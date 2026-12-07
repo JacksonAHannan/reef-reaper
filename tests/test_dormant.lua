@@ -75,7 +75,7 @@ local function run(water, creature, shot, card)
     for _, b in ipairs(g.bullets) do
         if b.owner == "player" then mine = mine + 1 else theirs = theirs + 1 end
     end
-    out[#out + 1] = mine .. " " .. theirs .. " " .. tostring(g.shellCharges) .. " " .. tostring(g.shields) .. " " .. walls .. " " .. flight
+    out[#out + 1] = mine .. " " .. theirs .. " " .. tostring(g.shellCharges) .. " " .. tostring(g.hp) .. "/" .. tostring(g.chitin) .. " " .. walls .. " " .. flight
     for _, a in ipairs(fish) do
         out[#out + 1] = string.format("%.3f,%s,%s,%s,%s,%.1f,%.1f", a.hp, tostring(a.venomStacks), tostring(a.corrode),
             tostring((a.para or 0) > 0), tostring(a.bleed ~= nil), a.cx, a.cy)

@@ -185,6 +185,7 @@ local function beatBoss(hurt, setup)
     if hurt then
         g.player.invulnerable = 0
         g.bullets = {}
+        if hurt ~= "chitin" then g.chitin, g.chitinWait = 0, 1e9 end   -- (else the chitin soaks it whole: health.lua)
         H.shootPlayer(g)
         g:update(DT, {})
     end
@@ -379,11 +380,14 @@ variant.spread = 1
         t.ok(g.run.fused.caustic_rot)
     end,
 
-    ["a boss beaten with no layer lost is flawless; hit once, or under god mode, it is not"] = function(t)
+    ["a boss beaten with no health lost is flawless; hurt once, or under god mode, it is not"] = function(t)
         local g, b = beatBoss(false)
         t.ok(g.run.flawless[b.kind], "untouched")
+        local s, sb = beatBoss("chitin")
+        t.ok(s.chitin < s.stats.chitinMax and s.hp == s.stats.hpMax, "the chitin took the shot whole")
+        t.ok(not sb.cracked and s.run.flawless[sb.kind], "a hit the chitin soaks is still flawless")
         local h, c = beatBoss(true)
-        t.ok(c.cracked, "the shot reached it")
+        t.ok(c.cracked, "the shot reached its health")
         t.ok(not (h.run.flawless and h.run.flawless[c.kind]))
         local d, e = beatBoss(false, function(g2) g2.devGod = true end)
         t.ok(not (d.run.flawless and d.run.flawless[e.kind]), "the cheat earns none")

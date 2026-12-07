@@ -93,9 +93,9 @@ return {
             return g
         end
         local g = fresh()
-        g.shields, g.purse = 1, 10
+        g.hp, g.chitin, g.purse = 20, 0, 10
         Descent.apply(g, "whalefall")
-        t.eq(g.shields, g.stats.shieldMax, "every layer mended")
+        t.eq(g.hp, g.stats.hpMax, "healed whole"); t.eq(g.chitin, g.stats.chitinMax, "the chitin grown back")
         t.eq(g.purse, 10 + Descent.meat("whalefall", 2, g.threat), "a feast of meat, by the depth left")
         g = fresh()
         Descent.apply(g, "nursery")
@@ -106,10 +106,10 @@ return {
         t.eq(g.purse, purse + Descent.meat("wreck", 2, g.threat), "a hoard")
         t.eq(g.descentElites, Descent.WRECK_ELITES, "two more elites for the next wave")
         g = fresh()
-        g.shields = 2
+        g.hp = 80
         local rr, bb = g.rerolls, g.banishes or 0
         Descent.apply(g, "shrine")
-        t.eq(g.shields, 1, "a layer cracked")
+        t.eq(g.hp, 80 - Descent.SHRINE_HP, "health paid")
         t.eq(g.rerolls, rr + 3); t.eq(g.banishes, bb + 1)
         g = fresh()
         local pearls = g.run.bonusPearls or 0
@@ -159,16 +159,16 @@ return {
         t.eq(g.descentElites, nil, "spent")
     end,
 
-    ["the Bone Shrine is offered only with a layer to spare"] = function(t)
+    ["the Bone Shrine is offered only with health to spare"] = function(t)
         for seed = 1, 30 do
             local g = H.started(1)
-            g.shields = 1
-            for _, id in ipairs(Descent.offer(g, RNG.new(seed))) do t.ok(id ~= "shrine", "one layer: no shrine") end
+            g.hp = Descent.SHRINE_HP + Descent.SHRINE_LEFT
+            for _, id in ipairs(Descent.offer(g, RNG.new(seed))) do t.ok(id ~= "shrine", "30 health: no shrine") end
         end
         local any = false
         for seed = 1, 30 do
             local g = H.started(1)
-            g.shields = 3
+            g.hp = g.stats.hpMax
             for _, id in ipairs(Descent.offer(g, RNG.new(seed))) do any = any or id == "shrine" end
         end
         t.ok(any, "with layers to spare, sometimes")

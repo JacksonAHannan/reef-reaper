@@ -231,7 +231,7 @@ function Fuse.onKill(state, a, bite)
     if D.glow_brood and (a.para or 0) > 0 then
         require("cardfx").spores(state, a.cx, a.cy, 1, "glow_brood")
     end
-    if D.ironjaw and bite == "dash" and state.shields >= state.stats.shieldMax then
+    if D.ironjaw and bite == "dash" and require("health").whole(state) then
         require("cardfx2").loadShell(state, a.cx, a.cy)
     end
 end
@@ -239,7 +239,7 @@ end
 -- How much harder a dash bite hits (game.lua dashBite): Ironjaw.
 function Fuse.biteMul(state)
     if not (state.duos and state.duos.ironjaw) then return 1 end
-    return 1 + Fuse.N.ironjaw * (state.shields or 0)
+    return 1 + Fuse.N.ironjaw * require("health").layers(state)   -- (a layer: 10 chitin)
 end
 
 -- A dash ended at (x, y), from (fx, fy) (cardfx.lua dashEnd): Razor Wake's

@@ -82,7 +82,7 @@ return {
         local a = H.settle(g)[1]
         a.type = "diver"
         local p = g.player
-        g.shields = 0
+        H.lastHit(g)
         a.state, a.wps, a.wp, a.speed = "diving", { { p.x, 900 } }, 1, 100
         a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
@@ -93,15 +93,15 @@ return {
         t.eq(Game.causeCode(g.run.cause), "ram:diver")
     end,
 
-    ["a hit that only cracks a layer is remembered, not yet a cause"] = function(t)
+    ["a hit that only hurts is remembered, not yet a cause"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields = 1
+        g.hp, g.chitin = 50, 0
         local p = g.player
         g.bullets[#g.bullets + 1] = { x = p.x, y = p.y, w = 9, h = 9, owner = "alien", vx = 0, vy = 0,
             kind = "bolt", from = "sniper" }
         g:update(DT, {})
-        t.eq(g.mode, "playing"); t.eq(g.shields, 0)
+        t.eq(g.mode, "playing"); t.ok(g.hp < 50 and g.hp > 0, "hurt, alive")
         t.eq(Game.causeText(g.lastHit), "a Loosejaw's bolt")
         t.eq(g.run.cause, nil, "the run has no cause while it lives")
     end,
@@ -148,7 +148,8 @@ return {
 
     ["touching a charging boss is the charge"] = function(t)
         local g = atBoss(4, { "bloom", "shellwarden", "tidemother" })      -- (a part boss's charge)
-        g.player.invulnerable, g.player.dashSafe, g.shields = 0, 0, 0
+        g.player.invulnerable, g.player.dashSafe = 0, 0
+        H.lastHit(g)
         local p, b = g.player, g.boss
         b.lunge = { kind = "charge", t = 0, stage = "tell", tell = 10, burst = 8, speed = 1,
             x0 = b.cx, y0 = b.cy, x1 = b.cx, y1 = b.cy }       -- still telling: it holds where it is

@@ -79,19 +79,20 @@ return {
         t.eq(Traits.damageMul(g), 1)
     end,
 
-    ["Leech Barb: 40 meat regrows a layer, once a wave"] = function(t)
+    ["Leech Barb: 40 meat heals, once a wave"] = function(t)
+        local HEAL = require("health").HEAL
         local g = run("spitfin", {}, { "leech_barb" })
-        g.shields = 0
+        g.hp = 50
         Traits.onEat(g, 39)
-        t.eq(g.shields, 0)
+        t.eq(g.hp, 50)
         Traits.onEat(g, 1)
-        t.eq(g.shields, 1)
-        g.shields = 0
+        t.eq(g.hp, 50 + HEAL)
+        g.hp = 50
         Traits.onEat(g, 80)
-        t.eq(g.shields, 0, "once a wave")
+        t.eq(g.hp, 50, "once a wave")
         Traits.onWaveStart(g)
         Traits.onEat(g, 40)
-        t.eq(g.shields, 1)
+        t.eq(g.hp, 50 + HEAL)
     end,
 
     ["Barracuda Fang: three bites in one dash give it back"] = function(t)
@@ -128,7 +129,7 @@ return {
                 g:keypressed("return")
                 for _ = 1, 6 do H.give(g, newMuts[r:random(#newMuts)], r:random(1, 5)) end
                 for _ = 1, 6 do H.giveItem(g, Pool.ORDER[r:random(#Pool.ORDER)]) end
-                g.shields, g.bombCharges = 9, 3
+                g.spare, g.bombCharges = 9, 3
                 local ok, err = pcall(function()
                     for step = 1, 8 * 120 do
                         g.player.invulnerable = 1

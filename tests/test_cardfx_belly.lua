@@ -240,13 +240,13 @@ return {
         end)
     end,
 
-    ["Shrapnel Bones: 3 splinters (4 from II); III one more a chitin layer"] = function(t)
+    ["Shrapnel Bones: 3 splinters (4 from II); III one more each 10 chitin"] = function(t)
         belly(function()
             local g = with("shrapnel_bones", 3)
-            g.shields = 2
+            g.chitin, g.spare = 20, 0
             dies(g, fish(g, 300, 200, 1))
             local q = g.arsenal.shrapnel[#g.arsenal.shrapnel]
-            t.eq(q.n, 6, "4 and 2 layers")
+            t.eq(q.n, 6, "4 and 2 for 20 chitin")
         end)
     end,
 
@@ -271,17 +271,20 @@ return {
         end)
     end,
 
-    ["Leech Barb: 40 meat regrows a layer (30 from II, and III); III grows a spare at full chitin"] = function(t)
+    ["Leech Barb: 40 meat heals (30 from II, and III); III grows a spare layer at full health"] = function(t)
         belly(function()
             t.eq(Traits.LEECH_MEAT[3], 30)
             local g = with("leech_barb", 3)
-            g.shields = g.stats.shieldMax
+            g.hp, g.spare = g.stats.hpMax, 0
             Traits.onEat(g, 30)
-            t.eq(g.shields, g.stats.shieldMax + 1, "a spare layer")
+            t.eq(g.spare, 1, "a spare layer")
             local g2 = with("leech_barb", 2)
-            g2.shields = g2.stats.shieldMax
+            g2.hp, g2.spare = g2.stats.hpMax, 0
             Traits.onEat(g2, 30)
-            t.eq(g2.shields, g2.stats.shieldMax, "II: none at full")
+            t.eq(g2.spare, 0, "II: none at full")
+            g2.hp = 50
+            Traits.onEat(g2, 30)
+            t.eq(g2.hp, 50 + require("health").HEAL, "II: heals below full")
         end)
     end,
 

@@ -133,7 +133,7 @@ function Traits.mods(state)
     -- dash").
     local fins = require("body").grown(state, "FINS")
     if fins > 0 then out[#out + 1] = { stat = "dashCharges", add = fins } end
-    if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "shieldMax", add = 1 } end   -- Living Reef
+    if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "chitinMax", add = require("health").LAYER } end   -- Living Reef
     if Traits.rank(state, "SHELL", 4) then out[#out + 1] = { stat = "shellMax", add = 1 } end    -- Coral Crown
     local C = require("crestfx")                                                                  -- (a banner's numbers)
     if Traits.rank(state, "LIGHT", 2) then out[#out + 1] = { stat = "lureCount", add = C.num(state, "LIGHT", 2, "lures", 1) } end    -- Abyssal Lantern
@@ -298,13 +298,19 @@ function Traits.onEat(state, n)
     require("cardfx").onEat(state, n)                    -- Blood Meal III (the new card)
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
-        -- Leech Barb III (the new card): at full chitin, a spare layer instead.
-        local spare = tier(state, "leech_barb") >= 3 and state.shields == state.stats.shieldMax
-        if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and (state.shields < state.stats.shieldMax or spare) then
+        -- It heals (W52: it regrew a layer); Leech Barb III (the new card): at
+        -- full health, a spare layer over the chitin instead (health.lua).
+        local Health = require("health")
+        local spare = tier(state, "leech_barb") >= 3 and not Health.wounded(state)
+        if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and (Health.wounded(state) or spare) then
             t.leechMeat, t.leechUsed = 0, true
-            state.shields = state.shields + 1
-            local x, y = api.playerCenter(state)
-            api.emit(state, "shieldup", x, y, { shields = state.shields })
+            if spare then
+                state.spare = (state.spare or 0) + 1
+                local x, y = api.playerCenter(state)
+                api.emit(state, "shieldup", x, y, { spare = state.spare })
+            else
+                api.heal(state, Health.HEAL)
+            end
         end
     end
 end
@@ -783,8 +789,8 @@ function Traits.seaPool(state, pool)
     pool.corrode = (pool.corrode or 0) + require("crestfx").num(state, "ACID", 6, "seaCorrode", 1)
 end
 
--- A shell loaded (game.lua addShell): Coral Crown (Shell 4) regrows a chitin
--- layer every 5th, once a wave.
+-- A shell loaded (game.lua addShell): Coral Crown (Shell 4) heals (it regrew
+-- a chitin layer before W52) every 5th, once a wave, below full health.
 Traits.CROWN_EVERY = 5
 function Traits.onShellLoaded(state)
     require("graftfx").shellLoaded(state)                     -- (the Deepshell's Nacre Bell rebuilds)
@@ -794,12 +800,10 @@ function Traits.onShellLoaded(state)
     local C = require("crestfx")                                         -- (the Shell Banner: every 4th, twice)
     local every = C.num(state, "SHELL", 4, "crownEvery", Traits.CROWN_EVERY)
     local times = C.num(state, "SHELL", 4, "crownTimes", 1)
-    if t.shellsLoaded % every == 0 and not t.crownUsed and state.shields < state.stats.shieldMax then
+    if t.shellsLoaded % every == 0 and not t.crownUsed and require("health").wounded(state) then
         t.crownN = (t.crownN or 0) + 1
         t.crownUsed = t.crownN >= times
-        state.shields = state.shields + 1
-        local x, y = api.playerCenter(state)
-        api.emit(state, "shieldup", x, y, { shields = state.shields })
+        api.heal(state, require("health").HEAL)
     end
 end
 
@@ -808,7 +812,8 @@ function Traits.bossBiteMul(state)
     return Traits.rank(state, "BLOOD", 6) and require("crestfx").num(state, "BLOOD", 6, "apexBoss", Traits.APEX_BOSS) or 1
 end
 
--- A chitin layer cracked: Living Reef stuns the fish around you.
+-- The chitin cracked (a hit it took any of: health.lua): Living Reef stuns
+-- the fish around you.
 function Traits.onCrack(state)
     Arsenal.onCrack(state)                               -- Spined Hide
     require("cardfx").onCrack(state)                     -- the Hide cards, Pilot Fish III (cardfx.lua)

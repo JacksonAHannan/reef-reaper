@@ -32,12 +32,12 @@ local function pellet(g, gap)
     local _, y = mid(g)
     return { x = p.x + p.w + gap, y = y - 4.5, w = 9, h = 9, owner = "alien", kind = "pellet", vx = 0, vy = 0, from = "drone" }
 end
--- True when one tick of g with thing in place costs a layer.
+-- True when one tick of g with thing in place hurts it (chitin or health).
 local function costs(g, place)
-    local before = g.shields
+    local before = g.hp + g.chitin
     place(g)
     g:update(DT, {})
-    return g.shields < before
+    return g.hp + g.chitin < before - 1e-6
 end
 
 -- main.lua and its screens read as text: drawing runs only in the game.
@@ -279,35 +279,41 @@ return {
         t.near(Clarity.onScreen(1.44), 1.21, 1e-6, "the second: 21%")
     end,
 
-    ["the pips: faint at rest, lit by a hit with the lost layer flashing, then faint again"] = function(t)
+    ["the bars: faint at rest, lit and flashing on a hit, lit by a heal, then faint again"] = function(t)
         local P = Clarity.newPips()
-        Clarity.stepPips(P, 1 / 60, 3, 3)
-        t.near(Clarity.pipAlpha(P, 3, 3), Clarity.REST_A, 1e-9, "faint at rest")
-        t.eq(Clarity.pipKind(P, 3, 3, 0, 1), "full")
-        Clarity.stepPips(P, 1 / 60, 2, 3)
-        t.eq(P.crackAt, 3, "the third layer cracked")
-        t.near(Clarity.pipAlpha(P, 2, 3), 1, 1e-9, "the row lit")
+        Clarity.stepPips(P, 1 / 60, 20, 100)
+        t.near(Clarity.pipAlpha(P, 100, 100), Clarity.REST_A, 1e-9, "faint at rest")
+        t.eq(Clarity.flashOn(P, 0, 1), false, "no flash at rest")
+        Clarity.stepPips(P, 1 / 60, 5, 100)
+        t.near(P.crack, Clarity.CRACK - 1 / 60, 1e-9, "the chitin cracked: the flash runs")
+        t.near(Clarity.pipAlpha(P, 100, 100), 1, 1e-9, "the bars lit")
         local seen = {}
-        for i = 0, 15 do seen[Clarity.pipKind(P, 3, 2, i / 32, 1)] = true end
-        t.ok(seen.crack and seen.empty, "the cracked layer flashes")
-        t.eq(Clarity.pipKind(P, 3, 2, 1 / 32, 0), "crack", "reduced flashes: steady")
-        t.eq(Clarity.pipKind(P, 2, 2, 0, 1), "full", "the others stay whole")
-        for _ = 1, math.ceil(Clarity.ALERT * 60) + 1 do Clarity.stepPips(P, 1 / 60, 2, 3) end
-        t.eq(Clarity.pipKind(P, 3, 2, 0, 1), "empty", "the flash ran out")
-        t.near(Clarity.pipAlpha(P, 2, 3), Clarity.REST_A, 1e-9, "faint again")
-        Clarity.stepPips(P, 1 / 60, 3, 3)
-        t.ok(Clarity.pipAlpha(P, 3, 3) > Clarity.REST_A, "a mend lights it too")
-        t.eq(P.crackAt, nil, "and cracks nothing")
+        for i = 0, 15 do seen[Clarity.flashOn(P, i / 32, 1)] = true end
+        t.ok(seen[true] and seen[false], "the hit flashes")
+        t.eq(Clarity.flashOn(P, 1 / 32, 0), true, "reduced flashes: steady")
+        for _ = 1, math.ceil(Clarity.ALERT * 60) + 1 do Clarity.stepPips(P, 1 / 60, 5, 100) end
+        t.eq(Clarity.flashOn(P, 0, 1), false, "the flash ran out")
+        t.near(Clarity.pipAlpha(P, 100, 100), Clarity.REST_A, 1e-9, "faint again")
+        Clarity.stepPips(P, 1 / 60, 15, 100)
+        t.near(Clarity.pipAlpha(P, 100, 100), Clarity.REST_A, 1e-9, "the chitin regrowing lights nothing")
+        Clarity.stepPips(P, 1 / 60, 15, 80)
+        t.ok(P.crack > 0, "a hit to the health flashes too")
+        for _ = 1, math.ceil(Clarity.ALERT * 60) + 1 do Clarity.stepPips(P, 1 / 60, 15, 80) end
+        Clarity.stepPips(P, 1 / 60, 15, 100)
+        t.ok(Clarity.pipAlpha(P, 100, 100) > Clarity.REST_A, "a heal lights them")
+        t.eq(P.crack, 0, "and flashes nothing")
     end,
 
-    ["low chitin is never faint: the last of several, and none left"] = function(t)
+    ["low health is never faint: below half, and critical"] = function(t)
         local P = Clarity.newPips()
-        Clarity.stepPips(P, 5, 1, 3)
-        t.eq(Clarity.low(1, 3), 1); t.eq(Clarity.low(0, 3), 2); t.eq(Clarity.low(2, 3), 0)
-        t.eq(Clarity.low(1, 1), 0, "one of one is the creature's whole shell, not low")
-        t.eq(Clarity.low(0, 0), 0, "no chitin to show")
-        t.near(Clarity.pipAlpha(P, 1, 3), 1, 1e-9, "the last layer: lit")
-        t.near(Clarity.pipAlpha(P, 0, 3), 1, 1e-9, "none left: lit")
+        Clarity.stepPips(P, 5, 20, 100)
+        t.eq(Clarity.low(100, 100), 0); t.eq(Clarity.low(51, 100), 0)
+        t.eq(Clarity.low(50, 100), 1, "half: low (Health.LOW)"); t.eq(Clarity.low(26, 100), 1)
+        t.eq(Clarity.low(25, 100), 2, "a quarter: critical (Health.CRITICAL)"); t.eq(Clarity.low(0, 100), 2)
+        t.eq(Clarity.low(0, 0), 0, "no health to show")
+        t.near(Clarity.pipAlpha(P, 40, 100), 1, 1e-9, "low: lit")
+        t.near(Clarity.pipAlpha(P, 10, 100), 1, 1e-9, "critical: lit")
+        t.near(Clarity.pipAlpha(P, 60, 100), Clarity.REST_A, 1e-9, "above half: faint at rest")
     end,
 
     -- The drawn core and pips (art job 38): where they go, which anim, which crack frame.
@@ -322,51 +328,21 @@ return {
         end
     end,
 
-    ["the pips' row is centred, a pip and one art pixel apart, its bottom row on the line"] = function(t)
-        for _, v in ipairs({ 1, 1.44 }) do
+    ["the bars are centred, the chitin's one art pixel over the health's, their bottom on the line"] = function(t)
+        for _, v in ipairs({ 1, 1.2, 1.44 }) do
             local k = 3 * v
-            for _, max in ipairs({ 1, 2, 3, 5 }) do
-                local x1, y1 = Clarity.pipPlace(1, max, k, 200, 80)
-                local xn = Clarity.pipPlace(max, max, k, 200, 80)
-                t.eq(y1, math.floor(80 - 6 * k + 0.5), "bottom row on the line")
-                t.near(((x1 + 5 * k / 2) + (xn + 5 * k / 2)) / 2, 200, 0.5 + 1e-9, "centred")
-                if max > 1 then
-                    local x2 = Clarity.pipPlace(2, max, k, 200, 80)
-                    t.near(x2 - x1, 6 * k, 1 + 1e-9, "pitch: 5 art px and a gap of one")
-                end
-            end
+            local x, hy, chy, w, hh, ch = Clarity.barPlace(k, 200.3, 80)
+            t.eq(w, math.floor(Clarity.BAR_W * k + 0.5), "BAR_W art px wide")
+            t.near(x + w / 2, 200.3, 0.5 + 1e-9, "centred")
+            t.eq(hy + hh, 80, "the health bar's bottom on the line")
+            t.eq(hh, math.floor(Clarity.HP_H * k + 0.5)); t.eq(ch, math.floor(Clarity.CHITIN_H * k + 0.5))
+            t.eq(hy - (chy + ch), math.floor(k + 0.5), "an art pixel apart")
+            for _, n in ipairs({ x, hy, chy, w, hh, ch }) do t.eq(n, math.floor(n), "whole world units") end
         end
-    end,
-
-    ["each pip kind picks its anim; none left turns the sockets coral"] = function(t)
-        t.eq(Clarity.pipAnim("full", 0), "full"); t.eq(Clarity.pipAnim("full", 1), "full")
-        t.eq(Clarity.pipAnim("empty", 0), "empty"); t.eq(Clarity.pipAnim("empty", 1), "empty")
-        t.eq(Clarity.pipAnim("empty", 2), "empty_low")
-        t.eq(Clarity.pipAnim("crack", 0), "crack"); t.eq(Clarity.pipAnim("crack", 2), "crack")
-    end,
-
-    ["the crack plays its three frames over CRACK, clamped, from the pips' own timer"] = function(t)
-        t.near(Clarity.CRACK / Clarity.CRACK_FRAMES, 0.3, 1e-9, "300 ms a frame, as the sprite's")
-        local P = Clarity.newPips()
-        Clarity.stepPips(P, 1 / 60, 3, 3)
-        Clarity.stepPips(P, 1 / 60, 2, 3)                 -- (a layer lost: the crack starts)
-        t.eq(Clarity.crackFrame(P), 1, "the flash")
-        local seen = {}
-        for _ = 1, 70 do
-            Clarity.stepPips(P, 1 / 60, 2, 3)
-            if P.crack > 0 then seen[Clarity.crackFrame(P)] = true end
-        end
-        t.ok(seen[1] and seen[2] and seen[3], "all three frames play")
-        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK }), 1)
-        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK - 0.31 }), 2)
-        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK - 0.61 }), 3)
-        t.eq(Clarity.crackFrame({ crack = 0.0001 }), 3, "the end holds the last")
-        t.eq(Clarity.crackFrame({ crack = 0 }), 3)
-        t.eq(Clarity.crackFrame({ crack = Clarity.CRACK + 1 }), 1, "clamped below")
     end,
 
     -- (Drawing runs only in the game, so the code is read: the sprites, and the rectangles as the fallback.)
-    ["the core and the pips are drawn from their sprites, the rectangles kept as the fallback"] = function(t)
+    ["the core is drawn from its sprite, the rectangles kept as the fallback; the bars are rectangles"] = function(t)
         local src = mainSource(t)
         local marker = src:match("function fx%.drawCreatureMarker.-\nend")
         t.ok(marker, "drawCreatureMarker found")
@@ -377,11 +353,9 @@ return {
         t.ok(marker:find("fx.MARK_RIM", 1, true), "the rim is still drawn from the rig's mesh")
         local pips = src:match("function fx%.drawChitinPips.-\nend")
         t.ok(pips, "drawChitinPips found")
-        t.ok(pips:find('fx.readabilityArt("chitin_pips", { "full", "empty", "crack", "empty_low" })', 1, true), "the pips' sprite")
-        t.ok(pips:find("Clarity.pipPlace(", 1, true) and pips:find("Clarity.pipAnim(", 1, true)
-            and pips:find("Clarity.crackFrame(P)", 1, true), "placed and picked by Clarity")
-        local art, fb = pips:find("if art then", 1, true), pips:find('love.graphics.rectangle("fill", x - rim', 1, true)
-        t.ok(art and fb and art < fb, "the rectangles follow, for a missing sprite")
+        t.ok(pips:find("Clarity.barPlace(k, cx, bottom)", 1, true), "the bars placed by Clarity")
+        t.ok(pips:find("Clarity.flashOn(P, t, fx.flickerK())", 1, true), "the hit's flash from Clarity, steady when reduced")
+        t.ok(pips:find("state.hp", 1, true) and pips:find("state.chitin", 1, true), "health and chitin both drawn")
         local helper = src:match("function fx%.readabilityArt.-\nend")
         t.ok(helper and helper:find("if not e then return nil end", 1, true), "a missing entity gives nil")
         t.ok(helper:find("not (e.anims[a] and e.anims[a].quads[1])", 1, true), "and so does a missing anim")

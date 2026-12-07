@@ -330,17 +330,19 @@ return {
         t.eq(g.run.bosses, 1)
     end,
 
-    ["touching the boss costs a shield; a dash through it bites instead"] = function(t)
+    ["touching the boss costs a strike's damage; a dash through it bites instead"] = function(t)
         local g = atBoss(4)
         local b = arrived(g)
         local arm = b.parts.arm_l
         local x, y, w, h = Boss.box(b, arm)
         local p = g.player
         g.player.invulnerable = 0
-        local shields = g.shields
+        local Health = require("health")
+        local before = g.hp + g.chitin
         p.x, p.y = x + w / 2 - p.w / 2, y + h / 2 - p.h / 2
         g:update(DT, {})
-        t.eq(g.shields, shields - 1, "a shield lost")
+        t.near(before - (g.hp + g.chitin), Health.damageFor(g, { kind = "boss" }), 1e-6, "a strike's damage (health.lua)")
+        t.ok(Health.damageFor(g, { kind = "boss" }) > Health.damageFor(g, { kind = "boss", shot = true }), "harder than its shot")
 
         local g2 = atBoss(4)
         local b2 = arrived(g2)
@@ -462,14 +464,14 @@ return {
         local p = g.player
         p.invulnerable = 0
         p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
-        local shields = g.shields
+        local life = H.life(g)
         g:update(DT, { moveY = -1, dash = true })
         H.run(g, 0.06, {})
         t.near(arm.max - arm.hp, g.stats.damage * Game.BOSS.BITE_DAMAGE, 1e-6, "bitten once")
         t.ok(H.hasEvent(g, "rebound") or p.rebound or p.dashDirY > 0, "bouncing back")
         H.run(g, 0.6, {})
         t.near(arm.max - arm.hp, g.stats.damage * Game.BOSS.BITE_DAMAGE, 1e-6, "no second bite on the way out")
-        t.eq(g.shields, shields, "no chitin lost")
+        t.eq(H.life(g), life, "no chitin lost")
         t.eq(Boss.hitTest(b, p.x, p.y, p.w, p.h), nil, "it ended clear of the boss")
         t.ok(p.y > y + h, "below the arm")
     end,

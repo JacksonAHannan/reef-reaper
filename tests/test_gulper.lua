@@ -239,13 +239,14 @@ return {
         local b = g.boss
         t.eq(b.rig, Gulper, "the gulper")
         b.entering, b.cy = 0, b.targetY
-        g.shields = 3
+        H.whole(g)
         local p = g.player
         p.invulnerable, p.dashSafe, p.dashTimer = 0, 0, 0
-        local layers = g.shields
+        local life = H.life(g)
+        local heavy = require("health").damageFor(g, { kind = "boss", move = "swallow" })
         t.ok(g.bossCtx.swallow("engulf"), "swallowed")
         b.swallow = { t = 0, bites = 0 }
-        t.eq(g.shields, layers - 1, "a layer for the swallow")
+        t.near(H.life(g), life - heavy, 1e-6, "a heavy blow for the swallow")
         g.dashCharges = 3
         local hp0 = b.parts.maw.hp
         for _ = 1, 3 do
@@ -258,7 +259,7 @@ return {
         t.ok(p.invulnerable > 0, "a moment untouchable")
     end,
 
-    ["in a run: not out in time, digested: spat out, another layer"] = function(t)
+    ["in a run: not out in time, digested: spat out, another heavy blow"] = function(t)
         local g = H.startAtWave(8, 3, "spitfin")
         H.switched({ GULPER = true }, function()
             g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
@@ -266,15 +267,18 @@ return {
         end)
         local b = g.boss
         b.entering, b.cy = 0, b.targetY
-        g.shields = 3
+        H.whole(g)
         local p = g.player
         p.invulnerable, p.dashSafe, p.dashTimer = 0, 0, 0
+        local life = H.life(g)
+        local heavy = require("health").damageFor(g, { kind = "boss", move = "digest" })
         t.ok(g.bossCtx.swallow("engulf"), "swallowed")
         b.swallow = { t = 0, bites = 0 }
         g.dashCharges = 0
         H.run(g, Gulper.T.swallow.digest + 0.3, {})
         t.ok(not g.swallowed, "out")
-        t.eq(g.shields, 1, "two layers in all")
+        t.near(H.life(g), life - 2 * heavy, 1e-6, "two heavy blows in all")
+        t.eq(g.mode, "playing", "and still alive")
     end,
 
     ["in a run: a dash through the snap is untouchable (and a close dodge)"] = function(t)

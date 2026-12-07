@@ -60,10 +60,12 @@ return {
         PaceLog.hit(s, "cracked chitin", { kind = "ram", who = "diver" })
         PaceLog.hit(s, "cracked chitin", { kind = "ram", who = "diver" })
         PaceLog.hit(s, "fatal", { kind = "shot", who = "sniper" })
+        PaceLog.hit(s, "chitin+health", { kind = "shot", who = "drone" })   -- (W52: through the chitin)
+        PaceLog.hit(s, "health", { kind = "shot", who = "drone" })          -- (on the health alone)
         PaceLog.hit(s, "untouchable: dashing", { kind = "shot", who = "drone" })
         PaceLog.hit(s, "the graft's bell", { kind = "shot", who = "drone" })
         local w = s.run.paceCur
-        t.eq(w.layers, 3)
+        t.eq(w.layers, 5, "every hit taken, wherever it landed")
         t.eq(w.passes, 1)
         t.eq(w.hits["ram:diver"], 2)
         t.eq(w.hits["shot:sniper"], 1)

@@ -333,6 +333,7 @@ local function handleEvent(e)
         Effects.spawn(x, y, 18, VOID, 120, 4, -30)
         Sound.play("ink_whoosh", 1, fx.panX(x))
     elseif kind == "shieldup" then
+        if e.heal then fx.hpFlash = 1 end                      -- (a heal: the HUD's health bar lights)
         Sound.play("shieldup")
         Effects.addSprite("scrap_sparkle", "sparkle", x, y)
         Effects.spawn(x, y, 14, MINT, 160, 3)
@@ -719,6 +720,7 @@ local function handleEvent(e)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
         Effects.spawn(x, y, 3, GORE.blood, 90, 2, 80)
     elseif kind == "shieldbreak" then
+        if (e.hurt or 0) > 0 then fx.hpFlash = 1 end           -- (health lost: the HUD's health bar flashes)
         Sound.play("shieldbreak")
         Sound.duck(0.7, 0.15)                                  -- (a hit on you: the music dips)
         Effects.addSprite("deflector", "break", x, y, false, fx.rig and (fx.rig.heading - fx.UP) or nil,

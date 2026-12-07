@@ -99,10 +99,10 @@ return {
         t.eq(g.mode, "waveclear")
         t.eq(#g.lobs, 1, "still in flight")
         g.player.invulnerable = 0
-        local shields = g.shields
+        local hp, chitin = g.hp, g.chitin
         H.run(g, Attackers.LOB.FLIGHT + Attackers.LOB.FUSE + 0.1, {})
         t.eq(#g.lobs, 0, "it landed and burst")
-        t.eq(g.shields, shields, "harmless")
+        t.eq(g.hp, hp, "harmless"); t.eq(g.chitin, chitin)
         local pellets = 0
         for _, b in ipairs(g.bullets) do if b.owner == "alien" then pellets = pellets + 1 end end
         t.eq(pellets, 0, "no ring of pellets")
@@ -207,24 +207,25 @@ return {
 
 
     -- CHITIN AT YOUR CREATURE (clarity.lua, a readability prototype,
-    -- 2026-12-05): main.lua steps the pips every frame in every mode; a layer
-    -- cracked just before the clear flashes out and its row dims in the clear.
-    ["the chitin pips' crack flash and light run out in the clear"] = function(t)
+    -- 2026-12-05): main.lua steps the bars every frame in every mode; a hit
+    -- just before the clear flashes out and the bars dim in the clear, the
+    -- chitin regrowing there (W52) lighting nothing.
+    ["the health and chitin bars' flash and light run out in the clear; the chitin regrows there"] = function(t)
         local Clarity = require("clarity")
         local P = Clarity.newPips()
         local g = cleared("spitfin")
         t.eq(g.mode, "waveclear")
-        local max = g.stats.shieldMax
-        Clarity.stepPips(P, DT, g.shields, max)
-        g.shields = g.shields - 1                       -- (a layer lost as the wave ends)
+        Clarity.stepPips(P, DT, g.chitin, g.hp)
+        g.chitin = g.chitin - 10                        -- (a hit as the wave ends)
         local frames = math.ceil((Clarity.ALERT + 0.1) / DT)
         for _ = 1, frames do
             g:update(DT, {})
-            Clarity.stepPips(P, DT, g.shields, max)
+            Clarity.stepPips(P, DT, g.chitin, g.hp)
         end
         t.eq(g.mode, "waveclear")
-        t.eq(P.crack, 0, "the flash ran out"); t.eq(P.crackAt, nil)
-        t.eq(P.alert, 0, "the row went back to faint")
+        t.eq(P.crack, 0, "the flash ran out")
+        t.eq(P.alert, 0, "the bars went back to faint")
+        t.eq(g.chitin, g.stats.chitinMax, "the chitin regrew in the clear")
     end,
 
     ["orbiting familiars keep turning in the clear"] = function(t)

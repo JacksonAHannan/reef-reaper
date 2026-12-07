@@ -101,14 +101,12 @@ function X.wholeDash(state, x, y)
     end
 end
 
--- Regrow one chitin layer, if one is missing. True when it did.
+-- What regrew a chitin layer (W52): heal health.lua's Health.HEAL, if below
+-- full health. True when it did.
 function X.regrow(state)
-    local max = (state.stats and state.stats.shieldMax) or 1
-    if (state.shields or 0) >= max then return false end
-    state.shields = (state.shields or 0) + 1
-    local p = state.player
-    if p then api().emit(state, "shieldup", p.x + p.w / 2, p.y + p.h / 2) end
-    return true
+    local Health = require("health")
+    if not Health.wounded(state) then return false end
+    return api().heal(state, Health.HEAL) > 0
 end
 
 -- Shove fish o d px away from (x, y) (not the mothership).
@@ -316,7 +314,7 @@ function X.mawHit(state, a, dmg, src, glob)
             s.pearlHits = 0
             if s.pearlWave ~= state.wave and X.regrow(state) then
                 s.pearlWave = state.wave
-            elseif n >= 3 and (state.shields or 0) >= ((state.stats and state.stats.shieldMax) or 1) then
+            elseif n >= 3 and not require("health").wounded(state) then
                 X.loadShell(state, a.cx, a.cy)
             end
         end
@@ -2192,8 +2190,11 @@ X.HIDE = {
     gulping   = { every = { 3, 2, 2 } },
 }
 
+-- "While you're missing a chitin layer" (Seeping, Mould Hide): below full
+-- health since W52 (a missing layer lasted until it was mended, as a wound
+-- lasts until it is healed).
 local function missingLayer(state)
-    return (state.shields or 0) < ((state.stats and state.stats.shieldMax) or 1)
+    return require("health").wounded(state)
 end
 
 -- How far a crack wipes shots, times the usual (game.lua hurtPlayer): twice
@@ -2595,7 +2596,7 @@ function X.corrodeExtra(state) return tier(state, "deep_corrosion") > 0 and X.CR
 function X.mods(state, out)
     local n = tier(state, "turtle_shell")
     if n > 0 then
-        out[#out + 1] = { stat = "shieldMax", add = X.CREST.turtle.layers[n] }
+        out[#out + 1] = { stat = "chitinMax", add = X.CREST.turtle.layers[n] * require("health").LAYER }   -- (10 chitin a layer)
         out[#out + 1] = { stat = "moveSpeed", mul = X.CREST.turtle.slow }
     end
     return out

@@ -197,14 +197,14 @@ end
 -- (the damage law, research/damage-scaling.md R5).
 function Arsenal.attackBonus(state, slip)
     local b = 0
-    local n = tier(state, "last_stand"); if n > 0 and (state.shields or 0) == 0 then b = b + T.last_stand.mul[n] - 1 end
+    local n = tier(state, "last_stand"); if n > 0 and require("health").low(state) then b = b + T.last_stand.mul[n] - 1 end   -- (below half health: W52)
     if slip and slip > 0 then b = b + T.slipstream.mul[math.max(1, tier(state, "slipstream"))] - 1 end
     return b + require("cardfx").attackBonus(state)          -- Fever Sight (the new Eyes)
 end
 
 function Arsenal.tempo(state)
     local n = tier(state, "last_stand")
-    return (n > 0 and (state.shields or 0) == 0) and T.last_stand.tempo[n] or 1
+    return (n > 0 and require("health").low(state)) and T.last_stand.tempo[n] or 1
 end
 
 -- Rending Teeth: a hit opens (or deepens) a bleed (Arsenal.tick runs it).
@@ -229,7 +229,7 @@ function Arsenal.onKill(state, a)
     -- fish's health could stop; the owner's picks, 2026-12-01, after a run
     -- that snowballed.)
     if n > 0 and not state.plainKill then
-        local extra = (n >= 3) and (state.shields or 0) or 0   -- III: a layer, one more
+        local extra = (n >= 3) and require("health").layers(state) or 0   -- III: one more a layer's worth of chitin (10)
         S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] + extra }
     end
     -- Carrion Lice: not from a kill the lice made themselves (they bred on

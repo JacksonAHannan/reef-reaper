@@ -33,8 +33,9 @@ local function center(g)
 end
 
 -- A crack, as the game has one (traits.lua onCrack: the arsenal's, then the cards').
+-- A crack: a hit the chitin soaks (health.lua), the crack cards going off.
 local function crack(g)
-    g.shields = math.max(0, (g.shields or 1) - 1)
+    require("health").take(g, 10)
     Traits.onCrack(g)
 end
 
@@ -66,22 +67,25 @@ return {
         end)
     end,
 
-    ["Fevered Hide: missing a layer, each poison stack counts as 2 (II: lasts 6 s); III: none left, triple"] = function(t)
+    ["Fevered Hide: below full health, each poison stack counts as 2 (II: lasts 6 s); III: half or below, triple"] = function(t)
         hide(function()
             local g = with("fevered_hide", 2)
             local a = fish(g, 300, 200, 500)
-            g.shields = g.stats.shieldMax
+            g.hp, g.chitin = g.stats.hpMax, 0
             Game.poison(g, a)
-            t.eq(a.venomStacks, 1, "whole: one")
-            g.shields = g.stats.shieldMax - 1
+            t.eq(a.venomStacks, 1, "full health, the chitin gone: one")
+            g.hp = g.stats.hpMax - 1
             Game.poison(g, a)
-            t.eq(a.venomStacks, 3, "a layer missing: two")
+            t.eq(a.venomStacks, 3, "below full: two")
             t.near(a.venom, 6, 1e-9, "II: 6 s")
             local g3 = with("fevered_hide", 3)
             local b = fish(g3, 300, 200, 500)
-            g3.shields = 0
+            g3.hp = g3.stats.hpMax / 2 + 1
             Game.poison(g3, b)
-            t.eq(b.venomStacks, 3, "none left: three")
+            t.eq(b.venomStacks, 2, "III above half: two")
+            g3.hp = g3.stats.hpMax / 2
+            Game.poison(g3, b)
+            t.eq(b.venomStacks, 5, "half or below: three")
         end)
     end,
 
@@ -170,19 +174,24 @@ return {
         end)
     end,
 
-    ["Last Stand: no chitin, +20% damage and 20% tempo (+40%, 30% from II); III's 20 kills regrow a layer"] = function(t)
+    ["Last Stand: half health or below, +20% damage and 20% tempo (+40%, 30% from II); III's 20 kills heal"] = function(t)
         hide(function()
             t.near(Arsenal.T.last_stand.mul[3], 1.4, 1e-9)
             t.near(Arsenal.T.last_stand.tempo[3], 1.3, 1e-9)
+            local HEAL = require("health").HEAL
             local g = with("last_stand", 3)
-            g.shields = 0
+            g.hp = 40
             for _ = 1, 19 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
-            t.eq(g.shields, 0)
+            t.eq(g.hp, 40)
             CardFx.hideKill(g, fish(g, 300, 200, 1))
-            t.eq(g.shields, 1, "a layer back")
-            g.shields = 0
+            t.eq(g.hp, 40 + HEAL, "healed")
+            g.hp = 40
             for _ = 1, 20 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
-            t.eq(g.shields, 0, "once a wave")
+            t.eq(g.hp, 40, "once a wave")
+            local w = with("last_stand", 3)
+            w.hp = 60
+            for _ = 1, 20 do CardFx.hideKill(w, fish(w, 300, 200, 1)) end
+            t.eq(w.hp, 60, "above half: the kills count for nothing")
         end)
     end,
 
@@ -191,12 +200,11 @@ return {
             local g = with("blood_oath", 3)
             local px, py = center(g)
             local a = fish(g, px + 250, py, 100)
-            g.shields = 2
             g.chain, g.chainTimer = 7, 2
             g.player.invulnerable, g.player.dashSafe = 0, 0
             g.bullets = { shot(px, py) }
             g:update(DT, {})
-            t.eq(g.shields, 1, "cracked")
+            t.ok(g.chitin < g.stats.chitinMax, "cracked")
             t.eq(g.chain, 7, "the chain kept")
             t.ok(a.hp <= 74 + 1e-9, "wounded")
             g.dashCharges, g.dashRegen = g.stats.dashCharges - 1, { g.stats.dashCooldown }
@@ -218,25 +226,26 @@ return {
         end)
     end,
 
-    ["Nacre Bulwark: a cracked layer regrows after 20 s (14 from II), once a wave; III sets off the crack cards again"] = function(t)
+    ["Nacre Bulwark: a crack heals 20 s later (14 from II), once a wave; III sets off the crack cards again"] = function(t)
         hide(function()
+            local HEAL = require("health").HEAL
             local g = with("nacre_bulwark", 1)
-            g.shields = g.stats.shieldMax
+            g.hp = 50
             crack(g)
-            local s = g.shields
             wait(g, 19.9)
-            t.eq(g.shields, s, "not yet")
+            t.eq(g.hp, 50, "not yet")
             wait(g, 0.2)
-            t.eq(g.shields, s + 1, "regrown")
+            t.eq(g.hp, 50 + HEAL, "healed")
+            g.hp = 50
             crack(g)
             wait(g, 21)
-            t.eq(g.shields, s, "once a wave")
+            t.eq(g.hp, 50, "once a wave")
             local g3 = with("nacre_bulwark", 3)
             Pool.take(g3, "toxic_hide")
             Game.applyUpgrades(g3)
             local x, y = center(g3)
             local a = fish(g3, x + 100, y, 500)
-            g3.shields = g3.stats.shieldMax
+            g3.hp = 50
             crack(g3)
             a.venomStacks = 0
             wait(g3, 14.1)

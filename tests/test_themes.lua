@@ -309,7 +309,7 @@ return {
         t.ok(escaped, "it got away")
     end,
 
-    ["the Vent Field: vents erupt in turn after a rumble; caught costs a layer, and scalds the fish too"] = function(t)
+    ["the Vent Field: vents erupt in turn after a rumble; caught hurts, and scalds the fish too"] = function(t)
         local Attackers = require("attackers")
         local V = Attackers.VENT
         local g = themed(6, "vents")
@@ -327,7 +327,7 @@ return {
         -- Stand in its column as it erupts.
         local p = g.player
         p.x = v.x - p.w / 2
-        local shields = g.shields
+        local life = H.life(g)
         local fish = Swarm.newEnemy(g, "drone", nil)
         fish.state, fish.cx, fish.cy = "crawling", v.x, g.world.top + 120
         fish.crawl, fish.vx, fish.vy = 0, 0, 0
@@ -338,9 +338,9 @@ return {
             g.fireCooldown = math.huge
             g.bullets = {}
             g:update(DT, {})
-            if g.shields < shields then break end
+            if H.life(g) < life then break end
         end
-        t.ok(g.shields < shields or g.mode ~= "playing", "caught in it: a layer")
+        t.ok(H.life(g) < life or g.mode ~= "playing", "caught in it: hurt")
         t.ok(fish.hp < hp or fish.dead, "the fish scalded too")
     end,
 
@@ -352,10 +352,10 @@ return {
         g.budgetLeft, g.aliens, g.bullets = 0, {}, {}
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
-        local shields = g.shields
+        local life = H.life(g)
         g.player.x = g.vents[1].x - g.player.w / 2
         for _ = 1, math.floor(1 / DT) do g.player.invulnerable, g.player.dashSafe = 0, 0; g:update(DT, {}) end
-        t.eq(g.shields, shields, "harmless")
+        t.eq(H.life(g), life, "harmless")
         for _, v in ipairs(g.vents) do t.eq(v.phase, "idle", "all quiet") end
     end,
 
@@ -549,7 +549,7 @@ return {
         local ball, p = g.baitball, g.player
         local before = 0
         for _, a in ipairs(g.aliens) do if a.state == "baitball" then before = before + 1 end end
-        local shields = g.shields
+        local life = H.life(g)
         p.invulnerable = 0
         p.x, p.y = ball.x - g.spec.sardines.r - p.w - 10, ball.y - p.h / 2
         g.dashCharges, g.dashRegen, g.dashBuffer = 3, {}, 0
@@ -560,7 +560,7 @@ return {
         local after = 0
         for _, a in ipairs(g.aliens) do if a.state == "baitball" then after = after + 1 end end
         t.ok(before - after >= 4, "a mouthful: " .. (before - after))
-        t.eq(g.shields, shields, "no layer lost")
+        t.eq(H.life(g), life, "no health or chitin lost")
     end,
 
     -- Cold Seep (2026-12-05, the owner: "Do 5 next"; attackers.lua Attackers.SEEP).

@@ -63,13 +63,13 @@ return {
         t.eq(#g.trait.pools, n + 1)
     end,
 
-    ["Seeping Hide: missing a layer, hits corrode more"] = function(t)
+    ["Seeping Hide: below full health, hits corrode more"] = function(t)
         local g = with("seeping_hide", 1)
         local a = fish(g, 300, 200)
-        g.shields = g.stats.shieldMax
+        g.hp, g.chitin = g.stats.hpMax, 0
         CardFx.onHit(g, a, 1)
-        t.eq(a.corrodeStacks, nil)
-        g.shields = 0
+        t.eq(a.corrodeStacks, nil, "no chitin, full health: nothing")
+        g.hp = g.stats.hpMax - 1
         CardFx.onHit(g, a, 1)
         t.eq(a.corrodeStacks, 1)
     end,
@@ -96,10 +96,10 @@ return {
         t.eq(hit, 5)
     end,
 
-    ["Mould Hide: missing a layer, a spore every 2 s"] = function(t)
+    ["Mould Hide: below full health, a spore every 2 s"] = function(t)
         local g = with("mould_hide", 1)
         fish(g, 300, 100)
-        g.shields = 0
+        g.hp = g.stats.hpMax - 1
         repeatFor(2.05, function(dt) X.tick(g, dt) end)
         t.eq(spores(g), 1)
     end,

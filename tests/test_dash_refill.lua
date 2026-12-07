@@ -21,7 +21,7 @@ local function fresh(n, creature)
     g.fireCooldown = math.huge
     g.stats.dashCharges = n
     g.dashCharges, g.dashRegen = n, {}
-    g.shields = 3
+    H.whole(g)
     g.player.invulnerable = 0
     return g
 end
@@ -128,7 +128,7 @@ return {
         local b = g.boss
         t.eq(b.rig, Gulper, "the gulper")
         b.entering, b.cy = 0, b.targetY
-        g.shields = 3
+        H.whole(g)
         local p = g.player
         p.invulnerable, p.dashSafe, p.dashTimer = 0, 0, 0
         t.ok(g.bossCtx.swallow("engulf"), "swallowed")
@@ -148,7 +148,7 @@ return {
         local p = g.player
         local jx, jy = hx + math.cos(a) * L * 0.8, hy + math.sin(a) * L * 0.8
         p.x, p.y = jx - p.w / 2, jy + 30
-        g.shields = 3
+        H.whole(g)
         g:update(DT, { moveY = -1, dash = true })
         for _ = 1, 6 do g:update(DT, {}) end
         t.eq(b.move and b.move.stage, "parried")
@@ -176,7 +176,7 @@ return {
             hitTest = function() return nil end,
         }, { __index = rig })
         p.invulnerable = 0
-        g.shields = 3
+        H.whole(g)
         g:update(DT, { moveY = -1, dash = true })
         local dodged = H.hasEvent(g, "closedodge")
         for _ = 1, 8 do
@@ -185,7 +185,7 @@ return {
         end
         b.rig = rig
         t.ok(dodged, "dodged")
-        t.eq(g.shields, 3, "unhurt")
+        t.eq(H.life(g), g.stats.hpMax + g.stats.chitinMax, "unhurt")
     end,
 
     ["at a boss, a close dodge gives back half a dash"] = function(t)
@@ -202,7 +202,7 @@ return {
         }, { __index = rig })
         local p = g.player
         p.invulnerable = 0
-        g.shields = 3
+        H.whole(g)
         g:update(DT, { moveY = -1, dash = true })
         local dodged = H.hasEvent(g, "closedodge")
         for _ = 1, 8 do
@@ -214,6 +214,6 @@ return {
         local cd = g.stats.dashCooldown
         t.ok(g.dashRegen[1] and g.dashRegen[1] <= cd * (1 - Game.BOSS.DASH_REFUND) + 1e-9,
             "half a dash back: " .. tostring(g.dashRegen[1]))
-        t.eq(g.shields, 3, "unhurt")
+        t.eq(H.life(g), g.stats.hpMax + g.stats.chitinMax, "unhurt")
     end,
 }

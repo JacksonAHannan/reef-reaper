@@ -296,14 +296,14 @@ return {
 
     ["left alone, its head meets the creature"] = function(t)
         local g, e = coiling()
-        local shields = g.shields
+        local life = H.life(g)
         for _ = 1, math.floor(3 / DT) do
             g.player.invulnerable, g.player.dashSafe = 0, 0
             g.fireCooldown = math.huge
             g:update(DT, {})
-            if g.shields < shields or g.mode ~= "playing" then break end
+            if H.life(g) < life or g.mode ~= "playing" then break end
         end
-        t.ok(g.shields < shields or g.mode ~= "playing", "rammed")
+        t.ok(H.life(g) < life or g.mode ~= "playing", "rammed")
     end,
 
     ["the Coilers coil in every wave that holds them"] = function(t)
@@ -348,27 +348,27 @@ return {
         -- Live.
         local g, D = chaining()
         step(g, C.WARN + 0.2)
-        local shields = g.shields
+        local life = H.life(g)
         onIt(g, D)
         g:update(DT, {})
-        t.ok(g.shields < shields or g.mode ~= "playing", "hurt by the live current")
+        t.ok(H.life(g) < life or g.mode ~= "playing", "hurt by the live current")
         -- Dim.
         g, D = chaining()
         step(g, C.WARN + C.ON + 0.1)
         t.ok(not Attackers.chainLive(D))
-        shields = g.shields
+        life = H.life(g)
         onIt(g, D)
         g:update(DT, {})
-        t.eq(g.shields, shields, "the dim one is safe")
+        t.eq(H.life(g), life, "the dim one is safe")
         -- An end eaten.
         g, D = chaining()
         H.shootDead(g, D.a)
         step(g, C.WARN + 0.2)
         t.ok(D.a.dead and D.broken, "an end eaten: no current")
-        shields = g.shields
+        life = H.life(g)
         onIt(g, D)
         g:update(DT, {})
-        t.eq(g.shields, shields, "safe")
+        t.eq(H.life(g), life, "safe")
     end,
 
     ["off the bottom, a Chain pair swims home"] = function(t)
@@ -393,13 +393,13 @@ return {
         g.aliens = { a }
         a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2 - 2
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
-        local shields = g.shields
+        local life = H.life(g)
         p.invulnerable, p.dashSafe = 0, 0
         g.fireCooldown = math.huge
         g.events = {}
         g:update(DT, {})
         t.eq(a.state, "latched", "clinging")
-        t.eq(g.shields, shields, "not a ram")
+        t.eq(H.life(g), life, "not a ram")
         t.ok(H.hasEvent(g, "latch"))
         -- Slowed.
         g:update(DT, {})
@@ -412,9 +412,9 @@ return {
         for _ = 1, math.floor(Attackers.LATCH.BITE / DT) + 5 do
             g.fireCooldown = math.huge; p.dashSafe = 0
             g:update(DT, {})
-            if g.shields < shields then break end
+            if H.life(g) < life then break end
         end
-        t.ok(g.shields < shields or g.mode ~= "playing", "a layer bitten")
+        t.ok(H.life(g) < life or g.mode ~= "playing", "bitten")
         t.ok(a.gone or a.dead, "and it is gone")
     end,
 
@@ -465,15 +465,15 @@ return {
         -- It reaches the creature: a layer, wherever it is across the water.
         local p = g.player
         p.x = g.world.left + 20
-        local shields = g.shields
+        local life = H.life(g)
         for _ = 1, math.floor(4 / DT) do
             p.invulnerable, p.dashSafe = 0, 0
             g.fireCooldown = math.huge
             g.bullets = {}
             g:update(DT, {})
-            if g.shields < shields or g.mode ~= "playing" then break end
+            if H.life(g) < life or g.mode ~= "playing" then break end
         end
-        t.ok(g.shields < shields or g.mode ~= "playing", "it hits even at the water's edge")
+        t.ok(H.life(g) < life or g.mode ~= "playing", "it hits even at the water's edge")
     end,
 
     ["a dash through the current is untouched"] = function(t)
@@ -484,7 +484,7 @@ return {
         step(g, 6)
         g.aliens, g.bullets = {}, {}                         -- (only the line in the water)
         g.rayLines = { { y = g.player.y - 60, hit = false } }
-        local shields = g.shields
+        local life = H.life(g)
         g.dashCharges = 2
         local L = g.rayLines[1]
         for f = 1, math.floor(1 / DT) do
@@ -495,7 +495,7 @@ return {
             g:update(DT, { dash = near and f % 2 == 0 })
             if L.y > g.player.y + g.player.h + 20 then break end
         end
-        t.eq(g.shields, shields, "dashed through, untouched")
+        t.eq(H.life(g), life, "dashed through, untouched")
     end,
 
     ["in the clear a line of current runs on out, harmless"] = function(t)
@@ -506,10 +506,10 @@ return {
         g:update(DT, {})
         t.eq(g.mode, "waveclear")
         local y = g.rayLines[1] and g.rayLines[1].y
-        local shields = g.shields
+        local life = H.life(g)
         for _ = 1, 30 do g.player.invulnerable, g.player.dashSafe = 0, 0; g:update(DT, {}) end
         t.ok(not g.rayLines[1] or g.rayLines[1].y > y, "still moving")
-        t.eq(g.shields, shields, "harmless")
+        t.eq(H.life(g), life, "harmless")
     end,
 
     ["Shieldbacks hold the front in the Abyss"] = function(t)

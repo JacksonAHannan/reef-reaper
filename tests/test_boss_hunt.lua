@@ -126,7 +126,7 @@ return {
         -- (just ahead of the swinging jaw, dashing back across its line)
         local ux, uy = math.cos(a + math.pi / 2), math.sin(a + math.pi / 2)
         p.x, p.y = jx - p.w / 2 + ux * 30, jy - p.h / 2 + uy * 30
-        g.shields = 3
+        H.whole(g)
         local dodged
         g:update(DT, { moveX = -ux, moveY = -uy, dash = true })
         for _ = 1, 8 do
@@ -134,7 +134,7 @@ return {
             g:update(DT, {})
         end
         t.ok(dodged or (b.dodges or 0) > 0 or (b.parried or 0) > 0, "dodged through (or parried)")
-        t.eq(g.shields, 3, "unhurt")
+        t.eq(H.life(g), g.stats.hpMax + g.stats.chitinMax, "unhurt")
     end,
 
     ["hunting: the jellyfish drifts after the creature, above it"] = function(t)

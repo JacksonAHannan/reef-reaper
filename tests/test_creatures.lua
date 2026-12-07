@@ -303,7 +303,7 @@ return {
 
     ["a gorge charge saves the eel in the rescue window"] = function(t)
         local g = quiet(eel())
-        g.shields, g.bombCharges = 0, 1
+        H.lastHit(g); g.bombCharges = 1
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
@@ -560,14 +560,14 @@ return {
         end
     end,
 
-    ["every creature starts a run with two chitin layers, before any card or Workshop"] = function(t)
-        t.eq(Stats.BASE.shieldMax, 2)
+    ["every creature starts a run with 100 health and 20 chitin, before any card or Workshop"] = function(t)
+        t.eq(Stats.BASE.hpMax, 100); t.eq(Stats.BASE.chitinMax, 20)
         for _, id in ipairs(Creatures.ORDER) do
             local g = Game.new({ seed = 1 })
             g:setCreature(id)
             g:keypressed("return")
-            t.eq(g.stats.shieldMax, 2, id .. " chitin")
-            t.eq(g.shields, 2, id .. " starts whole")
+            t.eq(g.stats.hpMax, 100, id .. " health"); t.eq(g.stats.chitinMax, 20, id .. " chitin")
+            t.eq(g.hp, 100, id .. " starts whole"); t.eq(g.chitin, 20); t.eq(g.spare, 0)
         end
     end,
 

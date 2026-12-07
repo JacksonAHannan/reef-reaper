@@ -113,19 +113,19 @@ return {
         t.eq(g.current.phase, "calm", "and the surge passes")
     end,
 
-    ["Calm Waters mends a chitin layer, or pays Pearls when none is missing"] = function(t)
+    ["Calm Waters heals, or pays Pearls at full health"] = function(t)
         local g = atTide(1, "dark")
-        local pearls = g.run.bonusPearls or 0     -- the setup's own Calm Waters, at full chitin
-        g.shields = 0
+        local pearls = g.run.bonusPearls or 0     -- the setup's own Calm Waters, at full health
+        g.hp = 50
         g:chooseTide(1)
-        t.eq(g.tide, "calm"); t.eq(g.shields, 1, "a layer mended")
+        t.eq(g.tide, "calm"); t.eq(g.hp, 50 + require("health").HEAL, "healed")
         t.eq(g.run.bonusPearls or 0, pearls, "and no Pearls")
         local whole = atTide(1, "dark")
         pearls = whole.run.bonusPearls or 0
-        whole.shields = whole.stats.shieldMax
+        whole.hp = whole.stats.hpMax
         whole.events = {}
         whole:chooseTide(1)
-        t.eq(whole.shields, whole.stats.shieldMax)
+        t.eq(whole.hp, whole.stats.hpMax)
         t.eq(whole.run.bonusPearls, pearls + Game.SKIP_PEARLS, "Pearls instead")
         t.ok(H.hasEvent(whole, "skippearls"))
     end,

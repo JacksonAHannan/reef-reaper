@@ -65,8 +65,8 @@ return {
         t.eq(Cards.power(g, "bone_shards"), 1, "the card itself no stronger")
         local n = offered("bone_shards", "foil")
         n:draftPick(1)
-        t.eq(n.stats.shieldMax, base.stats.shieldMax + 1, "Nacre: +1 chitin layer")
-        t.eq(n.shields, base.shields + 1, "arriving filled")
+        t.eq(n.stats.chitinMax, base.stats.chitinMax + 10, "Nacre: +10 chitin")
+        t.eq(n.chitin, base.chitin + 10, "arriving grown")
         -- Sold (gone), its buff goes with it.
         local g2 = offered("bone_shards", "shiny")
         g2:draftPick(1)

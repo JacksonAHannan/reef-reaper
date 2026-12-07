@@ -226,19 +226,20 @@ return {
         t.ok(g.chain >= 3, "III: 2 more on the chain (and the kill's own)")
     end,
 
-    ["Pearl Spit: every 30 hits regrow a layer once a wave; III loads a shell at full chitin"] = function(t)
+    ["Pearl Spit: every 30 hits heal once a wave; III loads a shell at full health"] = function(t)
         local g = with("pearl_spit", 1)
         local a = fish(g, 300, 200, 9999)
-        g.shields = 0
+        local HEAL = require("health").HEAL
+        g.hp = 50
         for _ = 1, 29 do CardFx.onHit(g, a, 1) end
-        t.eq(g.shields, 0)
+        t.eq(g.hp, 50)
         CardFx.onHit(g, a, 1)
-        t.eq(g.shields, 1, "the 30th regrows one")
-        g.shields = 0
+        t.eq(g.hp, 50 + HEAL, "the 30th heals")
+        g.hp = 50
         for _ = 1, 30 do CardFx.onHit(g, a, 1) end
-        t.eq(g.shields, 0, "once a wave")
+        t.eq(g.hp, 50, "once a wave")
         Pool.upgrade(g, "pearl_spit"); Pool.upgrade(g, "pearl_spit")
-        g.shields, g.shellCharges = g.stats.shieldMax, 0
+        g.hp, g.shellCharges = g.stats.hpMax, 0
         for _ = 1, 20 do CardFx.onHit(g, a, 1) end
         t.eq(g.shellCharges, 1, "III: at full chitin, a shell")
     end,

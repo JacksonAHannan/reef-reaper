@@ -1,12 +1,15 @@
 -- Chitin across the shop (game.lua applyUpgrades). Found in a QA sweep
 -- (2026-12-05): a card that gives a layer, moved to the tray and back, came
 -- back filled, so any shop healed the run to full for nothing, and a sale
--- left more chitin than the most.
+-- left more chitin than the most. Since W52 (health.lua) the chitin regrows
+-- on its own, so a card moved out and back may bring its chitin back grown;
+-- it never heals the health, and never leaves more chitin than the most.
 local Game = require("game")
 local Pool = require("pool")
+local Health = require("health")
 local H = love.filesystem.load("helpers.lua")()
 
-local A, B = "nacre_throat", "pearl_spit"       -- two SHELL cards: rank 2, a layer more
+local A, B = "nacre_throat", "pearl_spit"       -- two SHELL cards: rank 2, 10 chitin more
 
 -- A run in its first shop with ids grown (variant: for each of them).
 local function grown(ids, variant)
@@ -17,12 +20,12 @@ local function grown(ids, variant)
         g.variants[id] = variant
     end
     Game.applyUpgrades(g)
-    g.shields = g.stats.shieldMax
+    H.whole(g)
     g.tray = {}
     return g
 end
 
-local function chitin(g) return g.shields .. "/" .. g.stats.shieldMax end
+local function chitin(g) return g.chitin .. "/" .. g.stats.chitinMax end
 
 local function roundTrip(t, g, id)
     t.ok(g:shopToTray(id), "into the tray")
@@ -32,61 +35,60 @@ local function roundTrip(t, g, id)
 end
 
 return {
-    ["a card moved to the tray and back mends no chitin"] = function(t)
+    ["a card moved to the tray and back heals no health, and its chitin never over the most"] = function(t)
         local g = grown({ A, B })
-        local most = g.stats.shieldMax
-        for _, hurt in ipairs({ 0, 1, most }) do
-            g.shields = hurt
+        local most = g.stats.chitinMax
+        for _, hurt in ipairs({ 0, 5, most }) do
+            g.chitin, g.hp = hurt, 40
             for _ = 1, 3 do
+                local now = g.chitin
                 local away = roundTrip(t, g, A)
-                t.eq(away, math.min(hurt, most - 1) .. "/" .. (most - 1), "the empty layer goes first")
-                t.eq(chitin(g), hurt .. "/" .. most, "back as it left")
+                t.eq(away, math.min(now, most - Health.LAYER) .. "/" .. (most - Health.LAYER), "the chitin leaves with its card")
+                t.ok(g.chitin <= g.stats.chitinMax, "never over: " .. chitin(g))
+                t.eq(g.stats.chitinMax, most, "back as it left")
+                t.eq(g.hp, 40, "no health mended")
             end
         end
     end,
 
     ["selling a card of chitin leaves no more than there is room for"] = function(t)
-        local g = grown({ A, B }, "foil")                  -- Nacre: a layer each, and the rank's
-        local most = g.stats.shieldMax
-        t.ok(most >= 4, "layers to lose: " .. most)
+        local g = grown({ A, B }, "foil")                  -- Nacre: chitin each, and the rank's
+        local most = g.stats.chitinMax
+        t.ok(most >= 4 * Health.LAYER, "chitin to lose: " .. most)
         t.ok(g:shopSell(A))
-        t.eq(g.shields, g.stats.shieldMax, "full stays full, never over: " .. chitin(g))
+        t.eq(g.chitin, g.stats.chitinMax, "full stays full, never over: " .. chitin(g))
         t.ok(g:shopSell(B))
-        t.eq(g.shields, g.stats.shieldMax, chitin(g))
+        t.eq(g.chitin, g.stats.chitinMax, chitin(g))
     end,
 
-    ["a spare layer over the most is kept when a card goes"] = function(t)
+    ["a spare layer over the chitin is kept when a card goes"] = function(t)
         local g = grown({ A, B })
-        local most = g.stats.shieldMax
-        g.shields = most + 1
+        g.spare = 1
         t.ok(g:shopSell(A))
-        t.eq(g.shields, g.stats.shieldMax + 1, chitin(g))
+        t.eq(g.spare, 1)
+        t.eq(g.chitin, g.stats.chitinMax, chitin(g))
     end,
 
-    ["a level's shell arrives filled, and leaves a bare layer bare"] = function(t)
+    ["a level's shell arrives grown"] = function(t)
         local g = grown({ A, B })
-        g.shields = 0
-        t.ok(g:shopToTray(A))                              -- (one empty layer given up)
+        g.chitin = 0
         g.levelsBanked = 1
         g:shopGrow()
         t.eq(g.draft and g.draft.kind, "stat")
         g.draft.offers = { "shell" }
-        local before = g.stats.shieldMax
+        local before = g.stats.chitinMax
         t.ok(g:draftPick(1))
-        t.eq(g.stats.shieldMax, before + 1)
-        t.eq(g.shields, 1, "the new layer is filled")
-        t.ok(g:shopFromTray(#g.tray))
-        t.eq(g.shields, 1, "the one given up comes back empty")
+        t.eq(g.stats.chitinMax, before + Health.LAYER)
+        t.eq(g.chitin, Health.LAYER, "the new chitin is grown")
     end,
 
-    ["HUNT AGAIN owes no bare layer"] = function(t)
+    ["HUNT AGAIN starts whole"] = function(t)
         local g = grown({ A, B })
-        g.shields = 0
+        g.chitin, g.hp, g.spare = 0, 10, 1
         t.ok(g:shopToTray(A))
         g.mode = "gameover"
         g:keypressed("return")
         t.eq(g.mode, "playing")
-        t.eq(g.layersBare, nil)
-        t.eq(g.shields, g.stats.shieldMax)
+        t.eq(g.hp, g.stats.hpMax); t.eq(g.chitin, g.stats.chitinMax); t.eq(g.spare, 0)
     end,
 }

@@ -280,6 +280,7 @@ function love.update(dt)
     fx.trauma = math.max(0, fx.trauma - dt * 1.5)
     fx.hitstopCool = math.max(0, fx.hitstopCool - dt)
     fx.barPop = math.max(0, fx.barPop - dt * 3)
+    fx.hpFlash = math.max(0, (fx.hpFlash or 0) - dt * 3)      -- (the HUD's health bar: a hit or a heal)
     fx.lvPop = math.max(0, fx.lvPop - dt * 2.5)
     fx.levelGlow = math.max(0, fx.levelGlow - dt / 1.1)
     for i = #fx.levelTexts, 1, -1 do
@@ -312,7 +313,7 @@ function love.update(dt)
     if math.abs(fx.viewScale - targetScale) < 0.0005 then fx.viewScale = targetScale end
     -- CHITIN AT YOUR CREATURE's flash and light count down in every mode
     -- (never frozen in the meat collection: tests/test_clear.lua).
-    Clarity.stepPips(fx.pips, dt, app.game.shields or 0, (app.game.stats and app.game.stats.shieldMax) or 0)
+    Clarity.stepPips(fx.pips, dt, app.game.chitin or 0, app.game.hp or 0)
 
     -- The water descends with the run (the title stays in the shallows).
     local depth = (app.game.mode == "title") and 1 or Waves.sector(app.game.wave)

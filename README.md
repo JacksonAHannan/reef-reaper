@@ -4,7 +4,10 @@ A small predator in a sea of them. Eat everything.
 
 Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
 play a small, hungry creature that swims, spits, dashes and bites through
-swelling schools of glowing jellies. The meat you eat grows you and is also
+swelling schools of glowing jellies. It has health, and over it a bar of
+chitin that soaks a hit first and grows back after a few seconds unhit; the
+shop between waves heals a little of what you lost, and the Tiger's bites heal
+it. The meat you eat grows you and is also
 what you spend: each level you grow is a stat upgrade you choose (one of
 three, and they stack; a wave's are all picked as it ends), and after every wave a shop sells parts for your body
 for meat. In the shop your creature swims beside its parts, big: pick a card up
@@ -96,7 +99,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Jaw (the Moray: strikes toward the nearest enemy and also saves you from a killing hit; the Tiger: primes a gorging dash) | Space | B, LB or LT |
 | Main menu: Continue (a saved run), Play (over a saved run it asks first: START OVER?), Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
-| Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R spends one of the run's pick rerolls; Skip mends a chitin layer) | D-pad, A (X spends a pick reroll) |
+| Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R spends one of the run's pick rerolls; Skip heals 20 health) | D-pad, A (X spends a pick reroll) |
 | A boss's spoils (in the shop's layout): take one of its cards free (a keystone after the first two bosses, or rare and epic cards when none can be offered), or upgrade a grown card free instead | As in the shop; Take Nothing or Go On leaves | As in the shop |
 | The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls the shop for meat; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
 | Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick or in the shop for the one in focus | Y on a pick or in the shop |
@@ -104,7 +107,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Remapping: every play key (KEYBOARD: move, dash, Jaw, pause, Your Body, mute; a key another action has swaps the two) and what each pad button does in play (CONTROLLER: A, B, X, Y, LB, RB, LT, RT) | Settings, KEYBOARD | Settings, CONTROLLER |
 | Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
-| Settings, in tabs: GAME (the language: those the build has, each in its own name, changed at once and kept; dash aim assist, first-time tips, credits, erase progress, asked twice, from the title only), VIDEO (fullscreen, HUD size, motion amount), AUDIO (the song on every screen, music and effects volume), KEYBOARD (every play key), CONTROLLER (each button's action in play, rumble), ACCESSIBILITY (reduced motion, flashes (a note about flashing lights shows once, on the first launch), how hard enemy shots stand out, family colours: standard or colour-blind, game speed; three readability aids, on by default: a creature marker, your effects faded near you, chitin pips at your creature) | O, or Options in a menu; Q/E or Tab change the tab (then the arrows, or click) | View; LB/RB change the tab |
+| Settings, in tabs: GAME (the language: those the build has, each in its own name, changed at once and kept; dash aim assist, first-time tips, credits, erase progress, asked twice, from the title only), VIDEO (fullscreen, HUD size, motion amount), AUDIO (the song on every screen, music and effects volume), KEYBOARD (every play key), CONTROLLER (each button's action in play, rumble), ACCESSIBILITY (reduced motion, flashes (a note about flashing lights shows once, on the first launch), how hard enemy shots stand out, family colours: standard or colour-blind, game speed; three readability aids, on by default: a creature marker, your effects faded near you, health and chitin bars at your creature) | O, or Options in a menu; Q/E or Tab change the tab (then the arrows, or click) | View; LB/RB change the tab |
 | Collection (every creature, item and evolution; the fish book: every fish met and how to beat it; records: your lifetime totals, each creature's record and your recent runs, and a page of every achievement; Left / Right changes the page) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant; Esc or a right-click closes | RB / LB switch group; Y views a card variant |
 | Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE (then the arrows and Enter, or click) | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |
@@ -178,7 +181,7 @@ level's **badge**, a hand-drawn emblem with its letters, on the creature and on
 every item taken that run (the creature screen and the Collection show the
 deepest). A card can also come **glowing, nacre, iridescent
 or abyssal**: while it's grown, a glowing card gives +20% damage and a nacre
-one +1 chitin layer; an iridescent one counts twice toward its family, and an
+one +10 chitin; an iridescent one counts twice toward its family, and an
 abyssal one grows an extra slot in its body part. The Collection shows every item's
 card and, one variant at a time, which you've found in it. Rarer cards can come already levelled up. Four of the six creatures unlock from milestones; the title shows how to
 unlock each. **Milestones** (in the Collection) are goals across runs: each
@@ -205,7 +208,7 @@ them:
 | F3 | Clear the wave (or kill the boss) |
 | F4 | Jump to the next boss |
 | F5 | +1 level |
-| F6 | Refill chitin, Jaw and dashes |
+| F6 | Refill health, chitin, Jaw and dashes |
 | F7 | Hurt the boss |
 | F8 | Game speed |
 | F9 | +500 Pearls (saved) |
@@ -275,8 +278,8 @@ send nothing.
   part way) adds its waves to `playtest/waves-v1.csv` and itself to
   `runs-v1.csv` in the save folder, and `lastrun.txt` gets a wave-by-wave
   table: each wave's time, the tail after its last fish set out, the waiting
-  on spawns, kills a second, the longest stretch without a kill, layers lost
-  and to what, dashes, the Wrasses' mending, the shells' blocks
+  on spawns, kills a second, the longest stretch without a kill, hits taken
+  and to what (the column is still named `layers`), dashes, the Wrasses' mending, the shells' blocks
   (`pacelog.lua`). `PaceReport.cmd` sums every logged run (and any folder
   named, a friend's) into `research/playtest-report.md`, leaving out runs
   played with cheats on. With the F1 cheats

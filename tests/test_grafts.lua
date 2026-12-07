@@ -19,7 +19,7 @@ local function grafted(creature, path, variant)
     if variant then Grafts.take(g, "graft:" .. creature .. ":" .. path .. ":" .. variant) end
     GraftFx.setup(g)
     Game.applyUpgrades(g)
-    g.shields = g.stats.shieldMax
+    H.whole(g)
     g.player.invulnerable = 0
     return g
 end
@@ -86,18 +86,19 @@ return {
         Grafts.LIVE = live
     end,
 
-    ["the bell: costs a layer, takes a hit, refills after 4 dash bites"] = function(t)
+    ["the bell: costs 10 chitin, takes a hit, refills after 4 dash bites"] = function(t)
+        local LAYER = require("health").LAYER
         local plain = H.started(1, "spitfin")
         local g = grafted("spitfin", "bell")
-        t.eq(g.stats.shieldMax, math.max(1, plain.stats.shieldMax - 1), "a layer fewer, never the last")
+        t.eq(g.stats.chitinMax, math.max(LAYER, plain.stats.chitinMax - LAYER), "10 fewer, never the last 10")
         local two = grafted("spitfin", "bell")
         two.statBuffs = { shell = 1 }                     -- (Thicker Shell: two layers)
         Game.applyUpgrades(two)
         local plain2 = H.started(1, "spitfin"); plain2.statBuffs = { shell = 1 }; Game.applyUpgrades(plain2)
-        t.eq(two.stats.shieldMax, plain2.stats.shieldMax - 1, "two layers: one")
-        local shields = g.shields
+        t.eq(two.stats.chitinMax, plain2.stats.chitinMax - LAYER, "30 chitin: 20")
+        local life = H.life(g)
         H.shootPlayer(g); g:update(DT, {})
-        t.eq(g.shields, shields, "the bell took it")
+        t.eq(H.life(g), life, "the bell took it")
         t.eq(g.bell.charges, 0)
         local a = fish(g, 300, 200)
         bites(g, a, 3)

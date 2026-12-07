@@ -12,7 +12,7 @@ local function ready(seed)
     g.aliens, g.bullets, g.budgetLeft = {}, {}, 99
     g.fireCooldown = math.huge
     g.player.invulnerable, g.player.dashSafe = 0, 0
-    g.shields = 2
+    H.whole(g)
     return g
 end
 
@@ -22,6 +22,7 @@ return {
         t.ok(g.run.hits and g.run.hits.counts and g.run.hits.causes, "a fresh run has its log")
         H.shootPlayer(g); g:update(DT, {})
         t.eq(g.run.hits.counts["cracked chitin"], 1, "a crack")
+        t.near(g.run.hits.taken.chitin, 15, 1e-6, "the damage the chitin took (W52)"); t.eq(g.run.hits.taken.health, 0)
         local shot = 0
         for k, n in pairs(g.run.hits.causes) do if k:match("^shot") then shot = shot + n end end
         t.eq(shot, 1, "what reached it: a shot")

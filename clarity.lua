@@ -9,17 +9,19 @@
 --                   mint core over everything.
 --   fadeOwnFx       the creature's own pools, bursts, rings and spores thin
 --                   out within FADE_RADIUS screen px of it.
---   chitinPips      the chitin layers as pips at the creature: faint at
---                   rest, lit after a hit or a mend, the cracked one
---                   flashing, and lit and pulsing at low chitin.
+--   chitinPips      the creature's health and chitin as two thin bars over
+--                   it (W52: a pip a chitin layer before): faint at rest,
+--                   lit after a hit or a heal, the hit flashing, and lit and
+--                   pulsing at low health. (The setting keeps its old key.)
 -- And the game's rule, no setting (the same day): the creature grows at each
 -- molt, drawn bigger as the camera pulls back (growK), its hurt box half as
 -- much (hurtK).
 --
--- The marker's core and the pips are drawn sprites (creature_core,
--- chitin_pips; art job 38), placed by the functions at the end of this file,
--- with the code-drawn rectangles kept as the fallback; the marker's rim is
--- drawn from the rig's mesh.
+-- The marker's core is a drawn sprite (creature_core; art job 38), placed by
+-- the functions at the end of this file, with the code-drawn rectangles kept
+-- as the fallback; the marker's rim is drawn from the rig's mesh. The bars
+-- are drawn rectangles until they have art of their own (art/QUEUE.md; the
+-- chitin_pips sprite was the pips').
 
 local Clarity = {}
 
@@ -95,100 +97,83 @@ function Clarity.hurtRadius(state)
     return (Clarity.hurtSize(state)) * 0.35
 end
 
--- Chitin at the creature: the pips' timing. ALERT s lit after a hit or a
--- mend (the last FADE s of it easing back), the cracked layer flashing for
--- CRACK s at FLASH_HZ; at rest REST_A.
+-- Health and chitin at the creature: the bars' timing. ALERT s lit after a
+-- hit or a heal (the last FADE s of it easing back), the hit flashing for
+-- CRACK s at FLASH_HZ; at rest REST_A. (The chitin regrowing on its own lights
+-- nothing: it would light the bars every few seconds.)
 Clarity.ALERT, Clarity.FADE, Clarity.CRACK, Clarity.FLASH_HZ = 1.6, 0.4, 0.9, 8
 Clarity.REST_A = 0.3
 
 function Clarity.newPips()
-    return { shields = nil, alert = 0, crack = 0, crackAt = nil }
+    return { chitin = nil, hp = nil, alert = 0, crack = 0 }
 end
 
--- One frame of dt s, the creature at shields of max layers. A layer lost
--- starts its crack (which layer: crackAt) and lights the row; one mended
--- lights it.
-function Clarity.stepPips(P, dt, shields, max)
-    shields = shields or 0
-    if P.shields == nil then P.shields = shields end
-    if shields < P.shields then
-        P.crack, P.crackAt, P.alert = Clarity.CRACK, shields + 1, Clarity.ALERT
-    elseif shields > P.shields then
+-- One frame of dt s, the creature at chitin and hp. A hit (either lower)
+-- starts the flash and lights the bars; a heal lights them.
+function Clarity.stepPips(P, dt, chitin, hp)
+    chitin, hp = chitin or 0, hp or 0
+    if P.chitin == nil then P.chitin, P.hp = chitin, hp end
+    if hp < P.hp - 1e-6 or chitin < P.chitin - 1e-6 then
+        P.crack, P.alert = Clarity.CRACK, Clarity.ALERT
+    elseif hp > P.hp + 1e-6 then
         P.alert = Clarity.ALERT
     end
-    P.shields = shields
+    P.chitin, P.hp = chitin, hp
     P.alert = math.max(0, P.alert - dt)
     P.crack = math.max(0, P.crack - dt)
-    if P.crack <= 0 then P.crackAt = nil end
 end
 
--- How low the chitin is: 2 with none left (the next hit ends the run), 1
--- with the last of several (fx.heartLevel's two), else 0.
-function Clarity.low(shields, max)
+-- How low the health is: 2 at critical health (health.lua Health.CRITICAL of
+-- the most: about a hit from the end), 1 below Health.LOW (fx.heartLevel's
+-- two), else 0.
+function Clarity.low(hp, max)
     if (max or 0) <= 0 then return 0 end
-    if (shields or 0) <= 0 then return 2 end
-    if shields == 1 and max > 1 then return 1 end
+    local H = require("health")
+    hp = hp or max
+    if hp <= max * H.CRITICAL + 1e-9 then return 2 end
+    if hp <= max * H.LOW + 1e-9 then return 1 end
     return 0
 end
 
--- The row's alpha: whole at low chitin, lit after a hit or mend, else faint.
-function Clarity.pipAlpha(P, shields, max)
-    if Clarity.low(shields, max) > 0 then return 1 end
+-- The bars' alpha: whole at low health, lit after a hit or heal, else faint.
+function Clarity.pipAlpha(P, hp, max)
+    if Clarity.low(hp, max) > 0 then return 1 end
     local k = math.min(1, P.alert / Clarity.FADE)
     return Clarity.REST_A + (1 - Clarity.REST_A) * k
 end
 
--- Pip i of max: "full", "empty" or "crack" (the layer just lost, while its
--- flash is on: at FLASH_HZ, or steady when flicker is 0, i.e. reduced
--- flashes or motion).
-function Clarity.pipKind(P, i, shields, t, flicker)
-    if i <= (shields or 0) then return "full" end
-    if P.crackAt == i and P.crack > 0 then
-        if (flicker or 1) <= 0 then return "crack" end
-        return (math.floor((t or 0) * Clarity.FLASH_HZ * 2) % 2 == 0) and "crack" or "empty"
-    end
-    return "empty"
+-- Whether the hit's flash shows now (at FLASH_HZ while P.crack runs, or
+-- steady when flicker is 0: reduced flashes or motion).
+function Clarity.flashOn(P, t, flicker)
+    if (P.crack or 0) <= 0 then return false end
+    if (flicker or 1) <= 0 then return true end
+    return math.floor((t or 0) * Clarity.FLASH_HZ * 2) % 2 == 0
 end
 
--- Where the drawn sprites go (art job 38: `creature_core`, 4x4, and
--- `chitin_pips`, 5x6; fx_world.lua draws them). k is world units per art
+-- The bars' place, in art pixels of k world units (an art pixel is a wave-1
+-- art pixel on screen at every depth): BAR_W wide, centred on cx; the health
+-- bar HP_H tall, its bottom on bottom; the chitin's CHITIN_H tall over it,
+-- one art pixel apart. Returns x, the health bar's y, the chitin bar's y, the
+-- width, the two heights (whole world units).
+Clarity.BAR_W, Clarity.HP_H, Clarity.CHITIN_H = 14, 2, 1
+function Clarity.barPlace(k, cx, bottom)
+    local w = math.floor(Clarity.BAR_W * k + 0.5)
+    local hh, ch, gap = math.max(1, math.floor(Clarity.HP_H * k + 0.5)), math.max(1, math.floor(Clarity.CHITIN_H * k + 0.5)),
+        math.max(1, math.floor(k + 0.5))
+    local x = math.floor(cx - w / 2 + 0.5)
+    local hy = math.floor(bottom - hh + 0.5)
+    return x, hy, hy - gap - ch, w, hh, ch
+end
+
+-- Where the drawn sprite goes (art job 38: `creature_core`, 4x4;
+-- fx_world.lua draws it). k is world units per art
 -- pixel, Sprites.SCALE * the camera's world-per-screen-pixel, so an art pixel
 -- is a wave-1 art pixel on screen at every depth. Positions are snapped to
 -- whole world units, as the stand-in rectangles' were.
 Clarity.CORE_MID = 2          -- the core's frame middle (art px), on the hitbox's middle
-Clarity.PIP_W, Clarity.PIP_H = 5, 6
-Clarity.CRACK_FRAMES = 3      -- the crack anim's frames, CRACK / 3 s each (300 ms)
-
 -- The core frame's top-left, its middle on (cx, cy).
 function Clarity.corePlace(cx, cy, k)
     return math.floor(cx - Clarity.CORE_MID * k + 0.5), math.floor(cy - Clarity.CORE_MID * k + 0.5)
-end
-
--- Pip i of max's top-left: the pitch is a pip and a one-art-pixel gap, the row
--- centred on cx, the frame's bottom row on bottom (where the stand-in
--- squares' bottom was).
-function Clarity.pipPlace(i, max, k, cx, bottom)
-    local pitch = (Clarity.PIP_W + 1) * k
-    local row = max * pitch - k
-    local x0 = cx - row / 2
-    return math.floor(x0 + (i - 1) * pitch + 0.5), math.floor(bottom - Clarity.PIP_H * k + 0.5)
-end
-
--- The sprite anim of a pip of pipKind kind at low chitin level low (see
--- Clarity.low): an empty socket turns coral with none left.
-function Clarity.pipAnim(kind, low)
-    if kind == "full" then return "full" end
-    if kind == "crack" then return "crack" end
-    return (low == 2) and "empty_low" or "empty"
-end
-
--- The crack anim's frame (1-3) while P.crack runs down from CRACK: the flash,
--- the plate in two, the socket with flecks. The flash's off beats (pipKind
--- "empty") still blink it; a steady flicker plays it through.
-function Clarity.crackFrame(P)
-    local n = Clarity.CRACK_FRAMES
-    local f = 1 + math.floor((Clarity.CRACK - (P.crack or 0)) / (Clarity.CRACK / n) + 1e-9)
-    return math.max(1, math.min(n, f))
 end
 
 return Clarity

@@ -4,17 +4,18 @@ return {
     ["original stats keep their old values"] = function(t)
         local b = Stats.BASE
         t.near(b.moveSpeed, 340 * 1.1, 1e-9)    -- 340 px/s until the base buff's +10% (2026-12-06)
-        t.eq(b.shieldMax, 2)                    -- one layer until the base buff (2026-12-06)
+        t.eq(b.shieldMax, nil)                  -- two layers (one until 2026-12-06) until W52's health:
+        t.eq(b.hpMax, 100); t.eq(b.chitinMax, 20)   -- health and a chitin bar (health.lua)
         t.eq(b.fireCooldown, 0.39)       -- slower since the spit aims itself (2026-11-30; was 0.26)
         t.eq(b.bulletSpeed, 640)
-        t.eq(b.invulnTime, 1.3)
+        t.eq(b.invulnTime, 1.0)          -- 1.3 until W52: a light hit gives less (health.lua iframes)
         t.eq(b.damage, 1)
     end,
 
     ["phase 1 stats exist and are positive"] = function(t)
         local b = Stats.BASE
         t.eq(b.maxLives, nil, "lives were replaced by shields")
-        for _, k in ipairs({ "shieldMax", "dashCooldown", "dashDistance",
+        for _, k in ipairs({ "hpMax", "chitinMax", "dashCooldown", "dashDistance",
             "bombKills", "bombRadius", "bombDamage" }) do
             t.ok(type(b[k]) == "number" and b[k] > 0, k)
         end

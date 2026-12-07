@@ -810,7 +810,7 @@ local function drawPlayer(state)
         local M = fx.markPose
         M.n, M.rig, M.anim, M.frame, M.flip, M.over, M.t, M.alpha = fx.drawNo, rig, anim, frame, flip, over, t, alpha
         M.famSh, M.shield = famSh, false
-        if (state.shields or 0) > 0 and app.sprites:has("deflector", "pulse") then
+        if (state.chitin or 0) > 0 and app.sprites:has("deflector", "pulse") then
             if not rig.shieldMesh then
                 rig.shieldMesh = love.graphics.newMesh((rig.chain.n + 2) * 2, "strip", "stream")
                 rig.shieldMesh:setTexture(app.sprites.entities.deflector.image)
@@ -853,7 +853,7 @@ local function drawPlayer(state)
     end
     grow(over)
 
-    if (state.shields or 0) > 0 then
+    if (state.chitin or 0) > 0 then
         app.sprites:draw("deflector", "pulse", app.sprites:frameAt("deflector", "pulse", t), cx, cy, false, 0.9)
     end
     love.graphics.pop()

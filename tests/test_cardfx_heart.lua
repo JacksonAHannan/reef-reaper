@@ -199,15 +199,19 @@ return {
         end)
     end,
 
-    ["Coral Heart: every 20 s (16 from II) a coral layer above the rest, one at a time; III's crack throws spines"] = function(t)
+    ["Coral Heart: every 20 s (16 from II) a coral layer over the chitin, one at a time; III's crack throws spines"] = function(t)
         heart(function()
             local g = with("coral_heart", 3)
-            g.shields = g.stats.shieldMax
+            g.spare = 0
             run(function() CardFx.heartTick(g, DT) end, 16.05)
-            t.eq(g.shields, g.stats.shieldMax + 1, "a coral layer over the full set")
+            t.eq(g.spare, 1, "a coral layer over the chitin")
             run(function() CardFx.heartTick(g, DT) end, 16.05)
-            t.eq(g.shields, g.stats.shieldMax + 1, "one at a time")
-            g.shields = g.shields - 1
+            t.eq(g.spare, 1, "one at a time")
+            local chitin, hp = g.chitin, g.hp
+            local soaked, hurt, spare = require("health").take(g, 40)
+            t.ok(spare and soaked == 40 and hurt == 0, "it takes a hit whole")
+            t.eq(g.chitin, chitin); t.eq(g.hp, hp)
+            g.spareTook = spare
             Traits.onCrack(g)
             t.ok(g.arsenal.ring >= 8, "III: spines")
             t.eq(g.cardfx.coral, nil, "the coral is gone")

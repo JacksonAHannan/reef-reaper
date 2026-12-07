@@ -90,13 +90,13 @@ return {
         t.eq(g.mode, "shop"); t.eq(g.levelsBanked, 1)
     end,
 
-    ["a skip in the Den mends a layer and goes back"] = function(t)
+    ["a skip in the Den heals and goes back"] = function(t)
         local g = inShop(1)
-        g.shields = 0
+        g.hp = 40
         g:shopGrow()
         t.eq(g:skipReward(), "chitin")
         g:draftSkip()
-        t.eq(g.shields, 1, "mended")
+        t.eq(g.hp, 40 + require("health").HEAL, "healed")
         t.eq(g.mode, "shop")
     end,
 

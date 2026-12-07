@@ -213,12 +213,12 @@ return {
         t.eq(back.ranks.SHELL, 3, "counted from the cards")
         t.eq(back.stats.shellMax, base, "the rank's shell gone")
         t.ok(back.shellCharges <= back.stats.shellMax, "and the shell it held")
-        t.ok(back.shields <= back.stats.shieldMax)
+        t.ok(back.chitin <= back.stats.chitinMax); t.ok(back.hp <= back.stats.hpMax)
     end,
 
-    ["Living Reef (Shell 2): +1 layer, and a crack paralyses the fish around you"] = function(t)
+    ["Living Reef (Shell 2): +10 chitin, and a crack paralyses the fish around you"] = function(t)
         local g = run(OF.SHELL)
-        t.eq(g.stats.shieldMax, Stats.BASE.shieldMax + 1, "the rank's own (+1)")
+        t.eq(g.stats.chitinMax, Stats.BASE.chitinMax + require("health").LAYER, "the rank's own (+10)")
         local x, y = center(g)
         local near, far = fish(g, x + 100, y - 40, 10), fish(g, x + 400, y - 300, 10)
         H.shootPlayer(g)
@@ -350,18 +350,21 @@ return {
         t.ok(not b.frenzy, "one a wave")
     end,
 
-    ["Coral Crown (Shell 4): +1 shell held; every 5th shell loaded regrows a layer, once a wave"] = function(t)
+    ["Coral Crown (Shell 4): +1 shell grown; every 5th shell loaded heals, once a wave"] = function(t)
         local g = run(OF.SHELL4)
         t.ok(Traits.rank(g, "SHELL", 4))
         t.eq(g.stats.shellMax, Stats.BASE.shellMax + 1)
-        g.shields = g.stats.shieldMax - 2
-        local s0 = g.shields
+        g.hp = 50
         for _ = 1, 4 do Traits.onShellLoaded(g) end
-        t.eq(g.shields, s0, "not yet")
+        t.eq(g.hp, 50, "not yet")
         Traits.onShellLoaded(g)
-        t.eq(g.shields, s0 + 1, "the 5th regrows one")
+        t.eq(g.hp, 50 + require("health").HEAL, "the 5th heals")
         for _ = 1, 5 do Traits.onShellLoaded(g) end
-        t.eq(g.shields, s0 + 1, "once a wave")
+        t.eq(g.hp, 50 + require("health").HEAL, "once a wave")
+        local w = run(OF.SHELL4)
+        w.hp = w.stats.hpMax
+        for _ = 1, 5 do Traits.onShellLoaded(w) end
+        t.ok(not w.trait.crownUsed, "at full health it waits for a wound")
     end,
 
     ["Cover (Ink 4): each dash begins in a cloud; the first hit after leaving it deals 50% more"] = function(t)
@@ -371,10 +374,10 @@ return {
         t.eq(#(g.inkClouds or {}), 0, "no cloud at Ink 2")
         g = run(OF.INK4)
         t.ok(Traits.rank(g, "INK", 4))
-        local shields = g.shields
+        local life = H.life(g)
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, shields - 1, "no hit passes through any more (Phantom is gone)")
+        t.ok(H.life(g) < life, "no hit passes through any more (Phantom is gone)")
         g.player.invulnerable = 0
         g.bullets = {}
         g:update(DT, { moveY = -1, dash = true })

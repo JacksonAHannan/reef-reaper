@@ -64,7 +64,7 @@ local function same(t, a, b, label)
     t.eq(a.rng.state, b.rng.state, label .. ": the swarm's random place")
     t.near(a.player.x, b.player.x, 1e-9, label .. ": x")
     t.near(a.player.y, b.player.y, 1e-9, label .. ": y")
-    t.eq(a.shields, b.shields, label .. ": shields")
+    t.near(a.hp, b.hp, 1e-9, label .. ": health"); t.near(a.chitin, b.chitin, 1e-9, label .. ": chitin")
 end
 
 -- A game played to a checkpoint of kind at or past wave n: the game, the

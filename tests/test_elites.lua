@@ -151,10 +151,10 @@ return {
         -- Touching one costs a chitin layer.
         local other = g.aliens[1]
         p.invulnerable = 0
-        local shields = g.shields
+        local life = H.life(g)
         other.cx, other.cy = px, py
         g:update(DT, {})
-        t.eq(g.shields, shields - 1, "a parasite that reaches you bites")
+        t.ok(H.life(g) < life, "a parasite that reaches you bites")
     end,
 
     ["the Sporepuff bursts into fry that take free slots"] = function(t)

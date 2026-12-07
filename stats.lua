@@ -22,15 +22,18 @@ Stats.BASE = {
   -- "make the rate of fire start slower").
   fireCooldown = 0.39,
   bulletSpeed  = 640,    -- px/second, upward
-  invulnTime   = 1.3,    -- seconds of invulnerability after a shield breaks
+  -- Seconds of invulnerability after a hit of 25 or more (health.lua: a
+  -- lighter hit's is shorter, down to 0.6 of it). 1.3 s while every hit cost
+  -- a whole chitin layer; W52's health pools wear down a hit at a time.
+  invulnTime   = 1.0,
   damage       = 1,      -- HP removed per player bullet
 
-  -- Phase 1: one hit with no chitin layers ends the run. Two layers at the
-  -- start (the owner, 2026-12-06: "we just need to buff the base of all the
-  -- creatures a little bit"; a new player died on the second hit in wave 2,
-  -- lab/beginner.lua): the first buff of the base, with +10% spit rate and
-  -- +10% swim speed (creatures.lua BASE_BUFF).
-  shieldMax    = 2,      -- chitin layers at the start of a run
+  -- Health and chitin (W52, the owner, 2026-12-07: health pools in place of
+  -- the one-hit end; health.lua). Health: 100. Chitin: a shell bar over it
+  -- that soaks a hit first and regrows unhit, 20 points (the two layers the
+  -- run started with, 2026-12-06, at Health.LAYER = 10 points a layer).
+  hpMax        = 100,    -- health at most
+  chitinMax    = 20,     -- chitin points at most
   dashCooldown = 0.9,    -- seconds to regrow one dash charge
   dashDistance = 220,    -- px covered by one dash (the owner, 2026-12-01: 155 -> 220, the same speed)
   dashCharges  = 1,      -- dashes available back to back

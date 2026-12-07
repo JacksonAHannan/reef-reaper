@@ -199,18 +199,18 @@ return {
         t.eq(g.shellCharges, 1)
     end,
 
-    ["Bone Feast: killing an elite regrows a layer once a wave"] = function(t)
+    ["Bone Feast: killing an elite heals once a wave"] = function(t)
         local g = with("bone_feast", 1)
-        g.shields = 0
+        g.hp = 50
         kill(g, fish(g, 300, 200, 1))
-        t.eq(g.shields, 0, "a plain fish: nothing")
+        t.eq(g.hp, 50, "a plain fish: nothing")
         local e = fish(g, 300, 200, 1)
         e.elite = "armoured"
         kill(g, e)
-        t.eq(g.shields, 1)
+        t.eq(g.hp, 50 + require("health").HEAL)
         local e2 = fish(g, 300, 200, 1)
         e2.elite = "armoured"
         kill(g, e2)
-        t.eq(g.shields, 1, "once a wave")
+        t.eq(g.hp, 50 + require("health").HEAL, "once a wave")
     end,
 }

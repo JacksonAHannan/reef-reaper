@@ -75,7 +75,7 @@ return {
     ["a rescue tires the Jaw for a while; a Jaw already out strikes first"] = function(t)
         local g = moray()
         g.aliens, g.bullets = {}, {}
-        g.shields, g.bombCharges, g.bombCharge = 0, 2, 0
+        H.lastHit(g); g.bombCharges, g.bombCharge = 2, 0
         g:update(DT, { bomb = true, aimX = 0, aimY = -1 })
         g:update(DT, {}); g:update(DT, {})
         t.ok(g.jaw and g.jaw.phase == "out", "a Jaw out")

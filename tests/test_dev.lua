@@ -9,7 +9,7 @@ return {
         local g = H.started(2)
         H.calm(g)
         g.aliens, g.bullets = {}, {}
-        g.shields, g.bombCharges = 0, 0
+        H.lastHit(g); g.bombCharges = 0
         g.player.invulnerable, g.player.dashSafe = 0, 0
         Dev.toggleGod(g)
         H.shootPlayer(g)
@@ -118,9 +118,9 @@ return {
         local g = H.started(2)
         Dev.levelUp(g)
         t.eq(g.levelsBanked, 1)
-        g.shields, g.bombCharges, g.dashCharges = 0, 0, 0
+        g.hp, g.chitin, g.bombCharges, g.dashCharges = 1, 0, 0, 0
         Dev.refill(g)
-        t.eq(g.shields, g.stats.shieldMax); t.eq(g.bombCharges, 0, "the Spitfin has no Jaw to fill")
+        t.eq(g.hp, g.stats.hpMax); t.eq(g.chitin, g.stats.chitinMax); t.eq(g.bombCharges, 0, "the Spitfin has no Jaw to fill")
         t.eq(g.dashCharges, g.stats.dashCharges)
         local m = H.started(2, "moray")
         m.bombCharges = 0

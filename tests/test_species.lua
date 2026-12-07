@@ -163,7 +163,7 @@ return {
         local function gaped(moveIn)
             local g, formed = settled(12)
             g.player.invulnerable = 0
-            g.shields = 1
+            H.whole(g)
             g.shadow, g.shadowDone = { t = 0, dur = Hazards.SHADOW_TIME, dir = 1 }, true
             H.run(g, Hazards.SHADOW_TIME + DT)
             local G = g.shadow and g.shadow.gape
@@ -182,9 +182,9 @@ return {
             return g, outside, inside, left, meat(g) - pieces
         end
         local g = gaped(false)
-        t.eq(g.shields, 0, "caught outside the lane")
+        t.ok(H.life(g) < g.stats.hpMax + g.stats.chitinMax, "caught outside the lane")
         local g2, outside, inside, left, gained = gaped(true)
-        t.eq(g2.shields, 1, "safe inside it")
+        t.eq(H.life(g2), g2.stats.hpMax + g2.stats.chitinMax, "safe inside it")
         t.ok(outside > 0 and inside > 0, "fish on both sides")
         t.eq(left, inside, "it took every fish outside the lane")
         t.ok(gained > 0, "and they dropped their meat")
@@ -193,7 +193,8 @@ return {
     ["a Venomous elite dies in a cloud that stings only once it has armed"] = function(t)
         local g, formed = settled(4)
         g.player.invulnerable = 0
-        g.shields = 2
+        H.whole(g)
+        local life = H.life(g)
         local fish = formed[1]
         Elites.apply(fish, "venomous")
         fish.hp = 0
@@ -202,10 +203,10 @@ return {
         t.ok(c and c.kind == "venom", "a venom cloud")
         g.player.x, g.player.y = c.x - g.player.w / 2, c.y - g.player.h / 2
         H.run(g, Hazards.CLOUD.venom.arm - 0.05, {})
-        t.eq(g.shields, 2, "not before it arms")
+        t.eq(H.life(g), life, "not before it arms")
         g.player.x, g.player.y = c.x - g.player.w / 2, c.y - g.player.h / 2
         H.run(g, 0.1, {})
-        t.eq(g.shields, 1, "then it stings")
+        t.near(H.life(g), life - require("health").damageFor(g, { kind = "cloud" }), 1e-6, "then it stings")
     end,
 
     ["an Ink elite leaves ink when hit, and the ink swallows globs"] = function(t)

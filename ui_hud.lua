@@ -159,18 +159,29 @@ local function drawHUD(state)
     local maxCharges = (state.stats and state.stats.dashCharges) or 1
     local jawCharges = state.bombCharges or 0
     local jawMax = (state.stats and state.stats.bombMax) or 3
-    local shields = state.shields or 0
-    local slots = math.max(shields, (state.stats and state.stats.shieldMax) or 1, 1)
+    -- Health and chitin (W52): a chitin bar and a health bar, the health's
+    -- number after them; a spare layer (Coral Heart, Leech Barb III) a chitin
+    -- icon before them.
+    local hpMax = (state.stats and state.stats.hpMax) or 100
+    local hp = math.max(0, state.hp or hpMax)
+    local chitinMax = (state.stats and state.stats.chitinMax) or 0
+    local chitin = math.max(0, state.chitin or 0)
+    local spare = state.spare or 0
+    local hpText = tostring(math.ceil(hp - 1e-6))
+    local lowHp = require("clarity").low(hp, hpMax)
 
-    -- Fit: the full layout (a slot per chitin layer and Jaw charge, a SCORE
-    -- label) when it fits at the chosen scale, else compact counters ("X3");
-    -- and never a scale whose layout would overrun the screen.
+    -- Fit: the full layout (the bars, a slot per Jaw charge, a SCORE label)
+    -- when it fits at the chosen scale, else compact counters ("X3", the
+    -- health's number); and never a scale whose layout would overrun the
+    -- screen.
     local scoreLabel, lvWidest = Lang.t("hud.score"), Lang.t("hud.level", { level = "00" })
     local labelW, countW = Say.width(fonts.small, scoreLabel) + 9, Say.width(fonts.small, "X0") + 6
+    local hpW = Say.width(fonts.small, "000") + 6
     local core = 22 + Say.width(fonts.hud, scoreText) + 26 + 30 + Say.width(fonts.hud, lvWidest) + 10 + 72 + 10
         + Say.width(fonts.small, "+00") + 24 + 22 + 24 * maxCharges + 14 + 48 + 18
-    local full = core + labelW + 24 * jawMax + 26 * slots
-    local compactW = core + 24 + countW + 26 + countW
+    local CH_BAR, HP_BAR = 40, 72
+    local full = core + labelW + 24 * jawMax + 26 + CH_BAR + 6 + HP_BAR + hpW + 14 * spare
+    local compactW = core + 24 + countW + 26 + hpW
     local want = app.settings.hudScale
     local compact = full * want > VIEW_W
     local S = math.min(want, VIEW_W / (compact and compactW or full))
@@ -292,16 +303,32 @@ local function drawHUD(state)
     end
 
     x = x - 18
+    -- The health's number: coral when low (clarity.lua Clarity.low).
+    x = x - hpW
+    love.graphics.setFont(fonts.small)
+    local hpA = (lowHp >= 2 and motion) and (0.6 + 0.4 * ui.wave(6)) or 1
+    love.graphics.setColor(tint((lowHp >= 1) and CORAL or IVORY, hpA))
+    Say.print(hpText, x + 3, sy)
     if compact then
-        x = x - countW
-        love.graphics.setColor(tint(shields > 0 and IVORY or CORAL, 1))
-        Say.print("X" .. shields, x + 3, sy)
         x = x - 26
-        drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, shields > 0 and 1 or 0.4)
+        drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, chitin > 0 and 1 or 0.4)
     else
-        for i = slots, 1, -1 do
-            x = x - 26
-            drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, (i <= shields) and 1 or 0.22)
+        -- The health (the meat bar's flesh) and, left of it, the chitin (the
+        -- Jaw's bone, tinted mint); drawn with the HUD's own bar until they
+        -- have fills of their own (art/QUEUE.md).
+        x = x - HP_BAR
+        ui.bar(hp / math.max(1, hpMax), x, midY, HP_BAR, "fill_meat", fx.hpFlash)
+        x = x - 6 - CH_BAR
+        if chitinMax > 0 then
+            app.sprites.tint = { MINT[1], MINT[2], MINT[3] }
+            ui.bar(chitin / chitinMax, x, midY, CH_BAR, "fill_jaw")
+            app.sprites.tint = nil
+        end
+        x = x - 26
+        drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, chitin > 0 and 1 or 0.4)
+        for _ = 1, spare do
+            x = x - 14
+            drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 7, midY, 1)
         end
     end
     -- A graft's bell (graftfx.lua): its charges, left of the chitin.
@@ -326,8 +353,8 @@ local function drawHUD(state)
     end
     local status, statusColor
     local live = state.mode == "playing" or state.mode == "rescue"
-    if live and shields == 0 then
-        status, statusColor = Lang.t("hud.no_chitin"), CORAL
+    if live and lowHp >= 2 then
+        status, statusColor = Lang.t("hud.low_health"), CORAL
     elseif live and state.gorgeReady then
         status, statusColor = Lang.t("hud.gorge_primed"), AMBER
     end

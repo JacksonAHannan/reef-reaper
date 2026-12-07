@@ -71,7 +71,10 @@ function ui.writeRunLog(state)
     local H = run.hits or {}
     line("")
     line("What reached the creature: " .. sorted(H.causes))
-    line("What became of it: " .. sorted(H.counts))
+    local took = H.taken or {}                                  -- (health.lua, W52: damage, not layers)
+    local function n(v) return math.floor((v or 0) + 0.5) end
+    line(string.format("What became of it: %s\nDamage taken: chitin %d, health %d; healed %d (bites %d)", sorted(H.counts),
+        n(took.chitin), n(took.health), n(run.healed), n(run.stolen)))
     -- Wave by wave, and the playtest log every run adds to (pacelog.lua; the
     -- owner, 2026-12-05: measurement tools for pacing and balance).
     local PaceLog = require("pacelog")

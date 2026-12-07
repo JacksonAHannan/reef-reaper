@@ -916,7 +916,7 @@ end
 
 -- The stats now (state.stats), for the panel under the creature.
 -- view (optional): other stats to show (a stat card's preview): { stats,
--- buffs, shields }.
+-- buffs, hp }.
 -- Each row: { label, value, id }; its words "stat.<id>" (and a short form,
 -- "stat.<id>.short", for a column too narrow for the whole), its value's
 -- units "unit.*".
@@ -928,7 +928,7 @@ local function pct(n) return Lang.t("unit.percent", { n = n }) end
 function SH.stats(state, view)
     local s = (view and view.stats) or state.stats
     local buffs = (view and view.buffs) or state.statBuffs or {}
-    local shields = (view and view.shields) or state.shields or 0
+    local hp = (view and view.hp) or state.hp or (s.hpMax or 100)
     local c = Creatures.get(state.creatureId)
     local prov = Traits.provides(state, c.provides, c.dashBurst) or {}
     local L = {}
@@ -968,7 +968,8 @@ function SH.stats(state, view)
     end
     add("swim", tostring(math.floor(s.moveSpeed + 0.5)))
     add("dash", Lang.t("unit.of", { a = s.dashCharges or 1, b = secs(s.dashCooldown) }))
-    add("chitin", Lang.t("unit.of", { a = shields, b = s.shieldMax or 1 }))
+    add("health", Lang.t("unit.of", { a = math.ceil(hp - 1e-6), b = math.floor((s.hpMax or 100) + 0.5) }))
+    add("chitin", tostring(math.floor((s.chitinMax or 0) + 0.5)))   -- (its most: it regrows on its own)
     add("meat", times("%.2f", s.meatMult or 1))
     add("reach", px(math.floor(s.pickupRadius + 0.5)))
     local SB = require("statbuffs")
@@ -999,8 +1000,8 @@ function ui.statPreview(state, kind)
     for k, n in pairs(state.statBuffs or {}) do buffs[k] = n end
     buffs[kind] = (buffs[kind] or 0) + 1
     local st = Game.statsWithBuff(state, kind)
-    local shields = (state.shields or 0) + math.max(0, st.shieldMax - state.stats.shieldMax)   -- (a new layer comes filled)
-    local rows = SH.stats(state, { stats = st, buffs = buffs, shields = shields })
+    local hp = (state.hp or st.hpMax) + math.max(0, (st.hpMax or 0) - (state.stats.hpMax or 0))   -- (more health comes filled)
+    local rows = SH.stats(state, { stats = st, buffs = buffs, hp = hp })
     local was = {}
     for _, row in ipairs(SH.stats(state, { stats = Game.deriveStats(Game.upgradeMods(state), state) })) do was[row[1]] = row[2] end
     local changes = {}

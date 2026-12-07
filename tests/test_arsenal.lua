@@ -132,13 +132,13 @@ return {
         t.ok(H.hasEvent(g, "flare"), "a flash to draw")
     end,
 
-    ["Spined Hide: a cracked layer throws spines"] = function(t)
+    ["Spined Hide: a hit on the chitin throws spines"] = function(t)
         local g = run({ "spined_hide" })
-        g.shields, g.player.invulnerable = 2, 0
+        g.player.invulnerable = 0
         H.shootPlayer(g)
         g:update(DT, {})
         g:update(DT, {})
-        t.eq(g.shields, 1, "a layer cracked")
+        t.ok(g.chitin < g.stats.chitinMax, "the chitin cracked")
         t.ok(count(g, "player") >= 8, "8 spines: " .. count(g, "player"))
     end,
 
@@ -380,10 +380,12 @@ return {
     end,
 
     -- What your state is worth ----------------------------------------------------
-    ["Last Stand raises your attacks with no chitin left"] = function(t)
+    ["Last Stand raises your attacks at half health or below"] = function(t)
         local l = run({ "last_stand" })
         local whole, tempo = Traits.damageMul(l), Traits.tempo(l)
-        l.shields = 0
+        l.chitin = 0
+        t.near(Traits.damageMul(l), whole, 1e-9, "no chitin alone is not enough")
+        l.hp = l.stats.hpMax / 2
         t.near(Traits.damageMul(l) / whole, Arsenal.T.last_stand.mul[1], 1e-9, "Last Stand")
         t.near(Traits.tempo(l) / tempo, 1.2, 1e-9, "and tempo")
     end,
@@ -472,7 +474,7 @@ return {
                             end
                         end
                     end
-                    g.shields, g.bombCharges = 9, 3
+                    g.spare, g.bombCharges = 9, 3
                     for step = 1, 8 * 120 do
                         g.player.invulnerable = 1
                         local input = { moveX = r:random(-1, 1), moveY = r:random(-1, 1),

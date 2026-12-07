@@ -739,7 +739,7 @@ function Cards.variantMods(state)
     end
     local out = {}
     if dmg > 0 then out[#out + 1] = { stat = "damageBonus", add = dmg } end      -- (adds, the damage law)
-    if chitin > 0 then out[#out + 1] = { stat = "shieldMax", add = chitin } end
+    if chitin > 0 then out[#out + 1] = { stat = "chitinMax", add = chitin * require("health").LAYER } end   -- (a layer: 10 chitin)
     return out
 end
 

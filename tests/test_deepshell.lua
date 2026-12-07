@@ -34,7 +34,7 @@ return {
         dash(g)
         t.eq(g.shellCharges, 1, "one charge stored")
         for _, x in ipairs(g.bullets) do t.ok(x ~= b, "the shot is gone") end
-        t.eq(g.shields, g.stats.shieldMax, "and it did not hurt")
+        t.eq(H.life(g), g.stats.hpMax + g.stats.chitinMax, "and it did not hurt")
     end,
 
     ["charges stop at three"] = function(t)

@@ -1,4 +1,4 @@
--- Core run rules: starting, firing, movement, shields, rescue, bomb, dash.
+-- Core run rules: starting, firing, movement, health and chitin, rescue, bomb, dash.
 local Game = require("game")
 local Waves = require("waves")
 local RNG = require("rng")
@@ -26,7 +26,7 @@ local function replay(seed, seconds)
         end
     end
     trace[#trace + 1] = string.format("end:%s:%d:%d:%d:%d:%.4f:%d",
-        g.mode, g.score, g.shields, g.wave, #g.aliens, g.bombCharge, g.meat)
+        g.mode, g.score, math.floor(g.hp * 1000 + 0.5), g.wave, #g.aliens, g.bombCharge, g.meat)
     return table.concat(trace, "\n"), sawAlienShot
 end
 
@@ -55,7 +55,7 @@ return {
         t.eq(g.meat, 0)
         t.eq(g.level, 1); t.eq(g.levelsBanked, 0)
         t.eq(g.rerolls, Game.REROLLS_PER_RUN)
-        t.eq(g.shields, Stats.BASE.shieldMax)
+        t.eq(g.hp, Stats.BASE.hpMax); t.eq(g.chitin, Stats.BASE.chitinMax)
         t.eq(g.bombCharge, 0)
         -- (The base buff, 2026-12-06: the Spitfin's spit is 10% quicker, creatures.lua FIRE_RATE.)
         t.near(g.stats.fireCooldown, Stats.BASE.fireCooldown / require("creatures").FIRE_RATE, 1e-12, "the spit's gap is the base cut by the +10% fire rate")
@@ -126,15 +126,16 @@ return {
         t.ok(H.hasEvent(g, "kill"), "kill event")
     end,
 
-    ["a hit breaks a shield, then the ship is briefly safe"] = function(t)
+    ["a hit cracks the chitin, then the ship is briefly safe"] = function(t)
         local g = H.started(1)
         H.calm(g)
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "playing")
-        t.eq(g.shields, Stats.BASE.shieldMax - 1, "one layer gone of the two it starts with")
+        t.near(g.chitin, Stats.BASE.chitinMax - 15, 1e-6, "a fish's shot off the chitin (health.lua)")
+        t.eq(g.hp, Stats.BASE.hpMax, "the health untouched")
         t.ok(H.hasEvent(g, "shieldbreak"), "shieldbreak event")
-        t.ok(g.player.invulnerable > 1, "invulnerable after the break")
+        t.ok(g.player.invulnerable > 0.5, "invulnerable after the hit")
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "playing", "invulnerable ship ignores the second shot")
@@ -146,7 +147,7 @@ return {
         local g = H.started(1)
         local fish = H.settle(g)
         t.ok(#fish > 10, "a school in formation")
-        g.shields, g.molts = 0, 0
+        H.lastHit(g); g.molts = 0
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "gameover", "the run ends at once")
@@ -176,7 +177,7 @@ return {
     ["a hit with no shield and no bomb ends the run"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields = 0
+        H.lastHit(g)
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "gameover")
@@ -186,7 +187,7 @@ return {
     ["a Jaw charge used in the rescue window saves the run"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields, g.bombCharges = 0, 1
+        H.lastHit(g); g.bombCharges = 1
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
@@ -204,7 +205,7 @@ return {
     ["missing the rescue window ends the run"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields, g.bombCharges = 0, 1
+        H.lastHit(g); g.bombCharges = 1
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "rescue")
@@ -215,7 +216,7 @@ return {
     ["the world holds still during the rescue window"] = function(t)
         local g = H.started(1)
         H.calm(g)
-        g.shields, g.bombCharges = 0, 1
+        H.lastHit(g); g.bombCharges = 1
         g.bullets = { { x = 100, y = 100, w = 9, h = 18, owner = "player", vx = 0, vy = -640, damage = 1 } }
         H.shootPlayer(g)
         g:update(DT, {})
@@ -465,7 +466,7 @@ return {
         t.near(p.y, Game.DASH_CEILING, 1e-9, "until just under the HUD")
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, Stats.BASE.shieldMax - 1, "up there it can be hit like anywhere else")
+        t.ok(g.chitin < Stats.BASE.chitinMax, "up there it can be hit like anywhere else")
     end,
 
     ["a dashing ship cannot be hit"] = function(t)
@@ -474,11 +475,11 @@ return {
         g:update(DT, { moveX = 1, dash = true })
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, Stats.BASE.shieldMax, "shield intact")
+        t.eq(g.chitin, Stats.BASE.chitinMax, "chitin intact"); t.eq(g.hp, Stats.BASE.hpMax)
         t.eq(g.mode, "playing")
     end,
 
-    ["a diving enemy that rams the ship dies and costs a shield"] = function(t)
+    ["a diving enemy that rams the ship dies and costs a ram's damage"] = function(t)
         local g = H.started(1)
         local formed = H.settle(g)
         local a = formed[1]
@@ -488,13 +489,14 @@ return {
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
         g:update(DT, {})
         t.ok(not H.contains(g.aliens, a), "rammer destroyed")
-        t.eq(g.shields, Stats.BASE.shieldMax - 1, "shield spent")
+        t.near(g.chitin + g.hp, Stats.BASE.chitinMax + Stats.BASE.hpMax - 25, 1e-6, "a ram: 25 (health.lua)")
+        t.eq(g.chitin, 0, "the chitin soaked what it could")
         t.ok(H.hasEvent(g, "shieldbreak"), "shieldbreak event")
     end,
 
-    ["shields carry over between waves"] = function(t)
+    ["health carries over between waves: the shop heals a share, never all"] = function(t)
         local g = H.started(1)
-        g.shields = 0
+        g.hp = 40
         g.budgetLeft = 0
         g.aliens = {}
         g:update(DT, {})
@@ -503,10 +505,10 @@ return {
         t.eq(g.mode, "shop", "no levels and no trophy due: the shop (shop.lua)")
         g:shopLeave()
         t.eq(g.mode, "tide", "then the next wave's tide")
-        g:chooseTide(2)                  -- a risky tide: Calm Waters would mend one (test_tides)
+        g:chooseTide(2)                  -- a risky tide: Calm Waters would heal (test_tides)
         t.eq(g.mode, "playing", "then the next wave")
         t.eq(g.wave, 2)
-        t.eq(g.shields, 0, "no free refill")
+        t.near(g.hp, 40 + 30, 1e-6, "the shop's 30%, no free refill")
     end,
 
     ["space does not restart from game over"] = function(t)
@@ -560,7 +562,8 @@ return {
                 g:update(DT, input)
 
                 t.ok(VALID_MODES[g.mode], "bad mode " .. tostring(g.mode))
-                t.ok(g.shields >= 0 and g.shields <= g.stats.shieldMax, "shields " .. g.shields)
+                t.ok(g.hp >= 0 and g.hp <= g.stats.hpMax, "health " .. g.hp)
+                t.ok(g.chitin >= 0 and g.chitin <= g.stats.chitinMax + 1e-9, "chitin " .. g.chitin)
                 t.ok(g.bombCharge >= 0 and g.bombCharge <= 1, "jaw progress " .. g.bombCharge)
                 t.ok(g.bombCharges >= 0 and g.bombCharges <= g.stats.bombMax, "jaw charges")
                 t.ok(g.meat >= 0 and g.chain >= 0 and g.levelsBanked >= 0, "meat/chain/levels")

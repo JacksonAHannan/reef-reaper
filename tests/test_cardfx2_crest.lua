@@ -142,12 +142,13 @@ return {
         t.eq(g.shellCharges, 1)
     end,
 
-    ["Turtle Shell: two more layers, slower"] = function(t)
+    ["Turtle Shell: 20 more chitin, slower"] = function(t)
         local g = H.started(1)
-        local layers, speed = g.stats.shieldMax, g.stats.moveSpeed
+        local chitin, speed = g.stats.chitinMax, g.stats.moveSpeed
         Pool.take(g, "turtle_shell")
         Game.applyUpgrades(g)
-        t.eq(g.stats.shieldMax, layers + 2)
+        t.eq(g.stats.chitinMax, chitin + 2 * require("health").LAYER)
+        t.eq(g.chitin, g.stats.chitinMax, "the new chitin arrives grown")
         t.near(g.stats.moveSpeed, speed * 0.8, 1e-6)
     end,
 }

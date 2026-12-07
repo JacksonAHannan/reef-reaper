@@ -207,14 +207,14 @@ function fx.panX(x)
     return math.max(-1, math.min(1, (x or w / 2) / w * 2 - 1))
 end
 
--- The low-chitin heartbeat's level (research/sound-design.md: a slow
--- thud-thud under the mix): loud with no chitin left, soft with one of
--- several, silent otherwise.
+-- The low-health heartbeat's level (research/sound-design.md: a slow
+-- thud-thud under the mix): loud at critical health, soft below half,
+-- silent otherwise (clarity.lua Clarity.low).
 function fx.heartLevel(state)
     if not (state and state.mode == "playing" and state.stats) then return 0 end
-    local s, max = state.shields or 0, state.stats.shieldMax or 1
-    if s <= 0 then return 0.75 end
-    if s == 1 and max > 1 then return 0.3 end
+    local low = require("clarity").low(state.hp, state.stats.hpMax)
+    if low >= 2 then return 0.75 end
+    if low == 1 then return 0.3 end
     return 0
 end
 

@@ -119,12 +119,12 @@ return {
         -- An elder bites at ELDER_BITE s, not before.
         local a
         g, a = latched(3)
-        local shields = g.shields
+        local life = H.life(g)
         local function hold(s)
             for _ = 1, math.floor(s / DT) do
                 g.fireCooldown = math.huge; g.player.dashSafe = 0
                 g:update(DT, {})
-                if g.shields < shields or g.mode ~= "playing" then return true end
+                if H.life(g) < life or g.mode ~= "playing" then return true end
             end
             return false
         end

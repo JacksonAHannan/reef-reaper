@@ -208,15 +208,17 @@ return {
         end)
     end,
 
-    ["Nautilus Eye: 10% more a chitin layer; II one more layer; III's loaded shells count"] = function(t)
+    ["Nautilus Eye: 10% more each 10 chitin; II 10 more chitin; III's loaded shells count"] = function(t)
         eyes(function()
             local g = with("nautilus_eye", 1)
-            g.shields = 2
+            g.chitin = 20
             t.near(CardFx.damageMul(g), 1.2, 1e-9)
-            local base = H.started(1).stats.shieldMax
-            t.eq(with("nautilus_eye", 2).stats.shieldMax, base + 1, "II: one more layer")
+            g.chitin = 15
+            t.near(CardFx.damageMul(g), 1.1, 1e-9, "whole tens only")
+            local base = H.started(1).stats.chitinMax
+            t.eq(with("nautilus_eye", 2).stats.chitinMax, base + 10, "II: 10 more chitin")
             local g3 = with("nautilus_eye", 3)
-            g3.shields, g3.shellCharges = 1, 2
+            g3.chitin, g3.shellCharges = 10, 2
             t.near(CardFx.damageMul(g3), 1.3, 1e-9, "shells count at III")
         end)
     end,

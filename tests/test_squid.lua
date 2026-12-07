@@ -384,7 +384,7 @@ return H.switchedSuite({ DREAD = false }, {
                 for step = 1, 120 * 170 do
                     if not g.boss then break end
                     g.player.invulnerable = 1
-                    g.shields = 3
+                    H.whole(g)
                     g.fireCooldown = math.huge
                     g:update(DT, { moveX = r:random(-1, 1), moveY = r:random(-1, 1), dash = (step % 61 == 0) })
                     if b.move then seen[b.move.kind] = true end

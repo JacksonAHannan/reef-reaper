@@ -430,7 +430,7 @@ return {
             b.entering, b.cy = 0, b.targetY
             local p = g.player
             p.invulnerable, p.dashSafe = 0, 0
-            g.shields = 3
+            H.whole(g)
             b.restT = 99
             for _ = 1, 120 do g:update(DT, {}) end
             -- Held under the bell, among its tentacles (they pass through),
@@ -439,7 +439,7 @@ return {
             b.phase = 1
             aim(b, "lash")
             b.seen.lash = true
-            local shields = g.shields
+            local life = H.life(g)
             local m
             for _ = 1, 600 do
                 if not (m and m.dashed) then p.x, p.y = px, py end   -- (held until it dashes)
@@ -454,9 +454,9 @@ return {
                 if m and m.t > m.tell + Jelly.T.lash.strike + Jelly.T.lash.hold + 0.1 then break end
                 if m and b.move ~= m then break end      -- (the lash over: dashed through, or parried)
             end
-            return shields - g.shields
+            return life - H.life(g)
         end
-        t.ok(fight(nil) >= 1, "standing still, the tip stabs it")
+        t.ok(fight(nil) > 0, "standing still, the tip stabs it")
         t.eq(fight(0.12), 0, "a dash in the freeze carries it through (or bites the lit tip: a parry)")
     end,
 
@@ -476,7 +476,7 @@ return {
             ok, err = pcall(function()
                 for step = 1, 120 * 200 do
                     g.player.invulnerable = 1
-                    g.shields = 3
+                    H.whole(g)
                     g.fireCooldown = math.huge                -- (no spit: the steady wear below paces the fight)
                     local input = { moveX = r:random(-1, 1), moveY = r:random(-1, 1), dash = (step % 47 == 0) }
                     g:update(DT, input)

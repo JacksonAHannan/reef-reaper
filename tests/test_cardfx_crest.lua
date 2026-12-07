@@ -147,7 +147,7 @@ return {
         end)
     end,
 
-    ["Endless Hunger: the chain never times out; II's meat steps come a fifth sooner; III regrows a layer every 25"] = function(t)
+    ["Endless Hunger: the chain never times out; II's meat steps come a fifth sooner; III heals every 25"] = function(t)
         crest(function()
             local g = with("endless_hunger", 1)
             g.chain, g.chainTimer = 6, 0.1
@@ -155,10 +155,10 @@ return {
             t.eq(g.chain, 6, "no time-out")
             t.near(CardFx.chainSteps(with("endless_hunger", 2), 12), 15, 1e-9, "12 counts as 15")
             local g3 = with("endless_hunger", 3)
-            g3.shields = 0
+            g3.hp = 50
             g3.chain = 25
             CardFx.crestKill(g3, fish(g3, 300, 200, 1))
-            t.eq(g3.shields, 1)
+            t.eq(g3.hp, 50 + require("health").HEAL)
         end)
     end,
 
@@ -227,24 +227,24 @@ return {
         end)
     end,
 
-    ["Thornback: with 2+ layers (1+ from II) a fish that rams you dies without cracking you; III's burst into spines"] = function(t)
+    ["Thornback: with 20+ chitin (10+ from II) a fish that rams you dies without cracking you; III's burst into spines"] = function(t)
         crest(function()
             local g = with("thornback", 1)
             local p = g.player
-            g.shields = 2
+            g.chitin = 20
             p.invulnerable, p.dashSafe = 0, 0
             local a = fish(g, p.x + p.w / 2, p.y + p.h / 2, 500)
             g:update(DT, {})
             t.ok(a.dead, "it died")
-            t.eq(g.shields, 2, "no crack")
+            t.eq(g.chitin, 20, "no crack"); t.eq(g.hp, g.stats.hpMax)
             local g1 = with("thornback", 1)
-            g1.shields = 1
+            g1.chitin, g1.chitinWait = 15, 1e9
             g1.player.invulnerable, g1.player.dashSafe = 0, 0
             fish(g1, g1.player.x + g1.player.w / 2, g1.player.y + g1.player.h / 2, 500)
             g1:update(DT, {})
-            t.eq(g1.shields, 0, "one layer at I: it cracks you")
+            t.ok(g1.chitin + g1.hp < 15 + g1.stats.hpMax, "15 chitin at I: it cracks you")
             local g3 = with("thornback", 3)
-            g3.shields = 1
+            g3.chitin = 10
             g3.player.invulnerable, g3.player.dashSafe = 0, 0
             fish(g3, g3.player.x + g3.player.w / 2, g3.player.y + g3.player.h / 2, 500)
             g3:update(DT, {})

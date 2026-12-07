@@ -801,9 +801,9 @@ end
 -- design library: make the most important thing the most salient, and quiet
 -- its competitors rather than only enlarging it (hierarchy.md). All of it is
 -- drawn in code from the rig's mesh (the marker's rim) or as drawn sprites
--- (the core and the chitin pips: creature_core, chitin_pips), with the
--- rectangles that stood in for them kept when a sprite is missing (PLAN.md,
--- the readability entry).
+-- (the core: creature_core), with the rectangles that stood in for it kept
+-- when its sprite is missing (PLAN.md, the readability entry); the health
+-- and chitin bars over it are drawn rectangles (W52).
 fx.markPose, fx.growK, fx.drawNo, fx.pips = {}, 1, 0, Clarity.newPips()
 
 -- World units per screen px (more once a molt pulls the camera back).
@@ -1018,83 +1018,58 @@ function fx.drawCreatureMarker(state, part)
     love.graphics.pop()
 end
 
--- CHITIN AT YOUR CREATURE: a pip a layer in a row over the creature's head,
--- just above where the dash bar shows (the creature mostly swims on the
--- seabed's edge, so a row under it would fall off the screen), each two
--- wave-1 art pixels across on screen at every depth. Faint at rest
--- (Clarity.REST_A) and drawn under enemy shots, so it hides none; lit after
--- a hit or a mend, the lost layer flashing (steady with reduced flashes or
--- motion); lit at low chitin, the last layer pulsing, and with none left
--- every empty pip in coral.
+-- CHITIN AT YOUR CREATURE (W52: health and chitin as two thin bars, a pip a
+-- chitin layer before): over the creature's head, just above where the dash
+-- bar shows (the creature mostly swims on the seabed's edge, so a row under
+-- it would fall off the screen), Clarity.BAR_W wave-1 art pixels wide at
+-- every depth: the chitin's ivory bar over the health's coral one. Faint at
+-- rest (Clarity.REST_A) and drawn under enemy shots, so it hides none; lit
+-- after a hit or a heal, the bars flashing with the hit (steady with reduced
+-- flashes or motion); lit at low health, the health bar pulsing, and at
+-- critical health its empty part in coral. Drawn rectangles: the bars have
+-- no art yet (art/QUEUE.md).
 function fx.drawChitinPips(state)
     local p = state.player
-    local max = state.stats and state.stats.shieldMax or 0
-    if not (app.settings.chitinPips and p and p.w) or max <= 0 then return end
-    local P, shields = fx.pips, state.shields or 0
+    local hpMax = state.stats and state.stats.hpMax or 0
+    if not (app.settings.chitinPips and p and p.w) or hpMax <= 0 then return end
+    local P, hp = fx.pips, state.hp or hpMax
+    local chMax, chitin = state.stats.chitinMax or 0, state.chitin or 0
     local v, S = worldPerPx(state), Sprites.SCALE
-    local low = Clarity.low(shields, max)
-    local a = Clarity.pipAlpha(P, shields, max)
+    local low = Clarity.low(hp, hpMax)
+    local a = Clarity.pipAlpha(P, hp, hpMax)
     local t = now()
     local beat = app.settings.reducedMotion and 1 or (0.55 + 0.45 * (0.5 + 0.5 * math.sin(t * 2 * math.pi * 1.5)) * fx.strobeK())
-    local size = math.max(2, math.floor(2 * S * v + 0.5))
     local gap = math.max(1, math.floor(S * v + 0.5))
     local rim = math.max(1, math.floor(v + 0.5))
     local above = ((fx.rig and fx.rig.headDist) or p.h / 2) * fx.growK
     local cx, cy = p.x + p.w / 2, p.y + p.h / 2
-    local wRow = max * size + (max - 1) * gap
-    local x0 = math.floor(cx - wRow / 2 + 0.5)
     -- (fx.drawDashBar's row is at - above - 4 * S, the Deepshell's shells'
     -- at - above - 8 * S: fx.drawShellPips.)
-    local y = math.floor(cy - above - (state.absorbs and 8 or 4) * S - 2 * gap - size + 0.5)
-    local flicker = fx.flickerK()
-    -- (The drawn plates, each a 5x6 frame of k world units an art pixel, the row's
-    -- bottom where the rectangles' was; the rectangles below are the fallback.)
-    local art = fx.readabilityArt("chitin_pips", { "full", "empty", "crack", "empty_low" })
-    if art then
-        local k = S * v
-        local bottom = y + size
-        for i = 1, max do
-            local kind = Clarity.pipKind(P, i, shields, t, flicker)
-            local anim = Clarity.pipAnim(kind, low)
-            local quads = art.anims[anim].quads
-            local pa = a
-            if kind == "crack" then
-                pa = 1
-            elseif anim == "empty_low" then
-                pa = beat
-            elseif kind == "full" and low == 1 then
-                pa = beat
-            end
-            local frame = (kind == "crack") and Clarity.crackFrame(P) or 1
-            local px, py = Clarity.pipPlace(i, max, k, cx, bottom)
-            love.graphics.setColor(1, 1, 1, pa)
-            love.graphics.draw(art.image, quads[frame] or quads[1], px, py, 0, k, k)
-        end
-        return
+    local bottom = math.floor(cy - above - (state.absorbs and 8 or 4) * S - 2 * gap + 0.5)
+    local k = S * v
+    local x, hy, chy, w, hh, chh = Clarity.barPlace(k, cx, bottom)
+    local flash = Clarity.flashOn(P, t, fx.flickerK())
+    local ha = (low >= 1) and beat or a
+    -- The backing, under both bars.
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
+    love.graphics.rectangle("fill", x - rim, chy - rim, w + 2 * rim, hy + hh - chy + 2 * rim)
+    -- Health: coral, its empty part faint (coral at critical health).
+    local hw = math.floor(w * math.max(0, math.min(1, hp / hpMax)) + 0.5)
+    if low >= 2 then
+        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 * beat)
+    else
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.12 * a)
     end
-    for i = 1, max do
-        local x = x0 + (i - 1) * (size + gap)
-        local kind = Clarity.pipKind(P, i, shields, t, flicker)
-        local pa = a
-        if low == 1 and kind == "full" then pa = beat end
-        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * pa)
-        love.graphics.rectangle("fill", x - rim, y - rim, size + 2 * rim, size + 2 * rim)
-        if kind == "full" then
-            love.graphics.setColor(MINT[1], MINT[2], MINT[3], pa)
-            love.graphics.rectangle("fill", x, y, size, size)
-        elseif kind == "crack" then
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
-            love.graphics.rectangle("fill", x, y, size, size)
-            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 1)
-            love.graphics.rectangle("line", x + 0.5, y + 0.5, size - 1, size - 1)
-        else
-            local c, ea = IVORY, 0.35 * pa
-            if low == 2 then c, ea = CORAL, beat end
-            love.graphics.setColor(c[1], c[2], c[3], ea)
-            love.graphics.setLineWidth(rim)
-            love.graphics.rectangle("line", x + rim / 2, y + rim / 2, size - rim, size - rim)
-            love.graphics.setLineWidth(1)
-        end
+    love.graphics.rectangle("fill", x + hw, hy, w - hw, hh)
+    local c = flash and IVORY or GORE.blood
+    love.graphics.setColor(c[1], c[2], c[3], flash and 1 or ha)
+    love.graphics.rectangle("fill", x, hy, hw, hh)
+    -- Chitin: ivory over it (a spare layer: the whole bar mint).
+    if chMax > 0 then
+        local cw = math.floor(w * math.max(0, math.min(1, chitin / chMax)) + 0.5)
+        local cc = ((state.spare or 0) > 0) and MINT or IVORY
+        love.graphics.setColor(cc[1], cc[2], cc[3], flash and 1 or a)
+        love.graphics.rectangle("fill", x, chy, cw, chh)
     end
 end
 

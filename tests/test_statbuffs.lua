@@ -63,7 +63,7 @@ return {
         local s = Game.statsWithBuff(g, "sharper")
         t.near(s.damageBonus - before.damageBonus, 0.10, 1e-9, "one more Sharper: +10%")
         t.ok(Game.statsWithBuff(g, "tail").moveSpeed > before.moveSpeed, "Stronger Tail: faster")
-        t.eq(Game.statsWithBuff(g, "shell").shieldMax, before.shieldMax + 1, "Thicker Shell: a layer")
+        t.eq(Game.statsWithBuff(g, "shell").chitinMax, before.chitinMax + 10, "Thicker Shell: 10 chitin")
         t.eq(g.stats, before, "the run's stats untouched")
         t.eq(g.statBuffs, buffs)
         t.eq(g.statBuffs.sharper, 1)
@@ -79,7 +79,7 @@ return {
         t.near(s.fireCooldown, base.fireCooldown / (1 + 0.20), 1e-9, "+20% spit rate from two, on the base buff's")
         t.ok(s.bulletSpeed > base.bulletSpeed * 1.1, "faster globs")
         t.ok(s.moveSpeed > base.moveSpeed, "faster swimming")
-        t.eq(s.shieldMax, base.shieldMax + 1, "a layer")
+        t.eq(s.chitinMax, base.chitinMax + 10, "10 chitin")
         t.ok(s.meatMult > base.meatMult and s.pickupRadius > base.pickupRadius, "growth and reach")
     end,
 

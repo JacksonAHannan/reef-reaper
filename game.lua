@@ -38,6 +38,7 @@
 
 local RNG = require("rng")
 local Stats = require("stats")
+local Health = require("health")
 local Waves = require("waves")
 local Clarity = require("clarity")                  -- (the creature's hurt box, grown at each molt)
 local Cards = require("cards")
@@ -624,7 +625,7 @@ end
 local function resetPlayer(p)
   p.x = Game.WIDTH / 2 - PLAYER_W / 2
   p.y = PLAYER_SPAWN_Y
-  p.invulnerable = 0     -- after a shield breaks (the ship blinks)
+  p.invulnerable = 0     -- after a hit (the ship blinks)
   p.dashTimer = 0        -- seconds of dash movement left
   p.dashSafe = 0         -- seconds the dash keeps the ship untouchable
   p.dashDirX, p.dashDirY = 0, 0   -- unit direction of the current dash
@@ -990,6 +991,14 @@ local function credit(state, src, dealt)
   if not d then d = {}; state.run.damage = d end
   src = src or state.dmgSrc or "other"
   d[src] = (d[src] or 0) + dealt
+  -- The Tiger's lifesteal (W52, the owner's pick, 2026-12-07): its dash
+  -- bites heal a share of what they deal, on a fish or a boss's part.
+  local steal = Health.lifestealFor(state, src, dealt)
+  if steal > 0 and state.hp and state.hp > 0 then
+    local healed = Health.heal(state, steal)          -- (no burst of sparkles a bite: the HUD's bar shows it)
+    state.run.healed = (state.run.healed or 0) + healed
+    state.run.stolen = (state.run.stolen or 0) + healed
+  end
 end
 Game.credit = credit
 
@@ -1371,7 +1380,7 @@ end
 
 local function triggerGameover(state)
   local x, y = playerCenter(state)
-  state.shields = 0
+  state.hp, state.chitin, state.spare = 0, 0, 0
   state.bullets = {}
   state.jaw, state.jawsExtra = nil, nil
   state.mode = "gameover"
@@ -1423,14 +1432,15 @@ function Game.stepFeeding(state, dt)
 end
 
 -- A killing blow: a Second Molt sheds the skin and the creature lives on
--- (no chitin, untouchable for a moment, the shots around it swallowed);
--- otherwise the run ends.
+-- (a sliver of health, no chitin, untouchable for a moment, the shots
+-- around it swallowed); otherwise the run ends.
 local function fatalHit(state)
   if (state.molts or 0) <= 0 then
     triggerGameover(state)
     return
   end
   state.molts = state.molts - 1
+  state.hp, state.chitin = math.max(1, state.hp or 0), 0
   local p = state.player
   local x, y = playerCenter(state)
   state.mode, state.rescueTimer = "playing", 0
@@ -1504,11 +1514,18 @@ end
 -- 2026-12-03, after a run they could not lose and could not say why): counts
 -- by outcome, causes by what reached it. main.lua writes it to lastrun.txt at
 -- the run's end (ui.writeRunLog).
-local function logHit(state, outcome, cause)
+-- soaked, hurt: what the chitin (or a spare layer) and the health took (a
+-- hit that cost nothing passes neither).
+local function logHit(state, outcome, cause, soaked, hurt)
   PaceLog.hit(state, outcome, cause)
   local L = state.run and state.run.hits
   if not L then return end
   L.counts[outcome] = (L.counts[outcome] or 0) + 1
+  if (soaked or 0) > 0 or (hurt or 0) > 0 then          -- (the damage the run took: lastrun.txt)
+    L.taken = L.taken or { chitin = 0, health = 0 }
+    L.taken.chitin = L.taken.chitin + (soaked or 0)
+    L.taken.health = L.taken.health + (hurt or 0)
+  end
   if cause then
     local c = tostring(cause.kind) .. (cause.who and (":" .. tostring(cause.who)) or "")
     L.causes[c] = (L.causes[c] or 0) + 1
@@ -1516,6 +1533,26 @@ local function logHit(state, outcome, cause)
 end
 Game.logHit = logHit
 
+-- Heal the creature amount (health.lua Health.heal), shown at (x, y) (the
+-- creature, by default) when it healed any. Returns what it healed. What
+-- regrew a chitin layer before W52 heals through this.
+function Game.heal(state, amount, x, y)
+  local healed = Health.heal(state, amount)
+  if healed > 0 then
+    if state.run then state.run.healed = (state.run.healed or 0) + healed end
+    if not x then x, y = playerCenter(state) end
+    emit(state, "shieldup", x, y, { heal = healed })
+  end
+  return healed
+end
+
+-- A hit on the creature (W52, health.lua): its source's damage
+-- (Health.damageFor), soaked first by a spare layer (whole) or the chitin,
+-- the rest off the health. A hit the chitin takes any of is a crack: the
+-- crack cards go off (Traits.onCrack) and the shots around are wiped
+-- further (Ink Sac, Gulping Hide III); any hit wipes the shots close by and
+-- leaves the creature untouchable a while (Health.iframes). At 0 health the
+-- Jaw or the Gorge may rescue it; else the hit is fatal.
 local function hurtPlayer(state, cause)
   if state.devGod then logHit(state, "dev god mode", cause); return end   -- the dev cheat (dev.lua)
   if CardFx.guard(state) then logHit(state, "Still Water or Sea Turtle", cause); return end   -- (cardfx.lua guard)
@@ -1527,26 +1564,34 @@ local function hurtPlayer(state, cause)
   state.lastHit = cause
   local p = state.player
   local x, y = playerCenter(state)
-  if not (CardFx.keepsChain(state) and state.shields > 0) then   -- Blood Oath: a crack keeps the chain
+  if not (CardFx.keepsChain(state) and not Health.bare(state)) then   -- Blood Oath: a hit on the chitin keeps the chain
     state.chain, state.chainTimer = 0, 0
   end
   if Traits.meatShield(state) then logHit(state, "Meat Shield", cause); return end   -- Meat Shield: purse meat takes the hit
-  if state.boss then state.boss.cracked = true end -- (a layer lost, or worse: not a flawless fight)
-  if state.shields > 0 then
-    logHit(state, "cracked chitin", cause)
-    state.shields = state.shields - 1
-    p.invulnerable = state.stats.invulnTime
+  local amount = Health.damageFor(state, cause)
+  local soaked, hurt, spare = Health.take(state, amount)
+  state.spareTook = spare                       -- (Coral Heart: its coral is the spare that went)
+  if hurt > 0 and state.boss then state.boss.cracked = true end   -- (health lost: not a flawless fight)
+  p.invulnerable = math.max(p.invulnerable, Health.iframes(state, amount))
+  if soaked > 0 then
     -- Ink Sac, Gulping Hide III: twice as far; how many (Gulping Hide: cardfx2.lua).
     state.crackWiped = clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * CardFx.crackReach(state))
-    emit(state, "shieldbreak", x, y, { left = state.shields })
-    Traits.onCrack(state)                       -- Living Reef
+  else
+    state.crackWiped = 0
+    clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS)
+  end
+  if state.hp > 0 then
+    logHit(state, (hurt <= 0) and "cracked chitin" or ((soaked > 0) and "chitin+health" or "health"), cause, soaked, hurt)
+    emit(state, "shieldbreak", x, y, { chitin = state.chitin, hp = state.hp, damage = amount, hurt = hurt, spare = spare })
+    if soaked > 0 then Traits.onCrack(state) end          -- Living Reef, the crack cards
   elseif state.bombCharges >= 1 then
-    logHit(state, "a rescue (the Jaw or Gorge)", cause)
+    logHit(state, "a rescue (the Jaw or Gorge)", cause, soaked, hurt)
+    if soaked > 0 then Traits.onCrack(state) end
     state.mode = "rescue"
     state.rescueTimer = RESCUE_WINDOW
     emit(state, "rescue", x, y)
   else
-    logHit(state, "fatal", cause)
+    logHit(state, "fatal", cause, soaked, hurt)
     fatalHit(state)
   end
 end
@@ -1617,7 +1662,7 @@ local function startBoss(state, force)
     finish = function() Game.finishBoss(state) end,
     -- The gulper's snap (gulper.lua): the creature is swallowed, unless it
     -- is untouchable (a dash through the closing mouth is a close dodge).
-    -- The swallow is the hit: it takes a layer. True when swallowed.
+    -- The swallow is the hit (a heavy one: health.lua). True when swallowed.
     swallow = function(what)
       local p = state.player
       if not p or state.swallowed or state.mode ~= "playing" then return false end
@@ -2242,14 +2287,13 @@ local function movePlayer(state, dt, input)
   if arena then p.x = clamp(p.x, arena.left + 28, arena.right - 28 - p.w) end
 end
 
--- Eat pickup i: meat is growth; a chitin shard restores a layer (or is
--- eaten as meat when every layer is whole).
+-- Eat pickup i: meat is growth; a chitin shard heals (Health.SHARD_HEAL;
+-- eaten as meat at full health).
 local function eatPickup(state, i)
   local k = table.remove(state.pickups, i)
   if k.kind == "shield" then
-    if state.shields < state.stats.shieldMax then
-      state.shields = state.shields + 1
-      emit(state, "shieldup", k.cx, k.cy, { shields = state.shields })
+    if Health.wounded(state) then
+      Game.heal(state, Health.SHARD_HEAL, k.cx, k.cy)
     else
       emit(state, "pickup", k.cx, k.cy, { kind = "shield", meat = gainMeat(state, SPARE_SHARD_MEAT) })
     end
@@ -3114,10 +3158,11 @@ local function stepWorld(state, dt, input)
   end
 
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
+  Health.step(state, dt)                        -- the chitin regrows, unhit a while
   Game.tickDashSafe(p, dt)
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
   regrowDashes(state, dt)
-  if state.chainTimer > 0 and not CardFx.endlessChain(state) then   -- Endless Hunger: only a crack ends it
+  if state.chainTimer > 0 and not CardFx.endlessChain(state) then   -- Endless Hunger: only a hit ends it
     state.chainTimer = state.chainTimer - dt
     if state.chainTimer <= 0 then state.chain, state.chainTimer = Traits.chainFloor(state), 0 end
   end
@@ -3396,7 +3441,7 @@ local function stepWorld(state, dt, input)
   if boss and boss.entering <= 0 then
     local hit, what = Boss.hurts(boss, hurt.x, hurt.y, hurt.w, hurt.h)
     if hit then
-      hurtPlayer(state, { kind = "boss", who = boss.kind, move = what or (boss.lunge and boss.lunge.kind) or "touch" })
+      hurtPlayer(state, { kind = "boss", who = boss.kind, move = what or (boss.lunge and boss.lunge.kind) or "touch" })   -- (its strike: health.lua)
       return
     end
   end
@@ -3437,7 +3482,7 @@ local function stepWorld(state, dt, input)
     if b.owner == "alien" and overlaps(b, hurt) then
       table.remove(bullets, i)
       if b.from == "boss" then
-        hurtPlayer(state, { kind = "boss", who = b.bossKind, move = b.move })
+        hurtPlayer(state, { kind = "boss", who = b.bossKind, move = b.move, shot = true })
       else
         hurtPlayer(state, { kind = "shot", who = b.from, move = b.move or b.kind })
       end
@@ -3484,7 +3529,7 @@ function Game.upgradeMods(state)
 end
 function Game.deriveStats(mods, state)
   local s = Stats.derive(Stats.BASE, mods)
-  if state and state.bell and s.shieldMax < 1 then s.shieldMax = 1 end   -- (a graft's bell costs a layer, never the last)
+  if state and state.bell and s.chitinMax < Health.LAYER then s.chitinMax = Health.LAYER end   -- (a graft's bell costs chitin, never the last layer's)
   s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
   s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
   -- A creature whose weapon is the Jaw (the Moray, the owner, 2026-12-01):
@@ -3567,21 +3612,21 @@ local function applyUpgrades(state)
   state.jawMaws = creatureDef.jawWeapon and require("body").maws(state) or nil   -- (the Moray's kills a charge)
   state.snapMaws = creatureDef.dashBurst and require("body").maws(state) or nil   -- (the Eel's snaps a dash)
   local s = state.stats
-  -- A new layer of chitin arrives filled. A layer given up with its card (the
-  -- tray, a sale, a swap) leaves with it, the empty ones first, and comes back
-  -- as it left (state.layersBare): a card moved out and back mends nothing,
-  -- and a sale leaves no more chitin than there is room for. (A spare layer
-  -- over the most stays.)
-  if before and s.shieldMax > before.shieldMax then
-    local gained = s.shieldMax - before.shieldMax
-    local bare = math.min(gained, state.layersBare or 0)
-    if bare > 0 then state.layersBare = state.layersBare - bare end
-    state.shields = math.min(s.shieldMax, state.shields + gained - bare)
-  elseif before and s.shieldMax < before.shieldMax then
-    local lost = before.shieldMax - s.shieldMax
-    local bare = math.min(lost, math.max(0, before.shieldMax - state.shields))
-    if bare > 0 then state.layersBare = (state.layersBare or 0) + bare end
-    state.shields = state.shields - (lost - bare)
+  -- New chitin arrives filled; chitin given up with its card (the tray, a
+  -- sale, a swap) leaves with it, no more than there is room for. (It
+  -- regrows on its own, so a card moved out and back mends nothing the
+  -- chitin would not.) More health arrives filled too; less leaves the
+  -- health no more than its most.
+  if before and state.chitin then
+    local gained = (s.chitinMax or 0) - (before.chitinMax or 0)
+    if gained > 0 then
+      state.chitin = math.min(s.chitinMax, state.chitin + gained)
+    elseif gained < 0 then
+      state.chitin = math.min(state.chitin, s.chitinMax)
+    end
+    local more = (s.hpMax or 0) - (before.hpMax or 0)
+    if more > 0 then state.hp = (state.hp or 0) + more end
+    state.hp = math.min(state.hp or s.hpMax, s.hpMax)
   end
   if before and state.dashCharges then
     if s.dashCharges > before.dashCharges then
@@ -3595,13 +3640,10 @@ local function applyUpgrades(state)
   end
 end
 
--- A lasting change (a level's stat, a boss's graft) is no card given up: a
--- layer it adds arrives filled, and one it takes leaves no empty place.
+-- A lasting change (a level's stat, a boss's graft): chitin it adds arrives
+-- grown, as any does since W52 (applyUpgrades).
 local function applyLasting(state)
-  local bare = state.layersBare
-  state.layersBare = nil
   applyUpgrades(state)
-  state.layersBare = bare
 end
 
 -- Whether the run under way has system (milestones.lua: a new profile meets
@@ -3753,9 +3795,14 @@ function Game.resumeCheckpoint(state, kind)
   -- The build is worked out afresh, so a run saved by a build that counted
   -- its gems another way (attunement, cut 2026-12-05) comes back counted from
   -- its cards; a rank lost takes what it held with it.
-  local most, shells = state.stats.shieldMax, state.stats.shellMax
+  -- (A run saved before W52's health: its chitin layers become health,
+  -- health.lua Health.migrate.)
+  Health.migrate(state)
+  local shells = state.stats.shellMax
   applyUpgrades(state)
-  if state.stats.shieldMax < most then state.shields = math.min(state.shields, state.stats.shieldMax) end
+  Health.finishMigrate(state)
+  state.chitin = math.min(state.chitin or 0, state.stats.chitinMax)
+  state.hp = math.min(state.hp or state.stats.hpMax, state.stats.hpMax)
   if (state.stats.shellMax or 0) < (shells or 0) then state.shellCharges = math.min(state.shellCharges or 0, state.stats.shellMax) end
   if kind == "boss" then
     startBoss(state)
@@ -3881,9 +3928,8 @@ function Game:chooseTide(i)
   else state.rerolls = state.rerolls + R.banishes end
   if R.mend then
     local x, y = playerCenter(state)
-    if state.shields < state.stats.shieldMax then
-      state.shields = state.shields + 1
-      emit(state, "shieldup", x, y, { shields = state.shields })
+    if Health.wounded(state) then
+      Game.heal(state, Health.HEAL, x, y)
     else
       state.run.bonusPearls = (state.run.bonusPearls or 0) + SKIP_PEARLS
       emit(state, "skippearls", x, y, { pearls = SKIP_PEARLS })
@@ -3991,7 +4037,10 @@ function Game.new(opts)
     level = 1,
     levelsBanked = 0,          -- levels gained this wave, spent at its end
     trophyDue = false,         -- a trophy pick follows this wave's levels
-    shields = stats.shieldMax, -- chitin layers
+    hp = stats.hpMax,          -- health (health.lua)
+    chitin = stats.chitinMax,  -- chitin: the shell bar over it, soaking a hit first
+    spare = 0,                 -- spare layers over the chitin, each taking a hit whole
+    chitinWait = 0,            -- s before the chitin regrows (a hit resets it)
     bombCharge = 0,            -- 0..1 progress toward the next Jaw charge
     bombCharges = 0,           -- Jaw charges held (up to stats.bombMax)
     lures = {},                -- the Anglerfish's lures: { x, y } (for drawing)
@@ -4058,7 +4107,7 @@ function Game:start(seed)
   state.draftRng = RNG.new(state.runSeed * 31 + 7)
   state.upgrades, state.items, state.passed, state.bossPickDue = {}, {}, {}, false
   state.tiers = {}
-  state.stats, state.layersBare = nil, nil
+  state.stats = nil
   applyUpgrades(state)
   state.threatRules = require("threat").rules(state.threat)
   state.run = newRun()
@@ -4093,7 +4142,7 @@ function Game:start(seed)
   state.water = require("families").rollWater(state.draftRng, state.creatureId, state.aspect)
   state.mode = "playing"
   state.score = 0
-  state.shields = state.stats.shieldMax
+  Health.init(state)
   state.bombCharge, state.bombCharges, state.jaw, state.gorgeReady = 0, 0, nil, false
   state.jawsExtra = nil
   -- The creature's own, plus its tree's Deep Marrow (the Moray).
@@ -4242,7 +4291,7 @@ function Game:draftPick(i)
     require("graftfx").setup(state)
     state.graftThisBoss = id                          -- (the molt's moment names it)
     applyLasting(state)
-    state.shields = math.min(state.shields, state.stats.shieldMax)   -- (a bell's layer goes as it grows)
+    state.chitin = math.min(state.chitin, state.stats.chitinMax)   -- (a bell's chitin goes as it grows)
     state.run.grafts = state.run.grafts or {}
     state.run.grafts[#state.run.grafts + 1] = id
     applyLasting(state)
@@ -4310,16 +4359,16 @@ function Game:draftReroll()
   return true
 end
 
--- Whether skipping this pick also mends a layer: "chitin" (a level pick
--- with a layer missing), or nil.
+-- Whether skipping this pick also heals: "chitin" (a level pick below full
+-- health: Health.HEAL), or nil. (The id stays "chitin": lang/en.lua's words,
+-- the draft screen.)
 function Game:skipReward()
   if self.mode ~= "draft" or (self.draft.kind ~= "item" and self.draft.kind ~= "stat") then return nil end
-  return (self.shields < self.stats.shieldMax) and "chitin" or nil
+  return Health.wounded(self) and "chitin" or nil
 end
 
 -- Pass on this pick. A level pick still spends its level, and pays for it
--- with a chitin layer mended if one is missing (skipping no longer pays
--- Pearls). (Its stat buff, on the Skip for a while on 2026-11-30, is the
+-- with a heal below full health (skipping no longer pays Pearls). (Its stat buff, on the Skip for a while on 2026-11-30, is the
 -- level's own pick now: shop.lua.) Returns true.
 function Game:draftSkip()
   local state = self
@@ -4333,8 +4382,7 @@ function Game:draftSkip()
   end
   local x, y = playerCenter(state)
   if reward == "chitin" then
-    state.shields = math.min(state.stats.shieldMax, state.shields + 1)
-    emit(state, "shieldup", x, y, { shields = state.shields })
+    Game.heal(state, Health.HEAL, x, y)
   end
   continuePicks(state)
   return true
@@ -4435,6 +4483,7 @@ function Game:update(dt, input)
     movePlayer(state, dt, input)
     local p = state.player
     if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
+    Health.step(state, dt)                      -- (the chitin regrows between waves too)
     Game.tickDashSafe(p, dt)                    -- (and a full row's lock: no frozen effects)
     regrowDashes(state, dt)
     endDash(state)
@@ -4478,6 +4527,7 @@ function Game:update(dt, input)
     if input.bomb then
       state.mode = "playing"
       state.rescueTimer = 0
+      state.hp = math.max(1, state.hp or 0)         -- (saved at a sliver of health)
       if Creatures.get(state.creatureId).jaw == "gorge" then
         state.bombCharges = state.bombCharges - 1
         state.player.invulnerable = math.max(state.player.invulnerable, RESCUE_INVULN)
@@ -4573,6 +4623,7 @@ Swarm.bind({
 
 Traits.bind({
   emit = emit,
+  heal = function(state, amount, x, y) return Game.heal(state, amount, x, y) end,   -- (health.lua: what regrew a layer)
   credit = credit,                               -- damage by source (the damage screen)
   playerCenter = playerCenter,
   isSolid = isSolid,
@@ -4697,6 +4748,7 @@ Traits.bind({
 -- The shop (shop.lua; the UI overhaul, phase B).
 local Shop = require("shop")
 Shop.bind({ emit = emit, playerCenter = playerCenter, apply = applyUpgrades, continue = continuePicks, maxCards = MAX_CARDS,
+  heal = function(state, amount) return Game.heal(state, amount) end,
   grow = function(state, i) return Game.shopGrow(state, i) end,
   chooseTide = function(state, i) return Game.chooseTide(state, i) end,
   offers = function(state, n, avoid)                  -- (a boss's spoils: its rare and epic cards)

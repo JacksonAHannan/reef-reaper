@@ -51,14 +51,14 @@ function GraftFx.setup(state)
     state.bell = { charges = (r.refill == "barnacle") and 0 or r.max, progress = 0 }
 end
 
--- Stat modifiers (game.lua upgradeMods): the bell's layer, the variants'
--- costs.
+-- Stat modifiers (game.lua upgradeMods): the bell's chitin (a layer's
+-- worth, 10: game.lua keeps a layer's), the variants' costs.
 function GraftFx.mods(state)
     local out = {}
     local _, path, v = Grafts().current(state)
     if not path then return out end
     local c = state.creatureId
-    if path == "bell" then out[#out + 1] = { stat = "shieldMax", add = -1 } end
+    if path == "bell" then out[#out + 1] = { stat = "chitinMax", add = -require("health").LAYER } end
     if path == "tentacle" and v == "b" then
         if c == "spitfin" then out[#out + 1] = { stat = "fireCooldown", mul = 1.1 }
         elseif c == "moray" then out[#out + 1] = { stat = "jawRegen", mul = 1.2 }

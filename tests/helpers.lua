@@ -19,6 +19,25 @@ function H.started(seed, creature)
     return g
 end
 
+-- One hit from the end (W52: health.lua): a sliver of health, no chitin and
+-- none regrowing for a good while, no spare layer. Returns g.
+function H.lastHit(g)
+    g.hp, g.chitin, g.spare, g.chitinWait = 1, 0, 0, 1e9
+    return g
+end
+
+-- What the creature has left to lose: its health, its chitin, a spare layer
+-- counted far over both (health.lua). A hit lowers it; standing it compares.
+function H.life(g)
+    return (g.hp or 0) + (g.chitin or 0) + (g.spare or 0) * 1000
+end
+
+-- Whole: the most health and chitin, no spare layer. Returns g.
+function H.whole(g)
+    g.hp, g.chitin, g.spare = g.stats.hpMax, g.stats.chitinMax, 0
+    return g
+end
+
 -- A started run of a new profile: the systems still to open closed
 -- (milestones.lua; a run from H.started has every one).
 function H.newPlayer(seed, creature)

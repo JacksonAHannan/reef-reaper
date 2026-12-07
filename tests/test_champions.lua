@@ -96,15 +96,16 @@ return {
         t.ok(bite > spit * 4, "a bite cuts deep: " .. bite .. " against " .. spit)
     end,
 
-    ["touching a champion costs a layer; it does not die of it"] = function(t)
+    ["touching a champion costs a strike's damage; it does not die of it"] = function(t)
         local g, e = arrived(3)
         local p = g.player
-        local shields = g.shields
+        local before = g.hp + g.chitin
         p.x, p.y = e.cx - p.w / 2, e.cy - p.h / 2
         p.invulnerable, p.dashSafe = 0, 0
         g.fireCooldown = math.huge
         g:update(DT, {})
-        t.ok(g.shields < shields or g.mode ~= "playing", "a layer")
+        t.near(before - (g.hp + g.chitin), require("health").damageFor(g, { kind = "ram", champ = true }), 1e-6,
+            "a champion's body strikes as a boss's (health.lua)")
         t.ok(not e.dead, "it lives")
     end,
 

@@ -146,13 +146,13 @@ return H.switchedSuite({ GULPER = false }, {
         local p = g.player
         local jx, jy = hx + math.cos(a) * L * 0.8, hy + math.sin(a) * L * 0.8
         p.x, p.y = jx - p.w / 2, jy + 30
-        g.shields = 3
+        H.whole(g)
         local hp = b.parts.jaw.hp
         g:update(DT, { moveY = -1, dash = true })
         for _ = 1, 6 do g:update(DT, {}) end
         t.eq(b.move and b.move.stage, "parried")
         t.ok(b.parts.jaw.hp < hp, "the jaw took the bite")
-        t.eq(g.shields, 3, "and the creature is unhurt")
+        t.eq(H.life(g), g.stats.hpMax + g.stats.chitinMax, "and the creature is unhurt")
     end,
 
     ["the slam tracks, locks, strikes the point and runs a ring; two rings in phase 3"] = function(t)
@@ -347,7 +347,7 @@ return H.switchedSuite({ GULPER = false }, {
                 for step = 1, 120 * 150 do
                     if not g.boss then break end
                     g.player.invulnerable = 1
-                    g.shields = 3
+                    H.whole(g)
                     g.fireCooldown = math.huge
                     local input = { moveX = r:random(-1, 1), moveY = r:random(-1, 1), dash = (step % 53 == 0) }
                     g:update(DT, input)

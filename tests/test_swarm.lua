@@ -256,19 +256,19 @@ return {
         t.eq(g.meat, 1)
     end,
 
-    ["a chitin shard restores a layer, or is eaten as meat when full"] = function(t)
+    ["a chitin shard heals, or is eaten as meat at full health"] = function(t)
         local g = H.started(1)
         H.calm(g)
         local p = g.player
         local px, py = p.x + p.w / 2, p.y + p.h / 2
-        g.shields = g.stats.shieldMax - 1
+        g.hp = g.stats.hpMax - 5
         g.pickups = { { kind = "shield", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 } }
         g:update(DT, {})
-        t.eq(g.shields, g.stats.shieldMax)
+        t.eq(g.hp, g.stats.hpMax, "healed, never past the most")
         t.ok(H.hasEvent(g, "shieldup"), "shieldup event")
         g.pickups = { { kind = "shield", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 } }
         g:update(DT, {})
-        t.eq(g.shields, g.stats.shieldMax, "never above the maximum")
+        t.eq(g.hp, g.stats.hpMax, "never above the most")
         t.eq(g.meat, Game.SPARE_SHARD_MEAT, "a spare shard is eaten as meat")
     end,
 
