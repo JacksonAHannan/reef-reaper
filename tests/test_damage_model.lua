@@ -90,7 +90,11 @@ return {
             return out
         end
         local spit, medusa = dealt("spitfin"), dealt("glass_medusa")
-        t.ok(medusa[1] < spit[1], string.format("behind at 1 s: %.1f against %.1f", medusa[1], spit[1]))
+        -- (Level at 1 s, within 5%: the damage comes in whole hits and stings,
+        -- and both sit on 4.8 there; the base buff's +10% rate (2026-12-06)
+        -- tipped the Medusa from a hair under to a hair over. At 1.5 s she is
+        -- still behind, 8.8 against 9.6, and passes at about 1.75 s.)
+        t.ok(medusa[1] <= spit[1] * 1.05, string.format("no more than level at 1 s: %.3f against %.3f", medusa[1], spit[1]))
         t.ok(medusa[4] > spit[4], string.format("ahead by 4 s: %.1f against %.1f", medusa[4], spit[4]))
         t.ok(medusa[2] < spit[2] * 1.15, string.format("not already far ahead at 2 s: %.1f against %.1f", medusa[2], spit[2]))
     end,

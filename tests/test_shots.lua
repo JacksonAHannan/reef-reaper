@@ -108,7 +108,7 @@ return {
         local x, y = center(g)
         local near, far = fish(g, x + 100, y - 60, 50), fish(g, x + 320, y - 200, 50)
         fireOnce(g)
-        H.run(g, 0.7)                        -- the ring is spent by 0.53 s; the next comes at 0.75
+        H.run(g, 0.6)                        -- the ring is spent by 0.53 s; the next comes at 0.68 (0.75 s at the spit's +10% rate)
         t.near(near.hp, 50 - Shots.COIL_DAMAGE[1] * g.stats.damage, 1e-6, "hit once")
         t.eq(far.hp, 50, "out of reach")
         t.eq(#g.shots.coils, 0, "the ring fades")

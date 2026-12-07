@@ -49,6 +49,10 @@ local function run(water, creature, shot, card)
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
         g.aliens[#g.aliens + 1], fish[#fish + 1] = a, a
     end)
+    -- (The end snapshot alone can be blind: the spit's rate moves where in its
+    -- cycle the 7 s mark falls, and no glob may be in flight just then, so the
+    -- last second's globs and the wall bounces are counted too.)
+    local walls, flight = 0, 0
     for tick = 1, 120 * 7 do
         if tick % 6 == 0 then
             g.bullets[#g.bullets + 1] = { x = px + ((tick / 6) % 21 - 10) * 9, y = py - 200, w = 9, h = 9,
@@ -58,6 +62,12 @@ local function run(water, creature, shot, card)
         local input = {}
         if tick > 480 then input = { aimX = math.cos(tick / 40), aimY = math.sin(tick / 40) } end
         g:update(H.DT, input)
+        for _, e in ipairs(g.events) do if e.kind == "rebound" then walls = walls + 1 end end
+        if tick > 120 * 6 then                       -- the last second: every player glob in flight, and the bounces it has left
+            for _, b in ipairs(g.bullets) do
+                if b.owner == "player" then flight = flight + 1 + ((b.mods and b.mods.bounces) or 0) end
+            end
+        end
         g.events = {}
     end
     local out = {}
@@ -65,7 +75,7 @@ local function run(water, creature, shot, card)
     for _, b in ipairs(g.bullets) do
         if b.owner == "player" then mine = mine + 1 else theirs = theirs + 1 end
     end
-    out[#out + 1] = mine .. " " .. theirs .. " " .. tostring(g.shellCharges) .. " " .. tostring(g.shields)
+    out[#out + 1] = mine .. " " .. theirs .. " " .. tostring(g.shellCharges) .. " " .. tostring(g.shields) .. " " .. walls .. " " .. flight
     for _, a in ipairs(fish) do
         out[#out + 1] = string.format("%.3f,%s,%s,%s,%s,%.1f,%.1f", a.hp, tostring(a.venomStacks), tostring(a.corrode),
             tostring((a.para or 0) > 0), tostring(a.bleed ~= nil), a.cx, a.cy)

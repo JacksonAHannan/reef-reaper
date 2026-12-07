@@ -186,6 +186,24 @@ local UNLOCKS = {
 for id, u in pairs(UNLOCKS) do Creatures.DEFS[id].unlock = u end
 for id, d in pairs(Creatures.DEFS) do d.id = id end
 
+-- The base buff (the owner, 2026-12-06: "we just need to buff the base of
+-- all the creatures a little bit"): +10% fire rate for every creature, its
+-- own attack's rate, added to its mods once here (stats.lua BASE has the
+-- second chitin layer and the swim speed). A rate buff is a cooldown cut,
+-- x1/1.1 as the Quicker Spit stat buff does (statbuffs.lua), so it stacks
+-- with the cards and levels exactly as they do.
+--   spit (Spitfin, Glass Medusa, Deepshell): fireCooldown x1/1.1. The
+--     Moray's Jaw regrowth and the Anglerfish's pulse follow the spit's rate
+--     (game.lua Game.deriveStats), so the same cut quickens them: the Jaw
+--     regrows every 1.82 s (was 2 s), the glow pulses 10% faster.
+--   dash bite (the Harpoon Eel, "Tiger": its dash is its only weapon): the
+--     dash charge regrows x1/1.1 (0.9 s -> 0.82 s), as its Lunge buff does.
+Creatures.FIRE_RATE = 1.1
+for _, d in pairs(Creatures.DEFS) do
+    local stat = d.dashBurst and "dashCooldown" or "fireCooldown"
+    d.mods[#d.mods + 1] = { stat = stat, mul = 1 / Creatures.FIRE_RATE }
+end
+
 -- A creature's words (lang/en.lua "creature.<id>.*"): its name, its
 -- description, and its notes ("weapon", "spit", "jaw"; nil for one it has
 -- none of). An unknown id reads as the default creature, as Creatures.get.

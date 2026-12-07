@@ -57,7 +57,9 @@ return {
         t.eq(g.rerolls, Game.REROLLS_PER_RUN)
         t.eq(g.shields, Stats.BASE.shieldMax)
         t.eq(g.bombCharge, 0)
-        for k, v in pairs(Stats.BASE) do t.eq(g.stats[k], v, k) end
+        -- (The base buff, 2026-12-06: the Spitfin's spit is 10% quicker, creatures.lua FIRE_RATE.)
+        t.near(g.stats.fireCooldown, Stats.BASE.fireCooldown / require("creatures").FIRE_RATE, 1e-12, "the spit's gap is the base cut by the +10% fire rate")
+        for k, v in pairs(Stats.BASE) do if k ~= "fireCooldown" then t.eq(g.stats[k], v, k) end end
         for _, a in ipairs(g.aliens) do t.eq(a.state, "queued", "everyone starts off screen") end
     end,
 
@@ -69,11 +71,11 @@ return {
         t.eq(b.vy, -Stats.BASE.bulletSpeed)
         -- The Spitfin's volley hits x its volley (research/damage-scaling.md R1).
         t.near(b.damage, Stats.BASE.damage * require("creatures").DEFS.spitfin.volley, 1e-9)
-        local cool = math.ceil(Stats.BASE.fireCooldown / DT)
+        local cool = math.ceil(g.stats.fireCooldown / DT)
         for _ = 2, cool - 2 do g:update(DT, {}) end
         t.eq(H.count(g, "player"), 1, "still cooling down")
         for _ = cool - 1, cool + 2 do g:update(DT, {}) end
-        t.eq(H.count(g, "player"), 2, "second shot after " .. Stats.BASE.fireCooldown .. " s")
+        t.eq(H.count(g, "player"), 2, "second shot after " .. g.stats.fireCooldown .. " s")
     end,
 
     ["the creature swims anywhere from under the HUD to its zone's floor"] = function(t)
@@ -233,7 +235,7 @@ return {
         p.x = target.cx - p.w / 2
         local shot = { x = target.cx - 4, y = p.y - 120, w = 9, h = 9, owner = "alien", vx = 0, vy = 0 }
         g.bullets = { shot }
-        g.bombCharges = 2
+        g.bombCharges, g.bombCharge = 2, 0                 -- (the timed regrowth's progress aside: one frame must not tip it over)
         g:update(DT, { bomb = true })
         t.ok(H.hasEvent(g, "jaw"), "launched")
         t.eq(g.bombCharges, 1, "one charge spent")

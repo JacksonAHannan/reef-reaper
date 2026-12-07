@@ -347,7 +347,7 @@ return {
         -- 20 kills a charge (was 15), one charge to start (was 3).
         t.near(g.stats.bombKills, B.bombKills * 2 / 3, 1e-12, "a Jaw charge from 20 kills, not 30")
         t.near(g.stats.jawRadius, B.jawRadius * 0.8, 1e-12, "a smaller bite (the owner, 2026-11-30; was 25% wider)")
-        t.near(g.stats.jawRegen, 2, 1e-12, "a Jaw charge every 2 s on its own (the owner, 2026-12-01; was 4)")
+        t.near(g.stats.jawRegen, 2 / Creatures.FIRE_RATE, 1e-12, "a Jaw charge every 1.8 s on its own (the owner, 2026-12-01: every 2 s, was 4; the +10% base rate, 2026-12-06)")
         t.eq(g.bombCharges, 1, "it starts the run with one Jaw charge")
         t.eq(Creatures.get("moray").jaw, "launch")
         t.ok(not Creatures.get("moray").provides.glob, "no glob cards")
@@ -526,6 +526,29 @@ return {
     -- The owner, 2026-12-06: "we just need to buff the base of all the
     -- creatures a little bit": every creature starts with a second chitin
     -- layer (a new player died on the second hit in wave 2).
+    -- The same decision's second part: +10% fire rate, each creature's own
+    -- attack. A rate buff is a cooldown cut (x1/1.1), as the Quicker Spit buff.
+    ["every creature's own attack is 10% quicker at the start, before any card or Workshop"] = function(t)
+        local function start(id)
+            local g = Game.new({ seed = 1 })
+            g:setCreature(id)
+            g:keypressed("return")
+            return g.stats
+        end
+        local B, R = Stats.BASE, Creatures.FIRE_RATE
+        t.near(R, 1.1, 1e-12)
+        t.near(start("spitfin").fireCooldown, B.fireCooldown / 1.1, 1e-12, "the Spitfin's spit")
+        t.near(start("glass_medusa").fireCooldown, B.fireCooldown / 1.1, 1e-12, "the Glass Medusa's globs")
+        t.near(start("deepshell").fireCooldown, B.fireCooldown * 1.3 / 1.1, 1e-12, "the Deepshell's spit (its x1.3 gap kept)")
+        t.near(start("moray").jawRegen, 2 / 1.1, 1e-12, "the Moray's Jaw regrowth follows the spit's rate")
+        t.near(start("anglerfish").lureSpin, B.lureSpin * 1.1, 1e-12, "the Anglerfish's pulse")
+        local tiger = start("harpoon_eel")
+        t.near(tiger.dashCooldown, B.dashCooldown / 1.1, 1e-12, "the Tiger's dash (its bite) regrows 10% sooner")
+        for _, id in ipairs({ "spitfin", "moray", "glass_medusa", "deepshell", "anglerfish" }) do
+            t.near(start(id).dashCooldown, B.dashCooldown, 1e-12, id .. "'s dash is as before")
+        end
+    end,
+
     ["every creature starts a run with two chitin layers, before any card or Workshop"] = function(t)
         t.eq(Stats.BASE.shieldMax, 2)
         for _, id in ipairs(Creatures.ORDER) do

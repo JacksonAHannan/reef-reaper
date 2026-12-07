@@ -89,6 +89,7 @@ return {
 
     ["a Pilferer caught gives the meat back doubled"] = function(t)
         local g = quiet(4)
+        g.fireCooldown = math.huge                      -- (the spit would shoot it down on its way in: the base buff's quicker spit did)
         meat(g, 4, 400, 450)
         local e = Attackers.pilfer(g)
         for _ = 1, math.ceil(5 / DT) do
