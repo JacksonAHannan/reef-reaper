@@ -143,13 +143,14 @@ return {
     -- The owner (2026-12-06): "one pearl unlocks something and it scales from
     -- there"; level n of a node costs base x growth^(n-1), no more than x1.3
     -- a level on the stat lines.
+    -- (Prices x0.9, Workshop.PRICE: the owner, 2026-12-06, after W45.)
     ["the roots cost one Pearl, the rest scale by their growth"] = function(t)
         t.eq(Workshop.cost("teeth", 1), 1); t.eq(Workshop.cost("chitin", 1), 1)
-        t.eq(Workshop.cost("teeth", 2), 90); t.eq(Workshop.cost("teeth", 3), 117)
-        t.eq(Workshop.cost("chitin", 2), 600); t.eq(Workshop.cost("chitin", 3), 4500)
-        t.eq(Workshop.cost("glands", 1), 60); t.eq(Workshop.cost("glands", 20), 4163, "the doc's last Glands level")
-        t.eq(Workshop.cost("gut", 1), 45)
-        t.eq(Workshop.cost("aspect", 1), 5000, "the aspect: 5,000 Pearls")
+        t.eq(Workshop.cost("teeth", 2), 81); t.eq(Workshop.cost("teeth", 3), 105)
+        t.eq(Workshop.cost("chitin", 2), 540); t.eq(Workshop.cost("chitin", 3), 4050)
+        t.eq(Workshop.cost("glands", 1), 54); t.eq(Workshop.cost("glands", 20), 3747, "the doc's last Glands level, x0.9")
+        t.eq(Workshop.cost("gut", 1), 41)
+        t.eq(Workshop.cost("aspect", 1), 4500, "the aspect: 5,000 Pearls x0.9")
         t.eq(Workshop.max("teeth"), nil, "Teeth level without end")
         t.ok(Workshop.cost("teeth", Workshop.MAX_LEVEL), "to the level no node passes")
         for _, id in ipairs(Workshop.ALL) do
@@ -223,7 +224,7 @@ return {
         while Workshop.nextCost(p.tree.spitfin, "chitin") do t.ok(Workshop.buy(p, "spitfin", "chitin")) end
         ok, why = Workshop.buy(p, "spitfin", "chitin")
         t.ok(not ok); t.eq(why, "maxed"); t.eq(p.tree.spitfin.chitin, 3)
-        t.eq(p.cores, 100000 - 600 - 4500)
+        t.eq(p.cores, 100000 - 540 - 4050)
     end,
 
     ["the capped nodes stop at their last level; levels are clamped"] = function(t)
@@ -368,7 +369,7 @@ return {
         p.tree.spitfin = { teeth = 1, glands = 1, spitfin_throat = 1, spitfin_needle = 1 }
         t.eq(Workshop.state(p.tree.spitfin, "spitfin", "aspect"), "open", "at the end of the top row")
         t.ok(Workshop.buy(p, "spitfin", "aspect"))
-        t.eq(p.cores, 1000)
+        t.eq(p.cores, 1500)
         t.ok(Workshop.aspectOpen(p, "spitfin")); t.ok(not Workshop.aspectOpen(p, "moray"), "its own")
         t.eq(Workshop.layout("deepshell").by.aspect.parent, "deepshell_store", "the Deepshell's after its B")
 

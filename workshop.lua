@@ -36,6 +36,10 @@ local Workshop = {}
 Workshop.MAX_LEVEL = 500
 -- Every old Pearl is worth five now (the income x5, 2026-12-06).
 Workshop.PEARL_RATE = 5
+-- Every price but a 1-Pearl level, times PRICE (the owner, 2026-12-06: x0.9,
+-- so W45's smaller first waves' fewer Pearls still bring the first Threat 0
+-- win near run 11, as the design's prices did before them).
+Workshop.PRICE = 0.9
 
 local function mul(stat, step) return function(n) return { { stat = stat, mul = 1 + step * n } } end end
 local function div(stat, step) return function(n) return { { stat = stat, mul = 1 / (1 + step * n) } } end end
@@ -211,12 +215,16 @@ end
 function Workshop.cost(id, n)
     local d = Workshop.DEFS[id]
     if n < 1 or n > (Workshop.max(id) or Workshop.MAX_LEVEL) then return nil end
-    if d.costs then return d.costs[n] end
+    local P = Workshop.PRICE
+    if d.costs then
+        local c = d.costs[n]
+        return c and (c <= 1 and c or math.max(1, math.floor(c * P + 0.5)))
+    end
     if d.root then
         if n == 1 then return 1 end
-        return math.max(2, math.floor(d.base * d.growth ^ (n - 2) + 0.5))
+        return math.max(2, math.floor(d.base * d.growth ^ (n - 2) * P + 0.5))
     end
-    return math.max(1, math.floor(d.base * d.growth ^ (n - 1) + 0.5))
+    return math.max(1, math.floor(d.base * d.growth ^ (n - 1) * P + 0.5))
 end
 
 -- The price of an item's next level, or nil at its last.
