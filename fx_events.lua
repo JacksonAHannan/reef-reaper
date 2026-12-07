@@ -254,8 +254,14 @@ local function handleEvent(e)
         Sound.play("entry_whoosh", 1, fx.panX(x))
         fx.entryWarns[#fx.entryWarns + 1] = { x = x, y = y, side = e.side, path = e.path, t0 = now(), dur = e.t or 0.8 }
     elseif kind == "snipercharge" then
-        if e.volley then ui.tip("volley") end           -- (a formation's volley on the beat: beat.lua)
-        Sound.play("snipercharge")
+        if e.volley then
+            -- A formation's volley on the beat (beat.lua): every 1.6-2.4 s, so
+            -- the sniper's charge at half its level and a little lower.
+            ui.tip("volley")
+            Sound.play("snipercharge", 0.9, 0, 0.5)
+        else
+            Sound.play("snipercharge")
+        end
     elseif kind == "snipershot" then
         Sound.play("snipershot")
         Effects.spawn(x, y, 3, GORE.blood, 90, 2)

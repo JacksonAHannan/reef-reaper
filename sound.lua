@@ -358,7 +358,8 @@ end
 -- Play an effect, optionally pitched (the slurp ladder, the chain climb),
 -- optionally panned (-1 left .. 1 right: a mono effect placed beside the
 -- listener).
--- vol: a share of the effect's level (default whole; a graze's glint is a quarter).
+-- vol: a share of the effect's level (default whole; a graze's glint is a
+-- quarter, a volley's tell a half).
 function Sound.play(name, pitch, pan, vol)
     if Sound.muted or not pools then return end
     local pool = pools[name]
