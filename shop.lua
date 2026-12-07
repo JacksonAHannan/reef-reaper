@@ -295,6 +295,17 @@ local function dropOffer(s, i)
 end
 Shop.dropOffer = dropOffer
 
+-- A card just grown can bring the Anglerfish's glow to its cap (game.lua
+-- Game.GLOW_CAP, the owner's pick, 2026-12-06): the offers that would widen
+-- it more go from the row (a Maw card that would grow another Maw).
+local function dropGlowPast(state)
+    local s = state.shop
+    if not s then return end
+    for j = #s.offers, 1, -1 do
+        if require("game").glowDead(state, s.offers[j], (s.variants or {})[j]) then dropOffer(s, j) end
+    end
+end
+
 -- Pay for offer i (false when short): the Deep Dark's gift is spent on it,
 -- and the other offers drop back.
 local function pay(state, i)
@@ -333,6 +344,7 @@ function Shop.buy(state, i)
     dropOffer(s, i)
     if s.spoils then takeSpoils(state) end
     B.apply(state)
+    dropGlowPast(state)
     local x, y = B.playerCenter(state)
     B.emit(state, "shopbuy", x, y, { id = id, tier = tier, price = price, old = old, fate = fate })
     return true, id, fate, old
@@ -424,6 +436,7 @@ function Shop.fromTray(state, n)
     if old then table.insert(state.tray, n, ungrow(state, old)) end
     grow(state, rec.id, rec.tier, rec.variant, rec.paid)
     B.apply(state)
+    dropGlowPast(state)
     return true, old
 end
 

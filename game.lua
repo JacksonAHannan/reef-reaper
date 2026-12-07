@@ -2311,7 +2311,7 @@ function Game.auraReach(state)
   local grow = math.min(AURA.MAX_GROW, 1 + AURA.GROW * lv)
   return AURA.RADIUS * (stats.lureOrbit / Stats.BASE.lureOrbit) * grow
     * require("graftfx").auraMul(state)               -- (the Lantern Bell, plated: wider while lit)
-    * (1 + Game.MAW_GLOW * ((state.mawGlow or 1) - 1)) -- (the Anglerfish's Maws: applyUpgrades)
+    * (1 + Game.MAW_GLOW * Game.mawGlowSteps(state))  -- (the Anglerfish's Maws, within GLOW_CAP)
 end
 function Game.auraBurn(state)
   local lv = math.max(0, (state.level or 1) - 1)
@@ -2727,7 +2727,56 @@ end
 -- Heavy Pearls at its width cap. Not offered then (statbuffs.lua allowed;
 -- pool.lua offer: drafts, the shop, rerolls). id: a stat kind or a card's.
 Game.CAPPED_PICKS = { burst = "reach", heavy_pearls = "width" }
+
+-- The Anglerfish's glow-widening picks (the owner, 2026-12-06: "We need to
+-- cap the number of area upgrades that the angler gets"; their pick: at most
+-- GLOW_CAP a run). Counted together, as the run has them: each Wider Glow
+-- taken (statbuffs.lua glow, +10% reach), each Maw past the first (MAW_GLOW,
+-- +20%) and the plated bell graft (graftfx.lua glowWider, +20% while lit).
+-- The level's growth (AURA.GROW) and the Workshop's Wide Ring are not picks
+-- and stay outside it. A card's tier-up widens nothing more, so counts none.
+Game.GLOW_CAP = 5
+Game.GLOW_BELL = "graft:anglerfish:bell:a"           -- (the plated bell: grafts.lua)
+function Game.glowParts(state)
+  local c = state and state.creatureId and Creatures.get(state.creatureId)
+  if not (c and c.aura) then return 0, 0, 0 end
+  local stacks = (state.statBuffs and state.statBuffs.glow) or 0
+  local maws = require("body").maws(state) - 1
+  local g = state.graft
+  local bell = (g and g.id == Game.GLOW_BELL) and 1 or 0
+  return stacks, maws, bell
+end
+function Game.glowPicks(state)
+  local stacks, maws, bell = Game.glowParts(state)
+  return stacks + maws + bell
+end
+-- The Maws' steps of glow the reach takes: those within the cap (a Maw put
+-- back from the tray past it widens nothing; old runs keep their stacks).
+function Game.mawGlowSteps(state)
+  local stacks, maws, bell = Game.glowParts(state)
+  return math.max(0, math.min(maws, Game.GLOW_CAP - stacks - bell))
+end
+-- Whether taking id (with variant) would widen the Anglerfish's glow: Wider
+-- Glow, the plated bell, or a Maw card that grows a Maw past the first (one
+-- that swaps into a full Maw part widens nothing; a negative one sits beside
+-- the part's cards, so grows one).
+function Game.glowGrows(state, id, variant)
+  local c = state and state.creatureId and Creatures.get(state.creatureId)
+  if not (c and c.aura) then return false end
+  if id == "glow" or id == Game.GLOW_BELL then return true end
+  local Body = require("body")
+  local slot = Body.slot(id)
+  if slot ~= "MAW" or Pool.held(state, id) then return false end
+  if Body.grown(state, slot) - require("fuse").places(state, slot) < 1 then return false end   -- (the first Maw)
+  return variant == "negative" or Body.replaces(state, id, variant) == nil
+end
+-- Whether offering id now could take the run past the cap (not offered:
+-- the level picks, the drafts, the shop, rerolls, the graft pick).
+function Game.glowDead(state, id, variant)
+  return Game.glowPicks(state) >= Game.GLOW_CAP and Game.glowGrows(state, id, variant)
+end
 function Game.deadPick(state, id)
+  if Game.glowDead(state, id) then return true end    -- (the Anglerfish's glow at its cap)
   local cap = Game.CAPPED_PICKS[id]
   if not (cap and state and state.stats and state.creatureId and Creatures.get(state.creatureId).dashBurst) then
     return false
@@ -3406,9 +3455,9 @@ local function applyUpgrades(state)
   state.stats = Game.deriveStats(mods, state)
   state.weapon = CardFx.baseWeapon()
   CardFx.weapon(state, state.weapon)              -- a glob a Maw (cardfx.lua)
-  -- The Anglerfish's glow grows a step a Maw past the first instead (the
-  -- owner's pick, 2026-12-04: +20% reach a Maw); its own glow only.
-  state.mawGlow = creatureDef.aura and require("body").maws(state) or nil
+  -- (The Anglerfish's glow grows a step a Maw past the first instead, the
+  -- owner's pick, 2026-12-04: +20% reach a Maw, its own glow only; counted
+  -- as the reach is taken, Game.mawGlowSteps, within Game.GLOW_CAP.)
   state.jawMaws = creatureDef.jawWeapon and require("body").maws(state) or nil   -- (the Moray's kills a charge)
   state.snapMaws = creatureDef.dashBurst and require("body").maws(state) or nil   -- (the Eel's snaps a dash)
   local s = state.stats
@@ -3458,7 +3507,13 @@ Game.PLAIN_WAVES = 2                       -- (the shops after these waves deal 
 -- n: how many (default the pick's card count; a banish draws one).
 local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
-  if kind == "graft" then return require("grafts").offers(state, state.run.bosses or 1) end
+  if kind == "graft" then
+    local out = {}
+    for _, id in ipairs(require("grafts").offers(state, state.run.bosses or 1)) do
+      if not Game.glowDead(state, id) then out[#out + 1] = id end   -- (the plated bell past the glow cap)
+    end
+    return out
+  end
   if kind == "stat" then
     -- A level's stat upgrade pick (statbuffs.lua): distinct kinds.
     local SB = require("statbuffs")
@@ -3525,8 +3580,11 @@ end
 
 -- An offer's variant, or nil. The draw is made either way (so a seed's picks
 -- run the same), and kept only once variants are open (milestones.lua).
-function Game.rollVariant(state)
+function Game.rollVariant(state, id)
   local v = Pool.rollVariant(state.draftRng)
+  -- (A negative card sits beside a full part's cards: a negative Maw would
+  -- grow a Maw, so none past the Anglerfish's glow cap: Game.GLOW_CAP.)
+  if v == "negative" and id and Game.glowDead(state, id, v) then v = nil end
   return Game.opened(state, "variants") and v or nil
 end
 
@@ -3535,7 +3593,7 @@ end
 local function dressOffers(state, d)
   d.variants, d.tiers = {}, {}
   for i, id in ipairs(d.offers) do
-    d.variants[i] = Game.rollVariant(state)
+    d.variants[i] = Game.rollVariant(state, id)
     -- The Deep Dark's gift (state.tierUp): the next item arrives higher.
     -- (A foil card arrives a tier up: its job in the body.)
     d.tiers[i] = math.min(Pool.MAX_TIER, Pool.rollTier(state.draftRng, id) + (state.tierUp or 0))
@@ -4190,7 +4248,7 @@ function Game:draftBanish(i)
   local new = offersFor(state, d.kind, d.offers, 1)[1]
   if new then
     d.offers[i] = new
-    d.variants[i] = Game.rollVariant(state)
+    d.variants[i] = Game.rollVariant(state, new)
     d.tiers[i] = Pool.rollTier(state.draftRng, new)
   else
     -- (variants has holes, which table.remove does not shift past: shift
