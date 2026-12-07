@@ -133,8 +133,9 @@ more elites), a bone shrine's trade or a pearl bed.
 
 Each depth's third wave ends with its **champion**, one of the swarm grown
 huge and armoured against all but your dash bites: the Bellwether tolls rings
-of pellets, the Lantern Tyrant flares bolts and lunges across the water, and
-the Great Coiler rings you wide.
+of pellets and peals two at once, the Lantern Tyrant flares bolts and lunges
+across the water (at times twice), and the Great Coiler rings you wide and
+spits as it closes. Each calls in a few of its depth's fish as it fights.
 
 Two waves in each depth are **themed**, and before each the two waters are two
 routes, each with its own theme, so you choose what comes as well as how risky

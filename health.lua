@@ -39,7 +39,7 @@ Health.STAND = 0.25
 
 -- A hit's damage by its source, before the depth (Health.DEPTH).
 --   shot   a fish's shot (or a fish's beam, current, cloud of venom ...)
---   ram    a fish swimming into the creature (a champion's body too)
+--   ram    a fish swimming into the creature (a champion's body: CHAMP)
 --   boss   a boss's shot; its strike (a part's body, a lunge) is STRIKE,
 --          its heaviest moves HEAVY
 Health.DAMAGE = { shot = 15, ram = 25, boss = 20, cloud = 12, gape = 30 }
@@ -47,6 +47,12 @@ Health.STRIKE = 30
 Health.HEAVY = 40
 Health.HEAVY_MOVES = { lunge = true, lunge2 = true, charge = true, slam = true, grab = true, engulf = true,
     swallow = true, digest = true, embrace = true, coil = true, knot = true }
+-- A champion's (champions.lua; W53, the owner's pick, 2026-12-07: "a
+-- champion's pellets and bolts do 20, and its lunge or ring does 35"): its
+-- shots CHAMP.shot; its body STRIKE, or CHAMP.strike as it lunges or rings
+-- (the cause's move one of CHAMP_STRIKES: Champions.strike).
+Health.CHAMP = { shot = 20, strike = 35 }
+Health.CHAMP_STRIKES = { lunge = true, coil = true }
 -- Fish moves that hit harder or softer than their kind (a sac bursting, a
 -- latcher's bite while clung on).
 Health.MOVE = { sac = 20, bite = 15, beam = 15, current = 12, eruption = 20 }
@@ -103,7 +109,13 @@ function Health.damageFor(state, cause)
         end
     else
         d = (move and Health.MOVE[move]) or Health.DAMAGE[kind] or Health.DAMAGE.shot
-        if kind == "ram" and cause.champ then d = Health.STRIKE end
+        if cause.champ then
+            if kind == "shot" then
+                d = Health.CHAMP.shot
+            elseif kind == "ram" then
+                d = Health.CHAMP_STRIKES[move or ""] and Health.CHAMP.strike or Health.STRIKE
+            end
+        end
     end
     local sector = require("waves").sector(state.wave or 1)
     return d * (Health.DEPTH[sector] or Health.DEPTH[#Health.DEPTH])

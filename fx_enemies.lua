@@ -504,7 +504,7 @@ function fx.poseOf(a, t)
     if a.champion and name == a.champArt and e then
         local function has(an) return e.anims[an] ~= nil end
         if a.tollT and has("toll") then
-            return name, "toll", app.sprites:frameAt(name, "toll", Champions.TOLL.TELL - a.tollT), a.cx, a.cy, false, 0
+            return name, "toll", app.sprites:frameAt(name, "toll", (a.tollTell or Champions.TOLL.TELL) - a.tollT), a.cx, a.cy, false, 0
         elseif a.flareT and has("flare") then
             return name, "flare", app.sprites:frameAt(name, "flare", Champions.FLARE.TELL - a.flareT), a.cx, a.cy, false, 0
         elseif (s == "lunging" or s == "lungetell") and has("lunge") then
@@ -1416,15 +1416,17 @@ function fx.drawChampionLight(a, t)
 end
 
 -- A champion's tells (champions.lua), on the art-pixel grid: the
--- Bellwether's toll a coral ring drawing in on it; the Tyrant's flare its
--- fan's lines brightening toward the creature; its lunge the lane in coral
--- chevrons, crawling the way it will come.
+-- Bellwether's toll a coral ring drawing in on it (its peal two, the outer
+-- following); the Tyrant's flare its fan's lines brightening toward the
+-- creature; its lunge the lane in coral chevrons, crawling the way it will
+-- come.
 function fx.drawChampionTell(a, t)
     local r = math.max(a.w, a.h)
     if a.tollT then
-        local k = 1 - a.tollT / Champions.TOLL.TELL
+        local k = 1 - a.tollT / (a.tollTell or Champions.TOLL.TELL)
         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.4 + 0.6 * k)
         fx.tellRing(a.cx, a.cy, r * (1.6 - 0.8 * k), 2, 1, fx.tellCrawl(t, 1))
+        if a.peal then fx.tellRing(a.cx, a.cy, r * (2.1 - 0.8 * k), 2, 1, fx.tellCrawl(t, -1)) end
     elseif a.flareT and app.game then
         local k = 1 - a.flareT / Champions.FLARE.TELL
         local px, py = app.game.player.x + app.game.player.w / 2, app.game.player.y + app.game.player.h / 2
@@ -1436,7 +1438,7 @@ function fx.drawChampionTell(a, t)
             fx.tellLine(a.cx, a.cy, a.cx + math.cos(ang) * 260, a.cy + math.sin(ang) * 260, 1, 3, fx.tellCrawl(t, 1))
         end
     elseif a.state == "lungetell" and a.lungeAim then
-        local k = 1 - a.lungeT / Champions.LUNGE.TELL
+        local k = 1 - a.lungeT / (a.lungeTell or Champions.LUNGE.TELL)
         local x2, y2 = a.cx + math.cos(a.lungeAim) * 1400, a.cy + math.sin(a.lungeAim) * 1400
         if not fx.tellChevrons(a.cx, a.cy, x2, y2, 10, t, CORAL, 0.5 + 0.5 * k) then
             love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.5 + 0.5 * k)

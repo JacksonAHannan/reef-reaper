@@ -89,6 +89,7 @@ return {
         ["champion.*.blurb"] = { note = "The champion's line on its banner: what it does and how to beat it.", max = 80 },
         ["tip.foot"] = { note = "After the first tip's text, dimmer; keep the leading spaces' room.", max = 50 },
         ["champion.*.bulk"] = { note = "What killed the creature, in the run's summary (\"By the Great Coiler's bulk, at wave 7.\"): the champion's body.", max = 40 },
+        ["champion.*.shot"] = { note = "What killed the creature, in the run's summary (\"By the Bellwether's toll, at wave 3.\"): the champion's shot.", max = 40 },
         ["threat.level.*.name"] = { note = "A depth a run is played at, Sunlight I (the surface) to Hadal II (the trench).", max = 16, upper = true },
         ["threat.rule.*.name"] = { note = "A rule a depth adds, making the run harder.", max = 22 },
         ["threat.rule.*.short"] = { note = "The rule in a few words, beside the depth picker's bar.", max = 24 },
@@ -714,17 +715,20 @@ return {
 
         -- The champions (champions.lua), one a depth.
         ["champion.bellwether.name"] = "THE BELLWETHER",
-        ["champion.bellwether.blurb"] = "Its toll rings out in pellets. Dash through the ring.",
+        ["champion.bellwether.blurb"] = "Its toll rings out in pellets, and its peal twice. Dash through the rings.",
         ["champion.tyrant.name"] = "THE LANTERN TYRANT",
-        ["champion.tyrant.blurb"] = "It flares bolts and lunges across the water. Bite it as it passes.",
+        ["champion.tyrant.blurb"] = "It flares bolts and lunges, at times twice. Dash aside, or bite it as it passes.",
         ["champion.greatcoiler.name"] = "THE GREAT COILER",
-        ["champion.greatcoiler.blurb"] = "It rings you wide. Dash out, and bite it while it reels.",
+        ["champion.greatcoiler.blurb"] = "It rings you wide and spits as it closes. Dash out, and bite it while it reels.",
 
         ["tip.foot"] = "  (Tips can be turned off in the settings.)",
 
         ["champion.bellwether.bulk"] = "the Bellwether's bulk",
         ["champion.tyrant.bulk"] = "the Lantern Tyrant's bulk",
         ["champion.greatcoiler.bulk"] = "the Great Coiler's bulk",
+        ["champion.bellwether.shot"] = "the Bellwether's toll",
+        ["champion.tyrant.shot"] = "the Lantern Tyrant's flare",
+        ["champion.greatcoiler.shot"] = "the Great Coiler's spit",
 
         -- Threat: the depths a run can be played at, and the rules each adds (threat.lua).
         ["threat.level.0.name"] = "Sunlight I",
@@ -2537,6 +2541,7 @@ return {
         ["cause.vent"] = "a scalding vent's eruption",
         ["cause.stray"] = "a stray shot",
         ["cause.champion_bulk"] = "a champion's bulk",
+        ["cause.champion_shot"] = "a champion's shot",
         ["cause.cloud"] = "a Venomous elite's dying cloud",
         ["cause.gape"] = "the leviathan's jaws",
         ["crash.title"] = "REEF REAPER HIT AN ERROR",

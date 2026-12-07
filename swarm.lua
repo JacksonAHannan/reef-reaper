@@ -1393,7 +1393,7 @@ end
 
 Swarm.slotPos, Swarm.newEnemy = slotPos, newEnemy
 Attackers.bind({ slotPos = slotPos, newEnemy = newEnemy, spawnBrood = Swarm.spawnBrood })
-Champions.bind({ slotPos = slotPos, newEnemy = newEnemy })
+Champions.bind({ slotPos = slotPos, newEnemy = newEnemy, spawnCrawler = Swarm.spawnCrawler })
 Swarm.spawnWave, Swarm.updateFormation, Swarm.reinforce = spawnWave, updateFormation, reinforce
 Swarm.updateEnemy, Swarm.directSwarm = updateEnemy, directSwarm
 

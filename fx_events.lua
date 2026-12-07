@@ -654,9 +654,13 @@ local function handleEvent(e)
         Effects.gore(x, y, 2.5)
         shake(0.5)
     elseif kind == "championtell" then
-        Sound.play((e.move == "lunge") and "tell_hook" or ((e.move == "flare") and "snipercharge" or "tell_pulse"), 0.9, fx.panX(x))
+        -- (A chained lunge's first tell and the peal's lower: a different
+        -- word, the same sound. Pitch, not loudness.)
+        local tell = { lunge = "tell_hook", lunge2 = "tell_hook", flare = "snipercharge", peal = "tell_pulse" }
+        local pitch = { lunge2 = 0.75, peal = 0.65 }
+        Sound.play(tell[e.move] or "tell_pulse", pitch[e.move] or 0.9, fx.panX(x))
     elseif kind == "championtoll" then
-        Sound.play("bomb", 0.55, fx.panX(x))
+        Sound.play("bomb", e.peal and 0.5 or 0.55, fx.panX(x))
     elseif kind == "championflare" then
         Sound.play("snipershot", 0.9, fx.panX(x))
     elseif kind == "championlunge" then

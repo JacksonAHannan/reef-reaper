@@ -1469,9 +1469,10 @@ function Game.causeText(cause)
     local def = Boss.DEFS[cause.who or ""]
     return Lang.t("cause.boss", { boss = def and Boss.name(cause.who) or Lang.t("cause.boss_unknown"),
       move = cause.move and causeWord("move", cause.move) or Lang.t("cause.move.shot") })
-  elseif cause.champ then                           -- (a champion's body: champions.lua)
-    if not require("champions").DEFS[cause.champ] then return Lang.t("cause.champion_bulk") end
-    return Lang.t("champion." .. cause.champ .. ".bulk")
+  elseif cause.champ then                           -- (a champion's body or its shot: champions.lua)
+    local part = (cause.kind == "shot") and "shot" or "bulk"
+    if not require("champions").DEFS[cause.champ] then return Lang.t("cause.champion_" .. part) end
+    return Lang.t("champion." .. cause.champ .. "." .. part)
   elseif cause.who == "vent" then                   -- (the Vent Field: attackers.lua)
     return Lang.t("cause.vent")
   elseif cause.kind == "ram" or cause.kind == "shot" then
@@ -3462,7 +3463,8 @@ local function stepWorld(state, dt, input)
     if isSolid(aliens[i]) and overlaps(aliens[i], hurt) and aliens[i].champion then
       -- A champion (champions.lua): touching it costs a layer, as a boss's
       -- body does; it does not die of it.
-      hurtPlayer(state, { kind = "ram", who = aliens[i].type, champ = aliens[i].champion })
+      hurtPlayer(state, { kind = "ram", who = aliens[i].type, champ = aliens[i].champion,
+        move = require("champions").strike(aliens[i]) })   -- (its lunge or ring hits harder: health.lua)
       return
     end
     -- (A Latcher clings instead: above.)
@@ -3484,7 +3486,7 @@ local function stepWorld(state, dt, input)
       if b.from == "boss" then
         hurtPlayer(state, { kind = "boss", who = b.bossKind, move = b.move, shot = true })
       else
-        hurtPlayer(state, { kind = "shot", who = b.from, move = b.move or b.kind })
+        hurtPlayer(state, { kind = "shot", who = b.from, move = b.move or b.kind, champ = b.champ })   -- (a champion's: champions.lua)
       end
       return
     end
