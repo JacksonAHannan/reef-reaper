@@ -118,6 +118,10 @@ local function danger(g, dx, dy, lead, sx, sy)
             end
             if a.type == "hookfang" and (a.state == "locking" or a.state == "rushing") and a.laneX then
                 if math.abs(x - a.laneX) < (a.w + p.w) / 2 + M and y > a.cy - a.h then total = total + 10 * weight end
+            elseif a.champion and a.state == "lungetell" and a.lungeAim then   -- (the Lantern Tyrant's lane: champions.lua)
+                local lx, ly = math.cos(a.lungeAim), math.sin(a.lungeAim)
+                local u = (x - a.cx) * lx + (y - a.cy) * ly
+                if u > 0 and math.abs((x - a.cx) * ly - (y - a.cy) * lx) < (a.w + p.w) / 2 + M then total = total + 10 * weight end
             elseif a.type == "riftworm" and (a.state == "rifttell" or a.state == "riftstrike") then
                 local reach = a.fullH or 120
                 if math.abs(x - a.cx) < (a.w + p.w) / 2 + M and y + p.h / 2 > W.bottom - reach - M then
@@ -153,8 +157,9 @@ end
 
 -- Where it wants to be: meat close by, else under the nearest fish (the Eel
 -- and the dash-or-aura creatures closer), else under the boss's nearest
--- part it can hurt.
-local function goal(g, creature)
+-- part it can hurt. close: under a champion it keeps within its dash's
+-- reach, to bite it (the champions' lab step: B.player's close).
+local function goal(g, creature, close)
     local Boss, Creatures, Game = require("boss"), require("creatures"), require("game")
     local p, W = g.player, g.world
     local px, py = p.x + p.w / 2, p.y + p.h / 2
@@ -177,6 +182,9 @@ local function goal(g, creature)
         end
     end
     if target then
+        if close and target.champion then
+            return target.cx, math.min(low, target.cy + 0.7 * g.stats.dashDistance), target
+        end
         if creature == "harpoon_eel" then return target.cx, target.cy + 110, target end
         if creature == "anglerfish" then return target.cx, target.cy + 70, target end
         if jawGun then return target.cx, math.min(low, target.cy + Game.JAW_RANGE * 0.55), target end
@@ -222,7 +230,7 @@ local function decide(g, creature, rng, skill, plan, mem)
         local l = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
         return { moveX = dx / l, moveY = dy / l, dash = true }
     end
-    local gx, gy, target = goal(g, creature)
+    local gx, gy, target = goal(g, creature, mem.close)
     local looks = rng:random() >= skill.lapse
     local W, speed = g.world, g.stats.moveSpeed
     local mx, my = (plan and plan.moveX) or 0, (plan and plan.moveY) or 0
@@ -300,14 +308,38 @@ end
 -- time, hits, ... }, wave (the wave it ended in), time, causes (what reached
 -- it, dodged or not), cause (of death), kills, cleared (waves), pearls (what
 -- the run pays: save.lua Save.payout) }.
-function B.run(creature, seed, skillName, threat)
-    local Game, RNG = require("game"), require("rng")
+-- The player model at skillName playing g (seeded by seed): a function that
+-- plays one tick (B.DT) of g in play, deciding and reacting as above.
+-- (The champions' lab step plays it too, close: lab/main.lua Step.champs.)
+function B.player(g, skillName, seed, close)
+    local RNG = require("rng")
     local skill = B.skill(skillName)
-    local g = newRun(creature, seed, threat)
     local rng = RNG.new(seed * 7919 + 31)
-    local out = { creature = g.creatureId, seed = seed, skill = skillName or "beginner", waves = {}, boss = {} }
-    local queue, input, mem = {}, {}, {}
+    local queue, input, mem = {}, {}, { close = close }
     local t, nextDecide = 0, 0
+    return function()
+        if t >= nextDecide then
+            local plan = queue[#queue] and queue[#queue].input or input
+            queue[#queue + 1] = { at = t + skill.react, input = decide(g, g.creatureId, rng, skill, plan, mem) }
+            nextDecide = t + B.DECIDE
+        end
+        while queue[1] and queue[1].at <= t do
+            input = table.remove(queue, 1).input
+            input.fresh = true
+        end
+        local send = { moveX = input.moveX, moveY = input.moveY }
+        if input.fresh then send.dash, send.bomb, input.fresh = input.dash, input.bomb, nil end
+        g:update(B.DT, send)
+        t = t + B.DT
+    end
+end
+
+function B.run(creature, seed, skillName, threat)
+    local Game = require("game")
+    local g = newRun(creature, seed, threat)
+    local out = { creature = g.creatureId, seed = seed, skill = skillName or "beginner", waves = {}, boss = {} }
+    local play = B.player(g, skillName, seed)
+    local t = 0
     -- (W52: a hit costs chitin, health or both; "cracks" counts the hits
     -- that cost health, lost the health they took.)
     local function counts()
@@ -371,19 +403,8 @@ function B.run(creature, seed, skillName, threat)
                 open(kind, g.wave)
             end
             if m == "waveclear" and cur and cur.kind == "wave" then close(true) end
-            if t >= nextDecide then
-                local plan = queue[#queue] and queue[#queue].input or input
-                queue[#queue + 1] = { at = t + skill.react, input = decide(g, g.creatureId, rng, skill, plan, mem) }
-                nextDecide = t + B.DECIDE
-            end
-            while queue[1] and queue[1].at <= t do
-                input = table.remove(queue, 1).input
-                input.fresh = true
-            end
-            local send = { moveX = input.moveX, moveY = input.moveY }
-            if input.fresh then send.dash, send.bomb, input.fresh = input.dash, input.bomb, nil end
             local s0, d0 = g.hp or 0, dashClock(g)
-            g:update(B.DT, send)
+            play()
             if cur and dashClock(g) > d0 then cur.dashes = cur.dashes + 1 end
             if cur and (g.hp or 0) > s0 then cur.shards = cur.shards + (g.hp - s0) end   -- (health healed: W52)
             t = t + B.DT

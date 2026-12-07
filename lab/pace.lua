@@ -72,6 +72,8 @@ local function start(creature, w, build, seed, threat)
     return g
 end
 
+P.start = start                                  -- (the champions' step starts its waves so: lab/main.lua)
+
 -- One wave. Returns { time, cleared, tail, kills, chain, play, meat, levels }.
 function P.wave(creature, w, build, seed, threat)
     local Game, Creatures = require("game"), require("creatures")

@@ -17,6 +17,8 @@
 --                                  the base game's 0.70 of them, threat.lua fishFactor)
 --   lovec lab beginner [beginner|practised] [seeds] [threat]   a new profile's first
 --                                  run, mortal, to the first boss (lab/beginner.lua)
+--   lovec lab champs [practised|beginner] [seeds] [threat]   each champion's fight,
+--                                  mortal, with the ladder's build (Step.champs)
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -738,6 +740,125 @@ function Step.beginner(skill, seeds, threat)
         summary(c, runs)
     end
     write("beginner-" .. skill:gsub("[^%w]", "_") .. ".json", J.encode(all))
+end
+
+-- The champions (champions.lua; W53, the owner, 2026-12-07: "rework the
+-- attacks of the mini bosses to make them a bit more challenging"):
+--   lovec lab champs [practised|beginner|<react>,<lapse>,<bite>] [seeds] [threat]
+-- Each creature (LAB_CREATURE=<id> for one; else a new profile's) at each
+-- champion's wave (3, 7, 11) with the ladder's mid build there (its cards
+-- and levels: ladder.json; without it, the levels' stat buffs alone). The
+-- wave's own swarm a few seconds, then its budget spent and its fish
+-- thinned to CHAMP_KEEP (the back rows', as tests/test_champions.lua
+-- keeps; the game's most at an arrival, Champions.MIN, left the lab's
+-- player under the wave's back rows for minutes), untouchable till the
+-- champion is in place; then mortal, whole, played by lab/beginner.lua's
+-- player model at the skill, keeping within a bite of the champion
+-- (B.player's close), till it is eaten (or the creature, or CAP s).
+-- Measured a fight: its length, the health and chitin lost (to the
+-- champion's own shots and body, and to the rest: its summons, the wave's
+-- fish left), the hits, and whether the creature lived. LAB_TRACE=1 prints
+-- each fight every 10 s.
+local CHAMP_CAP, CHAMP_KEEP = 240, 3
+function Step.champs(skill, seeds, threat)
+    local Bg, P, Save, Swarm, Champions = require("beginner"), require("pace"), require("save"), require("swarm"), require("champions")
+    Swarm.reinforce, Swarm.directSwarm = M.REAL.reinforce, M.REAL.directSwarm   -- (whole waves: the real swarm)
+    skill, seeds, threat = skill or "practised", tonumber(seeds) or 8, tonumber(threat) or 0
+    local list = {}
+    if os.getenv("LAB_CREATURE") then
+        list[1] = os.getenv("LAB_CREATURE")
+    else
+        local open = Creatures.unlocked(Save.defaults())
+        for _, c in ipairs(Creatures.ORDER) do if open[c] then list[#list + 1] = c end end
+    end
+    local ladder = read("ladder.json") and J.decode(read("ladder.json"))
+    local levels = levelsByWave()
+    print(string.format("champions: skill %s, Threat %d, %d seeds, %s build", skill, threat, seeds,
+        ladder and "the ladder's mid" or "a bare (levels only)"))
+    local function median(t)
+        table.sort(t)
+        local n = #t
+        if n == 0 then return 0 end
+        return (n % 2 == 1) and t[(n + 1) / 2] or (t[n / 2] + t[n / 2 + 1]) / 2
+    end
+    local all = {}
+    for _, id in ipairs(Champions.ORDER) do
+        local w
+        for n = 1, 12 do if Champions.forWave(n) == id then w = w or n end end
+        all[id] = {}
+        local times, champLost, otherLost, hits, lived, eaten = {}, {}, {}, {}, 0, 0
+        for _, c in ipairs(list) do
+            local build = { levels = levels[w], buffs = buffsFor(c, levels[w]), cards = {} }
+            if ladder then build = paceBuild("mid", c, w, ladder, nil, levels) end
+            for seed = 1, seeds do
+                local g = P.start(c, w, build, seed, threat)
+                local p = g.player
+                local function still(s)
+                    for _ = 1, math.floor(s / P.DT) do
+                        p.invulnerable, g.hp, g.chitin = 1e9, g.stats.hpMax, g.stats.chitinMax
+                        g.fireCooldown = math.huge
+                        g:update(P.DT, {})
+                        if g.mode ~= "playing" then return end
+                    end
+                end
+                still(3)
+                g.budgetLeft = 0
+                local keep, most = {}, CHAMP_KEEP
+                for _, a in ipairs(g.aliens) do
+                    if a.slot and a.state == "formation" and #keep < most then keep[#keep + 1] = a end
+                end
+                g.aliens = keep
+                for _ = 1, math.floor(6 / P.DT) do
+                    if g.championAt and g.championAt.state == "formation" then break end
+                    still(P.DT)
+                end
+                local e = g.championAt
+                assert(e and e.champion == id, "champs: no " .. id .. " at wave " .. w)
+                p.invulnerable, p.dashSafe = 0, 0
+                g.hp, g.chitin, g.fireCooldown = g.stats.hpMax, g.stats.chitinMax, 0
+                local play = Bg.player(g, skill, seed, true)       -- (close: it keeps within a bite of the champion)
+                local t, last = 0, g.lastHit
+                local row = { creature = c, seed = seed, champ = 0, other = 0, hits = 0, champHits = 0 }
+                while g.mode == "playing" and not e.dead and t < CHAMP_CAP do
+                    local before = (g.hp or 0) + (g.chitin or 0)
+                    play()
+                    t = t + Bg.DT
+                    if os.getenv("LAB_TRACE") and math.floor(t / 10) ~= math.floor((t - Bg.DT) / 10) then
+                        local n = 0
+                        for _, a in ipairs(g.aliens) do if not a.dead then n = n + 1 end end
+                        print(string.format("    t %3.0f: its health %.1f/%.1f %s at %.0f,%.0f; fish %d; you at %.0f,%.0f", t, e.hp, e.maxHp, e.state,
+                            e.cx, e.cy, n, p.x, p.y))
+                    end
+                    if g.lastHit ~= last then
+                        last = g.lastHit
+                        local lost = math.max(0, before - (g.hp or 0) - (g.chitin or 0))
+                        row.hits = row.hits + 1
+                        row.causes = (row.causes or "") .. " " .. Game.causeCode(last)
+                        -- (Its own: its body, and its shots, which before W53 carried
+                        -- no mark of it: its type's, which no other fish then fired.)
+                        if last and (last.champ or (last.kind == "shot" and last.who == e.type)) then
+                            row.champ, row.champHits = row.champ + lost, row.champHits + 1
+                        else
+                            row.other = row.other + lost
+                        end
+                    end
+                end
+                row.time, row.eaten = t, e.dead and true or false
+                row.lived = g.mode ~= "gameover" and g.mode ~= "rescue" and (g.hp or 0) > 0
+                all[id][#all[id] + 1] = row
+                if row.eaten then eaten = eaten + 1; times[#times + 1] = t end
+                if row.lived then lived = lived + 1 end
+                champLost[#champLost + 1], otherLost[#otherLost + 1], hits[#hits + 1] = row.champ, row.other, row.hits
+                print(string.format("  %-11s %-12s seed %2d: %5.1f s %-5s %s  lost %3.0f to it (%d hits), %3.0f to the rest, %d hits; its health left %.0f%%;%s",
+                    id, c, seed, t, row.eaten and "EATEN" or "-", row.lived and "lived" or "DIED ", row.champ, row.champHits, row.other, row.hits,
+                    100 * math.max(0, e.hp) / e.maxHp, row.causes or ""))
+            end
+        end
+        local function mean(xs) local s = 0; for _, x in ipairs(xs) do s = s + x end; return s / math.max(1, #xs) end
+        print(string.format("%s (wave %d): eaten %d/%d, lived %d/%d, median fight %.0f s; lost to it %.1f (median %.0f), to the rest %.1f, hits %.1f (means a fight)",
+            id, w, eaten, #champLost, lived, #champLost, median(times), mean(champLost), median({ unpack(champLost) }), mean(otherLost), mean(hits)))
+    end
+    write("champs-" .. tostring(skill):gsub("[^%w]", "_") .. ".json", J.encode(all))
 end
 
 function love.load(args)
