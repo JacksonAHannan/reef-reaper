@@ -43,10 +43,11 @@ Workshop.DEFS = {
         end,
     },
     -- Spit Glands: the creature's rate of fire. The Spitfin, the Medusa and the
-    -- Deepshell spit faster; the Moray's Jaw regrows sooner and the
-    -- Anglerfish's glow pulses faster (both follow the spit's rate: game.lua
-    -- Game.deriveStats; the owner, 2026-12-06: the Anglerfish's lure spin is
-    -- left out, so its 6% is the others'); the Tiger, whose dash bite is its weapon and which
+    -- Deepshell spit faster; the Anglerfish's glow pulses faster (it follows
+    -- the spit's rate: game.lua Game.deriveStats; the owner, 2026-12-06: its
+    -- lure spin is left out, so its 6% is the others'); the Moray's Jaw bites
+    -- wider (the owner's pick, 2026-12-06: its regrowth is Regrowth's alone;
+    -- a wider Jaw hits a boss harder too, game.lua jawDevour); the Tiger, whose dash bite is its weapon and which
     -- does not spit, has its dash regrow sooner instead (the owner, 2026-12-06:
     -- no upgrade for a thing a creature does not have; W48's +10% rate does the same).
     glands = {
@@ -55,6 +56,9 @@ Workshop.DEFS = {
             local def = creature and Creatures.DEFS[creature]
             if def and def.dashBurst then
                 return { { stat = "dashCooldown", mul = 0.94 ^ n } }
+            end
+            if def and def.jawWeapon then
+                return { { stat = "jawRadius", mul = 1.04 ^ n } }
             end
             if def and def.aura then
                 return { { stat = "fireCooldown", mul = 0.94 ^ n } }

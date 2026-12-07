@@ -824,7 +824,7 @@ return {
         ["workshop.glands.name.harpoon_eel"] = "Adrenal Glands",
         ["workshop.glands.text.harpoon_eel"] = "Your dashes, and so your bites, regrow 6% sooner.",
         ["workshop.glands.name.moray"] = "Jaw Glands",
-        ["workshop.glands.text.moray"] = "The Jaw regrows 6% sooner.",
+        ["workshop.glands.text.moray"] = "The Jaw's bite is 4% wider.",
         ["workshop.glands.name.anglerfish"] = "Glow Glands",
         ["workshop.glands.text.anglerfish"] = "The glow pulses 6% faster.",
         ["workshop.fins.name"] = "Strong Fins",

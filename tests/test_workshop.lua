@@ -122,7 +122,7 @@ return {
             if id == "teeth" then return { def.aura and "lureDamage" or "damage" } end
             if id == "glands" then
                 if def.dashBurst then return { "dashCooldown" } end
-                if def.jawWeapon then return { "jawRegen" } end
+                if def.jawWeapon then return { "jawRadius" } end
                 if def.aura then return { "lureSpin" } end
                 return { "fireCooldown" }
             end
@@ -168,9 +168,14 @@ return {
         local e0, e = started("harpoon_eel", {}), started("harpoon_eel", { glands = 2 })
         t.near(e.stats.dashCooldown, e0.stats.dashCooldown * 0.94 ^ 2, 1e-12, "the Tiger's dash regrows sooner")
         t.eq(e.stats.fireCooldown, e0.stats.fireCooldown, "and its (unused) fire rate is left alone")
-        -- The Moray's and the Anglerfish's follow the spit's rate: Jaw regrowth and the glow's pulse.
-        local m0, m = started("moray", {}), started("moray", { glands = 1 })
-        t.near(m.stats.jawRegen, m0.stats.jawRegen * 0.94, 1e-12, "the Jaw regrows 6% sooner")
+        -- The Moray's widen its Jaw's bite (the owner's pick, 2026-12-06); its
+        -- regrowth is Regrowth's alone.
+        local m0, m = started("moray", {}), started("moray", { glands = 5 })
+        t.near(m.stats.jawRadius, m0.stats.jawRadius * 1.04 ^ 5, 1e-9, "the Jaw's bite 4% wider a level")
+        t.eq(m.stats.jawRegen, m0.stats.jawRegen, "and its regrowth is left alone")
+        t.eq(m.stats.fireCooldown, m0.stats.fireCooldown, "as is the rate that drives it")
+        t.ok(Workshop.text("glands", "moray"):find("4%", 1, true), "the words say 4%")
+        -- The Anglerfish's follow the spit's rate: the glow's pulse.
         local a0, a = started("anglerfish", {}), started("anglerfish", { glands = 1 })
         t.near(a.stats.lureSpin / a0.stats.lureSpin, 1 / 0.94, 1e-12, "the glow pulses 6% faster: the rate alone, not the lure spin too")
         -- Teeth: the Moray's Jaw takes the spit's damage (game.lua jawDevour), the Anglerfish's glow its lure damage.
