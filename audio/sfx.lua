@@ -497,18 +497,22 @@ return {
         level = -14,
     },
     -- The current switching on between them (each live turn): a snap, then
-    -- a buzzing hum (98 Hz) that holds a moment and dies.
+    -- a buzzing hum (98 Hz) that holds a moment and dies. It comes back every
+    -- 2.1 s for each Chain drifting, so it sits low in the mix: -13 until
+    -- the owner (2026-12-07): "The chain electricity sound effect is super
+    -- loud and annoying. It ends up overwhelming the music." Now -24, the
+    -- saw's buzz rounded (lowpass 1600 -> 800) and shorter.
     chain_live = {
         layers = {
             { synth = { kind = "zap", length = 0.06, density = 250, seed = 127 }, lowpass = 6000, gain = -2 },
-            { synth = { kind = "sweep", from = 92, to = 98, length = 0.65, wave = "saw", curve = 0.5, attack = 0.01,
-                release = 0.35, trem = { 30, 0.35 } }, lowpass = 1600 },
+            { synth = { kind = "sweep", from = 92, to = 98, length = 0.45, wave = "saw", curve = 0.5, attack = 0.01,
+                release = 0.3, trem = { 30, 0.35 } }, lowpass = 800 },
             { synth = { kind = "sweep", from = 196, to = 196, length = 0.6, attack = 0.01, release = 0.3 },
                 lowpass = 2000, gain = -6 },
             { synth = { kind = "zap", length = 0.6, density = 40, seed = 131 }, highpass = 2500, lowpass = 6000,
                 gain = -12 },
         },
-        fadeOut = 0.25, level = -13,
+        fadeOut = 0.25, level = -24,
     },
     -- The Coiler rearing in its slot (Attackers.COIL.REAR, 0.7 s): a dry
     -- hiss rattling and rising over a tightening rubbery tone, a knock as it

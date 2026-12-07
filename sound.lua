@@ -34,12 +34,12 @@ local SFX_GAP = { tell_beam = 0.15, tell_pulse = 0.15, tell_mine = 0.15, tell_ho
     tell_brood = 0.15, jelly_charge = 0.2, overcharge = 0.5, zap = 0.08, parry = 0.1, closedodge = 0.1,
     eel_creak = 0.2, eel_coil = 0.2, eel_gulp = 0.3, squid_tick = 0.04, squid_whine = 0.2, squid_suck = 0.3,
     entry_whoosh = 0.2, enemy_dive = 0.06, acid_sizzle = 0.12, ink_whoosh = 0.15, spore_puff = 0.08,
-    tell_ray = 0.2, ray_line = 0.15, tell_chain = 0.2, chain_live = 0.15, tell_coil = 0.15, coil_ring = 0.2,
+    tell_ray = 0.2, ray_line = 0.15, tell_chain = 0.2, chain_live = 0.8, tell_coil = 0.15, coil_ring = 0.2,
     coil_break = 0.1, latch_on = 0.1, latch_off = 0.1, shell_glance = 0.05, shell_reflect = 0.1,
     shell_crack = 0.1, mend = 0.2, tell_vent = 0.2, vent_erupt = 0.2, convoy_horn = 0.3 }
 -- Copies per effect, so rapid repeats overlap instead of cutting each other off.
 local SFX_VOICES = { shoot = 4, enemyshoot = 4, kill = 6, hit = 4, pickup = 6, dive = 3, warp = 4, zap = 3,
-    enemy_dive = 3, entry_whoosh = 3, shell_glance = 3, chain_live = 3, latch_on = 3 }
+    enemy_dive = 3, entry_whoosh = 3, shell_glance = 3, chain_live = 1, latch_on = 3 }
 -- Random pitch spread per play, so constant fire never sounds mechanical.
 local SFX_PITCH_JITTER = { shoot = 0.06, enemyshoot = 0.06, kill = 0.1, hit = 0.08,
     pickup = 0.08, dive = 0.06, warp = 0.05, shell_glance = 0.06, latch_on = 0.05 }
