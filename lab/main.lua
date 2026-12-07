@@ -881,10 +881,16 @@ end
 -- wave from 5 to 12 (LAB_WAVE=<n> for one), its theme as the seed's run
 -- draws it, with the ladder's mid build there, played by the player model,
 -- topped up so every wave plays out. Prints each run and, per wave, the
--- means (the length's median).
+-- means (the length's median). LAB_SET sets constants for the run.
 function Step.chaos(skill, seeds, threat)
     local Ch, Save, Swarm = require("chaos"), require("save"), require("swarm")
     Swarm.reinforce, Swarm.directSwarm = M.REAL.reinforce, M.REAL.directSwarm   -- (whole waves: the real swarm)
+    -- LAB_SET="beat.SCHOOLS=3;beat.SPEED=1": a module's constants for this run
+    -- (numbers; the tuning of the structured waves, beat.lua).
+    for mod, key, val in (os.getenv("LAB_SET") or ""):gmatch("([%w_]+)%.([%w_]+)=([^;]+)") do
+        require(mod)[key] = tonumber(val) or val
+        print(string.format("  set %s.%s = %s", mod, key, val))
+    end
     skill, seeds, threat = skill or "practised", tonumber(seeds) or 4, tonumber(threat) or 0
     local list = {}
     if os.getenv("LAB_CREATURE") then
