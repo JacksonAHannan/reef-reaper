@@ -14,6 +14,14 @@ local function startedWith(levels, creature)
 end
 
 return {
+    -- The owner (2026-12-06): a run that dies in wave 2 (5-8 Pearls at one a
+    -- 45 fish) can still buy something: the cheapest items' first level is 8.
+    ["the cheapest items' first level costs 8 Pearls, in reach of a wave-2 death"] = function(t)
+        for _, id in ipairs({ "teeth", "glands", "fins", "gut" }) do
+            t.eq(Workshop.DEFS[id].costs[1], 8, id)
+        end
+    end,
+
     ["every item is finite, with rising prices"] = function(t)
         for _, id in ipairs(Workshop.ORDER) do
             local d = Workshop.DEFS[id]

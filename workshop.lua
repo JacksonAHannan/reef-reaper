@@ -34,25 +34,25 @@ Workshop.DEFS = {
         stats = function(n) return { { stat = "shieldMax", add = n } } end,
     },
     teeth = {
-        costs = { 15, 25, 40, 60, 85 },
+        costs = { 8, 25, 40, 60, 85 },
         stats = function(n)
             return { { stat = "damage", mul = 1.08 ^ n }, { stat = "lureDamage", mul = 1.08 ^ n } }
         end,
     },
     glands = {
-        costs = { 15, 25, 40, 60, 85 },
+        costs = { 8, 25, 40, 60, 85 },
         stats = function(n)
             return { { stat = "fireCooldown", mul = 0.94 ^ n }, { stat = "lureSpin", mul = 1.06 ^ n } }
         end,
     },
     fins = {
-        costs = { 15, 25, 40, 60 },
+        costs = { 8, 25, 40, 60 },
         stats = function(n)
             return { { stat = "moveSpeed", mul = 1.05 ^ n }, { stat = "dashCooldown", mul = 0.95 ^ n } }
         end,
     },
     gut = {
-        costs = { 12, 20, 32, 48, 70 },
+        costs = { 8, 20, 32, 48, 70 },
         stats = function(n) return { { stat = "meatMult", mul = 1.08 ^ n } } end,
     },
     instinct = {
