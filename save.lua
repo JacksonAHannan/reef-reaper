@@ -44,9 +44,11 @@ end
 -- beaten boss, every KILLS_PER_CORE fish eaten, and a win. Estimates, to
 -- balance once the Workshop gives Cores a price. (KILLS_PER_CORE was 25 until
 -- the pace table's longer waves brought about 2.6x the fish, 2026-12-05: at 65
--- a Threat 0 win pays about what it did.) (The scrap conversion in
+-- a Threat 0 win paid about what it had; 45 since the owner's base buff,
+-- 2026-12-06: the early waves hold fewer fish, so a run dying in wave 2 or 3
+-- still affords something in the Workshop.) (The scrap conversion in
 -- the original plan has no counterpart now that meat is experience.)
-Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 65, 20
+Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 45, 20
 
 -- threat: the highest Threat level open (a win at a level opens the next).
 -- allOpen: 1 for a profile from before the systems opened in steps.

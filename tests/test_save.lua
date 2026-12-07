@@ -72,21 +72,23 @@ variant.skewer = 2
         t.eq(q.best.score, 4321)
     end,
 
-    ["the payout counts waves, bosses, every 65 fish and a win"] = function(t)
-        t.eq(Save.KILLS_PER_CORE, 65)
+    ["the payout counts waves, bosses, every 45 fish and a win"] = function(t)
+        t.eq(Save.KILLS_PER_CORE, 45)     -- 65 until the owner's income pick, 2026-12-06
         t.eq(Save.payout(run()), 0)
-        t.eq(Save.payout(run({ waves = 3, kills = 129 })), 3 * Save.CORES_PER_WAVE + 1)
+        t.eq(Save.payout(run({ waves = 3, kills = 129 })), 3 * Save.CORES_PER_WAVE + 2)
         t.eq(Save.payout(run({ waves = 12, bosses = 3, kills = 650, result = "won" })),
-            12 * Save.CORES_PER_WAVE + 3 * Save.CORES_PER_BOSS + 10 + Save.CORES_FOR_WIN)
+            12 * Save.CORES_PER_WAVE + 3 * Save.CORES_PER_BOSS + 14 + Save.CORES_FOR_WIN)
     end,
 
     -- The pace table brought a winning run's waves from about 2,800 fish to
-    -- about 7,200 (the lab, 2026-12-05); a Threat 0 win pays about what it did
-    -- at 25 fish a Pearl.
-    ["a Threat 0 win pays about what it did before the longer waves"] = function(t)
-        local was = 12 * 2 + 3 * 8 + math.floor(2795 / 25) + 20                  -- 179
+    -- about 7,200 (the lab, 2026-12-05); at 65 fish a Pearl a Threat 0 win paid
+    -- about what it did before (179). The owner's income pick (2026-12-06: 45
+    -- fish a Pearl, the early waves being thinner) pays 228, a quarter more.
+    ["a Threat 0 win pays about a quarter more than at 65 fish a Pearl"] = function(t)
+        local before = 12 * 2 + 3 * 8 + math.floor(7203 / 65) + 20               -- 178 (179 before the pace table)
         local now = Save.payout(run({ waves = 12, bosses = 3, kills = 7203, result = "won" }))
-        t.ok(math.abs(now - was) <= 0.05 * was, "was " .. was .. ", now " .. now)
+        t.eq(now, 12 * 2 + 3 * 8 + math.floor(7203 / 45) + 20)                   -- 228
+        t.ok(now > before * 1.2 and now < before * 1.35, "was " .. before .. ", now " .. now)
     end,
 
     ["a run banks its cores and counts, and reports the records it beat"] = function(t)
