@@ -653,8 +653,8 @@ function Step.beginner(skill, seeds, threat)
                 parts[#parts + 1] = x and string.format("w%d %3.0fs %2dh/%2dc", w, x.time, x.hits, x.cracks) or ("w" .. w .. "   -")
             end
             local bs = r.boss.reached and string.format("boss %3.0fs %2dh %s", r.boss.time, r.boss.hits, r.boss.won and "WON" or "lost") or "boss -"
-            print(string.format("  %-12s seed %2d: %-5s wave %d  %s  %s  %s", c, s, r.result, r.wave,
-                table.concat(parts, "  "), bs, r.cause))
+            print(string.format("  %-12s seed %2d: %-5s wave %d  %s  %s  %s  %d fish, %d Pearls", c, s, r.result, r.wave,
+                table.concat(parts, "  "), bs, r.cause, r.kills or 0, r.pearls or 0))
         end
         all[c] = runs
         local function summary(label, rs)
@@ -696,6 +696,27 @@ function Step.beginner(skill, seeds, threat)
             end
             print(string.format("    boss 1: reached %d/%d, won %d, median fight %.0f s, hits %.1f", reached, #rs, won,
                 median(times), hits / math.max(1, reached)))
+            -- The Pearls the runs pay (the Workshop's currency), by the wave
+            -- they end in, and what the cheapest items cost (workshop.lua:
+            -- 12 Gut I, 15 Teeth, Glands or Fins I, 20-30 a signature item I).
+            local ended, afford = {}, { [12] = 0, [15] = 0, [27] = 0, [40] = 0 }
+            for _, r in ipairs(rs) do
+                local e = ended[r.wave] or { n = 0, pearls = 0, fish = 0 }
+                ended[r.wave] = e
+                e.n, e.pearls, e.fish = e.n + 1, e.pearls + (r.pearls or 0), e.fish + (r.kills or 0)
+                for price in pairs(afford) do if (r.pearls or 0) >= price then afford[price] = afford[price] + 1 end end
+            end
+            local waves = {}
+            for w in pairs(ended) do waves[#waves + 1] = w end
+            table.sort(waves)
+            local parts = {}
+            for _, w in ipairs(waves) do
+                local e = ended[w]
+                parts[#parts + 1] = string.format("wave %d: %d runs, %.1f fish, %.1f Pearls", w, e.n, e.fish / e.n, e.pearls / e.n)
+            end
+            print("    Pearls by the wave a run ended in: " .. table.concat(parts, "; "))
+            print(string.format("    runs paying at least 12 / 15 / 27 / 40 Pearls (the cheapest item; two cheap ones; a signature's second level): %d / %d / %d / %d of %d",
+                afford[12], afford[15], afford[27], afford[40], #rs))
             local causes, order = {}, {}
             for _, r in ipairs(rs) do
                 for k, n in pairs(r.causes or {}) do

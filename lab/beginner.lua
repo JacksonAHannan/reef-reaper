@@ -298,7 +298,8 @@ end
 -- shards (layers regained), dashes, theme, done, levels (the run's levels at its
 -- draft after the wave) } }, boss = { reached, won,
 -- time, hits, ... }, wave (the wave it ended in), time, causes (what reached
--- it, dodged or not), cause (of death) }.
+-- it, dodged or not), cause (of death), kills, cleared (waves), pearls (what
+-- the run pays: save.lua Save.payout) }.
 function B.run(creature, seed, skillName, threat)
     local Game, RNG = require("game"), require("rng")
     local skill = B.skill(skillName)
@@ -387,6 +388,8 @@ function B.run(creature, seed, skillName, threat)
     if (g.run.bosses or 0) >= 1 then out.boss.won = true end
     out.result = ((g.run.bosses or 0) >= 1) and "won" or ((t >= B.CAP) and "stuck" or "dead")
     out.wave, out.time, out.level = g.wave, t, g.level
+    out.kills, out.cleared = g.run.kills or 0, g.run.wavesCleared or 0   -- (and the Pearls the run pays at its end: the Workshop's currency)
+    out.pearls = require("save").payout(g.run)
     out.causes = {}                                          -- (what reached it, dodged or not: logHit's causes)
     for k, n in pairs(g.run.hits and g.run.hits.causes or {}) do out.causes[k] = n end
     out.cause = (out.result == "dead") and Game.causeCode(g.run.cause or g.lastHit) or ""
