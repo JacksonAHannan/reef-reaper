@@ -69,8 +69,8 @@ function B.fight(M, creature, fight, build, seed)
     local cap = B.CAP_FOR[fight.id] or B.CAP
     while t < cap do
         p.invulnerable = 1e9
-        if (g.shields or 0) <= 0 then g.shields = g.stats.shieldMax end
-        if g.mode == "rescue" then g.mode, g.shields = "playing", g.stats.shieldMax end
+        if (g.hp or 0) < g.stats.hpMax then g.hp = g.stats.hpMax end
+        if g.mode == "rescue" then g.mode, g.hp = "playing", g.stats.hpMax end
         local input = {}
         if g.boss and not core.dead then
             local px, py, pw, ph = Boss.box(b, core)

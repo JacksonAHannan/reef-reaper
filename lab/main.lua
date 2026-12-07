@@ -661,6 +661,7 @@ function Step.beginner(skill, seeds, threat)
             print(string.format("  %s:", label))
             for w = 1, 4 do
                 local times, hits, cracks, rescues, shards, began, cleared, dashes, themes = {}, 0, 0, 0, 0, 0, 0, 0, {}
+                local lost, hpEnd, ended = 0, 0, 0
                 local lvls, lvCount, lvSum = {}, {}, 0
                 for _, r in ipairs(rs) do
                     local x = r.waves[w]
@@ -669,6 +670,8 @@ function Step.beginner(skill, seeds, threat)
                         if x.done then cleared = cleared + 1; times[#times + 1] = x.time end
                         if x.levels then lvSum = lvSum + x.levelsExact; lvls[#lvls + 1] = x.levels; lvCount[x.levels] = (lvCount[x.levels] or 0) + 1 end
                         hits, cracks, rescues, shards = hits + x.hits, cracks + x.cracks, rescues + x.rescues, shards + x.shards
+                        lost = lost + (x.lost or 0)
+                        if x.done and x.hpEnd then hpEnd, ended = hpEnd + x.hpEnd, ended + 1 end
                         dashes = dashes + (x.dashes or 0) / math.max(1, x.time)
                         themes[x.theme or "plain"] = (themes[x.theme or "plain"] or 0) + 1
                     end
@@ -681,8 +684,9 @@ function Step.beginner(skill, seeds, threat)
                 for k, v in pairs(lvCount) do lv[#lv + 1] = k end
                 table.sort(lv)
                 for i, k in ipairs(lv) do lv[i] = string.format("%d:%d", k, lvCount[k]) end
-                print(string.format("    wave %d: began %d/%d, cleared %d, median %.0f s, hits %.1f, chitin lost %.1f, rescues %.1f, shards %.1f, dashes %.2f/s (a run that began it; %s)",
-                    w, began, #rs, cleared, median(times), hits / n, cracks / n, rescues / n, shards / n, dashes / n, table.concat(th, ", ")))
+                print(string.format("    wave %d: began %d/%d, cleared %d, median %.0f s, hits %.1f, health hits %.1f (%.0f lost), rescues %.1f, healed %.1f, health at the clear %.0f, dashes %.2f/s (a run that began it; %s)",
+                    w, began, #rs, cleared, median(times), hits / n, cracks / n, lost / n, rescues / n, shards / n,
+                    hpEnd / math.max(1, ended), dashes / n, table.concat(th, ", ")))
                 if #lvls > 0 then
                     print(string.format("      levels gained by the end of the wave (runs that cleared it; level: runs): median %.0f, mean %.2f with the part of the next, %s", median(lvls), lvSum / #lvls, table.concat(lv, " ")))
                 end
@@ -694,8 +698,10 @@ function Step.beginner(skill, seeds, threat)
                     if r.boss.won then won = won + 1; times[#times + 1] = r.boss.time end
                 end
             end
-            print(string.format("    boss 1: reached %d/%d, won %d, median fight %.0f s, hits %.1f", reached, #rs, won,
-                median(times), hits / math.max(1, reached)))
+            local stolen = 0
+            for _, r in ipairs(rs) do stolen = stolen + (r.stolen or 0) end
+            print(string.format("    boss 1: reached %d/%d, won %d, median fight %.0f s, hits %.1f; lifesteal healed %.1f a run", reached, #rs, won,
+                median(times), hits / math.max(1, reached), stolen / #rs))
             -- The Pearls the runs pay (the Workshop's currency), by the wave
             -- they end in, and what the cheapest items cost (workshop.lua:
             -- 12 Gut I, 15 Teeth, Glands or Fins I, 20-30 a signature item I).

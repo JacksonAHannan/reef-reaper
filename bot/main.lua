@@ -288,7 +288,7 @@ local function decide(g, creature, god)
     -- The Jaw on a big school, on a boss, or when only it can save the next hit;
     -- for a creature whose weapon it is (the Moray), whenever there are fish.
     local jawGun = Creatures.get(creature).jawWeapon and (#g.aliens > 0 or g.boss ~= nil)
-    if (g.bombCharges or 0) >= 1 and (jawGun or #g.aliens > 10 or g.boss or ((g.shields or 0) == 0 and bestDanger > 5)) then
+    if (g.bombCharges or 0) >= 1 and (jawGun or #g.aliens > 10 or g.boss or (require("health").bare(g) and require("clarity").low(g.hp, g.stats.hpMax) >= 2 and bestDanger > 5)) then
         input.bomb = true
     end
     return input

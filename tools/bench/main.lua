@@ -221,7 +221,7 @@ local function run()
       end
       for f = 1, FRAMES + WARMUP do
         g = Hd.game()
-        g.shields = math.max(g.shields or 0, 2)
+        g.hp = math.max(g.hp or 0, g.stats and g.stats.hpMax or 100)
         if S[4] == "playing" and g.mode ~= "playing" then g = S[3](); restarts = restarts + 1 end
         if S[4] == "boss" and not g.boss then g = S[3](); restarts = restarts + 1 end
         love.event.pump()

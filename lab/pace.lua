@@ -68,7 +68,7 @@ local function start(creature, w, build, seed, threat)
         if g.mode == "playing" then break end
     end
     assert(g.mode == "playing", "pace: the wave did not start (" .. tostring(g.mode) .. ")")
-    g.shields = g.stats.shieldMax
+    g.hp, g.chitin = g.stats.hpMax, g.stats.chitinMax
     return g
 end
 
@@ -86,7 +86,7 @@ function P.wave(creature, w, build, seed, threat)
     local kills0, meat0, play0 = g.run.kills or 0, g.meat or 0, g.run.time or 0
     while g.mode == "playing" and t < P.CAP do
         p.invulnerable = 1e9
-        if (g.shields or 0) <= 0 then g.shields = g.stats.shieldMax end
+        if (g.hp or 0) < g.stats.hpMax then g.hp = g.stats.hpMax end
         local cx, cy = p.x + p.w / 2, p.y + p.h / 2
         local target, best = nil, math.huge
         for _, a in ipairs(g.aliens) do

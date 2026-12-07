@@ -51,7 +51,7 @@ local function state()
         "dev " .. tostring(ui.dev and true or false), "god " .. tostring(g.devGod and true or false),
         "speed " .. tostring(ui.devSpeed or 1), "all creatures " .. tostring(ui.devAllCreatures and true or false),
         "pearls " .. tostring(ui.profile.cores), "levels " .. tostring(g.levelsBanked or 0),
-        "chitin " .. tostring(g.shields), "fish " .. tostring(g.aliens and #g.aliens),
+        "health " .. tostring(g.hp) .. ", chitin " .. tostring(g.chitin), "fish " .. tostring(g.aliens and #g.aliens),
         "to come " .. tostring(g.budgetLeft), "boss " .. boss,
         "reworks " .. tostring(Boss.GULPER) .. "/" .. tostring(Boss.DREAD) }, ", ")
 end
@@ -101,7 +101,7 @@ local function run()
     check(g.mode == "playing", "a run started (" .. tostring(g.mode) .. ")")
 
     if release then
-        g.shields = 0                                -- (a refill would show)
+        g.hp = math.floor(g.stats.hpMax / 2)         -- (a refill would show; the chitin, whole, stays whole)
         releaseKeys("wave 1")
     else
         local pearls = H.ui.profile.cores

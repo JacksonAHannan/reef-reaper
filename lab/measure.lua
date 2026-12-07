@@ -89,7 +89,7 @@ function M.start(creature, w, build, seed)
         for _ = 1, n do StatBuffs.take(g, kind, Waves.sector(w)) end
     end
     Game.applyUpgrades(g)
-    g.shields = g.stats.shieldMax
+    g.hp, g.chitin = g.stats.hpMax, g.stats.chitinMax
     g.aliens, g.bullets, g.pickups = {}, {}, {}
     g.budgetLeft = 1                       -- (the wave never clears)
     g.mode = "playing"
@@ -188,8 +188,8 @@ function M.measure(creature, w, build, kind, seed)
         else
             p.invulnerable = math.max(p.invulnerable or 0, 0.05)
         end
-        if (g.shields or 0) <= 0 then g.shields = g.stats.shieldMax end
-        if g.mode == "rescue" then g.mode, g.shields = "playing", g.stats.shieldMax end
+        if (g.hp or 0) < g.stats.hpMax then g.hp = g.stats.hpMax end
+        if g.mode == "rescue" then g.mode, g.hp = "playing", g.stats.hpMax end
         local before = {}
         for i = 1, #P do
             local a = held[i]

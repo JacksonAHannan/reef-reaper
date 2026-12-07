@@ -308,21 +308,26 @@ function B.run(creature, seed, skillName, threat)
     local out = { creature = g.creatureId, seed = seed, skill = skillName or "beginner", waves = {}, boss = {} }
     local queue, input, mem = {}, {}, {}
     local t, nextDecide = 0, 0
+    -- (W52: a hit costs chitin, health or both; "cracks" counts the hits
+    -- that cost health, lost the health they took.)
     local function counts()
         local c = g.run.hits and g.run.hits.counts or {}
-        local cracks, rescues = c["cracked chitin"] or 0, c["a rescue (the Jaw or Gorge)"] or 0
-        return cracks + rescues + (c["fatal"] or 0), cracks, rescues   -- (hits that cost something)
+        local soaked = c["cracked chitin"] or 0
+        local cracks, rescues = (c["chitin+health"] or 0) + (c["health"] or 0), c["a rescue (the Jaw or Gorge)"] or 0
+        local taken = g.run.hits and g.run.hits.taken
+        return soaked + cracks + rescues + (c["fatal"] or 0), cracks, rescues, taken and taken.health or 0
     end
     local cur
     local function open(kind, w)
-        local h, c, r = counts()
-        cur = { kind = kind, wave = w, t0 = t, h0 = h, c0 = c, r0 = r, shards = 0, dashes = 0,
+        local h, c, r, l = counts()
+        cur = { kind = kind, wave = w, t0 = t, h0 = h, c0 = c, r0 = r, l0 = l, shards = 0, dashes = 0,
             theme = g.run.themes and g.run.themes[w] or nil }
     end
     local function close(done)
         if not cur then return end
-        local h, c, r = counts()
-        local row = { time = t - cur.t0, hits = h - cur.h0, cracks = c - cur.c0, rescues = r - cur.r0,
+        local h, c, r, l = counts()
+        local row = { time = t - cur.t0, hits = h - cur.h0, cracks = c - cur.c0, rescues = r - cur.r0, lost = l - cur.l0,
+            hpEnd = g.hp,
             shards = cur.shards, dashes = cur.dashes, theme = cur.theme, done = done }
         if cur.kind == "boss" then
             out.boss = row
@@ -377,10 +382,10 @@ function B.run(creature, seed, skillName, threat)
             end
             local send = { moveX = input.moveX, moveY = input.moveY }
             if input.fresh then send.dash, send.bomb, input.fresh = input.dash, input.bomb, nil end
-            local s0, d0 = g.shields, dashClock(g)
+            local s0, d0 = g.hp or 0, dashClock(g)
             g:update(B.DT, send)
             if cur and dashClock(g) > d0 then cur.dashes = cur.dashes + 1 end
-            if cur and g.shields > s0 then cur.shards = cur.shards + (g.shields - s0) end
+            if cur and (g.hp or 0) > s0 then cur.shards = cur.shards + (g.hp - s0) end   -- (health healed: W52)
             t = t + B.DT
         end
     end
@@ -390,6 +395,7 @@ function B.run(creature, seed, skillName, threat)
     out.wave, out.time, out.level = g.wave, t, g.level
     out.kills, out.cleared = g.run.kills or 0, g.run.wavesCleared or 0   -- (and the Pearls the run pays at its end: the Workshop's currency)
     out.pearls = require("save").payout(g.run)
+    out.stolen = g.run.stolen or 0                           -- (the Tiger's lifesteal: health.lua)
     out.causes = {}                                          -- (what reached it, dodged or not: logHit's causes)
     for k, n in pairs(g.run.hits and g.run.hits.causes or {}) do out.causes[k] = n end
     out.cause = (out.result == "dead") and Game.causeCode(g.run.cause or g.lastHit) or ""
