@@ -3325,7 +3325,8 @@ end
 function Game.upgradeMods(state)
   local mods = {}
   for _, m in ipairs(Creatures.get(state.creatureId).mods) do mods[#mods + 1] = m end
-  for _, m in ipairs(Workshop.mods(Game.workshopOf(state))) do mods[#mods + 1] = m end
+  local levels, prestige = Game.workshopOf(state)
+  for _, m in ipairs(Workshop.mods(levels, prestige, state.creatureId)) do mods[#mods + 1] = m end
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
   for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
   for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)

@@ -346,7 +346,7 @@ function ui.drawWorkshopBody(x, y)
             -- currency's name grew from CORES).
             local pipEnd = rx + rowW - 18 - Say.width(fonts.small, Lang.t("workshop.pearls", { n = "000" })) - 22
             -- (A translation's longer name is squeezed clear of the pips.)
-            ui.fitPrintf(Lang.upper(Workshop.name(id)), rx + 18, ty, pipEnd - (max - 1) * 24 - 14 - (rx + 18), "left")
+            ui.fitPrintf(Lang.upper(Workshop.name(id, c)), rx + 18, ty, pipEnd - (max - 1) * 24 - 14 - (rx + 18), "left")
             for k = 1, max do
                 local kind = (k <= lv) and "filled" or ((k == lv + 1 and afford) and "next" or "empty")
                 ui.pip(kind, pipEnd - (max - k) * 24, ry + rowH / 2)
@@ -372,7 +372,7 @@ function ui.drawWorkshopBody(x, y)
         help, hc = Lang.t((denied.why == "maxed") and "workshop.denied.maxed"
             or ((denied.why == "incomplete") and "workshop.denied.incomplete" or "workshop.denied.pearls")), CORAL
     elseif f <= n then
-        help = Workshop.text(order[f])
+        help = Workshop.text(order[f], c)
     elseif f == n + 1 then
         local pct = math.floor(Workshop.PRESTIGE_POWER * 100 + 0.5)
         help = Lang.t(complete and "workshop.prestige.help" or "workshop.prestige.help_locked", { creature = Creatures.name(c), pct = pct })

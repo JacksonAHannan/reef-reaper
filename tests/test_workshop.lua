@@ -110,6 +110,127 @@ return {
         t.eq(other.stats.shieldMax, B.shieldMax, "the Moray's chitin is not the Spitfin's")
     end,
 
+    -- The owner (2026-12-06): "some of them have out of date phrasing or
+    -- upgrade things the creatures don't have." Every item in a creature's
+    -- tree must move a stat that creature uses, and its text names that stat.
+    ["every item in every creature's tree moves what that creature has"] = function(t)
+        local Lang = require("lang")
+        -- What the item's text says it changes, per creature (derived stats; a
+        -- run's own fields for the three that are not stats).
+        local function felt(c, id)
+            local def = Creatures.DEFS[c]
+            if id == "teeth" then return { def.aura and "lureDamage" or "damage" } end
+            if id == "glands" then
+                if def.dashBurst then return { "dashCooldown" } end
+                if def.jawWeapon then return { "jawRegen" } end
+                if def.aura then return { "lureSpin" } end
+                return { "fireCooldown" }
+            end
+            return ({
+                chitin = { "shieldMax" }, fins = { "moveSpeed", "dashCooldown" }, gut = { "meatMult" },
+                spitfin_acid = { "spitDamage" }, spitfin_throat = { "bulletSpeed" }, spitfin_needle = { "globPierce" },
+                eel_barb = { "snapDamage" }, eel_line = { "burstRadius" }, eel_eye = { "snapWidth" },
+                moray_regrowth = { "jawRegen" }, moray_hunger = { "bombKills" },
+                medusa_venom = { "venomMul" }, medusa_linger = { "venomTime" }, medusa_numb = { "stingPara" },
+                deepshell_store = { "shellMax" }, deepshell_shell = { "shellDamage" },
+                angler_lure = { "lureSpin" }, angler_bait = { "lureDamage" }, angler_ring = { "lureOrbit" },
+            })[id]
+        end
+        local function started(c, levels)
+            local g = Game.new({ seed = 3, creature = c })
+            g:setTrees({ [c] = levels })
+            g:keypressed("return")
+            return g
+        end
+        for _, c in ipairs(Creatures.ORDER) do
+            local plain = started(c, {})
+            for _, id in ipairs(Workshop.orderFor(c)) do
+                local g = started(c, { [id] = Workshop.max(id) })
+                local what = felt(c, id)
+                if id == "instinct" then
+                    t.ok(g.rerolls > plain.rerolls, c .. ": Old Instinct adds rerolls")
+                elseif id == "eye" then
+                    t.ok(g.extraCards > plain.extraCards, c .. ": Third Eye adds a card")
+                elseif id == "molt" then
+                    t.ok(g.molts > plain.molts, c .. ": Second Molt adds a molt")
+                elseif id == "moray_marrow" then
+                    t.ok(g.bombCharges > plain.bombCharges, c .. ": Deep Marrow adds Jaw charges")
+                else
+                    t.ok(what, c .. " " .. id .. ": says what it moves")
+                    for _, stat in ipairs(what or {}) do
+                        t.ok(g.stats[stat] ~= plain.stats[stat], c .. " " .. id .. " moves " .. stat)
+                    end
+                end
+            end
+        end
+        -- The Tiger does not spit: its Glands are its dash's regrowth, not a
+        -- dead fire rate (a level is 6% off the regrowth; the Fins' own 5% stacks).
+        local e0, e = started("harpoon_eel", {}), started("harpoon_eel", { glands = 2 })
+        t.near(e.stats.dashCooldown, e0.stats.dashCooldown * 0.94 ^ 2, 1e-12, "the Tiger's dash regrows sooner")
+        t.eq(e.stats.fireCooldown, e0.stats.fireCooldown, "and its (unused) fire rate is left alone")
+        -- The Moray's and the Anglerfish's follow the spit's rate: Jaw regrowth and the glow's pulse.
+        local m0, m = started("moray", {}), started("moray", { glands = 1 })
+        t.near(m.stats.jawRegen, m0.stats.jawRegen * 0.94, 1e-12, "the Jaw regrows 6% sooner")
+        local a0, a = started("anglerfish", {}), started("anglerfish", { glands = 1 })
+        t.near(a.stats.lureSpin / a0.stats.lureSpin, 1.06 / 0.94, 1e-12, "the glow pulses 13% faster")
+        -- Teeth: the Moray's Jaw takes the spit's damage (game.lua jawDevour), the Anglerfish's glow its lure damage.
+        t.near(started("moray", { teeth = 1 }).stats.damage / started("moray", {}).stats.damage, 1.08, 1e-12, "the Jaw's damage")
+        t.near(started("anglerfish", { teeth = 1 }).stats.lureDamage / started("anglerfish", {}).stats.lureDamage, 1.08, 1e-12, "the glow's burn")
+        -- A creature's words may only be for a real creature and a shared item.
+        for _, id in ipairs(Workshop.ALL) do
+            for _, c in ipairs(Creatures.ORDER) do
+                for _, part in ipairs({ "name", "text" }) do
+                    if Lang.has("workshop." .. id .. "." .. part .. "." .. c) then
+                        t.ok(not Workshop.DEFS[id].signature, id .. " is a creature's own: it needs no creature's words")
+                    end
+                end
+            end
+        end
+        t.ok(Workshop.name("glands", "harpoon_eel") ~= Workshop.name("glands"), "the Tiger's Glands have their own name")
+        t.eq(Workshop.name("glands", "spitfin"), Workshop.name("glands"), "the Spitfin reads the plain one")
+    end,
+
+    -- The words say what the numbers do (the board's W48 left the Moray's
+    -- regrowth, then 1.75 s, 1.5, 1.25, at 1.6, 1.4, 1.1).
+    ["the Workshop's words carry the numbers the items really have"] = function(t)
+        local function started(c, levels)
+            local g = Game.new({ seed = 3, creature = c })
+            g:setTrees({ [c] = levels })
+            g:keypressed("return")
+            return g
+        end
+        local function seconds(x) return string.format("%.1f", x) end
+        local text = Workshop.text("moray_regrowth")
+        for n = 1, 3 do
+            local want = seconds(started("moray", { moray_regrowth = n }).stats.jawRegen)
+            t.ok(text:find(want, 1, true), "Regrowth names " .. want .. " s at level " .. n .. ": " .. text)
+        end
+        local hunger = Workshop.text("moray_hunger")
+        for n = 1, 3 do
+            local want = tostring(math.floor(started("moray", { moray_hunger = n }).stats.bombKills + 0.5))
+            t.ok(hunger:find(want, 1, true), "Hungry Jaw names " .. want .. " kills at level " .. n)
+        end
+        -- Numbing Bell's chance: the Medusa's own, then each level's 5 points.
+        local para = Creatures.DEFS.glass_medusa.sting.para
+        t.near(started("glass_medusa", { medusa_numb = 1 }).stats.stingPara, 0.05, 1e-12)
+        t.ok(Workshop.text("medusa_numb"):find(string.format("%d%%", math.floor((para + 0.05) * 100 + 0.5)), 1, true))
+        t.ok(Workshop.text("medusa_numb"):find(string.format("%d%%", math.floor((para + 0.10) * 100 + 0.5)), 1, true))
+        -- The percentages in the shared texts and the Tiger's, Moray's, Anglerfish's lines.
+        t.ok(Workshop.text("glands", "anglerfish"):find("13%", 1, true), "1.06 / 0.94 is 13% faster")
+        t.ok(Workshop.text("teeth"):find("8%", 1, true)); t.ok(Workshop.text("glands"):find("6%", 1, true))
+        t.ok(Workshop.text("fins"):find("5%", 1, true)); t.ok(Workshop.text("gut"):find("8%", 1, true))
+        t.ok(Workshop.text("eel_barb"):find("20%", 1, true)); t.ok(Workshop.text("eel_line"):find("15%", 1, true))
+        t.ok(Workshop.text("angler_lure"):find("15%", 1, true)); t.ok(Workshop.text("angler_bait"):find("10%", 1, true))
+        t.ok(Workshop.text("angler_ring"):find("10%", 1, true))
+        -- No text names a creature that is gone (the Harpoon Eel is the Tiger since 2026-12-04).
+        for _, id in ipairs(Workshop.ALL) do
+            for _, c in ipairs({ false, "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell", "anglerfish" }) do
+                local s = (Workshop.text(id, c or nil) .. " " .. Workshop.name(id, c or nil)):lower()
+                t.ok(not s:find("harpoon", 1, true) and not s:find("%f[%a]eel%f[%A]"), id .. " names the Eel or its harpoon: " .. s)
+            end
+        end
+    end,
+
     ["the old shared Workshop carries over to every creature once"] = function(t)
         local p = Save.defaults()
         p.workshop = { chitin = 2, teeth = 3 }

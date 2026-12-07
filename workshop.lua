@@ -21,13 +21,16 @@
 -- (Workshop.migrate).
 
 local Lang = require("lang")
+local Creatures = require("creatures")
 
 local Workshop = {}
 
 Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "eye", "molt" }
 
--- costs[n] is the price of level n. stats(n) lists the stat modifiers
--- (stats.lua format) that n levels grant.
+-- costs[n] is the price of level n. stats(n, creature) lists the stat
+-- modifiers (stats.lua format) that n levels grant that creature: a shared
+-- item may do its own thing for a creature that lacks what it was written
+-- for (Spit Glands: the Tiger does not spit).
 Workshop.DEFS = {
     chitin = {
         costs = { 40, 90 },
@@ -39,9 +42,19 @@ Workshop.DEFS = {
             return { { stat = "damage", mul = 1.08 ^ n }, { stat = "lureDamage", mul = 1.08 ^ n } }
         end,
     },
+    -- Spit Glands: the creature's rate of fire. The Spitfin, the Medusa and the
+    -- Deepshell spit faster; the Moray's Jaw regrows sooner and the
+    -- Anglerfish's glow pulses faster (both follow the spit's rate: game.lua
+    -- Game.deriveStats); the Tiger, whose dash bite is its weapon and which
+    -- does not spit, has its dash regrow sooner instead (the owner, 2026-12-06:
+    -- no upgrade for a thing a creature does not have; W48's +10% rate does the same).
     glands = {
         costs = { 8, 25, 40, 60, 85 },
-        stats = function(n)
+        stats = function(n, creature)
+            local def = creature and Creatures.DEFS[creature]
+            if def and def.dashBurst then
+                return { { stat = "dashCooldown", mul = 0.94 ^ n } }
+            end
             return { { stat = "fireCooldown", mul = 0.94 ^ n }, { stat = "lureSpin", mul = 1.06 ^ n } }
         end,
     },
@@ -66,13 +79,20 @@ Workshop.DEFS = {
     },
 }
 
--- An item's name and what it does (lang/en.lua "workshop.<id>.*").
-function Workshop.name(id) return Lang.t("workshop." .. id .. ".name") end
-function Workshop.text(id) return Lang.t("workshop." .. id .. ".text") end
+-- An item's name and what it does (lang/en.lua "workshop.<id>.*"). A shared
+-- item may have a creature's own words, "workshop.<id>.name.<creature>" and
+-- "workshop.<id>.text.<creature>", for what it does for that creature alone.
+local function words(id, part, creature)
+    local key = "workshop." .. id .. "." .. part
+    if creature and Lang.has(key .. "." .. creature) then return Lang.t(key .. "." .. creature) end
+    return Lang.t(key)
+end
+function Workshop.name(id, creature) return words(id, "name", creature) end
+function Workshop.text(id, creature) return words(id, "text", creature) end
 
 -- The signature items: each creature's own power, ahead of the shared eight.
 -- The Moray's restores the Jaw it lost at the start (creatures.lua): fully
--- bought, 3 charges, 15 kills a charge and regrowth every 30 s again.
+-- bought, 3 charges, 15 kills a charge and a charge every 1.1 s.
 Workshop.SIGNATURE = {
     spitfin = { "spitfin_acid", "spitfin_throat", "spitfin_needle" },
     harpoon_eel = { "eel_barb", "eel_line", "eel_eye" },
@@ -94,7 +114,7 @@ local SIG = {
     eel_eye = { costs = { 20, 45 }, stats = mul("snapWidth", 1.2) },
     moray_marrow = { costs = { 30, 60 }, startJaw = true },
     -- (It made a Jaw with no timed regrowth regrow, every 60, 45 or 30 s, until
-    -- the owner gave the Moray's a charge every 4 s, 2026-11-30: now faster.)
+    -- the owner gave the Moray's one every 4 s, 2026-11-30, then 2 s: now faster.)
     moray_regrowth = { costs = { 25, 45, 80 },
         stats = function(n) return { { stat = "jawRegen", mul = ({ 0.875, 0.75, 0.625 })[n] } } end },
     moray_hunger = { costs = { 20, 40, 70 },
@@ -225,14 +245,14 @@ function Workshop.buy(profile, creature, id)
     return true
 end
 
--- The stat modifiers all bought levels (and any prestiges) grant.
-function Workshop.mods(levels, prestige)
+-- The stat modifiers all bought levels (and any prestiges) grant a creature.
+function Workshop.mods(levels, prestige, creature)
     local out = Workshop.prestigeMods(prestige)
     for _, id in ipairs(Workshop.ALL) do
         local n = Workshop.level(levels, id)
         local f = Workshop.DEFS[id].stats
         if n > 0 and f then
-            for _, m in ipairs(f(n)) do out[#out + 1] = m end
+            for _, m in ipairs(f(n, creature)) do out[#out + 1] = m end
         end
     end
     return out
