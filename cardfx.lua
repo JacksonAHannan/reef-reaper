@@ -806,9 +806,25 @@ end
 
 -- Barbed Fins: a fish your dash bites (or the Eel's dash bursts) gains
 -- poison; III's leaps to the 2 fish nearest it.
+local barbedBit
 function CardFx.dashBit(state, a)
     require("cardfx2").dashBit(state, a)                        -- the expansion's Fins
     require("graftfx").dashBit(state, a)                        -- the grafts (bells, lanterns)
+    barbedBit(state, a)
+end
+
+-- Your dash bit boss part a (game.lua biteBoss; the Eel's burst on a part:
+-- partOnHit), before the bite: the riders, what of them a boss can take (the
+-- owner's pick, 2026-12-07): their damage, venom, corrode and bleed. The
+-- expansion's Fins and Vengeful Hide run as on a fish (cardfx2.lua dashBit:
+-- its executes, Killing Beat and Apex Predator, refuse a part; Spawning Run
+-- III turns no part); Barbed Fins poisons the part (III leaps to fish).
+function CardFx.partBit(state, a)
+    require("cardfx2").dashBit(state, a)
+    if not a.dead then barbedBit(state, a) end
+end
+
+barbedBit = function(state, a)
     local n = tier(state, "barbed_fins")
     if n == 0 then return end
     local F = CardFx.F.barbed
@@ -847,6 +863,7 @@ function CardFx.onDash(state, x, y)
     local F = CardFx.F
     local cf = CardFx.state(state)
     cf.slipped, cf.cued = false, false
+    cf.ambushBoss = true                                       -- (Ambush on a boss: the first hit after a dash)
     -- Charged Fins: a dash made 2 s after the last is rested; it flashes
     -- where it ends.
     local now = state.run and state.run.time or 0
@@ -1272,6 +1289,113 @@ function CardFx.partHit(state, part)
     return m
 end
 
+-- Whether boss b is stunned (its channel broken, a parry: bosskit.lua). A
+-- boss is never paralysed; the payoffs on paralysed fish read a stunned boss.
+local function stunned(b) return (b.stunned or 0) > 0 end
+CardFx.bossStunned = stunned
+
+-- The "hits on X take more" payoffs on boss part a (game.lua hitBoss, a hit
+-- that is not quiet; the owner's pick, 2026-12-07: they count a boss part).
+-- Each condition, read for a part:
+--   Predator's Eye    the triple hit rolls as on a fish; III's arc runs from
+--                     the part to the nearest fish
+--   Wounded Prey      the part or the whole boss below 75% health, or the
+--                     part bleeding
+--   Killer's Eye      the part or the whole boss below a third
+--   Shock Reflex      the boss stunned (a boss is never paralysed)
+--   Paralysing Light  (Light 4) the boss stunned
+--   Stilling Light    the first hit on a stunned boss, once a stun
+--   Ambush            your first hit on the boss after each dash
+--   Stonefish Gaze    the part's venom stacks
+--   Far Sight         the part 300 px or more from you
+--   Brood Eye         a hit by your brood, as on a fish
+-- (Giant's Bane and corrode: Traits.bossHitMul, CardFx.partHit.)
+function CardFx.partHitMul(state, b, a)
+    if not state.items then return 1 end
+    local AT, E, X = require("arsenal").T, CardFx.E, require("cardfx2")
+    local XE = X.EYES
+    local m = 1
+    local held = stunned(b)
+    local whole = require("boss").healthFraction(b)
+    local n = tier(state, "shock_reflex")
+    if n > 0 and held then m = m * AT.shock_reflex.mul[n] end
+    if held then m = m * require("traits").paraTaken(state) end                  -- Paralysing Light (Light 4)
+    n = tier(state, "stilling_light")
+    if n > 0 and held and not b.stilled then
+        b.stilled = true
+        m = m * CardFx.K.stilling.mul[n]
+    elseif not held then
+        b.stilled = nil
+    end
+    n = tier(state, "wounded_prey")
+    if (a.hp < a.max * require("traits").WOUNDED) or whole < require("traits").WOUNDED or a.bleed then a.wasWounded = true end
+    if n > 0 and (a.hp < a.max * AT.wounded_prey.below or whole < AT.wounded_prey.below or a.bleed) then
+        m = m * AT.wounded_prey.mul[n]
+        a.wasWounded = true
+    end
+    n = tier(state, "killers_eye")
+    if n > 0 and (a.hp < a.max * XE.killer.below or whole < XE.killer.below) then
+        m = m * XE.killer.mul[n]
+        a.killerMarked = true
+    end
+    n = tier(state, "ambush")
+    local cf = CardFx.state(state)
+    if n > 0 and cf.ambushBoss then
+        cf.ambushBoss = false
+        m = m * AT.ambush.mul[n]
+    end
+    if tier(state, "stonefish_gaze") > 0 and a.venom then m = m * (1 + E.stonefish.per * (a.venomStacks or 1)) end
+    n = tier(state, "far_sight")
+    if n > 0 and state.player then
+        local px, py = api().playerCenter(state)
+        if (a.cx - px) ^ 2 + (a.cy - py) ^ 2 >= XE.far.dist * XE.far.dist then m = m * XE.far.mul[n] end
+    end
+    n = tier(state, "brood_eye")
+    if n > 0 then
+        a.broodHit = broodHit(state) and true or nil
+        if a.broodHit then m = m * E.brood.mul[n] end
+    end
+    n = tier(state, "predators_eye")
+    if n > 0 and state.rng:random() < AT.predators_eye.chance[n] then
+        m = m * AT.predators_eye.mul
+        api().emit(state, "crit", a.cx, a.cy)
+        CardFx.critArc(state, a)                                                  -- III arcs (to a fish)
+    end
+    return m
+end
+
+-- The cards' own marks on boss part a when your attack hits it (game.lua
+-- markPart; the owner's pick, 2026-12-07: venom, corrode and bleed stick to a
+-- part; paralysis, ink, turn and slow stay off). The rest of CardFx.onHit
+-- (arcs, splashes, counters, spreads) stays with fish. src and glob: as
+-- CardFx.onHit's.
+function CardFx.partOnHit(state, a, dmg, src, glob)
+    if not state.items or a.dead then return end
+    local T = CardFx.T
+    if src == "burst" then CardFx.partBit(state, a) end                    -- the Eel's burst is its dash (finsHit)
+    if a.dead then return end
+    if glob and glob.corrode then Marks.corrode(state, a, glob.corrode) end   -- Remora III
+    if src == "attack" and tier(state, "skewer") >= 3 then Marks.corrode(state, a, 1) end   -- Skewer III
+    if src == "attack" and tier(state, "pierce") >= 3 then Marks.corrode(state, a, 1) end   -- Barbed Spines III
+    if glob and glob.shell and state.creatureId == "deepshell" and tier(state, "pearl_gullet") > 0 then
+        Marks.corrode(state, a, 1)                                         -- Pearl Gullet
+    end
+    local n = tier(state, "venom_glands")
+    if n > 0 then
+        Marks.poison(state, a, 1)
+        a.venom = math.max(a.venom or 0, T.venom.time[n])
+    end
+    n = tier(state, "caustic_spit")
+    if n > 0 then Marks.corrode(state, a, 1, T.caustic.time[n]) end
+    n = tier(state, "nettle_burst")
+    if n > 0 and state.creatureId ~= "anglerfish" then Marks.poison(state, a, 1) end
+    n = tier(state, "fever_sight")
+    if n >= 3 and (CardFx.state(state).fevered or 0) >= CardFx.E.fever.max[n] then Marks.poison(state, a, 1) end
+    if glob and glob.graftPoison then Marks.poison(state, a, glob.graftPoison) end   -- (a graft's)
+    if glob and glob.shell and state.duos and state.duos.pearl_lance then Marks.corrode(state, a, 1) end   -- Pearl Lance
+    require("cardfx2").partOnHit(state, a, dmg, src, glob)                 -- the expansion's
+end
+
 -- Still Water III: while you keep still, the next shot to hit you is
 -- swallowed (6 s between). True when it was (game.lua hurtPlayer).
 function CardFx.guard(state)
@@ -1334,6 +1458,11 @@ function CardFx.eyesTick(state, dt)
     if tier(state, "fever_sight") > 0 then
         local n = 0
         for _, o in ipairs(state.aliens) do if o.venom and not o.dead then n = n + 1 end end
+        -- A poisoned boss part counts as one fish a venom stack (the owner's
+        -- pick, 2026-12-07: a part counts as N fish).
+        for _, part in ipairs((state.boss and state.boss.list) or {}) do
+            if part.venom and not part.dead then n = n + (part.venomStacks or 1) end
+        end
         cf.fevered = n
     end
     if cf.critArcs and #cf.critArcs > 0 then

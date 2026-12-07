@@ -492,7 +492,11 @@ local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 5, JAW_DAMAGE = 20,
                -- SHELL_BITE_EVERY-th bite (its own; the owner's pick,
                -- 2026-12-03: every bite overshot, the Dread Squid in 98 s;
                -- every 3rd, 147 s, 75 s dashing whenever ready, was 204/114).
-               SHELL_BITE_EVERY = 3 }
+               SHELL_BITE_EVERY = 3,
+               -- A boss counts as KILLS kills for the kill cards, by health
+               -- (the owner's pick, 2026-12-07: "a boss part breaking counts
+               -- as kills"): Game.bossKills.
+               KILLS = 24 }
 local DEATH_RING, DEATH_RING_SPEED = 6, 150                -- elder bonehelms die in a ring of shards
 
 -- The world's bounds at a scale (1 = the screen).
@@ -1691,20 +1695,83 @@ function Game.bossCut(state, b)
   return 1
 end
 
+-- A boss part as the cards' target (the owner's picks, 2026-12-07: what
+-- counts a fish counts a part): its centre (cx, cy), its full health as a
+-- fish's (maxHp) and boss, so marks.lua never paralyses, inks or turns it and
+-- cardfx2.lua's isFish refuses it (no execute). bossPart: Game.poison and
+-- the damageFish route take it for a part. Returns the part.
+local function partTarget(b, part)
+  local px, py, pw, ph = Boss.box(b, part)
+  part.cx, part.cy, part.maxHp, part.boss, part.bossPart = px + pw / 2, py + ph / 2, part.max, true, true
+  return part
+end
+Game.partTarget = partTarget
+
+-- The kills a boss counts as (BOSS.KILLS in all, by health; the owner's pick,
+-- 2026-12-07). A part pays its share of the boss's health in kills when it
+-- breaks (at least one); the core, whose break ends the fight, pays as it
+-- wears down: a kill each 1/BOSS.KILLS of the boss's health it loses. Its
+-- killing blow pays none (the fight is over). The jellyfish is all core.
+function Game.partKills(b, part)
+  local total = 0
+  for _, p in ipairs(b.list) do total = total + p.max end
+  if total <= 0 then return 0 end
+  return math.max(1, math.floor(BOSS.KILLS * part.max / total + 0.5))
+end
+function Game.coreKills(b, dealt)
+  local total = 0
+  for _, p in ipairs(b.list) do total = total + p.max end
+  if total <= 0 or dealt <= 0 then return 0 end
+  local per = total / BOSS.KILLS
+  b.killHp = (b.killHp or 0) + dealt
+  local n = math.floor(b.killHp / per)
+  b.killHp = b.killHp - n * per
+  return n
+end
+
+-- n kills at boss part part: each adds to the chain and runs the kill cards
+-- at the part, as a fish's death does (traits.lua onKill, cardfx.lua onKill),
+-- the part standing in for the dead fish (its venom, corrode, bleed and
+-- marks). Thrall's risen fish are the boss's own small fish (its summons'
+-- kind). It is no fish: no fish count, score, meat or Pearls (a broken part
+-- spills its own meat), and its kill hooks resolve plain. bite: "dash" when
+-- the dash bite broke it (Razor Fins III, Blood Oath: a bite kill).
+function Game.bossKills(state, part, n, bite)
+  local b = state.boss
+  if not b or n <= 0 then return end
+  local kind = (b.rig and b.rig.SUMMON) or "diver"
+  for _ = 1, n do
+    if state.boss ~= b then return end
+    state.chain = state.chain + 1
+    state.chainTimer = state.stats.chainWindow
+    if state.run and state.chain > state.run.bestChain then state.run.bestChain = state.chain end
+    local prevPlain, prevKill, prevType = state.plain, state.plainKill, part.type
+    state.plain, state.plainKill, state.bossKill, part.type = true, false, part, kind
+    Traits.onKill(state, part, bite)
+    CardFx.onKill(state, part, bite)
+    state.plain, state.plainKill, state.bossKill, part.type = prevPlain, prevKill, nil, prevType
+  end
+end
+
 -- Hurt one boss part. Returns Boss.damage's result.
 -- quiet: venom eating at the part (no flash, no spark, no Giant's Bane, as
 -- venom on a fish takes no hit multiplier). shred: a dash bite's multiplier
 -- against a rigged boss's armor (Boss.damage).
+-- A hit that is not quiet takes the "hits on" payoffs a part can count
+-- (CardFx.partHitMul: the owner's pick, 2026-12-07).
 local function hitBoss(state, part, amount, quiet, src, shred)
   local b = state.boss
-  local px, py, pw, ph = Boss.box(b, part)
-  local x, y = px + pw / 2, py + ph / 2
+  partTarget(b, part)
+  local x, y = part.cx, part.cy
   local hp0 = part.hp
   amount = amount * Game.bossCut(state, b)
   local plain = quiet or state.plain or (state.hitGlob and state.hitGlob.plain)
   if not plain then amount = amount * require("ink").coverMul(state) end   -- Cover (Ink 4): the first hit out of ink
-  local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)), quiet, shred)   -- Giant's Bane
-  credit(state, src, math.max(0, hp0) - math.max(0, part.hp))
+  local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)   -- Giant's Bane
+    * CardFx.partHitMul(state, b, part)), quiet, shred)                                                             -- the "hits on" payoffs
+  local dealt = math.max(0, hp0) - math.max(0, part.hp)
+  credit(state, src, dealt)
+  if not plain and r ~= "blocked" and not part.dead then Traits.onAnyHit(state, part) end   -- Rending Teeth (a bleed, as on a fish)
   -- (The Jaw's own strikes and Jaw Volley's spores grow no charge: the
   -- owner's pick, 2026-12-02. A boss probe found the Moray's Jaw refilling
   -- itself, about half a charge a strike, beating each boss in 4-7 s.)
@@ -1724,6 +1791,14 @@ local function hitBoss(state, part, amount, quiet, src, shred)
     emit(state, "bosspart", x, y, { part = part.id, boss = b })
   else
     bossDefeated(state)
+  end
+  -- Kills for the kill cards (Game.partKills): a broken part's share; the
+  -- core's as it wears down (its armor taking a hit is none).
+  local bite = shred and "dash" or nil                  -- (only the dash bite shreds)
+  if r == "part" then
+    Game.bossKills(state, part, Game.partKills(b, part), bite)
+  elseif r == "hit" and part.core and state.boss == b then
+    Game.bossKills(state, part, Game.coreKills(b, dealt), bite)
   end
   return r
 end
@@ -1768,6 +1843,12 @@ local function biteBoss(state, x, y, w, h, amount, key)
       amount = amount * k
       emit(state, "bossblock", px + pw / 2, py + ph / 2, { parry = true })
     end
+  end
+  -- The dash bite's riders, before the bite as on a fish (the owner's pick,
+  -- 2026-12-07: what of them a boss can take; cardfx.lua partBit).
+  if key == "dash" and not Boss.shielded(b, part) then
+    CardFx.partBit(state, partTarget(b, part))
+    if state.boss ~= b or part.dead then return part, px + pw / 2, py + ph / 2, parried end
   end
   -- The creature's own dash bite shreds armor (the owner's pick, 2026-12-06:
   -- bosskit.lua T.armor.dash); a lure's or a beam's bite does not.
@@ -1815,6 +1896,17 @@ local function updateBoss(state, dt)
         if not state.boss then return end
       end
     end
+    -- Bleed on its parts, as on a fish (arsenal.lua's tick; the owner's
+    -- pick, 2026-12-07: bleed sticks to a boss part, Arsenal.bleed's 3 stacks).
+    if part.bleed then
+      part.bleed = part.bleed - dt
+      if part.dead or part.bleed <= 0 then
+        part.bleed, part.bleedStacks, part.bleedDps = nil, nil, nil
+      else
+        hitBoss(state, part, (part.bleedDps or 0) * dt, true, part.bleedSrc or "rending_teeth")
+        if not state.boss then return end
+      end
+    end
   end
 end
 
@@ -1826,10 +1918,18 @@ local function poisonPart(state, part)
   local s = state.sting
   part.venom = math.max(part.venom or 0, CardFx.poisonTime(state, VENOM_TIME))
   part.venomDps = math.max(part.venomDps or 0, VENOM_DPS * state.stats.damage * ((s and s.dpsMul) or 1))
-  part.venomStacks = math.min(BOSS.VENOM_STACKS, (part.venomStacks or 0) + 1)
+  part.venomStacks = math.min(BOSS.VENOM_STACKS, (part.venomStacks or 0) + CardFx.poisonStacks(state))   -- (Fevered Hide: more)
 end
-local function markPart(state, part, chance)
+-- dmg, src, glob: the hit's, for the cards' own marks on a part
+-- (CardFx.partOnHit: venom, corrode and bleed, the owner's pick, 2026-12-07).
+local function markPart(state, part, chance, dmg, src, glob)
   if part and not part.dead then StatBuffs.onHit(state, part, poisonPart, chance) end
+  if part and not part.dead and state.boss then
+    local prevPlain = state.plain
+    state.plain = true                          -- (the hit's effects: secondary)
+    CardFx.partOnHit(state, partTarget(state.boss, part), dmg or state.stats.damage, src, glob)
+    state.plain = prevPlain
+  end
 end
 
 -- A sting on a boss part: one more stack of venom (BOSS.VENOM_STACKS), and the
@@ -2367,7 +2467,7 @@ local function updateAura(state, dt)
     local part = Boss.nearestVulnerable(boss, x, y, r)
     if part then
       hitBoss(state, part, burn * AURA.BOSS_BURN, nil, "aura")              -- (hotter on a boss: AURA)
-      markPart(state, part, StatBuffs.GLOW_CHANCE)                         -- Venomous, Acidic (half)
+      markPart(state, part, StatBuffs.GLOW_CHANCE, burn, "aura")           -- Venomous, Acidic (half)
     end
   end
   CardFx.afterPulse(state, x, y, r, burn)              -- edge arcs, spores, the shove, nettles (cardfx.lua)
@@ -2554,7 +2654,7 @@ local function jawDevour(state, x, y, struck, radius, echo)
       local own = weapon and state.stats.damage * BOSS.JAW_MORAY or 1
       hitBoss(state, part, BOSS.JAW_DAMAGE * state.stats.jawRadius / Stats.BASE.jawRadius * Traits.damageMul(state)
         * Traits.bossBiteMul(state) * own)
-      markPart(state, part)                                                -- Venomous, Acidic
+      if state.boss == b then markPart(state, part, nil, nil, "jaw") end   -- Venomous, Acidic
     end
   end
   -- The fish its strike reaches but does not swallow, out to JAW_RING x its
@@ -2863,7 +2963,7 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
     end
     if best then
       hitBoss(state, best, damage)
-      markPart(state, best)                                                -- Venomous, Acidic
+      if state.boss == b then markPart(state, best, nil, damage, "burst") end   -- Venomous, Acidic
     end
   end
   if gorge then
@@ -3192,14 +3292,20 @@ local function stepWorld(state, dt, input)
           end
           local hurt = (b.damage or 1)
             * ((b.shell and Creatures.get(state.creatureId).absorbs) and BOSS.SHELL_DEEPSHELL or 1)   -- (the Deepshell's own)
+          state.hitGlob = b                          -- (Brood Eye: a spore's hit is brood: cardfx.lua)
           local r = hitBoss(state, part, hurt, nil,
             b.src or (b.shell and "shell") or "spit")
+          state.hitGlob = nil
           -- A beaten boss clears the enemy shots, shrinking this list
           -- mid-walk: stop here (the fight is over).
           if not state.boss then break end
           if b.sporeSac then CardFx.sacBurst(state, b, b.x + b.w / 2, b.y + b.h / 2) end   -- Spore Sacs
           if state.sting and r == "hit" and not b.plain then stingPart(state, part) end
-          if r == "hit" and not b.plain then markPart(state, part) end       -- Venomous, Acidic
+          if r == "hit" and not b.plain then
+            state.hitGlob = b
+            markPart(state, part, nil, b.damage or 1, "attack", b)           -- Venomous, Acidic
+            state.hitGlob = nil
+          end
         end
       end
     end
@@ -4422,6 +4528,7 @@ function Game.spreadVenom(state, a)
 end
 
 function Game.poison(state, e)
+  if e.bossPart then if not e.dead then poisonPart(state, e) end return end   -- (a boss part's own venom: BOSS.VENOM_STACKS)
   if e.dead or e.type == "mothership" and false then return end
   local s = state.sting
   e.venom = math.max(e.venom or 0, CardFx.poisonTime(state, VENOM_TIME))          -- (Fevered Hide: longer)
@@ -4502,6 +4609,11 @@ Traits.bind({
   -- the grid's index exists only when the grid was built this tick).
   damageFish = function(state, a, amount)
     if a.dead then return end
+    if a.bossPart then                            -- a boss part (the cards' riders on it: cardfx.lua partBit)
+      local b = state.boss
+      if b and b.parts[a.id] == a then hitBoss(state, a, amount) end
+      return
+    end
     local aliens = state.aliens
     for i = #aliens, 1, -1 do
       if aliens[i] == a then

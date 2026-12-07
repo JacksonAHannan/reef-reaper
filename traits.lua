@@ -177,11 +177,16 @@ end
 
 -- Phase 5 (arsenal.lua): what fish a makes a hit on it worth (game.lua
 -- damageAlien); a hit's bleed; a hit on a boss.
+-- Paralysing Light (Light rank 4): what a hit on a paralysed fish (or a
+-- stunned boss: cardfx.lua partHitMul) is worth; 1 without the rank.
+function Traits.paraTaken(state)
+    if not Traits.rank(state, "LIGHT", 4) then return 1 end
+    return require("crestfx").num(state, "LIGHT", 4, "paraTaken", Traits.STUNNING_LIGHT)
+end
+
 function Traits.hitMul(state, a)
     local m = Arsenal.hitMul(state, a, 1 + ((state.stats and state.stats.damageBonus) or 0) + Traits.generalBonus(state))
-    if a.para and Traits.rank(state, "LIGHT", 4) then                                   -- Paralysing Light
-        m = m * require("crestfx").num(state, "LIGHT", 4, "paraTaken", Traits.STUNNING_LIGHT)
-    end
+    if a.para then m = m * Traits.paraTaken(state) end                                  -- Paralysing Light
     m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' and Acidic's)
     m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
     m = m * require("graftfx").hitMul(state, a)                                          -- (a reeled fish: the Lure Tongue)

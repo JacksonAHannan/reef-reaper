@@ -1861,6 +1861,16 @@ function X.eyesTick(state, dt)
             end
         end
     end
+    -- A boss (the owner's pick, 2026-12-07: a part counts as N fish): a
+    -- corroded part counts as one fish a corrode stack; a stunned boss as
+    -- X.BOSS_HELD held fish (a boss is never paralysed).
+    local b = state.boss
+    if b then
+        for _, p in ipairs(b.list) do
+            if not p.dead and (p.corrodeT or 0) > 0 then corroded = corroded + (p.corrodeStacks or 1) end
+        end
+        if require("cardfx").bossStunned(b) then held = held + X.BOSS_HELD end
+    end
     s.corroded, s.held = corroded, held
     -- Necrotic Eye: poisoned fish below a quarter (a third) die; III spreads.
     if doomed then
@@ -2830,6 +2840,52 @@ function X.tick(state, dt)
     X.heartTick(state, dt)
     X.crestTick(state, dt)
     X.trailTick(state, dt)
+end
+
+-- A stunned boss counts as this many held fish (Eye of the Storm; X.eyesTick).
+X.BOSS_HELD = 5
+
+-- The expansion's own marks on boss part a when your attack hits it
+-- (cardfx.lua partOnHit; the owner's pick, 2026-12-07): venom, corrode and
+-- bleed, each by its card's rule for a fish. Their spreads to fish near it,
+-- pools, arcs, counters, ink, slow, turn and paralysis stay with fish.
+function X.partOnHit(state, a, dmg, src, glob)
+    local M, P, E, B, Hd = X.MAW, X.SPINE, X.EYES, X.BELLY, X.HIDE
+    if glob and glob.coneDart and not a.dead then Marks.poison(state, a, M.cone.stacks) end    -- Cone Snail Dart's dart
+    if glob and glob.dissolved and not a.dead then                                             -- Dissolving Spit III
+        Marks.corrode(state, a, M.dissolve.next)
+        glob.dissolved = nil
+    end
+    if glob and glob.venomDart and not a.dead then Marks.poison(state, a, P.darts.stacks) end  -- Venom Darts
+    if glob and glob.lance and not a.dead then Marks.corrode(state, a, P.lance.stacks[glob.lance]) end   -- Acid Lance
+    if glob and glob.houndBleed and not a.dead then                                            -- Bloodhound
+        glob.houndBleed = nil
+        X.bleed(state, a, "bloodhound")
+    end
+    if not living(a) then return end
+    local n = tier(state, "lionfish_barbs")                                                    -- Lionfish Barbs
+    if n > 0 and a.venom then Marks.poison(state, a, M.lionfish.more[n]) end
+    n = tier(state, "serrated_teeth")                                                          -- Serrated Teeth
+    if n > 0 and wounded(a) then
+        X.bleed(state, a, "serrated_teeth", M.serrated.time[n])
+        if n >= 3 then a.serrated = true end
+    end
+    n = tier(state, "lurking_eye")                                                             -- Lurking Eye
+    if n > 0 and stillFor(state) >= E.lurking.still then Marks.poison(state, a, E.lurking.more[n]) end
+    n = tier(state, "weak_point")                                                              -- Weak Point: a part is big
+    if n > 0 and not a.weakHit then
+        a.weakHit = true
+        Marks.corrode(state, a, E.weak.stacks[n])
+    end
+    local s = state.cardfx2
+    if s and (s.bileHits or 0) > 0 then                                                        -- Bile Sac
+        s.bileHits = s.bileHits - 1
+        Marks.poison(state, a, B.bile.stacks)
+    end
+    n = tier(state, "seeping_hide")                                                            -- Seeping Hide
+    if n > 0 and missingLayer(state) then
+        Marks.corrode(state, a, Hd.seeping.more[n], n >= 3 and Hd.seeping.time or nil)
+    end
 end
 
 return X

@@ -10,6 +10,7 @@
 --             CORRODE_EACH more from everything, for its time (Acid's mark;
 --             the owner: damage in 10% steps, per-stack ramps 10% a stack)
 --   paralyse  the fish is held still (a.para); never the mothership or a boss
+--             (a boss part: a.boss, game.lua partTarget)
 --   ink       the fish can't fire at you for its time: what it fires goes at
 --             the nearest other fish instead, as your shot (Crossfire, the
 --             owner's pick, 2026-12-01), and it has lost you: its dives go
@@ -62,6 +63,7 @@ end
 -- grown, it fires at once (ink.lua panic). inkAt: when it was last inked
 -- (Far Sight III runs a hit's ink on: cardfx.lua).
 function Marks.ink(state, a, time)
+    if a.boss then return end                                  -- (never a boss: the owner, 2026-12-07)
     local fresh = not Marks.inked(a)
     a.inkT = math.max(a.inkT or 0, time)
     a.inkAt = (state.run and state.run.time) or 0
@@ -75,7 +77,7 @@ function Marks.inked(a) return (a.inkT or 0) > 0 end
 -- Turn a fish on its school (no poison). False when it can't be, or is
 -- turned already.
 function Marks.turn(state, a)
-    if a.frenzy or a.type == "mothership" then return false end
+    if a.frenzy or a.type == "mothership" or a.boss then return false end
     a.maxHp = a.maxHp or a.hp
     a.frenzy, a.frenzyCD = B.FRENZY_TIME, 0.15
     B.emit(state, "frenzy", a.cx, a.cy, { enemy = a })
