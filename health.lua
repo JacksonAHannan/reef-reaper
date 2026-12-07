@@ -175,7 +175,7 @@ function Health.lifestealFor(state, src, dealt)
     return Health.LIFESTEAL * Health.LIFESTEAL_UNIT * dealt / per
 end
 
--- A run saved before this rework (runsave.lua: it held state.shields, chitin
+-- A run saved before this rework (runsave.lua: it kept state.shields, chitin
 -- layers, and no health): its health is its layers' share of the hits it
 -- could still take (all of them whole: full; none left: a third), its chitin
 -- whole. Game.resumeCheckpoint calls this before the stats are rebuilt.
