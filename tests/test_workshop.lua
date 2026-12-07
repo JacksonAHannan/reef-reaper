@@ -172,7 +172,7 @@ return {
         local m0, m = started("moray", {}), started("moray", { glands = 1 })
         t.near(m.stats.jawRegen, m0.stats.jawRegen * 0.94, 1e-12, "the Jaw regrows 6% sooner")
         local a0, a = started("anglerfish", {}), started("anglerfish", { glands = 1 })
-        t.near(a.stats.lureSpin / a0.stats.lureSpin, 1.06 / 0.94, 1e-12, "the glow pulses 13% faster")
+        t.near(a.stats.lureSpin / a0.stats.lureSpin, 1 / 0.94, 1e-12, "the glow pulses 6% faster: the rate alone, not the lure spin too")
         -- Teeth: the Moray's Jaw takes the spit's damage (game.lua jawDevour), the Anglerfish's glow its lure damage.
         t.near(started("moray", { teeth = 1 }).stats.damage / started("moray", {}).stats.damage, 1.08, 1e-12, "the Jaw's damage")
         t.near(started("anglerfish", { teeth = 1 }).stats.lureDamage / started("anglerfish", {}).stats.lureDamage, 1.08, 1e-12, "the glow's burn")
@@ -188,6 +188,7 @@ return {
         end
         t.ok(Workshop.name("glands", "harpoon_eel") ~= Workshop.name("glands"), "the Tiger's Glands have their own name")
         t.eq(Workshop.name("glands", "spitfin"), Workshop.name("glands"), "the Spitfin reads the plain one")
+        t.eq(Workshop.name("glands", "harpoon_eel"), "Adrenal Glands", "the owner's name for the Tiger's")
     end,
 
     -- The words say what the numbers do (the board's W48 left the Moray's
@@ -216,7 +217,7 @@ return {
         t.ok(Workshop.text("medusa_numb"):find(string.format("%d%%", math.floor((para + 0.05) * 100 + 0.5)), 1, true))
         t.ok(Workshop.text("medusa_numb"):find(string.format("%d%%", math.floor((para + 0.10) * 100 + 0.5)), 1, true))
         -- The percentages in the shared texts and the Tiger's, Moray's, Anglerfish's lines.
-        t.ok(Workshop.text("glands", "anglerfish"):find("13%", 1, true), "1.06 / 0.94 is 13% faster")
+        t.ok(Workshop.text("glands", "anglerfish"):find("6%", 1, true), "1 / 0.94 is 6% faster")
         t.ok(Workshop.text("teeth"):find("8%", 1, true)); t.ok(Workshop.text("glands"):find("6%", 1, true))
         t.ok(Workshop.text("fins"):find("5%", 1, true)); t.ok(Workshop.text("gut"):find("8%", 1, true))
         t.ok(Workshop.text("eel_barb"):find("20%", 1, true)); t.ok(Workshop.text("eel_line"):find("15%", 1, true))
