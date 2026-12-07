@@ -175,7 +175,9 @@ Jaw regrowth or the Tiger's bite. Max out a creature's Workshop to
 prestige it for permanent power. Winning a run lets you dive deeper: ten
 **depth levels**, two in each zone, from Sunlight I (the base game) through
 Sunlight II, Twilight I and II, Midnight I and II and Abyssal I and II to Hadal
-I and II, chosen with up/down on the creature screen's depth bar. Each level
+I and II, chosen with up/down on the creature screen's depth bar. Every
+creature starts at Sunlight I and opens its own: a win with it at a level opens
+the next one for that creature alone. Each level
 adds its rules to every level above it and pays more Pearls; from Midnight I
 the Torchfins, whose beams sweep the water, join the waves. A win earns the
 level's **badge**, a hand-drawn emblem with its letters, on the creature and on
@@ -213,7 +215,7 @@ them:
 | F7 | Hurt the boss |
 | F8 | Game speed |
 | F9 | +500 Pearls (saved) |
-| F10 | Unlock every creature, keystone, milestone perk and system (this session) |
+| F10 | Unlock every creature, depth level, keystone, milestone perk and system (this session) |
 | F12 | The old eel and squid bosses in place of the gulper and the Dread Squid, from their next fights (again: back) |
 
 Try a run without them first. Use them to reach later depths and bosses
