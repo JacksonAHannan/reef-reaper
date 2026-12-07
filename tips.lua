@@ -55,6 +55,7 @@ Tips.DEFS = {
     ray = { mode = "playing" },
     latch = { mode = "playing" },
     graze = { mode = "playing" },               -- (close calls pay: W56)
+    volley = { mode = "playing" },
     descent = { mode = "descent" },
     keystone = { mode = "shop", kind = "keystones" },
 }

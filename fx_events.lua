@@ -254,6 +254,7 @@ local function handleEvent(e)
         Sound.play("entry_whoosh", 1, fx.panX(x))
         fx.entryWarns[#fx.entryWarns + 1] = { x = x, y = y, side = e.side, path = e.path, t0 = now(), dur = e.t or 0.8 }
     elseif kind == "snipercharge" then
+        if e.volley then ui.tip("volley") end           -- (a formation's volley on the beat: beat.lua)
         Sound.play("snipercharge")
     elseif kind == "snipershot" then
         Sound.play("snipershot")

@@ -193,6 +193,14 @@ local function widen(layout, k)
     return out
 end
 
+-- Stretch a layout's columns k times wider, its rows as they are (Battle
+-- Lines: a line stays a line).
+local function widenCols(layout, k)
+    local out = {}
+    for r, line in ipairs(layout) do out[r] = widen({ line }, k)[1] end
+    return out
+end
+
 -- Themed waves (the owner, 2026-12-04: "more wave patterns and themed waves
 -- that feel distinct and unique"; their picks: in each depth two waves are
 -- drawn from its pool, the first wave and the waves before a boss as they
@@ -205,9 +213,21 @@ end
 --   pincer  blocks on both walls, open at once, a row of hunters above
 --   top     the usual grid
 -- theme.by[sector] holds what changes with depth; letters as LETTER.
-Waves.THEMED = { [2] = true, [3] = true, [6] = true, [7] = true, [10] = true, [11] = true }
+-- From STRUCTURED on (W55; the owner, 2026-12-07, their pick: "one clear
+-- idea per wave: from mid-game on, every wave is a themed wave with one
+-- mechanic to learn ... instead of plain") every wave is themed, through
+-- endless, and plays on the beat (beat.lua: volleys with a tell and a gap,
+-- the special attacks in turn). A structured wave's rows that only make up
+-- its numbers (Waves.parity's support rows) are of the plain bodies
+-- (SUPPORT): the theme's own fish are its idea. A wave built with no theme
+-- from STRUCTURED on (the lab's pace, the tests of a wave's own fish) is its
+-- table's, on the beat: the structured default.
+Waves.STRUCTURED = 5
+Waves.SUPPORT = "DVPL"
+Waves.THEMED = { [2] = true, [3] = true }
+for n = Waves.STRUCTURED, Waves.LAST_DEFINED do Waves.THEMED[n] = true end
 Waves.THEMES = {
-    ring = { shape = "ring", sectors = { 1 }, budget = 0.8,
+    ring = { shape = "ring", sectors = { 1, 3 }, budget = 0.8,
         by = { { rings = { { n = 14, r = 230, types = "D" }, { n = 10, r = 160, types = "V" } } },
                { rings = { { n = 16, r = 240, types = "DL" }, { n = 12, r = 170, types = "VVP" } } },
                { rings = { { n = 18, r = 250, types = "DLD" }, { n = 14, r = 180, types = "VVS" } } } },
@@ -309,6 +329,32 @@ Waves.THEMES = {
         by = { { layout = { "VVVVVVVV", "DDDDDDDD" }, sardines = { n = 32, r = 74 } },
                { layout = { "H.VVVV.H", "DDDDDDDD", "VVVVVVVV" }, sardines = { n = 40, r = 82 } },
                { layout = { "H.SVVS.H", "DDDDDDDDDD", "VVVVVVVVVV" }, sardines = { n = 48, r = 90 } } } },
+    -- Battle Lines (W55, the owner's pick, "choreographed formations"):
+    -- three lines of shooters, two deep and a row apart, each sliding the
+    -- other way from the one before (swarm.lua Swarm.LINES; a slot's line,
+    -- its block of rows); on the beat they fire a line at a time, the front
+    -- line first, each with its gap (beat.lua), and the walls between. Their
+    -- rows are not stretched with the depth, only their columns, so a line
+    -- stays a line. Fewer dives: the lines hold.
+    lines = { shape = "lines", sectors = { 2, 3 }, budget = 0.8, rows = true,
+        by = { nil,
+               { layout = { "PDDPDDPDDP", "DPDDPPDDPD", "..........", "DDPDDDDPDD", "VVDDVVDDVV", "..........", "PDDPDDPDDP", "DDVVDDVVDD" },
+                 flank = { "PP", "VV", "DD", "VV", "PP" } },
+               { layout = { "PDDPDDPDDP", "DPDDPPDDPD", "..........", "DDPDDDDPDD", "VVDDVVDDVV", "..........", "PDDPDDPDDP", "DDVVDDVVDD" },
+                 flank = { "PP", "VV", "LL", "VV", "DD" } } },
+        dive = 1.6 },
+    -- Sweeping Columns (W55, the owner's picks, "choreographed formations"
+    -- and "lanes and sweeps"): tall columns of fish from the top of the
+    -- water to its floor, each resting at a wall and crossing to the other
+    -- in turn (swarm.lua Swarm.COLUMNS); a column's missing places are its
+    -- gap (gaps: the first missing place of each, gap of them). Be level
+    -- with it as it passes, or dash through. A small formation above; its
+    -- volleys slower (fire). n columns of rows places, x the depth's scale.
+    columns = { shape = "columns", sectors = { 2, 3 }, budget = 0.8,
+        by = { nil,
+               { columns = { n = 2, rows = 12, gap = 3, gaps = { 3, 8 }, types = "DV" }, layout = { "VVVVVVVV", "DDDDDDDD" } },
+               { columns = { n = 3, rows = 12, gap = 3, gaps = { 3, 8, 5 }, types = "DVP" }, layout = { "VVVVVVVVVV", "DDDDDDDDDD" } } },
+        fire = 1.5 },
 }
 -- The biomes (2026-12-05, the owner's pick from the PLAN's proposal, step
 -- A): each depth its own themed waves (THEMES' sectors) and a banner as it
@@ -322,7 +368,7 @@ function Waves.themeBlurb(id) return Lang.t("theme." .. id .. ".blurb") end
 function Waves.biomeName(id) return Lang.t("biome." .. id .. ".name") end
 function Waves.biomeBlurb(id) return Lang.t("biome." .. id .. ".blurb") end
 Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy",
-    "vents", "whalefall", "sardines", "seeps", "ghostnet" }
+    "vents", "whalefall", "sardines", "seeps", "ghostnet", "lines", "columns" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
@@ -346,10 +392,10 @@ function Waves.poolFor(n)
     return out
 end
 
--- Whether wave n is a themed one (in endless, the second and third of every four).
+-- Whether wave n is a themed one (in endless, every one: Waves.STRUCTURED).
 function Waves.isThemed(n)
     if n <= Waves.LAST_DEFINED then return Waves.THEMED[n] or false end
-    return n % 4 == 2 or n % 4 == 3
+    return true
 end
 
 -- The run's themes: for each themed wave, one from its depth's pool, never
@@ -450,6 +496,9 @@ function Waves.build(n, theme)
         speed = 1 + 0.03 * (n - 1),          -- flight speed multiplier
         slots = {},
     }
+    if n >= Waves.STRUCTURED and require("beat").ON then    -- (the beat: beat.lua)
+        spec.beat = { every = require("beat").every(n) }
+    end
     local T = theme and Waves.THEMES[theme]
     local by = T and (T.by[Waves.sector(n)] or T.by[#T.by])
     if T and by then
@@ -518,9 +567,10 @@ end
 Waves.PARITY = { PLACES = 0.9 }
 function Waves.parity(spec, T)
     local only
-    if T and T.only then
+    local letters = (T and T.only) or (spec.beat and Waves.SUPPORT)
+    if letters then
         only = {}
-        for c in T.only:gmatch(".") do only[LETTER[c]] = true end
+        for c in letters:gmatch(".") do only[LETTER[c]] = true end
     end
     local function kind(sl)
         if not only or only[sl.type] then return sl.type end
@@ -565,6 +615,10 @@ function Waves.themed(spec, src, T, by, k, id)
     spec.theme, spec.shape, spec.entry = id, T.shape, T.entry
     spec.budget = math.floor(spec.budget * (T.budget or 1) + 0.5)
     if T.fire then spec.fire = spec.fire * T.fire end
+    if spec.beat then
+        spec.beat.every = spec.beat.every * (T.fire or 1)
+        if T.rows then spec.volleyRows, spec.beat.patterns = true, { "gap" } end
+    end
     if T.dive then spec.dive = spec.dive * T.dive end
     local pace = Waves.themePace(spec.wave)
     for _, key in ipairs({ "mine", "pulse", "hook", "ambush", "snipe", "congaFire", "lob", "coil", "chain", "ray" }) do
@@ -587,6 +641,21 @@ function Waves.themed(spec, src, T, by, k, id)
             end
         end
     end
+    if by.columns then
+        local C = by.columns
+        local rows = math.floor(C.rows * k + 0.5)
+        local gap = math.max(1, math.floor(C.gap * k + 0.5))
+        for c = 1, C.n do
+            local g0 = math.floor(C.gaps[(c - 1) % #C.gaps + 1] * k + 0.5)
+            for r = 1, rows do
+                if r < g0 or r >= g0 + gap then
+                    local ch = C.types:sub((r - 1) % #C.types + 1, (r - 1) % #C.types + 1)
+                    spec.slots[#spec.slots + 1] = { zone = "column", col = c, row = r, count = rows, cols = C.n,
+                        x0 = 0, y0 = 0, type = LETTER[ch] }
+                end
+            end
+        end
+    end
     if T.shape == "conga" and not by.layout then
         -- (chains alone)
     elseif T.shape == "ring" or T.shape == "ball" then
@@ -599,13 +668,17 @@ function Waves.themed(spec, src, T, by, k, id)
             end
         end
     else
-        for row, line in ipairs(widen(by.layout, k)) do
+        local block, blank = 0, true                    -- (Battle Lines: a slot's line, its block of rows)
+        for row, line in ipairs(T.rows and widenCols(by.layout, k) or widen(by.layout, k)) do
             local cols = #line
+            local empty = not line:find("[^%.]")
+            if not empty and blank then block = block + 1 end
+            blank = empty
             for col = 1, cols do
                 local kind = LETTER[line:sub(col, col)]
                 if kind then
                     spec.slots[#spec.slots + 1] = { x0 = (col - (cols + 1) / 2) * Waves.COL_PITCH, y0 = (row - 1) * Waves.ROW_PITCH,
-                        row = row, col = col, type = kind, zone = "top" }
+                        row = row, col = col, type = kind, zone = "top", line = T.rows and block or nil }
                 end
             end
         end

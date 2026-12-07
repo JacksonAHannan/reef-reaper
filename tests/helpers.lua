@@ -6,6 +6,10 @@ require("descent").ON = false     -- (tests of a boss's spoils go straight to th
 -- A wave's own fish, as its table lays them out: the themed waves are
 -- tested on their own (test_themes.lua turns them on).
 Game.THEMES_ON = false
+-- And off the beat (beat.lua: volleys and turns from wave 5): the deep
+-- waves' fish shoot and attack on their own clocks, as before W55 (and as
+-- the first four waves still do). The beat's own tests turn it on.
+require("beat").ON = false
 
 local H = {}
 H.DT = 1 / 120
@@ -139,6 +143,7 @@ function H.calm(g)
     g.pilferTimer, g.broodTimer = math.huge, math.huge         -- the support fish (attackers.lua)
     g.coilTimer, g.chainJellyTimer, g.mendTimer = math.huge, math.huge, math.huge   -- the Coilers, Chain Jellies and Wrasses
     g.rayTimer = math.huge                                                         -- the Electric Rays
+    g.beat = { wave = g.wave, timer = math.huge, group = 0 }                       -- the volleys (beat.lua, from wave 5)
     g.motherAt = nil
 end
 

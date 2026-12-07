@@ -9,6 +9,7 @@ local Waves = require("waves")
 local Flight = require("flight")
 local Champions = require("champions")
 local Attackers = require("attackers")
+local Beat = require("beat")
 
 local Swarm = {}
 -- The dive timer's pace: the fast rate a thinned formation used to reach,
@@ -33,6 +34,7 @@ Swarm.ENTRY_WARN = ENTRY_WARN
 -- Formation motion.
 local SWAY, SWAY_RATE = 28, 0.55          -- px, radians/second
 local BREATHE, BREATHE_RATE = 0.06, 1.7   -- fraction, radians/second
+Swarm.BREATHE = BREATHE
 
 -- Flight. Entries swim a third faster than they did (300), and a wave's
 -- first flights launch FIRST s in, GAP s apart by row (were 1.0 and 0.85):
@@ -89,6 +91,8 @@ function Swarm.bind(t)
   SHIELD = t.SHIELD
   Attackers.bind(t)
   Champions.bind(t)
+  Beat.bind({ fireAlien = fireAlien, emit = emit, countAlienBullets = countAlienBullets, maxAlienBullets = maxAlienBullets,
+    playerCenter = playerCenter, ENEMY_TYPES = ENEMY_TYPES, PELLET_SPEED = PELLET_SPEED })
 end
 
 -- Where diving fish aim: the newest glowing decoy (Glow Decoy: cardfx.lua,
@@ -120,7 +124,20 @@ local function isFlank(slot) return slot ~= nil and (slot.zone == "left" or slot
 -- ball spins at the middle of the water, its inner rings faster.
 Swarm.RING = { SPIN = 0.25, FLAT = 0.85, START = 1.7, FORM = 5, CLOSE = 0.72, CLOSE_TIME = 30, FOLLOW = 0.45 }
 Swarm.BALL = { SPIN = 0.9, AT = 0.42 }
-local MAIN_ZONE = { top = true, ring = true, ball = true, conga = true }   -- (the walls open in their pulses)
+-- Battle Lines (W55, waves.lua THEMES.lines): the top's rows slide SLIDE px
+-- to and fro at RATE radians/s, each line the other way from the one
+-- before it.
+Swarm.LINES = { SLIDE = 80, RATE = 0.6 }
+-- Sweeping Columns (W55, waves.lua THEMES.columns): tall columns of fish,
+-- each resting at a wall, then crossing the water to the other in CROSS s;
+-- one column crosses at a time, REST s apart (FIRST s into the wave the
+-- first), each told WARN s ahead by the flank sweep's whoosh. A column's
+-- missing places are its gap: be level with it as it passes, or dash.
+-- INSET px from the wall, the next column INSET_STEP further in; its fish
+-- from BELOW px under the formation's lowest row to the creature's floor
+-- (no water left between the two to wait in).
+Swarm.COLUMNS = { CROSS = 4.2, REST = 1.8, FIRST = 6, WARN = 0.8, INSET = 40, INSET_STEP = 56, BELOW = 36 }
+local MAIN_ZONE = { top = true, ring = true, ball = true, conga = true, column = true }   -- (the walls open in their pulses)
 -- The Conga (waves.lua THEMES.conga): chains that wind a figure-eight
 -- through the water, each fish on its leader's trail GAP px behind; a
 -- chain's head shoots at the creature every FIRE s. Kill a link and the
@@ -155,13 +172,62 @@ local function slotPos(state, slot)
     local a = 2 * math.pi * (slot.col - 1) / slot.count + f.t * R.SPIN * ((slot.row % 2 == 1) and 1 or -1)
     local r = slot.r0 * (f.ringK or 1)
     return (f.rx or f.cx) + math.cos(a) * r, (f.ry or state.world.formationTop) + math.sin(a) * r * R.FLAT
+  elseif slot.zone == "column" then
+    return Swarm.columnPos(state, slot)
   elseif slot.zone == "ball" then
     local B, W = Swarm.BALL, state.world
     local a = 2 * math.pi * (slot.col - 1) / slot.count + f.t * B.SPIN / slot.row * ((slot.row % 2 == 1) and 1 or -1)
     local r = slot.r0 * f.k
     return f.cx + math.cos(a) * r, W.top + (W.zoneBottom - W.top) * B.AT + math.sin(a) * r
   end
-  return f.cx + slot.x0 * f.k, state.world.formationTop + slot.y0 * (1 + (f.k - 1) * 0.5)
+  local x = f.cx + slot.x0 * f.k
+  if f.shape == "lines" then                        -- (Battle Lines: each line slides, the next the other way)
+    local L = Swarm.LINES
+    x = x + L.SLIDE * math.sin(f.t * L.RATE) * (((slot.line or slot.row) % 2 == 1) and 1 or -1)
+  end
+  return x, state.world.formationTop + slot.y0 * (1 + (f.k - 1) * 0.5)
+end
+
+-- A column's place in its cycle at formation time t (Swarm.COLUMNS): the
+-- crossings it has made, whether it is crossing now and how far (0 to 1),
+-- and the s until its next crossing.
+function Swarm.columnPhase(t, c, n)
+  local C = Swarm.COLUMNS
+  local len = C.CROSS + C.REST
+  local u = t - C.FIRST
+  if u < 0 then
+    return 0, false, 0, ((c - 1) * len) - u
+  end
+  local k = math.floor(u / len)                     -- the crossing in turn (column (k mod n) + 1)
+  local into = u - k * len
+  local done = math.max(0, math.floor((k - c) / n) + 1)  -- (its crossings in the turns before)
+  local mine = (k % n) == (c - 1)
+  if mine and into >= C.CROSS then done = done + 1 end
+  local crossing = mine and into < C.CROSS
+  local p = crossing and into / C.CROSS or 0
+  -- (its next turn: the first k' >= k + 1 with k' mod n = c - 1, or this one's)
+  local nextK = k + 1
+  while nextK % n ~= c - 1 do nextK = nextK + 1 end
+  local untilNext = crossing and 0 or (nextK * len - u)
+  return done, crossing, p, untilNext
+end
+
+function Swarm.columnPos(state, slot)
+  local C, W, f = Swarm.COLUMNS, state.world, state.formation
+  local n = slot.cols or 1
+  local done, crossing, p = Swarm.columnPhase(f.t, slot.col, n)
+  local inset = C.INSET + (slot.col - 1) * C.INSET_STEP
+  local a, b = W.left + inset, W.right - inset
+  if slot.col % 2 == 0 then a, b = b, a end         -- (the even columns start on the right)
+  if done % 2 == 1 then a, b = b, a end
+  local x = a
+  if crossing then
+    local e = p * p * (3 - 2 * p)                   -- (eased off the wall and onto the other)
+    x = a + (b - a) * e
+  end
+  local top = f.colTop or (W.formationTop + C.BELOW)
+  local y = top + (W.zoneBottom - top) * (slot.row - 0.5) / (slot.count or 1)
+  return x, y
 end
 
 local function updateFormation(state, dt)
@@ -185,6 +251,21 @@ local function updateFormation(state, dt)
     local function keep(v, lo, hi) if lo > hi then return (lo + hi) / 2 end return math.max(lo, math.min(hi, v)) end
     f.rx = keep(f.rx, W.left + reach * 0.9, W.right - reach * 0.9)
     f.ry = keep(f.ry, W.top + reach * R.FLAT * 0.9, W.bottom - reach * R.FLAT * 0.92)
+  elseif f.shape == "columns" and f.cols then
+    -- A column about to cross: the flank sweep's whoosh from its wall.
+    local C = Swarm.COLUMNS
+    f.warned = f.warned or {}
+    for c = 1, f.cols do
+      local done, crossing, _, untilNext = Swarm.columnPhase(f.t, c, f.cols)
+      local key = done + (crossing and 1 or 0)
+      if not crossing and untilNext <= C.WARN and f.warned[c] ~= key then
+        f.warned[c] = key
+        local slot = { zone = "column", col = c, row = 1, count = 1, cols = f.cols }
+        local x = Swarm.columnPos(state, slot)
+        local W = state.world
+        emit(state, "sweepwarn", x, (W.top + W.zoneBottom) / 2, { zone = (x < (W.left + W.right) / 2) and "left" or "right", column = c })
+      end
+    end
   end
 end
 
@@ -273,7 +354,7 @@ local function spawnWave(state, instant)
   state.slots = {}
   for i, s in ipairs(spec.slots) do
     state.slots[i] = { x0 = s.x0, y0 = s.y0, row = s.row, col = s.col, type = s.type, zone = s.zone or "top", rows = s.rows,
-      count = s.count, r0 = s.r0 }
+      count = s.count, r0 = s.r0, cols = s.cols, line = s.line }
   end
   -- A new depth: the world grows. The creature and any sinking meat shift so
   -- they keep their place on screen (the camera pulls back around the
@@ -292,6 +373,15 @@ local function spawnWave(state, instant)
     end
   end
   state.formation = { t = 0, cx = state.world.formationX, k = 1, shape = spec.shape }
+  Beat.reset(state)                                   -- (the volleys' clock and the stage: beat.lua)
+  local low = 0
+  for _, s in ipairs(spec.slots) do
+    if s.zone == "column" then state.formation.cols = math.max(state.formation.cols or 0, s.cols or s.col) end
+    if s.zone == "top" then low = math.max(low, s.y0) end
+  end
+  if state.formation.cols then                        -- (Sweeping Columns: under the formation's lowest row)
+    state.formation.colTop = state.world.formationTop + low * (1 + Swarm.BREATHE) + Swarm.COLUMNS.BELOW * state.world.scale
+  end
   if spec.shape == "ring" then
     local outer = 0
     for _, s in ipairs(spec.slots) do outer = math.max(outer, s.r0 or 0) end
@@ -319,7 +409,7 @@ local function spawnWave(state, instant)
   -- The pulses: the top opens now; each flank waits its turn, its fish
   -- held in the budget (so reinforcements cannot spend them).
   state.warns = {}
-  state.zoneOpen = { top = true, ring = true, ball = true, conga = true }
+  state.zoneOpen = { top = true, ring = true, ball = true, conga = true, column = true }
   if spec.flanksOpen then state.zoneOpen.left, state.zoneOpen.right = true, true end   -- (a pincer)
   state.pulses = {}
   local first = (state.rng:random(2) == 1) and "left" or "right"
@@ -695,7 +785,9 @@ function Swarm.congaStep(state, e, dt)
     local ty = zt + (zb - zt) * C.AT + (zb - zt) * C.TALL * math.sin(2 * e.congaU)
     Flight.steer(e, tx, ty, speed, C.TURN, dt)
     e.fireAt = (e.fireAt or C.FIRE) - dt
-    if e.fireAt <= 0 then
+    if e.fireAt <= 0 and state.spec.beat then
+      e.fireAt = state.spec.congaFire or C.FIRE           -- (on the beat the heads fire together: beat.lua)
+    elseif e.fireAt <= 0 then
       e.fireAt = state.spec.congaFire or C.FIRE
       if e.cx > W.left and e.cx < W.right and e.cy > zt and countAlienBullets(state) < maxAlienBullets(state) then
         local px, py = preyAt(state, e)
@@ -885,6 +977,7 @@ local function updateEnemy(state, e, dt)
     dt = dt * require("traits").BLOOD_SLOW
   end
   if e.elite == "flashstep" then flashstep(state, e, dt) end
+  if e.volley then Beat.tick(state, e, dt) end        -- (a volley's tell and its fire: beat.lua)
   if Attackers.updateEnemy(state, e, dt) then         -- the new attackers' swimming (attackers.lua)
     place(e)
     return
@@ -914,7 +1007,7 @@ local function updateEnemy(state, e, dt)
       e.recoil = e.recoil - dt
       if e.recoil <= 0 then e.recoil = nil end
     end
-    if e.charge then
+    if e.charge and not e.volley then
       e.charge = e.charge - dt
       if e.charge <= 0 then
         e.charge = nil
@@ -982,7 +1075,7 @@ local function updateEnemy(state, e, dt)
     else shotDue = e.cy >= 300 * state.world.scale and e.vy > 0 end
     if not e.shot and shotDue then
       e.shot = true
-      if state.rng:random() < t.diveShot and countAlienBullets(state) < maxAlienBullets(state) then
+      if not state.spec.beat and state.rng:random() < t.diveShot and countAlienBullets(state) < maxAlienBullets(state) then
         local px, py = playerCenter(state)
         fireAlien(state, e.cx, e.cy + e.h / 2, px, py, PELLET_SPEED, nil, e.type, e)
       end
@@ -1153,7 +1246,7 @@ launchSchool = function(state, leader, inFormation, extra)
   local line = lineOf(leader.slot)
   for _, a in ipairs(inFormation) do
     if a ~= leader and a.state == "formation" and lineOf(a.slot) == line
-       and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 then
+       and (ENEMY_TYPES[a.type].diveWeight or 0) > 0 and a.slot.zone ~= "column" then
       mates[#mates + 1] = a
     end
   end
@@ -1216,7 +1309,7 @@ local function directSwarm(state, dt)
   for _, a in ipairs(state.aliens) do
     if a.slot then
       if a.state ~= "queued" then alive = alive + 1 end
-      if a.state == "formation" and not a.para and not a.champion then   -- (a champion keeps its own moves)
+      if a.state == "formation" and not a.para and not a.champion and not a.volley then   -- (a champion keeps its own moves; a volley's fish its aim)
         nForm = nForm + 1
         inFormation[nForm] = a
       end
@@ -1239,17 +1332,30 @@ local function directSwarm(state, dt)
   state.diveTimer = state.diveTimer - dt
   if state.diveTimer <= 0 then
     state.diveTimer = spec.dive * (0.7 + 0.6 * rng:random()) * Swarm.DIVE_PACE / spec.speed
-    do
+    -- On the beat (beat.lua): at most Beat.SCHOOLS schools out, each from
+    -- the other half of the formation than the last (when it has divers
+    -- there); a Sweeping Column's fish never dive (they are its wall).
+    local side = spec.beat and Beat.nextSide(state)
+    local function weight(a)
+      if spec.beat and a.slot.zone == "column" then return 0 end
+      if side and (a.cx < state.formation.cx and -1 or 1) ~= side then return 0 end
+      return (ENEMY_TYPES[a.type].diveWeight or 0) * (a.diveWeightMul or 1)
+    end
+    if Beat.mayDive(state) then
       local total = 0
-      for _, a in ipairs(inFormation) do
-        total = total + (ENEMY_TYPES[a.type].diveWeight or 0) * (a.diveWeightMul or 1)
+      for _, a in ipairs(inFormation) do total = total + weight(a) end
+      if total <= 0 and side then
+        side = nil                                    -- (none on that side: either)
+        for _, a in ipairs(inFormation) do total = total + weight(a) end
       end
       if total > 0 then
         local pick = rng:random() * total
         for _, a in ipairs(inFormation) do
-          pick = pick - (ENEMY_TYPES[a.type].diveWeight or 0) * (a.diveWeightMul or 1)
-          if (ENEMY_TYPES[a.type].diveWeight or 0) > 0 and pick <= 0 then
+          local w = weight(a)
+          pick = pick - w
+          if w > 0 and pick <= 0 then
             launchSchool(state, a, inFormation)
+            Beat.dived(state, a)
             break
           end
         end
@@ -1260,6 +1366,7 @@ local function directSwarm(state, dt)
         local cands = {}
         for _, a in ipairs(state.aliens) do
           if a.state == "entering" and not a.para and (ENEMY_TYPES[a.type].diveWeight or 0) > 0
+             and not (a.slot and a.slot.zone == "column")
              and a.cx > W.left and a.cx < W.right and a.cy > W.top then
             cands[#cands + 1] = a
           end
@@ -1269,54 +1376,60 @@ local function directSwarm(state, dt)
     end
   end
 
-  -- Formation fire: straight down, mostly from Plated.
-  state.fireTimer = state.fireTimer - dt
-  if state.fireTimer <= 0 then
-    state.fireTimer = spec.fire * (0.7 + 0.6 * rng:random())
-    if countAlienBullets(state) < maxAlienBullets(state) then
-      local total = 0
-      -- Fish with no fireWeight (fry settled in a slot) never fire.
-      for _, a in ipairs(inFormation) do total = total + (ENEMY_TYPES[a.type].fireWeight or 0) end
-      if total > 0 then
-        local pick = rng:random() * total
-        for _, a in ipairs(inFormation) do
-          local w = ENEMY_TYPES[a.type].fireWeight or 0
-          pick = pick - w
-          if w > 0 and pick <= 0 then
-            if isFlank(a.slot) then
-              -- A flank shoots straight across, at its own height.
-              local dir = (a.slot.zone == "left") and 1 or -1
-              local x = a.cx + dir * a.w / 2
-              if a.type == "plated" and a.form >= 2 then
+  -- Formation fire: straight down, mostly from Plated. On the beat (from
+  -- wave 5: beat.lua) the formation fires in volleys instead.
+  if spec.beat then
+    Beat.update(state, dt, inFormation)
+  else
+    state.fireTimer = state.fireTimer - dt
+    if state.fireTimer <= 0 then
+      state.fireTimer = spec.fire * (0.7 + 0.6 * rng:random())
+      if countAlienBullets(state) < maxAlienBullets(state) then
+        local total = 0
+        -- Fish with no fireWeight (fry settled in a slot) never fire.
+        for _, a in ipairs(inFormation) do total = total + (ENEMY_TYPES[a.type].fireWeight or 0) end
+        if total > 0 then
+          local pick = rng:random() * total
+          for _, a in ipairs(inFormation) do
+            local w = ENEMY_TYPES[a.type].fireWeight or 0
+            pick = pick - w
+            if w > 0 and pick <= 0 then
+              if isFlank(a.slot) then
+                -- A flank shoots straight across, at its own height.
+                local dir = (a.slot.zone == "left") and 1 or -1
+                local x = a.cx + dir * a.w / 2
+                if a.type == "plated" and a.form >= 2 then
+                  for _, ang in ipairs(PLATED_FAN_ANGLES) do
+                    fireAlien(state, x, a.cy, x + dir * math.cos(ang) * 100, a.cy + math.sin(ang) * 100, PELLET_SPEED, nil, a.type, a)
+                  end
+                else
+                  fireAlien(state, x, a.cy, x + dir * 100, a.cy, PELLET_SPEED, nil, a.type, a)
+                end
+              elseif a.slot.zone == "ring" or a.slot.zone == "ball" then
+                -- A ring or a ball round the creature shoots at it.
+                local tx, ty = preyAt(state, a)
+                fireAlien(state, a.cx, a.cy, tx, ty, PELLET_SPEED, nil, a.type, a)
+              elseif a.type == "plated" and a.form >= 2 then
                 for _, ang in ipairs(PLATED_FAN_ANGLES) do
-                  fireAlien(state, x, a.cy, x + dir * math.cos(ang) * 100, a.cy + math.sin(ang) * 100, PELLET_SPEED, nil, a.type, a)
+                  fireAlien(state, a.cx, a.cy + a.h / 2,
+                    a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED, nil, a.type, a)
                 end
               else
-                fireAlien(state, x, a.cy, x + dir * 100, a.cy, PELLET_SPEED, nil, a.type, a)
+                fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED, nil, a.type, a)
               end
-            elseif a.slot.zone == "ring" or a.slot.zone == "ball" then
-              -- A ring or a ball round the creature shoots at it.
-              local tx, ty = preyAt(state, a)
-              fireAlien(state, a.cx, a.cy, tx, ty, PELLET_SPEED, nil, a.type, a)
-            elseif a.type == "plated" and a.form >= 2 then
-              for _, ang in ipairs(PLATED_FAN_ANGLES) do
-                fireAlien(state, a.cx, a.cy + a.h / 2,
-                  a.cx + math.sin(ang) * 100, a.cy + a.h / 2 + math.cos(ang) * 100, PELLET_SPEED, nil, a.type, a)
-              end
-            else
-              fireAlien(state, a.cx, a.cy + a.h / 2, nil, nil, PELLET_SPEED, nil, a.type, a)
+              break
             end
-            break
           end
         end
       end
     end
   end
 
-  -- Snipers: one at a time, aim locked at the start of a visible charge.
+  -- Snipers: one at a time, aim locked at the start of a visible charge (on
+  -- the beat, in their turn: beat.lua).
   if spec.snipe then
     state.snipeTimer = state.snipeTimer - dt
-    if state.snipeTimer <= 0 then
+    if state.snipeTimer <= 0 and not Beat.busy(state) then
       state.snipeTimer = spec.snipe * (0.7 + 0.6 * rng:random())
       if not chargingSniper then
         local snipers = {}
@@ -1328,6 +1441,7 @@ local function directSwarm(state, dt)
           local charge = (a.form >= 3) and SNIPER_CHARGE_ELDER or SNIPER_CHARGE
           a.charge, a.chargeTotal, a.aimX, a.aimY = charge, charge, px, py
           a.fan = (a.form >= 3)
+          Beat.claim(state)
           emit(state, "snipercharge", a.cx, a.cy, { aimX = px, aimY = py })
         end
       end
@@ -1338,7 +1452,7 @@ local function directSwarm(state, dt)
   -- edge and fuses; at most two at once.
   if spec.mine then
     state.mineTimer = (state.mineTimer or spec.mine) - dt
-    if state.mineTimer <= 0 then
+    if state.mineTimer <= 0 and not Beat.busy(state) then
       state.mineTimer = spec.mine * (0.7 + 0.6 * rng:random())
       local live, burrs = 0, {}
       for _, a in ipairs(state.aliens) do
@@ -1350,6 +1464,7 @@ local function directSwarm(state, dt)
       if live < 2 and #burrs > 0 then
         local a = burrs[rng:random(#burrs)]
         a.state = "drifting"
+        Beat.claim(state)
         emit(state, "minedrift", a.cx, a.cy)
       end
     end
@@ -1359,7 +1474,7 @@ local function directSwarm(state, dt)
   -- zone and rush a lane; one at a time.
   if spec.hook then
     state.hookTimer = (state.hookTimer or spec.hook) - dt
-    if state.hookTimer <= 0 then
+    if state.hookTimer <= 0 and not Beat.busy(state) then
       state.hookTimer = spec.hook * (0.7 + 0.6 * rng:random())
       local busy, fangs = false, {}
       for _, a in ipairs(state.aliens) do
@@ -1371,6 +1486,7 @@ local function directSwarm(state, dt)
       if not busy and #fangs > 0 then
         local a = fangs[rng:random(#fangs)]
         a.state, a.hookX = "hooking", px
+        Beat.claim(state)
       end
     end
   end

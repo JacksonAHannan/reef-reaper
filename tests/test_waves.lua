@@ -94,4 +94,143 @@ return {
             end
         end
     end,
+
+    -- W55 (the owner, 2026-12-07: the later waves "more structured"; their
+    -- pick, "one clear idea per wave: from mid-game on, every wave is a
+    -- themed wave"). beat.lua, waves.lua Waves.STRUCTURED.
+    ["from wave 5 every wave is themed and on the beat, through endless; the first four as they were"] = function(t)
+        local Beat = require("beat")
+        local was = Beat.ON
+        Beat.ON = true
+        local ok, err = pcall(function()
+            t.eq(Waves.STRUCTURED, 5)
+            for n = 1, 4 do
+                t.eq(Waves.build(n).beat, nil, "wave " .. n .. " fires as it did")
+                t.eq(Waves.isThemed(n), n == 2 or n == 3, "wave " .. n .. "'s theme as it was")
+            end
+            local last
+            for n = 5, 40 do
+                local spec = Waves.build(n)
+                t.ok(spec.beat and spec.beat.every > 0, "wave " .. n .. " on the beat")
+                t.ok(Waves.isThemed(n), "wave " .. n .. " themed")
+                if last then t.ok(spec.beat.every <= last + 1e-9, "the beat never slows, wave " .. n) end
+                t.ok(spec.beat.every >= Beat.FLOOR - 1e-9, "never under its floor")
+                last = spec.beat.every
+                local th = Waves.build(n, "lines")
+                t.ok(th.beat and th.volleyRows, "a theme keeps the beat, wave " .. n)
+            end
+            t.near(Waves.build(5).beat.every, Beat.EVERY, 1e-9)
+            t.near(Waves.build(40).beat.every, Beat.FLOOR, 1e-9, "deep in endless, at its floor")
+        end)
+        Beat.ON = was
+        if not ok then error(err, 0) end
+    end,
+
+    ["the theme schedule: seeded; every structured wave from its depth's pool, none twice; endless from the deep forms"] = function(t)
+        local RNG = require("rng")
+        local differs = false
+        local first = Waves.drawThemes(RNG.new(1), Waves.LAST_DEFINED + 40)
+        for seed = 1, 30 do
+            local th = Waves.drawThemes(RNG.new(seed), Waves.LAST_DEFINED + 40)
+            local again = Waves.drawThemes(RNG.new(seed), Waves.LAST_DEFINED + 40)
+            for n = 1, Waves.LAST_DEFINED + 40 do t.eq(th[n], again[n], "seeded, wave " .. n) end
+            for n = 5, Waves.LAST_DEFINED + 40 do
+                t.ok(th[n], "wave " .. n .. " has its idea (seed " .. seed .. ")")
+                local pool, inPool = Waves.poolFor(n), false
+                for _, id in ipairs(pool) do inPool = inPool or id == th[n] end
+                t.ok(inPool, th[n] .. " from wave " .. n .. "'s pool")
+                if n > Waves.LAST_DEFINED then t.ok(Waves.THEMES[th[n]].by[3], "endless: a deep form") end
+                if th[n] ~= first[n] then differs = true end
+            end
+            for _, d in ipairs({ { 5, 8 }, { 9, 12 } }) do
+                for a = d[1], d[2] do
+                    for b = a + 1, d[2] do t.ok(th[a] ~= th[b], "none twice in a depth: waves " .. a .. ", " .. b) end
+                end
+            end
+            t.eq(th[1], nil); t.eq(th[4], nil)
+        end
+        t.ok(differs, "runs differ: a pool for each depth")
+        -- The new formations are in the later depths' pools and endless's.
+        for _, id in ipairs({ "lines", "columns" }) do
+            local in2, in3, inE = false, false, false
+            for _, x in ipairs(Waves.pool(2)) do in2 = in2 or x == id end
+            for _, x in ipairs(Waves.pool(3)) do in3 = in3 or x == id end
+            for _, x in ipairs(Waves.poolFor(Waves.LAST_DEFINED + 1)) do inE = inE or x == id end
+            t.ok(in2 and in3 and inE, id .. " in the Twilight, the Abyss and endless")
+        end
+    end,
+
+    ["a structured wave's extra rows are the plain bodies: its own fish are its idea"] = function(t)
+        local Beat = require("beat")
+        local was = Beat.ON
+        local plainKinds = { drone = true, diver = true, plated = true, lanternfish = true }
+        Beat.ON = true
+        local ok, err = pcall(function()
+            for _, id in ipairs({ "pack", "ring", "columns" }) do
+                local spec = Waves.build(10, id)
+                local support = 0
+                for _, s in ipairs(spec.slots) do
+                    if s.support then
+                        support = support + 1
+                        t.ok(plainKinds[s.type], id .. ": a support fish is a plain body, not " .. s.type)
+                    end
+                end
+                t.ok(support > 0, id .. " made up with support rows")
+            end
+        end)
+        Beat.ON = was
+        if not ok then error(err, 0) end
+        -- Off the beat (before wave 5), the plain wave's rows as they are.
+        local spec = Waves.build(3, "ring")
+        t.eq(spec.beat, nil)
+    end,
+
+    ["Battle Lines: three lines two deep, a row apart, its columns stretched with the depth, never its rows"] = function(t)
+        for _, n in ipairs({ 6, 10 }) do
+            local spec = Waves.build(n, "lines")
+            t.eq(spec.shape, "lines")
+            local lines, rowsOf, cols = {}, {}, 0
+            for _, s in ipairs(spec.slots) do
+                if s.zone == "top" and s.line then
+                    lines[s.line] = lines[s.line] or {}
+                    lines[s.line][s.row] = true
+                    rowsOf[s.row] = s.line
+                    cols = math.max(cols, s.col)
+                end
+            end
+            t.eq(#lines, 3, "three lines at wave " .. n)
+            for _, rows in ipairs(lines) do
+                local c = 0
+                for _ in pairs(rows) do c = c + 1 end
+                t.eq(c, 2, "each two deep")
+            end
+            t.eq(rowsOf[3], nil, "a row between the first lines"); t.eq(rowsOf[6], nil, "and the next")
+            t.eq(cols, math.floor(10 * Waves.scale(n) + 0.5), "its columns stretched")
+        end
+    end,
+
+    ["Sweeping Columns: columns of places top to floor, each with its gap"] = function(t)
+        for _, n in ipairs({ 6, 10 }) do
+            local spec = Waves.build(n, "columns")
+            local by = Waves.THEMES.columns.by[Waves.sector(n)].columns
+            local k = Waves.scale(n)
+            local rows = math.floor(by.rows * k + 0.5)
+            local gap = math.max(1, math.floor(by.gap * k + 0.5))
+            local cols = {}
+            for _, s in ipairs(spec.slots) do
+                if s.zone == "column" then
+                    cols[s.col] = cols[s.col] or {}
+                    cols[s.col][s.row] = true
+                    t.eq(s.count, rows); t.eq(s.cols, by.n)
+                end
+            end
+            t.eq(#cols, by.n, by.n .. " columns at wave " .. n)
+            for c, places in ipairs(cols) do
+                local g0 = math.floor(by.gaps[c] * k + 0.5)
+                for r = 1, rows do
+                    t.eq(places[r] or false, r < g0 or r >= g0 + gap, "column " .. c .. " row " .. r)
+                end
+            end
+        end
+    end,
 }

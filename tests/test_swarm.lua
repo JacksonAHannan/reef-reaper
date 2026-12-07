@@ -3,6 +3,63 @@ local Game = require("game")
 local Waves = require("waves")
 local H = love.filesystem.load("helpers.lua")()
 local DT = H.DT
+local Beat = require("beat")
+local Swarm = require("swarm")
+
+-- The structured waves (W55, beat.lua): the beat on for fn alone.
+local function onBeat(fn)
+    local was = Beat.ON
+    Beat.ON = true
+    local ok, err = pcall(fn)
+    Beat.ON = was
+    if not ok then error(err, 0) end
+end
+
+-- A run at wave n (theme id, or its table's wave), its fish settled in
+-- their places, nothing attacking (H.calm: the beat held too).
+local function structured(n, id, seed)
+    local g = H.started(seed or 1)
+    g.player.invulnerable = 999
+    g.wave = n
+    g.run.themes = { [n] = id }
+    g.events = {}
+    Swarm.spawnWave(g)
+    g.mode = "playing"
+    H.settle(g, 20)
+    return g
+end
+
+-- The next volley, told now: its shooters.
+local function volley(g)
+    g.beat.timer, g.stageUntil = 0, nil
+    g.events = {}
+    H.run(g, DT)
+    local out = {}
+    for _, a in ipairs(g.aliens) do if a.volley then out[#out + 1] = a end end
+    return out
+end
+
+-- The tell runs out: the pellets the shooters fired.
+local function release(g, shooters)
+    local set = {}
+    for _, a in ipairs(shooters) do set[a] = true end
+    H.run(g, Beat.TELL + 2 * DT)
+    local out = {}
+    for _, b in ipairs(g.bullets) do if b.owner == "alien" and set[b.shooter] then out[#out + 1] = b end end
+    return out
+end
+
+-- Volleys until one of group comes: its shooters (nil after tries).
+local function volleyOf(g, group, tries)
+    for _ = 1, tries or 6 do
+        local sh = volley(g)
+        if g.beat.last and g.beat.last.group == group and #sh > 0 then return sh end
+        release(g, sh)
+    end
+    return nil
+end
+
+local function colKey(a) return math.floor(a.slot.x0 / require("waves").COL_PITCH + 0.5) end
 
 return {
     -- A softlock the balance bot found (2026-11-29, the Deepshell at Threat
@@ -398,4 +455,268 @@ return {
         if not ok then error(err, 0) end
     end,
 
+    -- W55 (the owner, 2026-12-07: "the attack patterns for later waves should
+    -- be more structured"; "too much chaos to read"): beat.lua.
+    ["on the beat the top fires a curtain, told by aim lines first, every column but its gap"] = function(t)
+        onBeat(function()
+            local g = structured(9)
+            t.ok(g.spec.beat, "wave 9 is on the beat")
+            local sh = volley(g)
+            t.eq(g.beat.last.group, "top"); t.eq(g.beat.last.pattern, "gap")
+            t.ok(#sh >= Beat.MIN, "a volley: " .. #sh .. " shooters")
+            local tell = H.hasEvent(g, "snipercharge")
+            t.ok(tell and tell.volley == "top", "one cue for the volley")
+            local open, cols = {}, {}
+            for _, k in ipairs(g.beat.last.open) do open[k] = true end
+            t.eq(#g.beat.last.open, Beat.GAP, "a gap of " .. Beat.GAP .. " columns")
+            for _, a in ipairs(sh) do
+                t.near(a.charge, Beat.TELL, 1e-9, "told TELL s ahead")
+                t.near(a.aimX, a.cx, 1e-6); t.ok(a.aimY > a.cy, "its line straight down")
+                t.ok(not open[colKey(a)], "none fires in the gap")
+                t.ok(not cols[colKey(a)], "one a column")
+                cols[colKey(a)] = true
+            end
+            local pellets = release(g, sh)
+            t.eq(#pellets, 2 * #sh, "a pair a column")
+            for _, b in ipairs(pellets) do
+                t.near(b.vx, 0, 1e-6); t.ok(b.vy > 0, "straight down")
+            end
+            for _, a in ipairs(sh) do t.eq(a.charge, nil, "spent") end
+        end)
+    end,
+
+    ["volleys keep their gap: it moves STEP columns a volley, inside the formation; a half the other half next"] = function(t)
+        onBeat(function()
+            local g = structured(9, nil, 2)
+            local lastGap, lastHalf, gaps, halves = nil, nil, 0, 0
+            for _ = 1, 16 do
+                local sh = volley(g)
+                local L = g.beat.last
+                if L.group == "top" then
+                    local keys, lo, hi = {}, math.huge, -math.huge
+                    for _, a in ipairs(g.aliens) do
+                        if a.slot and a.slot.zone == "top" and a.state == "formation" then
+                            lo, hi = math.min(lo, colKey(a)), math.max(hi, colKey(a))
+                        end
+                    end
+                    local open = L.open
+                    table.sort(open)
+                    if L.pattern == "gap" then
+                        gaps = gaps + 1
+                        t.eq(#open, Beat.GAP)
+                        t.eq(open[#open] - open[1], Beat.GAP - 1, "side by side")
+                        t.ok(open[1] >= lo and open[#open] <= hi, "inside the formation")
+                        if lastGap then t.ok(math.abs(open[1] - lastGap) <= Beat.STEP, "it moves at most STEP") end
+                        if lastGap then t.ok(open[1] ~= lastGap, "it moves") end
+                        lastGap = open[1]
+                    else
+                        halves = halves + 1
+                        local side = (colKey(sh[1]) <= (lo + hi) / 2) and -1 or 1
+                        for _, a in ipairs(sh) do t.eq((colKey(a) <= (lo + hi) / 2) and -1 or 1, side, "one half") end
+                        if lastHalf then t.eq(side, -lastHalf, "the other half the next time") end
+                        lastHalf = side
+                    end
+                end
+                release(g, sh)
+            end
+            t.ok(gaps >= 2 and halves >= 2, "both patterns in turn: " .. gaps .. " gaps, " .. halves .. " halves")
+        end)
+    end,
+
+    ["the walls fire across at once, but a gap of rows at the same height on both"] = function(t)
+        onBeat(function()
+            local g = structured(10, "pack")
+            local sh = volleyOf(g, "walls")
+            t.ok(sh, "the walls' turn comes")
+            local gap0 = g.beat.wallGap
+            local zones = {}
+            for _, a in ipairs(sh) do
+                local z = a.slot.zone
+                t.ok(z == "left" or z == "right", "a wall's fish")
+                zones[z] = true
+                t.ok(a.slot.row < gap0 or a.slot.row >= gap0 + Beat.GAP, "none in the gap's rows")
+                t.ok((z == "left") == (a.aimX > a.cx), "its line across, inward")
+            end
+            t.ok(zones.left and zones.right, "both walls at once")
+            local pellets = release(g, sh)
+            t.eq(#pellets, 2 * #sh)
+            for _, b in ipairs(pellets) do t.near(b.vy, 0, 1e-6, "straight across") end
+        end)
+    end,
+
+    ["the Ring fires in at its middle, but an arc to swim out through"] = function(t)
+        onBeat(function()
+            local g = structured(9, "ring")
+            local sh = volleyOf(g, "ring")
+            t.ok(sh, "the ring's turn comes")
+            local f = g.formation
+            for _, a in ipairs(sh) do
+                local mx, my = f.rx - a.cx, f.ry - a.cy
+                local ax, ay = a.aimX - a.cx, a.aimY - a.cy
+                local dot = (mx * ax + my * ay) / math.sqrt((mx * mx + my * my) * (ax * ax + ay * ay))
+                t.ok(dot > 0.99, "its line at the middle")
+                local ang = math.atan2(a.cy - f.ry, a.cx - f.rx)
+                local d = (ang - g.beat.arc + math.pi) % (2 * math.pi) - math.pi
+                t.ok(math.abs(d) > Beat.ARC / 2, "none in the silent arc")
+            end
+            t.eq(#release(g, sh), #sh, "a pellet each")
+        end)
+    end,
+
+    ["a Conga's heads fire together on the beat, at where the creature was"] = function(t)
+        onBeat(function()
+            local g = structured(6, "conga")
+            local px, py = g.player.x + g.player.w / 2, g.player.y + g.player.h / 2
+            local sh = volleyOf(g, "conga", 8)
+            t.ok(sh and #sh >= 1, "the heads' turn comes")
+            px, py = g.player.x + g.player.w / 2, g.player.y + g.player.h / 2
+            for _, a in ipairs(sh) do
+                t.eq(a.state, "conga"); t.eq(a.pred, nil, "a head")
+                t.near(a.volley.aimX, px, 1e-6); t.near(a.volley.aimY, py, 1e-6)
+            end
+            t.eq(#release(g, sh), #sh)
+        end)
+    end,
+
+    ["Battle Lines fire a line at a time, the front line first, and the lines slide each the other way"] = function(t)
+        onBeat(function()
+            local g = structured(6, "lines")
+            t.ok(g.spec.volleyRows)
+            local order = {}
+            for _ = 1, 8 do
+                local sh = volley(g)
+                if g.beat.last.group == "top" then
+                    local line = sh[1].slot.line
+                    for _, a in ipairs(sh) do t.eq(a.slot.line, line, "one line") end
+                    order[#order + 1] = line
+                end
+                release(g, sh)
+            end
+            t.ok(#order >= 3, "three lines' volleys")
+            t.eq(order[1], 3, "the front line first"); t.eq(order[2], 2); t.eq(order[3], 1)
+            -- The slide: a slot of the first line and one of the second.
+            local s1, s2
+            for _, s in ipairs(g.slots) do
+                if s.line == 1 and not s1 then s1 = s end
+                if s.line == 2 and not s2 then s2 = s end
+            end
+            local f, L = g.formation, Swarm.LINES
+            f.t = 0
+            local a1, a2 = Swarm.slotPos(g, s1), Swarm.slotPos(g, s2)
+            f.t = math.pi / 2 / L.RATE
+            local b1, b2 = Swarm.slotPos(g, s1), Swarm.slotPos(g, s2)
+            t.ok((b1 - a1) * (b2 - a2) < 0, "the other way")
+        end)
+    end,
+
+    ["Sweeping Columns cross one at a time, wall to wall, told by a whoosh; level with the gap, it passes"] = function(t)
+        local C = Swarm.COLUMNS
+        for _, n in ipairs({ 2, 3 }) do
+            for tt = 0, 80, 0.05 do
+                local crossing = 0
+                for c = 1, n do
+                    local _, x = Swarm.columnPhase(tt, c, n)
+                    if x then crossing = crossing + 1 end
+                end
+                t.ok(crossing <= 1, "one crossing at a time")
+            end
+        end
+        onBeat(function()
+            for _, level in ipairs({ true, false }) do
+                local g = structured(6, "columns")
+                g.budgetLeft = 0                                 -- (no more flying in)
+                local W, f = g.world, g.formation
+                f.t, f.warned = 0, nil                           -- (the columns' clock from the start)
+                -- Column 1 on its wall till its first turn, then across.
+                local col1 = {}
+                for _, a in ipairs(g.aliens) do
+                    if a.slot and a.slot.zone == "column" and a.slot.col == 1 then col1[#col1 + 1] = a end
+                end
+                t.ok(#col1 > 4, "column 1 formed")
+                -- The creature mid-water, level with column 1's gap, or not.
+                local by = require("waves").THEMES.columns.by[2].columns
+                local k = g.spec.scale
+                local g0 = math.floor(by.gaps[1] * k + 0.5)
+                local gapRows = math.max(1, math.floor(by.gap * k + 0.5))
+                local row = level and (g0 + (gapRows - 1) / 2) or (g0 + gapRows + 3)
+                local _, y = Swarm.columnPos(g, { zone = "column", col = 1, row = row, count = col1[1].slot.count, cols = 2 })
+                local p = g.player
+                p.x, p.y = (W.left + W.right) / 2 - p.w / 2, y - p.h / 2
+                local warned
+                while f.t < C.FIRST + 0.2 do
+                    H.run(g, DT)
+                    p.invulnerable = 999
+                    local e = H.hasEvent(g, "sweepwarn")             -- (a tick's events)
+                    if e and e.column == 1 then warned = f.t end
+                end
+                t.ok(warned and warned >= C.FIRST - C.WARN - 1e-6 and warned < C.FIRST, "the whoosh before it crosses")
+                local x0 = col1[1].cx
+                p.invulnerable, p.dashSafe = 0, 0
+                local life = H.life(g)
+                while f.t < C.FIRST + C.CROSS + 0.1 do
+                    H.run(g, DT)
+                    p.x, p.y = (W.left + W.right) / 2 - p.w / 2, y - p.h / 2
+                    if H.life(g) < life then break end
+                end
+                if level then
+                    t.eq(H.life(g), life, "level with the gap: it passes")
+                    local alive
+                    for _, a in ipairs(col1) do if not a.dead then alive = a end end
+                    t.ok(alive and math.abs(alive.cx - x0) > (W.right - W.left) * 0.6, "wall to wall")
+                else
+                    t.ok(H.life(g) < life, "off the gap: it hits")
+                end
+            end
+        end)
+    end,
+
+    ["on the beat: two schools out at most, a special waits its turn, none in a volley's tell"] = function(t)
+        onBeat(function()
+            local g = structured(9, nil, 3)
+            for _, k in ipairs({ "diveTimer", "lobTimer", "pulseTimer", "beamTimer", "ambushTimer", "sweepTimer", "rayTimer",
+                                 "chainJellyTimer", "coilTimer", "mineTimer", "hookTimer", "snipeTimer" }) do
+                g[k] = 0.5
+            end
+            g.beat = nil
+            g.events = {}
+            local SPECIAL = { lobthrow = true, pulsecharge = true, beamcharge = true, ambushrise = true, raycharge = true,
+                              chaindrift = true, coilrear = true, minedrift = true }
+            local seen, starts, tells, most, time = 0, {}, {}, 0, 0
+            for _ = 1, math.floor(25 / DT) do
+                g.player.invulnerable = 999
+                H.run(g, DT)
+                time = time + DT
+                most = math.max(most, Beat.schoolsOut(g))
+                for i = seen + 1, #g.events do
+                    local e = g.events[i]
+                    if SPECIAL[e.kind] or (e.kind == "snipercharge" and not e.volley) or (e.kind == "sweepwarn" and not e.column) then
+                        starts[#starts + 1] = time
+                    elseif e.kind == "snipercharge" and e.volley then
+                        tells[#tells + 1] = time
+                    end
+                end
+                seen = #g.events
+                if g.mode ~= "playing" then break end
+            end
+            t.ok(most >= 1 and most <= Beat.SCHOOLS, "schools out at most " .. Beat.SCHOOLS .. " (" .. most .. ")")
+            t.ok(#starts >= 3, "specials go: " .. #starts)
+            t.ok(#tells >= 3, "volleys go: " .. #tells)
+            for i = 2, #starts do t.ok(starts[i] - starts[i - 1] >= Beat.STAGE - 1e-6, "one on the stage at a time") end
+            for _, v in ipairs(tells) do
+                for _, s in ipairs(starts) do t.ok(s < v - 1e-6 or s >= v + Beat.TELL + 0.3 - 1e-6, "none in a volley's tell") end
+            end
+        end)
+    end,
+
+    ["endless waves play on the beat too: a deep wave's volley"] = function(t)
+        onBeat(function()
+            for _, id in ipairs({ "lines", "columns", "ring" }) do
+                local g = structured(14, id)
+                t.ok(g.spec.beat and g.spec.theme == id, id .. " at wave 14, on the beat")
+                local sh = volley(g)
+                t.ok(#sh >= Beat.MIN, id .. ": a volley")
+                t.ok(#release(g, sh) >= #sh, id .. ": its pellets")
+            end
+        end)
+    end,
 }

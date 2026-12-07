@@ -30,6 +30,7 @@
 -- game.lua's spec timers (waves.lua): lob, pulse, beam, ambush, sweep.
 
 local Clarity = require("clarity")          -- the creature's hurt box
+local Beat = require("beat")                -- (the structured waves' turns: one special on the stage at a time)
 
 local Attackers = {}
 
@@ -225,11 +226,14 @@ end
 
 local function playerRadius(state) return Clarity.hurtRadius(state) end   -- (grown at each molt)
 
--- Due when its timer runs out, then rewound to about `mean` s.
+-- Due when its timer runs out, then rewound to about `mean` s. On the beat
+-- (beat.lua, from wave 5) one that runs out while another attack holds the
+-- stage, or a volley is near, waits its turn.
 local function due(state, key, mean, dt)
     if not mean then return false end
     state[key] = (state[key] or mean) - dt
     if state[key] > 0 then return false end
+    if Beat.busy(state) then return false end
     state[key] = mean * (0.7 + 0.6 * state.rng:random())
     return true
 end
@@ -413,12 +417,13 @@ function Attackers.direct(state, dt, inFormation)
     state.lobs = state.lobs or {}
     if due(state, "lobTimer", spec.lob, dt) and #state.lobs < Attackers.LOB.LIVE then
         local e = pick(state, inFormation, "bombardier", function(a) return not a.recoil end)
-        if e then throw(state, e) end
+        if e then throw(state, e); Beat.claim(state) end
     end
     if due(state, "pulseTimer", spec.pulse, dt) then
         local e = pick(state, inFormation, "pulsejelly", function(a) return not a.pulseT and not a.secondRing end)
         if e then
             e.pulseT = Attackers.PULSE.WINDUP
+            Beat.claim(state)
             B.emit(state, "pulsecharge", e.cx, e.cy)
         end
     end
@@ -429,6 +434,7 @@ function Attackers.direct(state, dt, inFormation)
             local px, py = B.playerCenter(state)
             e.beamT, e.beamAim = Attackers.BEAM.CHARGE, math.atan2(py - e.cy, px - e.cx)
             e.beamDir = (state.rng:random(2) == 1) and 1 or -1
+            Beat.claim(state, Attackers.BEAM.CHARGE + Attackers.BEAM.TIME)
             B.emit(state, "beamcharge", e.cx, e.cy)
         end
     end
@@ -437,10 +443,11 @@ function Attackers.direct(state, dt, inFormation)
         local e = pick(state, inFormation, "shadowfin")
         if e then
             e.state, e.vx, e.vy = "rising", 0, -Attackers.AMBUSH.RISE
+            Beat.claim(state)
             B.emit(state, "ambushrise", e.cx, e.cy)
         end
     end
-    if due(state, "sweepTimer", spec.sweep, dt) then Attackers.sweep(state, inFormation) end
+    if due(state, "sweepTimer", spec.sweep, dt) and Attackers.sweep(state, inFormation) then Beat.claim(state) end
     -- (Rays: one charging at a time, volleys in the water under the cap; an
     -- elder's second line is the same volley. A new one waits until every
     -- line has passed the creature: each line wants a dash, and a third dash
@@ -456,6 +463,7 @@ function Attackers.direct(state, dt, inFormation)
         local e = pick(state, inFormation, "eray")
         if e then
             e.rayT = Attackers.RAY.CHARGE
+            Beat.claim(state)
             B.emit(state, "raycharge", e.cx, e.cy)
         end
     end
@@ -491,6 +499,7 @@ function Attackers.direct(state, dt, inFormation)
                         a.state, a.drift = "chaindrift", D
                         a.side = (n == 2) and ((i == 1) and -1 or 1) or (i - 2)      -- (-1 and 1; or -1, 0, 1)
                     end
+                    Beat.claim(state)
                     B.emit(state, "chaindrift", D.mid, D.y)
                     break
                 end
@@ -503,6 +512,7 @@ function Attackers.direct(state, dt, inFormation)
         local e = pick(state, inFormation, "coiler")
         if e then
             e.state, e.rearT, e.recoiled, e.rearHere = "coilrear", Attackers.COIL.REAR, nil, nil
+            Beat.claim(state)
             B.emit(state, "coilrear", e.cx, e.cy)
         end
     end

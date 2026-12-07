@@ -59,11 +59,14 @@ return {
                 end
             end
             t.ok(th[2] ~= th[3] and th[6] ~= th[7] and th[10] ~= th[11], "none twice in a depth")
+            for a = 5, 8 do for b = a + 1, 8 do t.ok(th[a] ~= th[b], "none twice in the Twilight") end end
+            for a = 9, 12 do for b = a + 1, 12 do t.ok(th[a] ~= th[b], "none twice in the Abyss") end end
         end
         local a, b = Waves.drawThemes(RNG.new(7)), Waves.drawThemes(RNG.new(7))
         for n = 1, 12 do t.eq(a[n], b[n], "seeded") end
-        t.ok(not Waves.THEMED[1] and not Waves.THEMED[4] and not Waves.THEMED[8] and not Waves.THEMED[12],
-            "the first wave and the waves before a boss as they were")
+        t.ok(not Waves.THEMED[1] and not Waves.THEMED[4], "the first wave and the first boss's as they were")
+        -- (W55, the owner's pick: from mid-game on, every wave one idea.)
+        for n = Waves.STRUCTURED, Waves.LAST_DEFINED do t.ok(Waves.THEMED[n], "wave " .. n .. " themed") end
     end,
 
     ["a run draws its themes (on in the game)"] = function(t)
