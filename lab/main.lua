@@ -757,8 +757,8 @@ end
 -- (B.player's close), till it is eaten (or the creature, or CAP s).
 -- Measured a fight: its length, the health and chitin lost (to the
 -- champion's own shots and body, and to the rest: its summons, the wave's
--- fish left), the hits, and whether the creature lived. LAB_TRACE=1 prints
--- each fight every 10 s.
+-- fish left), the hits, and whether the creature lived. LAB_CHAMP=<id> for
+-- one champion; LAB_TRACE=1 prints each fight every 10 s.
 local CHAMP_CAP, CHAMP_KEEP = 240, 3
 function Step.champs(skill, seeds, threat)
     local Bg, P, Save, Swarm, Champions = require("beginner"), require("pace"), require("save"), require("swarm"), require("champions")
@@ -783,6 +783,7 @@ function Step.champs(skill, seeds, threat)
     end
     local all = {}
     for _, id in ipairs(Champions.ORDER) do
+      if not os.getenv("LAB_CHAMP") or os.getenv("LAB_CHAMP") == id then
         local w
         for n = 1, 12 do if Champions.forWave(n) == id then w = w or n end end
         all[id] = {}
@@ -857,6 +858,7 @@ function Step.champs(skill, seeds, threat)
         local function mean(xs) local s = 0; for _, x in ipairs(xs) do s = s + x end; return s / math.max(1, #xs) end
         print(string.format("%s (wave %d): eaten %d/%d, lived %d/%d, median fight %.0f s; lost to it %.1f (median %.0f), to the rest %.1f, hits %.1f (means a fight)",
             id, w, eaten, #champLost, lived, #champLost, median(times), mean(champLost), median({ unpack(champLost) }), mean(otherLost), mean(hits)))
+      end
     end
     write("champs-" .. tostring(skill):gsub("[^%w]", "_") .. ".json", J.encode(all))
 end
