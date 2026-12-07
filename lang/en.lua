@@ -812,7 +812,7 @@ return {
         ["workshop.teeth.name.spitfin"] = "Strong Spit",
         ["workshop.teeth.text.spitfin"] = "Your spit hits 8% harder.",
         ["workshop.teeth.text.harpoon_eel"] = "Your bite hits 8% harder.",
-        ["workshop.teeth.text.moray"] = "The Jaw hits bosses and the fish around its bite 8% harder.",
+        ["workshop.teeth.text.moray"] = "The Jaw hits bosses, and fish at its edge, 8% harder.",
         ["workshop.teeth.name.glass_medusa"] = "Sharp Stings",
         ["workshop.teeth.text.glass_medusa"] = "Your stings and their venom hit 8% harder.",
         ["workshop.teeth.name.deepshell"] = "Hard Spit",
