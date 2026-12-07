@@ -1283,7 +1283,7 @@ launchSchool = function(state, leader, inFormation, extra)
           if not bestD or d < bestD then best, bestD = a, d end
         end
       end
-      if best then launchSchool(state, best, inFormation, true) end
+      if best and Beat.mayDive(state) then launchSchool(state, best, inFormation, true) end   -- (the beat's cap counts them)
     end
   end
 end

@@ -54,7 +54,7 @@ Beat.PAIR = 27                  -- px between a pair's two pellets: half a colum
 Beat.MIN = 3                    -- shooters a group needs to fire
 Beat.STAGE = 1.2                -- s a special attack holds the stage
 Beat.LEAD = 0.5                 -- s before a volley no special begins
-Beat.SCHOOLS = 3                -- diving schools out at once
+Beat.SCHOOLS = 5                -- diving schools out at once (3: waves ~15% longer, the auto-aim starved; lab chaos, W55)
 Beat.GROUPS = { "top", "walls", "ring", "ball", "conga" }
 Beat.PATTERNS = { "gap", "half" }
 

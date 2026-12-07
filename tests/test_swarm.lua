@@ -670,7 +670,7 @@ return {
         end)
     end,
 
-    ["on the beat: two schools out at most, a special waits its turn, none in a volley's tell"] = function(t)
+    ["on the beat: schools out at most SCHOOLS, a special waits its turn, none in a volley's tell"] = function(t)
         onBeat(function()
             local g = structured(9, nil, 3)
             for _, k in ipairs({ "diveTimer", "lobTimer", "pulseTimer", "beamTimer", "ambushTimer", "sweepTimer", "rayTimer",
