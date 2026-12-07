@@ -26,7 +26,10 @@ local Save = {}
 -- 6: a new profile meets the game's systems in steps (milestones.lua
 -- Milestones.closed); every profile that had played a run keeps all of them
 -- open (allOpen; the owner's ladder, 2026-12-05).
-Save.VERSION = 6
+-- 7: each creature opens its own depths (Save.openLevel; the owner,
+-- 2026-12-07): the one level shared by all of them ("threat") is no longer
+-- kept or read, so a creature that never won starts at Threat 0.
+Save.VERSION = 7
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
 
@@ -50,9 +53,8 @@ end
 -- the original plan has no counterpart now that meat is experience.)
 Save.CORES_PER_WAVE, Save.CORES_PER_BOSS, Save.KILLS_PER_CORE, Save.CORES_FOR_WIN = 2, 8, 45, 20
 
--- threat: the highest Threat level open (a win at a level opens the next).
 -- allOpen: 1 for a profile from before the systems opened in steps.
-local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish", "threat", "allOpen" }
+local TOP = { "version", "cores", "coresEarned", "runs", "wins", "bosses", "prestige", "fish", "allOpen" }
 -- winTime: the fastest win, s (0 = none); endless: the deepest endless wave;
 -- reached: the deepest wave begun, and bosses: the most beaten in a run, both
 -- noted for a run left part way too (Save.progress).
@@ -162,10 +164,9 @@ function Save.parse(text)
     end
     -- Profiles from before the depth zones (version 1): their Threat levels,
     -- 0-10, become zones, 0-4 (the deepest zone whose rules they had all
-    -- reached): the one open and each creature's best win.
+    -- reached): each creature's best win.
     local from = p.version or 1
     if valid and from < 2 then
-        p.threat = Threat.fromOld(p.threat)
         for _, c in pairs(p.creature) do c.threat = Threat.fromOld(c.threat) end
     end
     -- Profiles from before the card set (version 2 and older): the
@@ -177,7 +178,6 @@ function Save.parse(text)
     end
     -- Profiles of the five zones: each zone at its I (Midnight: Midnight I).
     if valid and from < 5 then
-        p.threat = Threat.clamp(2 * (p.threat or 0))
         for _, c in pairs(p.creature) do c.threat = Threat.clamp(2 * (c.threat or 0)) end
         for id, b in pairs(p.badge) do p.badge[id] = Threat.clamp(2 * b) end
     end
@@ -192,6 +192,9 @@ function Save.parse(text)
         p.allOpen = 1
         for _, id in ipairs(require("tips").OPENING) do p.tips[id] = 1 end
     end
+    -- Version 7 converts nothing: what a creature has open follows from its
+    -- own wins (Save.openLevel), and an older file's shared "threat" line is
+    -- a key no longer read.
     if valid then p.version = Save.VERSION end
     -- Profiles from before the fish total and the bosses-by-kind counters:
     -- the first boss is always the Bloom Matriarch, and the best run's fish
@@ -292,9 +295,23 @@ function Save.payout(run)
     return math.floor(base * Threat.coreMul(run.threat) + 0.5)
 end
 
--- Bank a finished run into the profile: Cores, counts, records. Returns the
--- Cores earned and the records it beat ({ wave = true, ... }); a win that
--- opens the next Threat level reports beat.threat.
+-- The deepest Threat level a creature may be played at (the owner,
+-- 2026-12-07: "you should need to unlock new depths by completing the previous
+-- depth"; each creature its own): one past the deepest it has won at, or 0
+-- before its first win.
+function Save.openLevel(p, creatureId)
+    local c = p and p.creature and p.creature[creatureId]
+    if not c or (c.wins or 0) <= 0 then return 0 end
+    return Threat.clamp((c.threat or 0) + 1)
+end
+
+-- The deepest level any creature has open (the records' DEPTH).
+function Save.deepestOpen(p)
+    local deepest = 0
+    for id in pairs(p and p.creature or {}) do deepest = math.max(deepest, Save.openLevel(p, id)) end
+    return deepest
+end
+
 -- An endless dive ends (its win was banked when it was won): the deepest
 -- wave reached, and ENDLESS_PEARLS for each wave cleared past the last, times
 -- the Threat bonus. Returns the Pearls earned and whether it is a record.
@@ -343,6 +360,10 @@ function Save.progress(p, run)
     p.best.bosses = math.max(p.best.bosses or 0, run.bosses or 0)
 end
 
+-- Bank a finished run into the profile: Cores, counts, records. Returns the
+-- Cores earned and the records it beat ({ wave = true, ... }); a win that
+-- opens a deeper level for the creature reports it (beat.threat, the level;
+-- beat.creature).
 function Save.record(p, run, score, creatureId)
     Save.see(p, run)
     -- Each family's highest rank grown (the expansion's milestones).
@@ -372,16 +393,16 @@ function Save.record(p, run, score, creatureId)
         p.best.winTime, beat.winTime = run.time, true
     end
     local level = Threat.clamp(run.threat)
-    if won and level + 1 > p.threat and level < Threat.MAX then
-        p.threat, beat.threat = level + 1, true
-    end
 
     if creatureId then
         local c = creatureEntry(p, creatureId)
+        local open = Save.openLevel(p, creatureId)
         c.runs = c.runs + 1
         if won then
             c.threat = (c.wins > 0) and math.max(c.threat, level) or level
             c.wins = c.wins + 1
+            local now = Save.openLevel(p, creatureId)
+            if now > open then beat.threat, beat.creature = now, creatureId end
         end
         if (run.wavesCleared or 0) > c.bestWave then c.bestWave = run.wavesCleared end
     end

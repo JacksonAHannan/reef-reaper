@@ -208,7 +208,7 @@ function love.mousepressed(mx, my, button)
         local id = Creatures.ORDER[i]
         if id == app.game.creatureId then
             Game.keypressed(app.game, "return")
-        elseif app.game:setCreature(id) then
+        elseif ui.chooseCreature(id) then
             Sound.play("pickup")
         end
     elseif what == "tide" then
@@ -316,7 +316,7 @@ function love.keypressed(key, scancode, isrepeat)
         ui.pauseKey(key)
         return
     end
-    -- The creature screen: up and down choose the Threat level (once open).
+    -- The creature screen: up and down choose the Threat level (once the creature has opened one).
     if app.game and app.game.mode == "title" and (key == "up" or key == "down" or key == "w" or key == "s")
         and ui.stepThreat((key == "up" or key == "w") and 1 or -1) then
         return
@@ -359,7 +359,7 @@ function love.keypressed(key, scancode, isrepeat)
     if key == "kpenter" then key = "return" end
     if app.game and app.game.mode == "title" and (key == "left" or key == "right" or key == "a" or key == "d") then
         local step = (key == "left" or key == "a") and -1 or 1
-        app.game:setCreature(Creatures.cycle(app.game.creatureId, step))
+        ui.chooseCreature(Creatures.cycle(app.game.creatureId, step))
         Sound.play("pickup")
         return
     end
@@ -477,7 +477,7 @@ function love.gamepadpressed(joystick, button)
     if dash then pending.dash = true end
     if bomb then pending.bomb = true end
     if key and app.game.mode == "title" and (key == "left" or key == "right") then
-        app.game:setCreature(Creatures.cycle(app.game.creatureId, (key == "left") and -1 or 1))
+        ui.chooseCreature(Creatures.cycle(app.game.creatureId, (key == "left") and -1 or 1))
         Sound.play("pickup")
     elseif key and app.game.mode == "draft" then
         draftKey(key)

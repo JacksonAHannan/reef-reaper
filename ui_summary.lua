@@ -181,10 +181,18 @@ function ui.damageShares(state)
     return share, line
 end
 
--- The line under the heading: how the run ended.
+-- The line under the heading: how the run ended. A win that opened a deeper
+-- level for its creature says that instead (and true): the note above the
+-- buttons is often taken (a first win's names new creatures), and a line more
+-- would squeeze the items.
 function ui.summarySub(state)
     local won = state.mode == "victory"
     local run = state.run
+    local beat = won and ui.bankedRun == run and ui.payout and ui.payout.beat
+    if beat and beat.threat then
+        return Lang.t("summary.depth_opened", { depth = Lang.upper(Threat.name(beat.threat)),
+            creature = Lang.upper(Creatures.name(beat.creature)) }), true
+    end
     -- A death names its killing hit, finishing the heading: "DEVOURED / by a
     -- Comb Jelly's ram, at wave 5." (game.lua Game.causeText).
     local cause = not won and Game.causeText(run.cause)
@@ -208,7 +216,7 @@ end
 -- HUD and the footer the rows close up.
 function ui.summaryLayout(state)
     local L = {}
-    L.sub = ui.summarySub(state)
+    L.sub, L.opened = ui.summarySub(state)
     local _, subLines = Say.wrap(fonts.small, L.sub, ui.SUMMARY_W - 48)
     L.top = ui.SUMMARY_SUB_Y + #subLines * Say.height(fonts.small) + 12
     L.items = L.top + 5 * 26 + 16
@@ -275,8 +283,9 @@ local function drawSummaryBody(state, x, y, w, h)
     love.graphics.setFont(fonts.big)
     ui.heading(Lang.t(won and "summary.victory" or "summary.devoured"), x, y + ui.SUMMARY_TITLE_Y, w, won and MINT or CORAL, won and IVORY or AMBER, 4)
     love.graphics.setFont(fonts.small)
-    love.graphics.setColor(tint(IVORY, 0.78))
     local L = ui.summaryLayout(state)
+    love.graphics.setColor(tint(IVORY, 0.78))
+    if L.opened then love.graphics.setColor(tint(CORAL, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5)))) end
     Say.printf(L.sub, x + 24, y + ui.SUMMARY_SUB_Y, w - 48, "center")
     local top = y + L.top
 
@@ -368,10 +377,6 @@ local function drawSummaryBody(state, x, y, w, h)
         if #reached > 1 then line = Lang.t("summary.milestone.more", { line = line, n = #reached - 1 }) end
         love.graphics.setColor(tint(AMBER, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
         ui.fitLines(line, x + 20, y + L.noteY, w - 40, 2, "center")
-    elseif ui.bankedRun == run and ui.payout and ui.payout.beat.threat then
-        love.graphics.setColor(tint(CORAL, app.settings.reducedMotion and 1 or (0.75 + 0.25 * ui.wave(5))))
-        ui.fitLines(Lang.t("summary.depth_opened", { depth = Lang.upper(Threat.name(ui.profile.threat)) }),
-            x + 20, y + L.noteY, w - 40, 2, "center")
     end
 
     if L.nowOpen then                                  -- (a new profile's next step: milestones.lua)

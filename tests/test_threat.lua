@@ -195,28 +195,29 @@ return {
         t.near(g.boss.parts.core.hp, g.boss.parts.core.max, 1e-9, "at full health")
     end,
 
-    ["the profile: a win opens the next level, Threat pays more, records per creature"] = function(t)
+    ["the profile: a win opens the creature's next level, Threat pays more, records per creature"] = function(t)
         local p = Save.defaults()
-        t.eq(p.threat, 0, "a new profile has only Threat 0")
+        t.eq(Save.openLevel(p, "spitfin"), 0, "a new profile has only Threat 0")
         local won = { result = "won", wavesCleared = 12, bosses = 3, kills = 500, time = 900, threat = 0 }
         local _, beat = Save.record(p, won, 1000, "spitfin")
-        t.eq(p.threat, 1, "a win at 0 opens 1"); t.ok(beat.threat)
+        t.eq(Save.openLevel(p, "spitfin"), 1, "a win at 0 opens 1"); t.eq(beat.threat, 1)
         local lost = { result = "dead", wavesCleared = 5, bosses = 1, kills = 200, time = 300, threat = 1 }
         local _, beat2 = Save.record(p, lost, 100, "spitfin")
-        t.eq(p.threat, 1, "a loss opens nothing"); t.eq(beat2.threat, nil)
+        t.eq(Save.openLevel(p, "spitfin"), 1, "a loss opens nothing"); t.eq(beat2.threat, nil)
         won.threat = 1
         Save.record(p, won, 1000, "moray")
-        t.eq(p.threat, 2)
+        t.eq(Save.openLevel(p, "moray"), 2)
         won.threat = 0
-        Save.record(p, won, 1000, "moray")
-        t.eq(p.threat, 2, "a win below the top does not lower it")
+        local _, beat3 = Save.record(p, won, 1000, "moray")
+        t.eq(Save.openLevel(p, "moray"), 2, "a win below the top does not lower it"); t.eq(beat3.threat, nil)
         t.eq(p.creature.moray.threat, 1, "the creature's highest Threat won")
         t.eq(p.creature.spitfin.threat, 0)
         won.threat = Threat.MAX
-        p.threat = Threat.MAX
         Save.record(p, won, 1000, "spitfin")
-        t.eq(p.threat, Threat.MAX, "nothing past the top")
+        t.eq(Save.openLevel(p, "spitfin"), Threat.MAX, "nothing past the top")
         t.eq(p.creature.spitfin.threat, Threat.MAX)
+        local _, beat4 = Save.record(p, won, 1000, "spitfin")
+        t.eq(beat4.threat, nil, "and a win at the top opens nothing more")
         -- Payout: +15% a rule in force (Twilight I: two).
         local run = { result = "dead", wavesCleared = 10, bosses = 0, kills = 0 }
         local base = Save.payout(run)
@@ -224,24 +225,24 @@ return {
         t.eq(Save.payout(run), math.floor(base * 1.3 + 0.5))
         -- Round trip, and an older profile without Threat.
         local back = Save.parse(Save.serialize(p))
-        t.eq(back.threat, Threat.MAX); t.eq(back.creature.moray.threat, 1)
+        t.eq(Save.openLevel(back, "spitfin"), Threat.MAX); t.eq(back.creature.moray.threat, 1)
         local old = Save.parse("version = 1\ncores = 5\n")
-        t.eq(old.threat, 0)
+        t.eq(Save.deepestOpen(old), 0)
         -- A profile from the old ten levels: each level becomes its zone.
         local ten = Save.parse("version = 1\nthreat = 7\ncreature.moray.runs = 2\ncreature.moray.wins = 1\n" ..
             "creature.moray.threat = 10\nbadge.bitter_bile = 3\n")
-        t.eq(ten.threat, 4, "Threat 7 open: the Midnight Zone, now Midnight I")
         t.eq(ten.creature.moray.threat, 8, "a win at 10: the Hadal Zone, now Hadal I")
+        t.eq(Save.openLevel(ten, "moray"), 9, "and the level past it open")
         t.eq(ten.badge.bitter_bile, nil, "its card badges cleared with the card set (save version 3)")
-        t.eq(Save.parse(Save.serialize(ten)).threat, 4, "and saved as levels")
+        t.eq(Save.parse(Save.serialize(ten)).creature.moray.threat, 8, "and saved as levels")
         -- A profile of the five zones (save version 4): each zone opens at its
         -- I (the owner's pick, 2026-12-04); its badges and records the same.
         local five = Save.parse("version = 4\nthreat = 2\ncreature.moray.runs = 3\ncreature.moray.wins = 2\n" ..
             "creature.moray.threat = 4\nbadge.bitter_bile = 3\n")
-        t.eq(five.threat, 4, "the Midnight Zone open: Midnight I")
         t.eq(five.creature.moray.threat, 8, "a win in the Hadal Zone: Hadal I")
+        t.eq(Save.openLevel(five, "moray"), 9)
         t.eq(five.badge.bitter_bile, 6, "a card's Abyssal badge: Abyssal I")
         local again = Save.parse(Save.serialize(five))
-        t.eq(again.threat, 4, "and kept, not halved again"); t.eq(again.badge.bitter_bile, 6)
+        t.eq(again.creature.moray.threat, 8, "and kept, not halved again"); t.eq(again.badge.bitter_bile, 6)
     end,
 }

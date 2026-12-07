@@ -545,7 +545,7 @@ function ui.drawRecords(x, y, w, h)
         { label("pearls"), p.coresEarned or 0 }, { label("best_wave"), best.wave or 0 },
         { label("best_chain"), best.chain or 0 }, { label("best_time"), ((best.winTime or 0) > 0) and mmss(best.winTime) or "-" },
         { label("endless"), ((best.endless or 0) > 0) and Lang.t("records.wave", { wave = best.endless }) or "-" },
-        { label("depth"), Lang.upper(Threat.name(p.threat or 0)) },
+        { label("depth"), Lang.upper(Threat.name(Save.deepestOpen(p))) },
     }
     love.graphics.setFont(fonts.small)
     local half = math.floor((colW - 14) / 2)

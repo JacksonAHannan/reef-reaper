@@ -170,26 +170,38 @@ function ui.cycleAspect()
 end
 
 -- Threat (threat.lua): the level the next run is played at, chosen on the
--- creature screen with up/down among the levels the profile has opened
--- (all of them with the F10 cheat). The choice is kept for the session.
+-- creature screen with up/down among the levels the chosen creature has opened
+-- (save.lua Save.openLevel; all of them with the F10 cheat). Each creature's
+-- choice is kept for the session, and starts at its deepest.
 function ui.threatOpen()
     if ui.devAllCreatures then return Threat.MAX end
-    return (ui.profile and ui.profile.threat) or 0
+    return Save.openLevel(ui.profile, app.game and app.game.creatureId)
 end
 
 function ui.threatLevel()
     local open = ui.threatOpen()
-    if ui.threatChoice == nil then ui.threatChoice = open end
-    return math.max(0, math.min(ui.threatChoice, open))
+    local id = app.game and app.game.creatureId or ""
+    ui.threatChoices = ui.threatChoices or {}
+    ui.threatChoices[id] = ui.threatChoices[id] or open
+    return math.max(0, math.min(ui.threatChoices[id], open))
 end
 
 function ui.stepThreat(dir)
     local open = ui.threatOpen()
     if open <= 0 then return false end
     local before = ui.threatLevel()
-    ui.threatChoice = math.max(0, math.min(open, before + dir))
-    if app.game then app.game:setThreat(ui.threatChoice) end
-    if ui.threatChoice ~= before then Sound.play("hit", 1.5 - 0.15 * ui.threatChoice) end   -- deeper, lower
+    local level = math.max(0, math.min(open, before + dir))
+    ui.threatChoices[app.game and app.game.creatureId or ""] = level
+    if app.game then app.game:setThreat(level) end
+    if level ~= before then Sound.play("hit", 1.5 - 0.15 * level) end   -- deeper, lower
+    return true
+end
+
+-- Choose the creature for the next run: its depth comes with it, so a level
+-- another creature had chosen never goes to a creature that has not opened it.
+function ui.chooseCreature(id)
+    if not (app.game and app.game:setCreature(id)) then return false end
+    app.game:setThreat(ui.threatLevel())
     return true
 end
 
@@ -237,7 +249,12 @@ function ui.threatPickLayout(w)
         add(Lang.t(level > 1 and "depth.adds_all" or "depth.adds"), fonts.small, IVORY, 0.45)
         for _, r in ipairs(rules) do add(Lang.t("depth.rule", { rule = Threat.ruleShort(r) }), fonts.small, IVORY, 0.9) end
     end
-    if level == open and open < Threat.MAX then add(Lang.t("depth.win_deeper"), fonts.small, AMBER, 0.6) end
+    -- How the next level opens: at Sunlight I in full; deeper, where the rules
+    -- fill the column, in two lines (the panel must not grow off the screen).
+    if level == open and open < Threat.MAX then
+        add(Lang.t(open == 0 and "depth.win_open" or "depth.win_next",
+            { depth = Lang.upper(Threat.name(open)), next = Lang.upper(Threat.name(open + 1)) }), fonts.small, AMBER, 0.6)
+    end
     -- Each wrapped line printed on its own (the pixel font draws taller than
     -- it reports: the big name's two lines overlapped).
     local textH = 0

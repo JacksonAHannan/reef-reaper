@@ -560,11 +560,12 @@ function ui.eraseProgress()
     ui.discardSavedRun()
     ui.profile = p
     ui.bankedRun, ui.payout = nil, nil
+    ui.threatChoices = nil
     ui.tipNow, ui.tipQueue = nil, {}
     if app.game then
         app.game:setTrees(ui.profile.tree, Workshop.prestiges(ui.profile))
         ui.syncUnlocks()
-        if not Creatures.unlocked(ui.profile)[app.game.creatureId] then app.game:setCreature(Creatures.ORDER[1]) end
+        if not Creatures.unlocked(ui.profile)[app.game.creatureId] then ui.chooseCreature(Creatures.ORDER[1]) end
     end
     app.flash = math.max(app.flash, 0.3)
     Sound.play("shieldbreak")
