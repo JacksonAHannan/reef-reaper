@@ -12,10 +12,9 @@
 --   lovec lab time                 time one measurement
 --   lovec lab probe <creature> <wave> [card:tier ...]
 --   lovec lab pace fit [procs]     fit the wave budget table (Step.pace says how)
---   lovec lab pace [mid|bare|strong] [procs] [threat] [tree]   the waves' lengths at the table
+--   lovec lab pace [mid|bare|strong] [procs] [threat]   the waves' lengths at the table
 --                                  (at Threat 5 unless given: the table's own fish; 0 is
---                                  the base game's 0.70 of them, threat.lua fishFactor;
---                                  tree: a Workshop tree, ladder.lua L.PACE_TREES)
+--                                  the base game's 0.70 of them, threat.lua fishFactor)
 --   lovec lab beginner [beginner|practised] [seeds] [threat]   a new profile's first
 --                                  run, mortal, to the first boss (lab/beginner.lua)
 
@@ -448,7 +447,7 @@ end
 --   lovec lab pace [mid|bare|strong] 6     measures the table as it stands
 -- Builds (the ladder's, ladder.json): mid, its cards and levels at the wave;
 -- bare, its levels' stat buffs only; strong, twice its cards a tier up.
-local function paceBuild(kind, c, w, ladder, cardsData, levels, tree)
+local function paceBuild(kind, c, w, ladder, cardsData, levels)
     local row
     for _, r in ipairs(ladder[c] or {}) do if r.wave == w then row = r end end
     assert(row, "pace: no ladder row for " .. c .. " at wave " .. w .. " (run the ladder step)")
@@ -459,7 +458,7 @@ local function paceBuild(kind, c, w, ladder, cardsData, levels, tree)
         local want = math.min(24, 2 * #row.cards)
         for i, id in ipairs(pickCards(cardList(cardsData, c), w, want)) do cards[i] = { id, math.min(3, row.tier + 1) } end
     end
-    return { cards = cards, levels = levels[w], buffs = buffsFor(c, levels[w]), tree = tree }
+    return { cards = cards, levels = levels[w], buffs = buffsFor(c, levels[w]) }
 end
 
 -- One shard of a pace run: the creatures i, i + of, ... with pace_try.json's
@@ -477,7 +476,7 @@ function Step.pacerun(i, of)
         if (ci - 1) % of == i - 1 then
             out[c] = {}
             for _, w in ipairs(L.WAVES) do
-                local build = paceBuild(try.build, c, w, ladder, cardsData, levels, try.tree and L.PACE_TREES[try.tree])
+                local build = paceBuild(try.build, c, w, ladder, cardsData, levels)
                 local runs = {}
                 for _, seed in ipairs(L.SEEDS) do runs[#runs + 1] = P.wave(c, w, build, seed, try.threat) end
                 out[c][tostring(w)] = { runs = runs, levels = levels[w] }
@@ -498,8 +497,8 @@ end
 -- The table tried across procs processes: per wave, the creatures' times
 -- (each averaged over the seeds) and their median, range, tail, kills, longest
 -- chain, play time and levels the wave is worth.
-local function paceTry(tbl, build, procs, threat, tree)
-    write("pace_try.json", J.encode({ table = tbl, build = build, threat = threat, tree = tree }))
+local function paceTry(tbl, build, procs, threat)
+    write("pace_try.json", J.encode({ table = tbl, build = build, threat = threat }))
     parallel("pacerun", procs)
     local by = {}
     for i = 1, procs do
@@ -572,17 +571,15 @@ local function tableLine(tbl)
     return "Waves.BUDGET_BY_WAVE = { " .. table.concat(parts, ", ") .. " }"
 end
 
-function Step.pace(mode, procs, threat, tree)
+function Step.pace(mode, procs, threat)
     if type(mode) == "number" then mode, procs = nil, mode end
     mode, procs, threat = mode or "mid", tonumber(procs) or 6, tonumber(threat) or 5
     local now = {}
     for i, w in ipairs(L.WAVES) do now[i] = Waves.budgetMul(w) end
     if mode ~= "fit" then
-        assert(not tree or L.PACE_TREES[tree], "pace: no tree " .. tostring(tree) .. " in ladder.lua L.PACE_TREES")
-        local rows = paceTry(now, mode, procs, threat, tree)
-        if tree then print("with the Workshop tree " .. tree) end
+        local rows = paceTry(now, mode, procs, threat)
         pacePrint(rows, mode .. ", Threat " .. threat)
-        write("pace-" .. mode .. (tree and ("-" .. tree) or "") .. ".json", J.encode(rows))
+        write("pace-" .. mode .. ".json", J.encode(rows))
         return
     end
     -- The fit: per wave, a straight line through the last two tries (the
@@ -725,8 +722,7 @@ function love.load(args)
     os.execute('mkdir "' .. OUT:gsub("/", "\\") .. '" 2>nul')
     local mode = args[1] or "time"
     if Step[mode] then
-        Step[mode](args[2] and tonumber(args[2]) or args[2], args[3] and tonumber(args[3]), args[4] and tonumber(args[4]),
-            args[5])
+        Step[mode](args[2] and tonumber(args[2]) or args[2], args[3] and tonumber(args[3]), args[4] and tonumber(args[4]))
     elseif mode == "time" then
         local t0 = love.timer.getTime()
         local r = M.measure("spitfin", 4, { cards = {} }, "school")

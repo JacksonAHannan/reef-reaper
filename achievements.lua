@@ -37,13 +37,6 @@ local Achievements = {}
 -- (milestones.lua's Devourer and Bottomless likewise.)
 Achievements.FEAST, Achievements.CHAIN, Achievements.QUICK_WIN = 2200, 125, 35 * 60
 Achievements.CARDS_SEEN, Achievements.CARDS_BADGED, Achievements.FISH_MET = 100, 50, 12
--- The Pearls (coresEarned) Pearl Diver and Hoard ask, and the levels in one
--- creature's tree Fully Grown asks: since every Pearl went x5 and the tree
--- endless (2026-12-06; research/workshop-incremental.md section 6, each kept
--- near its old place in the model: run 13 and about run 49; 1,000 and 10,000
--- before, and a full finite tree). The ids keep their old numbers: profiles
--- save them, and the store's names are not shown to players.
-Achievements.PEARL_DIVER, Achievements.HOARD, Achievements.GROWN_LEVELS = 5000, 100000, 100
 
 local function best(p, key) return (p.best and p.best[key]) or 0 end
 
@@ -161,16 +154,14 @@ Achievements.LIST = {
     row("all_families", "ACH_ALL_FAMILIES",
         function(p) return familiesAt(p, 4) >= #Families.ORDER end),
     row("pearls_1000", "ACH_PEARLS_1000",
-        function(p) return (p.coresEarned or 0) >= Achievements.PEARL_DIVER end),
+        function(p) return (p.coresEarned or 0) >= 1000 end),
     row("pearls_10000", "ACH_PEARLS_10000",
-        function(p) return (p.coresEarned or 0) >= Achievements.HOARD end),
+        function(p) return (p.coresEarned or 0) >= 10000 end),
     row("fully_grown", "ACH_FULLY_GROWN",
         function(p) return anyCreature(p, function(c, id)
-            -- (A prestige from before meant a full tree.)
-            return (c.prestige or 0) >= 1
-                or Workshop.totalLevels(p.tree and p.tree[id], id) >= Achievements.GROWN_LEVELS end) end),
+            return (c.prestige or 0) >= 1 or Workshop.complete(p.tree and p.tree[id], id) end) end),
     row("second_skin", "ACH_SECOND_SKIN",
-        function(p) return anyCreature(p, function(_, id) return Workshop.aspectOpen(p, id) end) end),
+        function(p) return anyCreature(p, function(c) return (c.prestige or 0) >= 1 end) end),
     row("first_variant", "ACH_FIRST_VARIANT",
         function(p)
             for _, v in ipairs(Cards.VARIANT_ORDER) do if variantFound(p, v) then return true end end

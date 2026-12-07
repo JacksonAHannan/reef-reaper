@@ -396,7 +396,7 @@ function love.gamepadpressed(joystick, button)
     end
     if ui.workshopOpen then
         local k = ui.PAD_SETTINGS[button]
-        if k then ui.workshopKey(k, "pad") end
+        if k then ui.workshopKey(k) end
         return
     end
     if ui.body.open then

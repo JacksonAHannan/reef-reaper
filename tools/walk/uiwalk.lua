@@ -8,9 +8,7 @@
 -- the boss killed), with a level banked and meat in the purse each wave so
 -- every pick kind comes up. After 60 actions on one screen it moves on
 -- through the game's own calls (logged). An error: its traceback and the
--- last actions, then the next run. Before each run, the creature's Workshop
--- tree (ui_workshop.lua) at the title: Pearls given, random keys (pages,
--- moves, buys, a held buy) and clicks, then closed.
+-- last actions, then the next run.
 -- Env: WALK_SEEDS (runs per creature, default 2), WALK_ONLY (one creature),
 -- WALK_OLD_BOSSES=1 (the old eel and squid in place of the shipped gulper
 -- and Dread Squid: boss.lua Boss.GULPER and Boss.DREAD off),
@@ -32,8 +30,6 @@ return function(H, gameUpdate, gameDraw, frames)
                  "backspace", "i", "a", "d", "w", "s" },
         tide = { "left", "right", "return", "return", "a", "d" },
         descent = { "left", "right", "return", "return", "1", "3" },
-        workshop = { "q", "e", "pageup", "pagedown", "left", "right", "up", "down", "a", "d", "w", "s",
-                     "return", "return", "return", "space", "escape" },
     }
     local W, Hh = love.graphics.getDimensions()
     local rng = love.math.newRandomGenerator(4242)
@@ -80,52 +76,8 @@ return function(H, gameUpdate, gameDraw, frames)
         elseif g.mode == "descent" then g:chooseDescent(1) end
     end
 
-    -- The Workshop at the title, through the real handlers.
-    local function workshop(creature)
-        local ui = H.ui
-        ui.profile.cores = (ui.profile.cores or 0) + 20000
-        ui.openWorkshop(creature)
-        frames(3)
-        for _ = 1, 80 do
-            if not ui.workshopOpen then note("workshop reopened"); ui.openWorkshop(creature) end
-            count("workshop:" .. tostring(ui.workshopCreature))
-            local r = rng:random()
-            if r < 0.3 then
-                mx, my = math.floor(rng:random() * W), math.floor(rng:random() * Hh)
-                note(string.format("workshop click %d,%d", mx, my))
-                love.mousemoved(mx, my, 0, 0, false)
-                love.mousepressed(mx, my, 1, false, 1)
-                frames(1)
-                love.mousereleased(mx, my, 1, false, 1)
-            elseif r < 0.4 then
-                note("workshop hold return")             -- (the key held: love.keyboard says so)
-                local isDown = love.keyboard.isDown
-                love.keyboard.isDown = function() return true end
-                love.keypressed("return", "return", false)
-                local ok, err = pcall(frames, 45)
-                love.keyboard.isDown = isDown
-                if love.keyreleased then love.keyreleased("return") end
-                if not ok then error(err, 0) end
-            else
-                local list = KEYS.workshop
-                local key = list[math.floor(rng:random() * #list) + 1]
-                note("workshop key " .. key)
-                love.keypressed(key, key, false)
-                if love.keyreleased then love.keyreleased(key) end
-            end
-            frames(2)
-        end
-        if ui.workshopOpen then love.keypressed("escape", "escape", false) end
-        frames(2)
-        if ui.workshopOpen then error("the Workshop did not close") end
-    end
-
     local function run(creature, seed)
         if fresh then H.ui.profile = require("save").defaults() end
-        H.game().mode = "title"
-        -- (The Workshop first: a buy there syncs the unlocks, which on a
-        -- fresh profile would close the creatures opened just below.)
-        workshop(creature)
         H.ui.devAllCreatures = not fresh                -- (every creature open: the walk's save has none)
         H.ui.syncUnlocks()
         local g = H.game()

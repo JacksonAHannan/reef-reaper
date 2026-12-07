@@ -38,7 +38,7 @@ Families.NATIVE_LEAN = 1.5        -- the Native card weighs native families this
 -- Pure: the rng and counts come in.
 Families.WATER, Families.OUT_OF_WATER = 4, 0.25
 -- aspect: a family the creature's aspect keeps in the water (the
--- Workshop's aspect node opens it; the owner's pick, 2026-12-02), in place of
+-- Workshop's prestige opens it; the owner's pick, 2026-12-02), in place of
 -- a drawn one.
 function Families.rollWater(rng, creature, aspect)
     local water, inW = {}, {}

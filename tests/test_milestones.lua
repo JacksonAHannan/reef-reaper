@@ -26,12 +26,12 @@ return {
     -- (The owner's pick, 2026-12-05: First Giant pays Pearls like the early
     -- milestones. A profile that beat its boss before the milestone existed
     -- is paid when it is claimed, as any milestone reached before is.)
-    ["First Giant pays 300 Pearls, once"] = function(t)
+    ["First Giant pays 60 Pearls, once"] = function(t)
         local p = profile()
         p.best.bosses = 1
         local now = Milestones.claim(p)
         t.eq(#now, 1); t.eq(now[1].id, "first_boss")
-        t.eq(p.cores, 300, "60 before the x5, 2026-12-06"); t.eq(p.coresEarned, 300)
+        t.eq(p.cores, 60); t.eq(p.coresEarned, 60)
         t.eq(#Milestones.claim(p), 0, "never twice")
         local claimed = profile()
         claimed.best.bosses, claimed.milestone = 1, { first_boss = 1 }

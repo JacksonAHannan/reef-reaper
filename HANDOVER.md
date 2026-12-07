@@ -54,7 +54,6 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
 - **The Tiger's cards:** the Heavy Pearls guard at the width cap never fires with today's cards; Thrashing Jaw II bites three times like III.
 - **Mid-run saves:** `RunSave.snapshot` refuses functions and foreign metatables; new state must be plain data (tables as keys are fine). Bump `RunSave.VERSION` by the rules in runsave.lua whenever a save from the build before would not play on rightly.
 - **Developer notes** (`ui.devNote`: the cheats' labels) draw only with F1 on, as meant; the one a player needed, the erase confirmation, is the ERASE PROGRESS help line now (`ui.eraseNote`).
-- **The Workshop's save version 7 (W44, 2026-12-06):** an older profile is upgraded once as it loads (the old levels mapped to new ones that do as much, the rest refunded, Pearls x5) and the file from before is kept as `profile-before-v7.txt`, never read again. A Workshop item that replaces an old one needs a `Workshop.OLD` entry; new nodes do not. A Workshop tree in the lab: `lovec lab pace mid 6 0 run10` (Threat 0, then the tree: lab/ladder.lua `L.PACE_TREES`).
 - **Spine Burst** could carry the 12 spit cards with a one-line change, but at several times the triggers: measure in the lab first.
 - **A leftover folder:** `scratchpad/savesweep` (16 KB) could not be deleted; it is harmless.
 
@@ -106,7 +105,7 @@ This is the state during the night of 2026-12-05 to 06, for whoever picks the wo
   3. Add `t.modules.joystick = false` to that conf.lua.
   4. Run `WALK_SEEDS=1 lovec $W > $W.out` in the background. It takes 15-25 min.
   5. Check for `SCREEN WALK CLEAN`, then delete `$W`.
-  - The walk opens every system. `WALK_FRESH=1` walks each run on a new profile, its systems still closed (milestones.lua). Before each run it also works the creature's Workshop tree at the title (W44).
+  - The walk opens every system. `WALK_FRESH=1` walks each run on a new profile, its systems still closed (milestones.lua).
 - **Render harness:** `scratchpad/bossview_mine`, save identity `reef-reaper-harness`.
   - Copy main.lua in as gamemain.lua, and the other root .lua files beside it (the split modules among them), and `lang/` (lang/README.md).
   - Run it with `assert(loadstring(love.filesystem.read("gamemain.lua"), "=gamemain.lua"))()`; then `require("app")` gives the run (`app.game`), `app.ui`, `app.SH`, `app.sprites` and `app.fx`, as tools/walk/main.lua does. Nothing needs appending to main.lua any more.

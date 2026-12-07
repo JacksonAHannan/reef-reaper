@@ -106,7 +106,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings, in tabs: GAME (the language: those the build has, each in its own name, changed at once and kept; dash aim assist, first-time tips, credits, erase progress, asked twice, from the title only), VIDEO (fullscreen, HUD size, motion amount), AUDIO (the song on every screen, music and effects volume), KEYBOARD (every play key), CONTROLLER (each button's action in play, rumble), ACCESSIBILITY (reduced motion, flashes (a note about flashing lights shows once, on the first launch), how hard enemy shots stand out, family colours: standard or colour-blind, game speed; three readability aids, on by default: a creature marker, your effects faded near you, chitin pips at your creature) | O, or Options in a menu; Q/E or Tab change the tab (then the arrows, or click) | View; LB/RB change the tab |
 | Collection (every creature, item and evolution; the fish book: every fish met and how to beat it; records: your lifetime totals, each creature's record and your recent runs, and a page of every achievement; Left / Right changes the page) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant; Esc or a right-click closes | RB / LB switch group; Y views a card variant |
-| Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; each creature's tree, then THE FAMILIES) | Tab, or click MODIFY CREATURE; Q/E or PageUp/PageDown pick the creature, the arrows move, Enter buys (hold for more), or click (hold to keep buying) | Y; LB/RB pick the creature, the D-pad moves, A buys (hold for more) |
+| Workshop (spend Pearls; MODIFY CREATURE on the creature select, or the run summary; Left / Right picks the creature) | Tab, or click MODIFY CREATURE (then the arrows and Enter, or click) | Y (D-pad picks the creature) |
 | Fullscreen | F11 or Alt+Enter | |
 | Mute | M | |
 
@@ -163,16 +163,12 @@ deep form.
 Your creature molts as you reach each new depth and is drawn grown, about a
 tenth bigger on screen each time; its hitbox grows half as much as the drawing.
 
-Every run earns **Pearls**, even a short first one. Spend them in the
-**Workshop** (MODIFY CREATURE on the creature select, Tab, or the run summary;
-Q/E or the shoulder buttons pick the creature) on permanent upgrades. Each
-creature has its own tree: two roots that cost a single Pearl (Serrated Teeth
-and Thick Chitin), and each node shows the next ones as "?" once it has a
-level. Most nodes level without end, each level a little dearer than the last;
-a few stop where they would break the game, and a few are only that
-creature's own, such as the Moray's Jaw regrowth. Nacre Sac makes a creature's
-runs pay more Pearls, and Kin Scent (5,000 Pearls) opens its aspect. Hold the
-buy button to keep buying. Winning a run lets you dive deeper: ten
+Every run earns **Pearls**. Spend them in the **Workshop** (MODIFY CREATURE on
+the creature select, Tab, or the run summary; left/right picks the creature) on
+permanent upgrades. Each
+creature has its own, led by a few that are only its own, such as the Moray's
+Jaw regrowth or the Tiger's bite. Max out a creature's Workshop to
+prestige it for permanent power. Winning a run lets you dive deeper: ten
 **depth levels**, two in each zone, from Sunlight I (the base game) through
 Sunlight II, Twilight I and II, Midnight I and II and Abyssal I and II to Hadal
 I and II, chosen with up/down on the creature screen's depth bar. Each level

@@ -37,21 +37,12 @@ P.DASH_EVERY, P.DASH_WEAPON = 1.2, 0.35
 local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
 
 -- A run at the start of wave w (plain: no theme) with build { cards, buffs, levels }.
--- build.tree: Workshop levels for the creature's tree (lab/ladder.lua
--- L.PACE_TREES; sig_a and sig_b its first two signature items).
 local function start(creature, w, build, seed, threat)
     local Game, Pool, StatBuffs, Cards, Waves = require("game"), require("pool"), require("statbuffs"),
         require("cards"), require("waves")
     local g = Game.new({ seed = seed })
     g:setCreature(creature)
     g:setThreat(threat or P.THREAT)
-    if build.tree then
-        local sig, levels = require("workshop").SIGNATURE[creature], {}
-        for id, n in pairs(build.tree) do
-            levels[(id == "sig_a" and sig[1]) or (id == "sig_b" and sig[2]) or id] = n
-        end
-        g:setTrees({ [creature] = levels })
-    end
     g:keypressed("return")
     g.mode, g.wave, g.bullets = "draft", w - 1, {}
     g.levelsBanked, g.bossPickDue = 0, false
