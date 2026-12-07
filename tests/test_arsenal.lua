@@ -380,12 +380,14 @@ return {
     end,
 
     -- What your state is worth ----------------------------------------------------
-    ["Last Stand raises your attacks at half health or below"] = function(t)
+    ["Last Stand raises your attacks at a quarter health or below"] = function(t)
         local l = run({ "last_stand" })
         local whole, tempo = Traits.damageMul(l), Traits.tempo(l)
         l.chitin = 0
         t.near(Traits.damageMul(l), whole, 1e-9, "no chitin alone is not enough")
         l.hp = l.stats.hpMax / 2
+        t.near(Traits.damageMul(l), whole, 1e-9, "half health is not enough")
+        l.hp = l.stats.hpMax / 4
         t.near(Traits.damageMul(l) / whole, Arsenal.T.last_stand.mul[1], 1e-9, "Last Stand")
         t.near(Traits.tempo(l) / tempo, 1.2, 1e-9, "and tempo")
     end,

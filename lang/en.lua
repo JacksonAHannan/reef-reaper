@@ -804,7 +804,7 @@ return {
 
         -- The Workshop (workshop.lua): the shared eight, then each creature's own.
         ["workshop.chitin.name"] = "Thick Chitin",
-        ["workshop.chitin.text"] = "Start every run with 10 more chitin.",
+        ["workshop.chitin.text"] = "Start every run with 10 more max health.",
         -- (Shared items do different things for different creatures: each
         -- creature that differs has its own name and text, ".<creature>".)
         ["workshop.teeth.name"] = "Sharp Teeth",
@@ -1476,10 +1476,10 @@ return {
         ["card.cuttle_ghost.text.3"] = "A crack leaves an ink double that draws fire for 3 s, then bursts, inking fish within 120 px (fish).",
         ["card.cuttle_ghost.short.3"] = "Your crack's ink double draws fire 3 s, then bursts, inking in 120 px (fish).",
         ["card.last_stand.name"] = "Last Stand",
-        ["card.last_stand.text.1"] = "Below half health: +20% damage and 20% faster tempo.",
-        ["card.last_stand.text.2"] = "Below half health: +40% damage and 30% faster tempo.",
-        ["card.last_stand.text.3"] = "Below half health: +40% damage, 30% faster tempo, and every 20 kills heal 20, once a wave.",
-        ["card.last_stand.short.3"] = "Below half health: +40% damage, 30% tempo; 20 kills heal 20, once a wave.",
+        ["card.last_stand.text.1"] = "Below a quarter health: +20% damage and 20% faster tempo.",
+        ["card.last_stand.text.2"] = "Below a quarter health: +40% damage and 30% faster tempo.",
+        ["card.last_stand.text.3"] = "Below a quarter health: +40% damage, 30% faster tempo, and every 20 kills heal 20, once a wave.",
+        ["card.last_stand.short.3"] = "Below a quarter health: +40% damage, 30% tempo; 20 kills heal 20, once a wave.",
         ["card.blood_oath.name"] = "Blood Oath",
         ["card.blood_oath.text.1"] = "A crack doesn't break your kill chain, and it wounds every fish within 200 px (fish).",
         ["card.blood_oath.short.1"] = "A crack keeps your kill chain and wounds every fish within 200 px (fish).",

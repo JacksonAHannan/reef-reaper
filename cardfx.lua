@@ -1823,7 +1823,7 @@ end
 function CardFx.hideKill(state, a, bite)
     local cf = CardFx.state(state)
     local Health = require("health")
-    if tier(state, "last_stand") >= 3 and Health.low(state) and cf.standWave ~= state.wave then
+    if tier(state, "last_stand") >= 3 and Health.lastStand(state) and cf.standWave ~= state.wave then
         cf.standKills = (cf.standKills or 0) + 1
         if cf.standKills >= CardFx.H.stand.kills then
             cf.standKills, cf.standWave = 0, state.wave

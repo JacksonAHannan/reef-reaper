@@ -174,24 +174,24 @@ return {
         end)
     end,
 
-    ["Last Stand: half health or below, +20% damage and 20% tempo (+40%, 30% from II); III's 20 kills heal"] = function(t)
+    ["Last Stand: a quarter health or below, +20% damage and 20% tempo (+40%, 30% from II); III's 20 kills heal"] = function(t)
         hide(function()
             t.near(Arsenal.T.last_stand.mul[3], 1.4, 1e-9)
             t.near(Arsenal.T.last_stand.tempo[3], 1.3, 1e-9)
             local HEAL = require("health").HEAL
             local g = with("last_stand", 3)
-            g.hp = 40
+            g.hp = 20
             for _ = 1, 19 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
-            t.eq(g.hp, 40)
+            t.eq(g.hp, 20)
             CardFx.hideKill(g, fish(g, 300, 200, 1))
-            t.eq(g.hp, 40 + HEAL, "healed")
-            g.hp = 40
+            t.eq(g.hp, 20 + HEAL, "healed")
+            g.hp = 20
             for _ = 1, 20 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
-            t.eq(g.hp, 40, "once a wave")
+            t.eq(g.hp, 20, "once a wave")
             local w = with("last_stand", 3)
-            w.hp = 60
+            w.hp = 30
             for _ = 1, 20 do CardFx.hideKill(w, fish(w, 300, 200, 1)) end
-            t.eq(w.hp, 60, "above half: the kills count for nothing")
+            t.eq(w.hp, 30, "above a quarter: the kills count for nothing")
         end)
     end,
 

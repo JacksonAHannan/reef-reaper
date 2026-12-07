@@ -33,7 +33,9 @@ Health.REGROW_RATE = 10               -- chitin points a second, regrowing
 Health.HEAL = 20                      -- health a "regrow a chitin layer" source heals
 Health.SHARD_HEAL = 15                -- a chitin shard eaten (the mothership's, a boss's)
 Health.SHOP_HEAL = 0.30               -- of the most health, healed at each shop between waves
-Health.LOW, Health.CRITICAL = 0.5, 0.25   -- shares of the most health: low (Last Stand), critical (the HUD's warning)
+Health.LOW, Health.CRITICAL = 0.5, 0.25   -- shares of the most health: low (Fevered Hide III), critical (the HUD's warning)
+-- Last Stand's share (the owner's pick, 2026-12-07: a quarter, not half).
+Health.STAND = 0.25
 
 -- A hit's damage by its source, before the depth (Health.DEPTH).
 --   shot   a fish's shot (or a fish's beam, current, cloud of venom ...)
@@ -66,7 +68,9 @@ Health.IFRAME_FULL, Health.IFRAME_MIN = 25, 0.6
 -- lab's beginner yardstick and the bot): at 5 health a point it healed ~300 a
 -- run and the bot's Tiger won 10 of 12 runs at Threat 0; at 1, ~70 a run,
 -- 4 of 12 (2 of 12 with none).
-Health.LIFESTEAL = 0.10
+-- 5% after the owner's pick (2026-12-07: "Lifesteal 5%"; the bot's Tiger
+-- became the strongest creature by far at 10%).
+Health.LIFESTEAL = 0.05
 Health.LIFESTEAL_UNIT = 1
 Health.LIFESTEAL_CREATURES = { harpoon_eel = true }
 Health.LIFESTEAL_SOURCES = { bite = true, burst = true }   -- (game.lua credit's: the dash bite, the snap and gorge)
@@ -149,6 +153,7 @@ function Health.bare(state) return (state.chitin or 0) <= 1e-9 and (state.spare 
 function Health.wounded(state) return (state.hp or Health.hpMax(state)) < Health.hpMax(state) - 1e-9 end   -- below full health
 function Health.full(state) return not Health.wounded(state) end
 function Health.low(state) return (state.hp or Health.hpMax(state)) <= Health.hpMax(state) * Health.LOW + 1e-9 end
+function Health.lastStand(state) return (state.hp or Health.hpMax(state)) <= Health.hpMax(state) * Health.STAND + 1e-9 end
 -- The chitin counted in old layers (whole LAYERs, a spare one each): the
 -- cards that counted layers count these ("per 10 chitin").
 function Health.layers(state)

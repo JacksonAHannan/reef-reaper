@@ -56,9 +56,9 @@ return {
         local b = g.stats.damageBonus
         t.near(b, 0.2, 1e-9, "two Sharper: +10% each, added")
         t.near(g.stats.damage, Stats.BASE.damage * (1 + b), 1e-9, "not 1.1 x 1.1")
-        -- Last Stand (half health or below) joins the same sum.
+        -- Last Stand (a quarter health or below) joins the same sum.
         H.give(g, "last_stand")
-        g.hp = g.stats.hpMax / 2
+        g.hp = g.stats.hpMax / 4
         t.near(g.stats.damage * Traits.damageMul(g), Stats.BASE.damage * (1 + b + Arsenal.T.last_stand.mul[1] - 1), 1e-9,
             "the base and every general bonus, summed")
         -- A payoff multiplies the hit: Shock Reflex against a paralysed fish.

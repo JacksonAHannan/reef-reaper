@@ -107,7 +107,7 @@ return {
         local other = Game.new({ seed = 3, creature = "spitfin" })
         other:setTrees({ moray = { chitin = 2 } })
         other:keypressed("return")
-        t.eq(other.stats.chitinMax, B.chitinMax, "the Moray's chitin is not the Spitfin's")
+        t.eq(other.stats.hpMax, B.hpMax, "the Moray's Thick Chitin is not the Spitfin's")
     end,
 
     -- The owner (2026-12-06): "some of them have out of date phrasing or
@@ -127,7 +127,7 @@ return {
                 return { "fireCooldown" }
             end
             return ({
-                chitin = { "chitinMax" }, fins = { "moveSpeed", "dashCooldown" }, gut = { "meatMult" },
+                chitin = { "hpMax" }, fins = { "moveSpeed", "dashCooldown" }, gut = { "meatMult" },
                 spitfin_acid = { "spitDamage" }, spitfin_throat = { "bulletSpeed" }, spitfin_needle = { "globPierce" },
                 eel_barb = { "snapDamage" }, eel_line = { "burstRadius" }, eel_eye = { "snapWidth" },
                 moray_regrowth = { "jawRegen" }, moray_hunger = { "bombKills" },
@@ -263,15 +263,15 @@ return {
         local levels = { chitin = 1, teeth = 2, glands = 1, fins = 1, gut = 3 }
         local g = startedWith(levels)
         local B = Stats.BASE
-        t.eq(g.stats.chitinMax, B.chitinMax + 10)
-        t.eq(g.chitin, B.chitinMax + 10, "and the run starts with the extra chitin grown")
+        t.eq(g.stats.hpMax, B.hpMax + 10, "Thick Chitin: 10 more health a level")
+        t.eq(g.hp, B.hpMax + 10, "and the run starts at that health")
         t.near(g.stats.damage, B.damage * 1.08 ^ 2, 1e-12)
         t.near(g.stats.fireCooldown, B.fireCooldown / Creatures.FIRE_RATE * 0.94, 1e-12)
         t.near(g.stats.moveSpeed, B.moveSpeed * 1.05, 1e-12)
         t.near(g.stats.dashCooldown, B.dashCooldown * 0.95, 1e-12)
         t.near(g.stats.meatMult, B.meatMult * 1.08 ^ 3, 1e-12)
         local plain = startedWith({})
-        t.eq(plain.stats.chitinMax, B.chitinMax, "no Workshop, no change")
+        t.eq(plain.stats.hpMax, B.hpMax, "no Workshop, no change")
     end,
 
     ["Old Instinct adds rerolls to every run"] = function(t)
@@ -325,7 +325,7 @@ return {
         local g = Game.new({ seed = 1 })
         t.ok(g:setWorkshop({ chitin = 1 }))
         g:keypressed("return")
-        t.eq(g.stats.chitinMax, Stats.BASE.chitinMax + 10)
+        t.eq(g.stats.hpMax, Stats.BASE.hpMax + 10)
         t.ok(not g:setWorkshop({}), "refused during a run")
     end,
 

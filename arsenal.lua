@@ -197,14 +197,14 @@ end
 -- (the damage law, research/damage-scaling.md R5).
 function Arsenal.attackBonus(state, slip)
     local b = 0
-    local n = tier(state, "last_stand"); if n > 0 and require("health").low(state) then b = b + T.last_stand.mul[n] - 1 end   -- (below half health: W52)
+    local n = tier(state, "last_stand"); if n > 0 and require("health").lastStand(state) then b = b + T.last_stand.mul[n] - 1 end   -- (a quarter health or below: W52)
     if slip and slip > 0 then b = b + T.slipstream.mul[math.max(1, tier(state, "slipstream"))] - 1 end
     return b + require("cardfx").attackBonus(state)          -- Fever Sight (the new Eyes)
 end
 
 function Arsenal.tempo(state)
     local n = tier(state, "last_stand")
-    return (n > 0 and require("health").low(state)) and T.last_stand.tempo[n] or 1
+    return (n > 0 and require("health").lastStand(state)) and T.last_stand.tempo[n] or 1
 end
 
 -- Rending Teeth: a hit opens (or deepens) a bleed (Arsenal.tick runs it).

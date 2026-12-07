@@ -34,7 +34,7 @@ Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "eye"
 Workshop.DEFS = {
     chitin = {
         costs = { 40, 90 },
-        stats = function(n) return { { stat = "chitinMax", add = n * require("health").LAYER } } end,   -- (a layer: 10 chitin)
+        stats = function(n) return { { stat = "hpMax", add = n * 10 } } end,   -- 10 more health a level (the owner's pick, 2026-12-07; W52 gave chitin)
     },
     teeth = {
         costs = { 8, 25, 40, 60, 85 },
