@@ -187,6 +187,12 @@ function fx.recolor()
 end
 fx.ACID = hex("#9BFF3C")
 fx.EMBER = hex("#FF2E3F")
+-- A Cleaner Wrasse's mending (W56: it was mint, the allies' colour): rose,
+-- or pale lilac in the colour-blind palette (rose reads as mint under
+-- deuteranopia).
+fx.MEND = hex("#FF9EC4")
+fx.MEND_CVD = hex("#E6B8FF")
+function fx.mendColour() return (app.settings and app.settings.colourblind) and fx.MEND_CVD or fx.MEND end
 
 function fx.statusTint(a)
     if a.para then return fx.STATUS.para end
@@ -286,7 +292,7 @@ function fx.updateChunks(dt)
             c.x, c.y = c.x + c.vx * dt, c.y + c.vy * dt
             c.rot = c.rot + c.spin * dt
             if not app.settings.reducedMotion and love.math.random() < dt * 14 then
-                Effects.spawn(c.x, c.y, 1, { fx.rainbow(c.hue + c.t * 0.5) }, 40, 2, 30)   -- shed glowing motes
+                Effects.spawn(c.x, c.y, 1, { fx.hostileRainbow(c.hue + c.t * 0.5) }, 40, 2, 30)   -- shed glowing motes
             end
         end
     end
@@ -721,7 +727,7 @@ end
 -- visible tell, read by shape and light, not colour alone).
 fx.CRUST = hex("#A3ABC6")                    -- haze: bone
 fx.EMBER = hex("#FF2E3F")
-fx.SICK = hex("#CFF5A6")                     -- mint_light: pale, sickly
+fx.SICK = hex("#E6B8FF")                     -- pale lilac, sickly (W56: it was mint_light, the allies' colour)
 function fx.drawEliteCrust(a, t)
     -- Armoured: a barnacled bone rim, the body drawn in bone one step out.
     app.sprites.tint = fx.CRUST
@@ -823,18 +829,25 @@ function fx.drawAura(x, y, size)
     local L = fx.light
     local tex = fx.glowTex()
     local calm = app.settings.reducedMotion
-    local r, g, b = fx.rainbow(L.hue + x / 900)
+    local r, g, b = fx.hostileRainbow(L.hue + x / 900)
     local a = calm and (0.07 + 0.06 * L.beat) or (0.06 + 0.1 * L.body + 0.34 * L.beat)
     local d = size * (calm and 1.4 or (1.3 + 0.45 * L.beat)) / 32
     love.graphics.setColor(r, g, b, a)
     love.graphics.draw(tex, x, y, 0, d, d, 16, 16)
 end
 
+-- The enemies' colour round the hue wheel (h in 0..1): fx.rainbow's, with
+-- the hues near the allies' mint left out (clarity.lua Clarity.hostileHue;
+-- W56: no enemy wears the creature's colour), wider in the colour-blind palette.
+function fx.hostileRainbow(h)
+    return fx.rainbow(Clarity.hostileHue(h, app.settings and app.settings.colourblind))
+end
+
 -- The halo's colour for something at x: white, washed toward the current
 -- hue (shifted along the screen) as much as the kick is strong. Reused table.
 function fx.lightTint(x)
     local L, c = fx.light, fx.lightTintBuf
-    local r, g, b = fx.rainbow(L.hue + x / 900)
+    local r, g, b = fx.hostileRainbow(L.hue + x / 900)
     local w = app.settings.reducedMotion and 0.15 or (0.2 + 0.6 * L.beat)
     c[1], c[2], c[3] = 1 + (r - 1) * w, 1 + (g - 1) * w, 1 + (b - 1) * w
     return c
@@ -1210,7 +1223,10 @@ local function drawAliens(state)
             if d < Attackers.MEND.NEAR * 1.5 and app.sprites and app.sprites:has("mend_motes", "mote") then
                 -- Its art (mend_motes, art job 22): motes chained from it to
                 -- the patient, each on its own phase, drifting toward it; the
-                -- ring scaled round the patient.
+                -- ring scaled round the patient. Recoloured to fx.mendColour
+                -- (W56: the art is mint, the allies' colour).
+                local rc = fx.recolor()
+                if rc then love.graphics.setShader(rc); app.sprites.tint = fx.mendColour() end
                 local S = Sprites.SCALE
                 local gap = 5 * S
                 local nm = math.max(1, math.floor(d / gap))
@@ -1230,10 +1246,12 @@ local function drawAliens(state)
                 love.graphics.setBlendMode("add")
                 app.sprites:drawScaled("mend_motes", "ring_glow", fr, pt.cx, pt.cy, 0, rk, fx.light.glow)
                 love.graphics.setBlendMode("alpha")
+                if rc then love.graphics.setShader(); app.sprites.tint = nil end
             elseif d < Attackers.MEND.NEAR * 1.5 then
-                love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.85)
+                local c = fx.mendColour()
+                love.graphics.setColor(c[1], c[2], c[3], 0.85)
                 fx.tellLine(a.cx, a.cy, pt.cx, pt.cy, 1, 2, fx.tellCrawl(t, 1))
-                love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.4 + 0.3 * math.sin(t * 9))
+                love.graphics.setColor(c[1], c[2], c[3], 0.4 + 0.3 * math.sin(t * 9))
                 fx.tellRing(pt.cx, pt.cy, math.max(pt.w, pt.h) * 0.6, 1, 2, fx.tellCrawl(t, 1))
             end
         end
@@ -1399,8 +1417,8 @@ function fx.drawChampionLight(a, t)
     local L, k = fx.light, fx.strobeK()
     local hue = L.hue + t * 0.05
     local c1, c2 = fx.champTint[1], fx.champTint[2]
-    c1[1], c1[2], c1[3] = fx.rainbow(hue)
-    c2[1], c2[2], c2[3] = fx.rainbow(hue + 0.5)
+    c1[1], c1[2], c1[3] = fx.hostileRainbow(hue)
+    c2[1], c2[2], c2[3] = fx.hostileRainbow(hue + 0.5)
     love.graphics.setBlendMode("add")
     app.sprites.tint = c1
     app.sprites:drawScaled(name, anim, frame, x, y, rot or 0, 1, math.min(1, 0.1 + 0.3 * L.beat * k))

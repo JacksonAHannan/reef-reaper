@@ -22,12 +22,15 @@ return {
     end,
 
     ["every ally the pass lights has an idle and an idle_glow sheet"] = function(t)
+        -- (W56: the pass lights what clarity.lua Clarity.allies lists with
+        -- its art.)
         local m = manifest()
-        local src = S.read("fx_arsenal.lua")
-        local pass = src:match("function fx%.drawAllyLight%(state%)(.-)\nend")
-        t.ok(pass, "the pass is in fx_arsenal.lua")
+        local pass = S.read("fx_arsenal.lua"):match("function fx%.drawAllyLight%(state%)(.-)\nend")
+        t.ok(pass and pass:find('sp:has(e.art, "idle_glow")', 1, true), "the pass adds each ally's glow")
+        local src = S.read("clarity.lua"):match("function Clarity%.allies%(state, out%)(.-)\nend")
+        t.ok(src, "the allies are listed in clarity.lua")
         local seen = 0
-        for name in pass:gmatch('glow%("([%w_]+)"') do
+        for name in src:gmatch('art = "([%w_]+)"') do
             seen = seen + 1
             local e = m[name]
             t.ok(e, name .. " is in the manifest")

@@ -493,7 +493,7 @@ function fx.drawBossLight(state, t)
         cx, cy = require("squid").at(b, 0, -30)
         size = 90 * S
     elseif rig == "eel" then size = 80 * S end
-    local r, g, bb = fx.rainbow(L.hue + t * 0.05)
+    local r, g, bb = fx.hostileRainbow(L.hue + t * 0.05)
     local d = size * (1.2 + 0.2 * L.beat * k) / 32
     love.graphics.setBlendMode("add")
     love.graphics.setColor(r, g, bb, math.min(1, 0.16 + 0.2 * L.beat * k))
@@ -1144,7 +1144,7 @@ local function drawWorld(state)
     fx.ownEnd(own)
     fx.drawDepthLight(state)                          -- the depths darken; the lights cut them
     if fx.dark > 0.01 then fx.drawDark(state) end
-    if shown then fx.drawAllyLight(state) end         -- (the allies' light over the dark: art job 35)
+    if shown then fx.drawAllyLight(state) end         -- (the allies lit and marked over the dark: art job 35, W56)
     local marked = shown and not ui.win.home
     if marked then fx.drawCreatureMarker(state, "body") end   -- (over every effect and the dark)
     if shown then fx.drawChitinPips(state) end        -- (under what can hurt you)

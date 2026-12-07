@@ -362,19 +362,9 @@ function fx.addFeast(meat)
     Sound.play("feast")
 end
 
--- A colour round the hue wheel (h in 0..1), bright and a little pale.
-function fx.rainbow(h)
-    h = (h % 1) * 6
-    local i, f = math.floor(h), h % 1
-    local r, g, b
-    if i == 0 then r, g, b = 1, f, 0
-    elseif i == 1 then r, g, b = 1 - f, 1, 0
-    elseif i == 2 then r, g, b = 0, 1, f
-    elseif i == 3 then r, g, b = 0, 1 - f, 1
-    elseif i == 4 then r, g, b = f, 0, 1
-    else r, g, b = 1, 0, 1 - f end
-    return 0.35 + 0.65 * r, 0.35 + 0.65 * g, 0.35 + 0.65 * b
-end
+-- A colour round the hue wheel (h in 0..1), bright and a little pale
+-- (clarity.lua Clarity.rainbow, where the enemies' share of it is measured).
+fx.rainbow = Clarity.rainbow
 
 -- Drawn inside the HUD's transform, from (x, y) down.
 function fx.drawFeastStream(x, y)

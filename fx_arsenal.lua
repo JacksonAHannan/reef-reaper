@@ -8,6 +8,7 @@ local Cards = require("cards")
 local CardFx = require("cardfx")
 local Effects = require("effects")
 local Sprites = require("sprites")
+local Clarity = require("clarity")
 local IVORY, MINT, CORAL, AMBER, VIOLET, now = app.IVORY, app.MINT, app.CORAL, app.AMBER, app.VIOLET, app.now
 local fx, ui = app.fx, app.ui
 local GORE = Effects.GORE
@@ -99,45 +100,139 @@ function fx.drawFamiliars(state)
     end
 end
 
--- The creature's allies lit for the dark (art job 35, the owner: "creatures
--- spawning from the player ... need their own glow art for dark levels"). The
--- familiars, hatchlings, lice, halo jellies and anemones are drawn with the
--- world, before the depth light and the Deep Dark, so beyond the creature's own
--- pool they went dim or black. Their `idle_glow` (a mint lit contour with amber
--- eyes) is drawn again over the dark, additively, at the frame, place and
--- heading their bodies have, as fx.drawEnemyGlow does the fish's; so are the
--- risen (fx.drawThralls) and, in the Deep Dark, the creature's hunting spores.
--- Nothing when the water is lit (the bodies' own glow is drawn then).
+-- The creature's allies, marked and lit (W56, the owner, 2026-12-07:
+-- "There's still some visibility problems with enemies versus friendly
+-- units"; art job 35, the owner: "creatures spawning from the player ...
+-- need their own glow art for dark levels"). Every friendly unit (clarity.lua
+-- Clarity.allies) wears the creature marker's line: mint, an art pixel
+-- outside its silhouette (fx.ALLY_LINE_SHADER: the pixels round the
+-- sprite's own, in its own art pixels, so it turns with it and never tints a
+-- translucent body); one drawn in shapes, a mint ring an art pixel round
+-- it. Drawn over the depth light and the Deep Dark, so it reads in the deep
+-- as in the shallows; what fadeOwnFx thins near the creature is thinned
+-- here too (fx.ownBegin). When the water is dark, as before: their
+-- `idle_glow` (a mint lit contour with amber eyes) drawn again over it,
+-- additively, at the frame, place and heading their bodies have, as
+-- fx.drawEnemyGlow does the fish's; the risen (fx.drawThralls), the Comb
+-- Ring and, in the Deep Dark, the creature's hunting spores.
+fx.ALLY_LINE_SHADER = [[
+extern vec2 texel;
+extern vec4 rect;
+float cover(Image t, vec2 uv) {
+    if (uv.x < rect.x || uv.y < rect.y || uv.x > rect.z || uv.y > rect.w) return 0.0;
+    return Texel(t, uv).a;
+}
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+    if (cover(tex, tc) > 0.1) return vec4(0.0);
+    float n = max(max(cover(tex, tc + vec2(texel.x, 0.0)), cover(tex, tc - vec2(texel.x, 0.0))),
+        max(cover(tex, tc + vec2(0.0, texel.y)), cover(tex, tc - vec2(0.0, texel.y))));
+    return (n > 0.1) ? color : vec4(0.0);
+}
+]]
+fx.allyList = {}
+fx.allyQuads = setmetatable({}, { __mode = "k" })
+-- An ally's art and animation: its own, a risen fish's swimming art, or the
+-- creature's (the Shadow Twin, the Cuttle Ghost); nil when it has none.
+function fx.allyArt(state, e)
+    local sp = app.sprites
+    if e.art then return sp:has(e.art, "idle") and e.art or nil, "idle" end
+    if e.thrall then
+        local name = fx.formArt({ type = e.thrall.type, form = e.thrall.form })
+        if not sp.entities[name] then return nil end
+        for _, try in ipairs({ "flight", "idle", "idle_intact", "fly" }) do
+            if sp:has(name, try) then return name, try end
+        end
+        return nil
+    end
+    if e.creature then
+        local name = app.playerArt and app.playerArt(state)
+        if name and sp.entities[name] and sp:has(name, "idle") then return name, "idle" end
+    end
+    return nil
+end
+-- One ally's line: its frame grown an art pixel each way (the frame's own
+-- bounds sent, so the sheet's next frame never shows), placed as
+-- Sprites:draw places the frame, turned to its heading.
+local function drawLine(sh, name, anim, f, cx, cy, rot)
+    local e = app.sprites.entities[name]
+    local quad = e.anims[anim].quads[f] or e.anims[anim].quads[1]
+    local iw, ih = e.image:getDimensions()
+    local qx, qy, qw, qh = quad:getViewport()
+    local big = fx.allyQuads[quad]
+    if not big then
+        big = love.graphics.newQuad(qx - 1, qy - 1, qw + 2, qh + 2, iw, ih)
+        fx.allyQuads[quad] = big
+    end
+    sh:send("texel", { 1 / iw, 1 / ih })
+    sh:send("rect", { qx / iw, qy / ih, (qx + qw) / iw, (qy + qh) / ih })
+    local s = Sprites.SCALE
+    local x = math.floor(cx - e.ax * s + 0.5) + e.ax * s
+    local y = math.floor(cy - e.ay * s + 0.5) + e.ay * s
+    love.graphics.draw(e.image, big, x, y, rot or 0, s, s, e.ax + 1, e.ay + 1)
+end
+local function allyLines(state, list, own, t, dark)
+    local sp, S = app.sprites, Sprites.SCALE
+    local A, C = Clarity.ALLY_A, Clarity.ALLY
+    local sh = ui.shader("allyLine", fx.ALLY_LINE_SHADER)
+    local rings = false
+    if sh then love.graphics.setShader(sh) end
+    for _, e in ipairs(list) do
+        if (e.own or false) == own then
+            local name, anim = fx.allyArt(state, e)
+            if not name then
+                rings = true
+            elseif sh then
+                love.graphics.setColor(C[1], C[2], C[3], A * (e.alpha or 1))
+                drawLine(sh, name, anim, sp:frameAt(name, anim, t), e.x, e.y, e.heading)
+            end
+        end
+    end
+    love.graphics.setShader()
+    if not rings then return end
+    -- Those drawn in shapes (or missing their art): a mint ring round each;
+    -- the Comb Ring (mint itself) redrawn over the dark.
+    love.graphics.setLineWidth(S)
+    for _, e in ipairs(list) do
+        if (e.own or false) == own and not fx.allyArt(state, e) then
+            if e.ring then
+                if dark then
+                    love.graphics.setLineWidth(2)
+                    love.graphics.setColor(C[1], C[2], C[3], 0.35 + 0.2 * fx.light.beat)
+                    love.graphics.circle("line", e.x, e.y, e.r, 48)
+                    love.graphics.setLineWidth(S)
+                end
+            else
+                love.graphics.setColor(C[1], C[2], C[3], A * (e.alpha or 1))
+                love.graphics.circle("line", e.x, e.y, (e.r or Clarity.ALLY_RING_R) + S, 16)
+            end
+        end
+    end
+    love.graphics.setLineWidth(1)
+end
 function fx.drawAllyLight(state)
     if not (app.sprites and state.player) then return end
-    local dark = fx.dark > 0.01
-    if not dark and (fx.ambient or 1) > 0.985 then return end
+    local list = fx.allyList
+    for i = #list, 1, -1 do list[i] = nil end
+    Clarity.allies(state, list)
     local t = now()
-    local function glow(name, x, y, heading)
-        if not app.sprites:has(name, "idle_glow") then return end
-        app.sprites:draw(name, "idle_glow", app.sprites:frameAt(name, "idle", t), x, y, false, 0.9, heading)
-    end
-    love.graphics.setBlendMode("add")
-    local f = state.familiars
-    if f then
-        if f.remora then glow("remora", f.remora.x, f.remora.y, f.remora.aim + math.pi / 2) end
-        if f.pilot then glow("pilot_fish", f.pilot.x, f.pilot.y, 0) end
-        if f.bait then
-            for _, fish in ipairs(f.bait.fish) do glow("bait_fish", fish.x, fish.y, fish.heading or 0) end
+    local sp = app.sprites
+    local dark = fx.dark > 0.01
+    local dim = dark or (fx.ambient or 1) <= 0.985
+    if dim then
+        love.graphics.setBlendMode("add")
+        for _, e in ipairs(list) do
+            if e.art and sp:has(e.art, "idle_glow") then
+                sp:draw(e.art, "idle_glow", sp:frameAt(e.art, "idle", t), e.x, e.y, false, 0.9, e.heading or 0)
+            end
         end
+        love.graphics.setBlendMode("alpha")
+        fx.drawThralls(state)
+        if dark then fx.drawSporesLit(state) end
     end
-    local S = state.arsenal
-    if S then
-        for _, an in ipairs(S.anemones) do glow("anemone_sprout", an.x, an.y, 0) end
-        for _, o in ipairs(S.orbit) do
-            if o.kind ~= "shard" and o.kind ~= "bubble" then glow("halo_jelly", o.x, o.y, 0) end
-        end
-        for _, h in ipairs(S.hatch) do glow("hatchling", h.x, h.y, h.heading or 0) end
-        for _, l in ipairs(S.lice) do glow("louse", l.x, l.y, l.heading or 0) end
-    end
-    love.graphics.setBlendMode("alpha")
-    fx.drawThralls(state)
-    if dark then fx.drawSporesLit(state) end
+    allyLines(state, list, false, t, dim)
+    local own = fx.ownBegin(state)
+    allyLines(state, list, true, t, dim)
+    fx.ownEnd(own)
 end
 
 -- Phase 5 (arsenal.lua). On the sea floor ("ground", under the fish):
@@ -277,8 +372,8 @@ function fx.drawExpansion(state, layer)
             love.graphics.circle("line", px, py, g.halo, 40)
             love.graphics.setLineWidth(1)
         end
-        if g.ring then
-            love.graphics.setColor(0.55, 0.85, 1, 0.35 + 0.2 * fx.light.beat)
+        if g.ring then                                -- (the Comb Ring: mint, yours; drawn again over the dark)
+            love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.35 + 0.2 * fx.light.beat)
             love.graphics.setLineWidth(2)
             love.graphics.circle("line", px, py, g.ring, 48)
             love.graphics.setLineWidth(1)

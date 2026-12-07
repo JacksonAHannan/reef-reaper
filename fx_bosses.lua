@@ -305,7 +305,7 @@ function fx.drawJellyTentacles(b, t, lightOnly)
             elseif not limp then
                 -- a wave of colour running root to tip, the hue walking round with the beat
                 local wave = 0.5 + 0.5 * math.sin(t * 5 - i * 0.35 + tt.j)
-                local r, g, bb = fx.rainbow(L.hue + f * 0.35 - t * 0.12)
+                local r, g, bb = fx.hostileRainbow(L.hue + f * 0.35 - t * 0.12)
                 local a = math.min(1, (0.2 + 0.4 * wave * (0.4 + 0.6 * L.beat * k)) * (1 - 0.3 * f))
                 quad(x1, y1, x2, y2, 1.5 * b.k, pack(r, g, bb, a))
                 if i % 5 == 0 then                              -- a coral photophore
@@ -430,7 +430,7 @@ function fx.drawJellyBellStandIn(b, t)
     for k = 0, 23 do
         local a = math.pi + (k + 0.5) / 24 * math.pi
         local px, py = cx + math.cos(a) * rx, cy + math.sin(a) * ry
-        local r, g, bb = fx.rainbow(L.hue + k / 24 + t * 0.15)
+        local r, g, bb = fx.hostileRainbow(L.hue + k / 24 + t * 0.15)
         love.graphics.setColor(r, g, bb, 0.35 + 0.65 * L.beat * ((k + math.floor(t * 8)) % 3 == 0 and 1 or 0.4))
         love.graphics.rectangle("fill", math.floor(px) - 3, math.floor(py) - 3, 6, 6)
     end
@@ -2295,8 +2295,8 @@ function fx.drawJellyBellArt(b, t, lightOnly)
     local tex = fx.glowTex()
     local hue = L.hue + t * 0.05
     local c1, c2 = fx.jellyTint[1], fx.jellyTint[2]
-    c1[1], c1[2], c1[3] = fx.rainbow(hue)
-    c2[1], c2[2], c2[3] = fx.rainbow(hue + 0.5)
+    c1[1], c1[2], c1[3] = fx.hostileRainbow(hue)
+    c2[1], c2[2], c2[3] = fx.hostileRainbow(hue + 0.5)
     local charge = b.charge or 0
     love.graphics.setBlendMode("add")
     local sw = B.w * b.S * (1.1 + 0.25 * L.beat * k) / 32 * 0.6

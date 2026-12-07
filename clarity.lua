@@ -165,6 +165,159 @@ function Clarity.barPlace(k, cx, bottom)
     return x, hy, hy - gap - ch, w, hh, ch
 end
 
+-- YOURS AT A GLANCE (W56; the owner, 2026-12-07: "There's still some
+-- visibility problems with enemies versus friendly units", the allies and
+-- companions). Every friendly unit wears the creature's own signature: its
+-- marker's mint line one art pixel round it (fx.drawAllyMarks: its sprite's
+-- silhouette, or a ring round one drawn in shapes), with its body and light
+-- redrawn over it, over the depths' dark and the Deep Dark. No enemy wears
+-- mint: the fish's music-driven light skips the hues near it
+-- (Clarity.hostileHue), and the enemy cues once drawn in mint (the
+-- Wrasse's mending, the parasitic elite's ring) are drawn in colours of
+-- their own (fx_enemies.lua). Shape carries it as much as colour (the
+-- design library: read by shape and light, not colour alone): an enemy's
+-- elite ring is a filled disc under it; an ally's mark hugs its outline.
+Clarity.ALLY = { 0.502, 0.878, 0.635 }   -- app.MINT, the creature marker's line
+Clarity.ALLY_A = 0.85                    -- the line's alpha
+Clarity.ALLY_RING_R = 8                  -- an ally drawn without art: its ring's radius (world px)
+
+-- Every kind of friendly unit, where it lives in a run's state, and its
+-- art (an entity in the sprite manifest) or r, the radius of the shape it
+-- is drawn as (fx_arsenal.lua). own: drawn among the creature's own
+-- effects (fadeOwnFx thins it near the creature, as it did).
+Clarity.ALLY_KINDS = {
+    "remora", "pilot", "bait", "anemone", "halo_jelly", "hatchling", "louse", "thrall", "twin", "ghost",
+    "firefly", "comb_ring", "polyp", "egg", "urchin", "puffer", "cucumber", "hare", "lamprey", "cookiecutter",
+    "pearl", "turtle", "seed_pod", "fruit", "lure",
+}
+
+local function add(out, kind, x, y, e)
+    if not (x and y) then return end
+    e = e or {}
+    e.kind, e.x, e.y = kind, x, y
+    out[#out + 1] = e
+end
+
+-- The friendly units in the water now, as { kind, x, y, art, heading, r,
+-- own, thrall (a risen fish: its type and form), creature (the creature's
+-- own art: a Shadow Twin, a Cuttle Ghost), alpha }. Never a fish of the
+-- school, a boss or a shot: those are the enemy's.
+function Clarity.allies(state, out)
+    out = out or {}
+    local f = state.familiars
+    if f then
+        if f.remora then add(out, "remora", f.remora.x, f.remora.y, { art = "remora", heading = (f.remora.aim or 0) + math.pi / 2 }) end
+        if f.pilot then add(out, "pilot", f.pilot.x, f.pilot.y, { art = "pilot_fish", heading = 0 }) end
+        if f.bait then
+            for _, fish in ipairs(f.bait.fish or {}) do add(out, "bait", fish.x, fish.y, { art = "bait_fish", heading = fish.heading or 0 }) end
+        end
+    end
+    local A = state.arsenal
+    if A then
+        for _, an in ipairs(A.anemones or {}) do
+            add(out, "anemone", an.x, an.y, { art = "anemone_sprout", heading = 0, own = true, alpha = math.min(1, (an.life or 1) / 0.6) })
+        end
+        for _, o in ipairs(A.orbit or {}) do
+            if o.kind ~= "shard" and o.kind ~= "bubble" then add(out, "halo_jelly", o.x, o.y, { art = "halo_jelly", heading = 0, own = true }) end
+        end
+        for _, h in ipairs(A.hatch or {}) do add(out, "hatchling", h.x, h.y, { art = "hatchling", heading = h.heading or 0, own = true }) end
+        for _, l in ipairs(A.lice or {}) do add(out, "louse", l.x, l.y, { art = "louse", heading = l.heading or 0, own = true }) end
+    end
+    local K = state.keystone
+    for _, h in ipairs(K and K.thralls or {}) do
+        add(out, "thrall", h.x, h.y, { thrall = h, heading = h.heading or 0, alpha = 0.9 * math.min(1, (h.life or 1) / 1.0) })
+    end
+    local cf = state.cardfx
+    if cf then
+        if cf.twin and not cf.twin.gone then add(out, "twin", cf.twin.x, cf.twin.y, { creature = true, heading = 0, own = true, alpha = 0.7 }) end
+        if cf.ghost then
+            add(out, "ghost", cf.ghost.x, cf.ghost.y, { creature = true, heading = 0, own = true, alpha = 0.7 * math.min(1, (cf.ghost.t or 1) / 0.4) })
+        end
+    end
+    local s = state.cardfx2
+    if s then
+        local g = s.gills
+        if g then
+            local p = state.player
+            if g.firefly then add(out, "firefly", g.firefly.x, g.firefly.y, { r = 4, own = true }) end
+            if g.ring and p and p.w then add(out, "comb_ring", p.x + p.w / 2, p.y + p.h / 2, { r = g.ring, own = true, ring = true }) end
+            for _, pl in ipairs(g.polyps and g.polyps.list or {}) do add(out, "polyp", pl.x, pl.y, { r = 6, own = true }) end
+            for _, e in ipairs(g.eggs or {}) do
+                add(out, "egg", e.x, e.y, { r = 6, own = true, alpha = ((e.regrow or 0) > 0) and 0.25 or 1 })
+            end
+            for _, u in ipairs(g.urchin or {}) do add(out, "urchin", u.x, u.y, { r = 10, own = true }) end
+            if g.puffer then add(out, "puffer", g.puffer.x, g.puffer.y, { r = ((g.puffer.puff or 0) > 0) and 14 or 9, own = true }) end
+            if g.cucumber then add(out, "cucumber", g.cucumber.x, g.cucumber.y, { r = 12, own = true }) end
+            if g.hare then add(out, "hare", g.hare.x, g.hare.y, { r = 12, own = true }) end
+            for _, l in ipairs(g.lampreys or {}) do add(out, "lamprey", l.x, l.y, { r = 8, own = true }) end
+            if g.cookie then add(out, "cookiecutter", g.cookie.x, g.cookie.y, { r = 9, own = true }) end
+            for _, pe in ipairs(g.pearls or {}) do add(out, "pearl", pe.x, pe.y, { r = 6, own = true }) end
+            if g.turtle then add(out, "turtle", g.turtle.x, g.turtle.y, { r = 10, own = true }) end
+        end
+        for _, pod in ipairs(s.pods or {}) do
+            add(out, "seed_pod", pod.x, pod.y, { r = 7 * (1 + 0.25 * math.max(0, 1 - (pod.t or 0))), own = true })
+        end
+        for _, fr in ipairs(s.fruits or {}) do
+            add(out, "fruit", fr.x, fr.y, { r = 7 * (1 + 0.6 * math.max(0, 1 - (fr.t or 0) / 2)), own = true })
+        end
+        for _, L in ipairs(s.lures or {}) do add(out, "lure", L.x, L.y, { r = 6, own = true }) end
+    end
+    return out
+end
+
+-- The enemies' light never takes the ally's hue. The fish's halos, beat
+-- auras and the bosses' lights walk round the hue wheel with the music
+-- (fx_enemies.lua fx.lightTint, fx.drawAura; fx.rainbow's 0..1 wheel: 0 red,
+-- 1/3 green, 1/2 cyan, 2/3 blue); they walk round it with SKIP left out,
+-- the band that comes within HOSTILE_MIN_DE of mint (OKLab, x100) for full
+-- colour vision, washed toward white as a halo is (fx.lightTint: at least
+-- 14.1 apart). In the colour-blind palette (settings colourblind) the band
+-- is SKIP_CVD, wrapping past 1: under deuteranopia and protanopia a pale
+-- red, orange, yellow or cyan reads as mint too, so the light keeps to the
+-- blues and violets (0.58 to 0.84; at least 11.4 apart, simulated after
+-- Machado et al., 2009: tests/test_ally_marks.lua).
+-- A colour round the hue wheel (h in 0..1), bright and a little pale: the
+-- music's light (fx.rainbow).
+function Clarity.rainbow(h)
+    h = (h % 1) * 6
+    local i, f = math.floor(h), h % 1
+    local r, g, b
+    if i == 0 then r, g, b = 1, f, 0
+    elseif i == 1 then r, g, b = 1 - f, 1, 0
+    elseif i == 2 then r, g, b = 0, 1, f
+    elseif i == 3 then r, g, b = 0, 1 - f, 1
+    elseif i == 4 then r, g, b = f, 0, 1
+    else r, g, b = 1, 0, 1 - f end
+    return 0.35 + 0.65 * r, 0.35 + 0.65 * g, 0.35 + 0.65 * b
+end
+Clarity.SKIP = { 0.22, 0.58 }
+Clarity.SKIP_CVD = { 0.84, 1.58 }
+Clarity.HOSTILE_MIN_DE = 13
+function Clarity.hostileHue(h, colourblind)
+    local band = colourblind and Clarity.SKIP_CVD or Clarity.SKIP
+    local a, b = band[1], band[2]
+    return (b + (h % 1) * (1 - (b - a))) % 1
+end
+
+-- OKLab of an sRGB colour (0..1), and the distance between two (x100: a
+-- just-noticeable difference is about 2; the families' palette keeps 15
+-- apart).
+local function lin(c) return (c <= 0.04045) and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4 end
+function Clarity.oklab(c)
+    local r, g, b = lin(c[1]), lin(c[2]), lin(c[3])
+    local l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ^ (1 / 3)
+    local m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ^ (1 / 3)
+    local s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ^ (1 / 3)
+    return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+end
+function Clarity.deltaE(c1, c2)
+    local L1, a1, b1 = Clarity.oklab(c1)
+    local L2, a2, b2 = Clarity.oklab(c2)
+    return 100 * math.sqrt((L1 - L2) ^ 2 + (a1 - a2) ^ 2 + (b1 - b2) ^ 2)
+end
+
 -- Where the drawn sprite goes (art job 38: `creature_core`, 4x4;
 -- fx_world.lua draws it). k is world units per art
 -- pixel, Sprites.SCALE * the camera's world-per-screen-pixel, so an art pixel
