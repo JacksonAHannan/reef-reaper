@@ -130,7 +130,7 @@ return {
         H.shootPlayer(g)
         g:update(DT, {})
         t.eq(g.mode, "playing")
-        t.eq(g.shields, 0)
+        t.eq(g.shields, Stats.BASE.shieldMax - 1, "one layer gone of the two it starts with")
         t.ok(H.hasEvent(g, "shieldbreak"), "shieldbreak event")
         t.ok(g.player.invulnerable > 1, "invulnerable after the break")
         H.shootPlayer(g)
@@ -463,7 +463,7 @@ return {
         t.near(p.y, Game.DASH_CEILING, 1e-9, "until just under the HUD")
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, 0, "up there it can be hit like anywhere else")
+        t.eq(g.shields, Stats.BASE.shieldMax - 1, "up there it can be hit like anywhere else")
     end,
 
     ["a dashing ship cannot be hit"] = function(t)
@@ -472,7 +472,7 @@ return {
         g:update(DT, { moveX = 1, dash = true })
         H.shootPlayer(g)
         g:update(DT, {})
-        t.eq(g.shields, 1, "shield intact")
+        t.eq(g.shields, Stats.BASE.shieldMax, "shield intact")
         t.eq(g.mode, "playing")
     end,
 
@@ -486,7 +486,7 @@ return {
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
         g:update(DT, {})
         t.ok(not H.contains(g.aliens, a), "rammer destroyed")
-        t.eq(g.shields, 0, "shield spent")
+        t.eq(g.shields, Stats.BASE.shieldMax - 1, "shield spent")
         t.ok(H.hasEvent(g, "shieldbreak"), "shieldbreak event")
     end,
 

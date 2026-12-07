@@ -105,7 +105,7 @@ return {
         g:update(DT, { moveX = 1, dash = true })
         H.run(g, Game.DASH_TIME)
         t.ok(not H.contains(g.aliens, a), "bitten")
-        t.eq(g.shields, 1, "a bite costs no chitin")
+        t.eq(g.shields, g.stats.shieldMax, "a bite costs no chitin")
         t.eq(g.mode, "playing")
     end,
 
@@ -252,17 +252,17 @@ return {
     -- it no longer pays Pearls.
     ["skipping a level's pick mends a chitin layer, and takes no stat buff"] = function(t)
         local g = H.toDraft(H.started(1), nil, 3)
-        g.shields = 0
+        g.shields = g.stats.shieldMax - 1
         t.eq(g:skipReward(), "chitin")
         t.ok(g:draftSkip())
         t.eq(next(g.statBuffs or {}), nil, "no stat buff")
-        t.eq(g.shields, 1, "one layer back")
+        t.eq(g.shields, g.stats.shieldMax, "one layer back")
         t.eq(g.levelsBanked, 2, "for one level")
         t.eq(g.mode, "draft", "the next banked level is still a pick")
         t.ok(H.hasEvent(g, "shieldup"))
         t.eq(g:skipReward(), nil, "now whole: no mend")
         g:draftSkip()
-        t.eq(g.shields, 1, "never past the maximum")
+        t.eq(g.shields, g.stats.shieldMax, "never past the maximum")
         t.eq(g.run.bonusPearls, nil, "skips pay no Pearls")
     end,
 

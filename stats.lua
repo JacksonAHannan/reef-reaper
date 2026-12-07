@@ -21,8 +21,12 @@ Stats.BASE = {
   invulnTime   = 1.3,    -- seconds of invulnerability after a shield breaks
   damage       = 1,      -- HP removed per player bullet
 
-  -- Phase 1: one hit with no chitin layers ends the run.
-  shieldMax    = 1,      -- chitin layers at the start of a run
+  -- Phase 1: one hit with no chitin layers ends the run. Two layers at the
+  -- start (the owner, 2026-12-06: "we just need to buff the base of all the
+  -- creatures a little bit"; a new player died on the second hit in wave 2,
+  -- lab/beginner.lua): the first buff of the base, with +10% spit rate and
+  -- +10% swim speed (creatures.lua BASE_BUFF).
+  shieldMax    = 2,      -- chitin layers at the start of a run
   dashCooldown = 0.9,    -- seconds to regrow one dash charge
   dashDistance = 220,    -- px covered by one dash (the owner, 2026-12-01: 155 -> 220, the same speed)
   dashCharges  = 1,      -- dashes available back to back

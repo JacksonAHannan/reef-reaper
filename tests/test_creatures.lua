@@ -523,4 +523,18 @@ return {
         t.ok(not seen.twin_jaw, "but not Twin Jaw, which widens a launched Jaw")
     end,
 
+    -- The owner, 2026-12-06: "we just need to buff the base of all the
+    -- creatures a little bit": every creature starts with a second chitin
+    -- layer (a new player died on the second hit in wave 2).
+    ["every creature starts a run with two chitin layers, before any card or Workshop"] = function(t)
+        t.eq(Stats.BASE.shieldMax, 2)
+        for _, id in ipairs(Creatures.ORDER) do
+            local g = Game.new({ seed = 1 })
+            g:setCreature(id)
+            g:keypressed("return")
+            t.eq(g.stats.shieldMax, 2, id .. " chitin")
+            t.eq(g.shields, 2, id .. " starts whole")
+        end
+    end,
+
 }

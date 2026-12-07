@@ -261,14 +261,14 @@ return {
         H.calm(g)
         local p = g.player
         local px, py = p.x + p.w / 2, p.y + p.h / 2
-        g.shields = 0
+        g.shields = g.stats.shieldMax - 1
         g.pickups = { { kind = "shield", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 } }
         g:update(DT, {})
-        t.eq(g.shields, 1)
+        t.eq(g.shields, g.stats.shieldMax)
         t.ok(H.hasEvent(g, "shieldup"), "shieldup event")
         g.pickups = { { kind = "shield", cx = px, cy = py, vx = 0, vy = 0, t = 0, phase = 0 } }
         g:update(DT, {})
-        t.eq(g.shields, 1, "never above the maximum")
+        t.eq(g.shields, g.stats.shieldMax, "never above the maximum")
         t.eq(g.meat, Game.SPARE_SHARD_MEAT, "a spare shard is eaten as meat")
     end,
 
