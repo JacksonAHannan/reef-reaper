@@ -19,6 +19,8 @@
 --                                  run, mortal, to the first boss (lab/beginner.lua)
 --   lovec lab champs [practised|beginner] [seeds] [threat]   each champion's fight,
 --                                  mortal, with the ladder's build (Step.champs)
+--   lovec lab chaos [practised|beginner] [seeds] [threat]   waves 5-12 as a run draws
+--                                  them: shots on screen, free fish, hits (Step.chaos)
 
 local function repoRoot()
     local src = love.filesystem.getSource():gsub("[/\\]+$", "")
@@ -870,6 +872,50 @@ function Step.champs(skill, seeds, threat)
       end
     end
     write("champs-" .. tostring(skill):gsub("[^%w]", "_") .. ".json", J.encode(all))
+end
+
+-- The chaos of the later waves (lab/chaos.lua; W55, the owner, 2026-12-07:
+-- "too much chaos to read"):
+--   lovec lab chaos [practised|beginner|<react>,<lapse>,<bite>] [seeds] [threat]
+-- Each creature (LAB_CREATURE=<id> for one; else a new profile's) at each
+-- wave from 5 to 12 (LAB_WAVE=<n> for one), its theme as the seed's run
+-- draws it, with the ladder's mid build there, played by the player model,
+-- topped up so every wave plays out. Prints each run and, per wave, the
+-- means (the length's median).
+function Step.chaos(skill, seeds, threat)
+    local Ch, Save, Swarm = require("chaos"), require("save"), require("swarm")
+    Swarm.reinforce, Swarm.directSwarm = M.REAL.reinforce, M.REAL.directSwarm   -- (whole waves: the real swarm)
+    skill, seeds, threat = skill or "practised", tonumber(seeds) or 4, tonumber(threat) or 0
+    local list = {}
+    if os.getenv("LAB_CREATURE") then
+        list[1] = os.getenv("LAB_CREATURE")
+    else
+        local open = Creatures.unlocked(Save.defaults())
+        for _, c in ipairs(Creatures.ORDER) do if open[c] then list[#list + 1] = c end end
+    end
+    local ladder = read("ladder.json") and J.decode(read("ladder.json"))
+    local levels = levelsByWave()
+    print(string.format("chaos: skill %s, Threat %d, %d seeds, %s build; waves %d-%d", tostring(skill), threat, seeds,
+        ladder and "the ladder's mid" or "a bare (levels only)", Ch.FROM, Ch.TO))
+    local rows = {}
+    for _, c in ipairs(list) do
+        for w = Ch.FROM, Ch.TO do
+            if not os.getenv("LAB_WAVE") or tonumber(os.getenv("LAB_WAVE")) == w then
+                local build = { levels = levels[w], buffs = buffsFor(c, levels[w]), cards = {} }
+                if ladder then build = paceBuild("mid", c, w, ladder, nil, levels) end
+                for seed = 1, seeds do
+                    local r = Ch.wave(c, w, build, seed, skill, threat)
+                    rows[#rows + 1] = r
+                    print(string.format("  %-12s wave %2d seed %2d %-11s %5.1f s %s  shots %4.1f/%3d  fired %4.1f/s  free %4.1f/%3d  hits %2d (%3.0f lost)  dash-dodged %3d  dashes %3d  kills %4d",
+                        c, w, seed, r.theme, r.time, r.cleared and "clear" or "STUCK", r.shotSum / math.max(1, r.ticks), r.shotPeak,
+                        r.fired / math.max(1e-6, r.time), r.freeSum / math.max(1, r.ticks), r.freePeak, r.hits, r.lost, r.dodged,
+                        r.dashes, r.kills))
+                end
+            end
+        end
+    end
+    Ch.print(rows)
+    write("chaos-" .. tostring(skill):gsub("[^%w]", "_") .. ".json", J.encode(rows))
 end
 
 function love.load(args)

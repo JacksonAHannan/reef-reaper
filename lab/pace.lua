@@ -36,8 +36,10 @@ P.DASH_EVERY, P.DASH_WEAPON = 1.2, 0.35
 
 local NOT_SOLID = { queued = true, warping = true, burst = true, rifttell = true, lurking = true }
 
--- A run at the start of wave w (plain: no theme) with build { cards, buffs, levels }.
-local function start(creature, w, build, seed, threat)
+-- A run at the start of wave w with build { cards, buffs, levels }: plain (no
+-- theme), or with the run's themes when given ({ [wave] = theme id }: the
+-- chaos step, lab/chaos.lua).
+local function start(creature, w, build, seed, threat, themes)
     local Game, Pool, StatBuffs, Cards, Waves = require("game"), require("pool"), require("statbuffs"),
         require("cards"), require("waves")
     local g = Game.new({ seed = seed })
@@ -58,7 +60,7 @@ local function start(creature, w, build, seed, threat)
     end
     g.level = 1 + (build.levels or 0)
     Game.applyUpgrades(g)
-    g.run.themes, g.run.themeAlts = {}, {}
+    g.run.themes, g.run.themeAlts = themes or {}, {}
     g.draft = { kind = "trophy", offers = {} }
     g:draftSkip()
     for _ = 1, 20 do
