@@ -367,6 +367,14 @@ return {
             local n = 0
             for _, a in ipairs(g.aliens) do if a.summoned and not a.dead then n = n + 1 end end
             t.eq(n, S.cap, e.champion .. ": refilled to its cap")
+            -- Its fish hold no place: the wave ends with it (the wave's own
+            -- fish gone first).
+            local keep = {}
+            for _, a in ipairs(g.aliens) do if a == e or a.summoned then keep[#keep + 1] = a end end
+            g.aliens = keep
+            H.shootDead(g, e)
+            step(g, 0.3)
+            t.eq(g.mode, "waveclear", e.champion .. ": eaten, its fish still about, the wave ends")
         end
     end,
 
