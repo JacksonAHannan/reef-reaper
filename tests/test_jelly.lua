@@ -149,7 +149,7 @@ return {
         t.near(b.armor, armor, 1e-9, "the armor passed by")
     end,
 
-    ["the bell's armor comes back whole at a new phase and when the overcharge completes, not when it is broken"] = function(t)
+    ["the bell's armor comes back whole at a new phase, not when the overcharge completes or is broken"] = function(t)
         local b, log = settled()
         local bell = b.parts.bell
         local function said()
@@ -169,7 +169,7 @@ return {
         local m = force(b, log, "overcharge")
         run(b, log, m.tell + Jelly.T.over.live + 0.1)
         t.ok(b.enraged > 0, "it completed")
-        t.near(b.armor, b.armorMax, 1e-9, "chipped armor whole again")
+        t.near(b.armor, b.armorMax * 0.5, 1e-9, "chipped armor stays chipped (phases only)")
         -- The overcharge broken: its armor stripped, and it stays off.
         b.enraged = 0
         force(b, log, "overcharge")

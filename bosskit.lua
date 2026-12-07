@@ -83,13 +83,12 @@ end
 -- Armor ------------------------------------------------------------------------------
 -- (The owner's picks, 2026-12-06.) Broken stays broken: armor never regrows
 -- on its own, broken or chipped. It comes back whole only at the boss's next
--- big move or phase (Kit.rearm):
+-- phase (Kit.rearm; the owner, 2026-12-06: "phases only"):
 --   * a phase change: Kit.resetStrings (the jellyfish's and the gulper's
---     phases at 66% and 33%; the Dread Squid's acts, as each act begins);
---   * its channel completing unbroken: Kit.channelDone (the jellyfish's
---     overcharge, the gulper's engulf, the Dread Squid's Ink Bloom; left
---     alone it enrages and re-armors). A channel broken by three dash bites
---     strips the armor instead, and it stays off.
+--     phases at 66% and 33%; the Dread Squid's acts, as each act begins).
+-- A channel left alone completes and enrages the boss but gives no armor back
+-- (W46 built a refill there too; the owner took phases only). A channel
+-- broken by three dash bites strips the armor, and it stays off.
 -- A dash bite shreds it: T.armor.dash x its damage (Kit.absorb's shred).
 
 -- The armor's share of a hit of amount on the core: what is left for its
@@ -347,12 +346,11 @@ function Kit.channelBite(b, ctx)
     return true
 end
 
--- The channel completed: the boss enrages, and its armor comes back (its
--- big move: Kit.rearm).
+-- The channel completed: the boss enrages (its armor comes back only at a
+-- phase: Kit.rearm).
 function Kit.channelDone(b, ctx)
     b.channel = nil
     b.enraged = Kit.T.enrage.time
-    Kit.rearm(b)
     if ctx and ctx.emit then ctx.emit("bossenrage", b.cx, b.cy) end
 end
 

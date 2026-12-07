@@ -141,7 +141,7 @@ return {
         t.eq(b.armor, 0, "cracked: still off 20 s later")
     end,
 
-    ["the armor comes back whole at a new phase and a completed channel, said once; a broken channel strips it"] = function(t)
+    ["the armor comes back whole at a new phase, said once, not at a completed channel; a broken channel strips it"] = function(t)
         local said = 0
         local ctx = ctxFor()
         ctx.emit = function(kind) if kind == "armorregrow" then said = said + 1 end end
@@ -157,8 +157,10 @@ return {
         t.ok(b.armorFlash > 0, "the bar flashes")
         Kit.absorb(b, 5)
         Kit.channelStart(b)
+        local chipped = b.armor
         Kit.channelDone(b, ctx)                            -- (left alone: it completed)
-        t.near(b.armor, b.armorMax, 1e-9, "a completed channel: chipped armor whole again")
+        t.ok(chipped < b.armorMax)
+        t.near(b.armor, chipped, 1e-9, "a completed channel: the armor stays chipped (phases only)")
         t.ok(b.enraged > 0, "and enraged")
         Kit.channelStart(b)
         for _ = 1, Kit.T.channel.bites do Kit.channelBite(b, ctx) end

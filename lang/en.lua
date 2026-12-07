@@ -629,7 +629,7 @@ return {
         ["tip.fusion.title"] = "A FUSION",
         ["tip.fusion.text"] = "Amber dashes mark a card that fuses with one in its part: grow both to III and they become one.",
         ["tip.boss.title"] = "A BOSS",
-        ["tip.boss.text"] = "Dash bites shred its armor, and broken armor stays off until its next big move. When it channels that move, three dash bites break it.",
+        ["tip.boss.text"] = "Dash bites shred its armor, and broken armor stays off until its next phase. When it channels its big move, three dash bites break it.",
         ["tip.graft.title"] = "A GRAFT",
         ["tip.graft.text"] = "The boss's body breaks into parts. The one you take grafts on for the rest of the run.",
         ["tip.molt.title"] = "A MOLT",
