@@ -635,7 +635,7 @@ function fx.drawLures(state)
             or (0.75 + 0.15 * math.sin(t * 11 + i) + 0.1 * math.sin(t * 23.7 + i * 2))
         love.graphics.setBlendMode("add")
         love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.16 * flick)
-        local g = (state.lureGrow or 1) * (L.size or 1)  -- grown at a boss; Kingly Esca's great orb
+        local g = L.size or 1                            -- Kingly Esca's great orb
         if L.storm and not app.settings.reducedMotion and (math.floor(t * 9 + i) % 3 == 0) then
             love.graphics.setColor(0.6, 0.95, 1.0, 0.5 * flick)  -- the Storm Lure crackles
             love.graphics.circle("line", L.x, L.y, 14 * g, 12)

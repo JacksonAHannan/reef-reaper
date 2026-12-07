@@ -415,8 +415,9 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 -- (x lureOrbit, wider each level by GROW) for DAMAGE (x lureDamage, the
 -- damage law, and DMG_GROW a level), and fish inside are slowed. A tick is
 -- at most half an early fish at the start (research/damage-scaling.md R2):
--- two ticks to kill, and the slow gives time for the second. While a boss is
--- up it reaches BOSS_GROW times wider. RADIUS was 70 until the owner's call,
+-- two ticks to kill, and the slow gives time for the second. (It reached
+-- 1.5x wider while a boss was up until the owner's call, 2026-12-06: "Get rid
+-- of the bonus radius for bosses".) RADIUS was 70 until the owner's call,
 -- 2026-11-30: "Anglerfish aura needs to start out bigger"; then 100 until
 -- 2026-12-02 ("Angler is way too weak for the current version of the game.
 -- Initial light needs to be both wider and kill lvl 1 enemies in two
@@ -431,7 +432,7 @@ local LURE_HIT, LURE_REBITE, LURE_PULL, LURE_PULL_RANGE = 16, 0.3, 140, 120
 -- bare spit (6.5 hp/s to 6.2). Its build's strength (meat and kill chains)
 -- never reaches a boss.
 local AURA = { RADIUS = 130, TICK = 0.5, DAMAGE = 1.25, GROW = 0.05, DMG_GROW = 0.04, MAX_GROW = 1.75,
-               SLOW = 0.55, BOSS_GROW = 1.5, BOSS_BURN = 2.5 }
+               SLOW = 0.55, BOSS_BURN = 2.5 }
 Game.AURA = AURA   -- 0.3 s, a bite of 1.0: orbitals (research/damage-scaling.md R3)
 
 -- Bosses (Phase 4; boss.lua): one closes each depth, after waves 4, 8 and 12.
@@ -464,12 +465,12 @@ local BOSS = { EVERY = 4, REBITE = 0.3, BITE_DAMAGE = 5, JAW_DAMAGE = 20,
                -- instead, once per level per run; the creature is then
                -- untouchable this long.
                MOLT_INVULN = 2.0,
-               -- The lures (Anglerfish, Lantern Bulb) grow LURE_GROW times
-               -- while a boss is up (the user's playtest notes, 2026-11-29),
-               -- and bite its parts LURE_BITE times harder (the lure's bite
-               -- was halved so it no longer one-bites early fish; this keeps
-               -- its boss damage).
-               LURE_GROW = 1.75, LURE_BITE = 2,
+               -- The lures (Anglerfish, Lantern Bulb) bite a boss's parts
+               -- LURE_BITE times harder (the lure's bite was halved so it no
+               -- longer one-bites early fish; this keeps its boss damage).
+               -- (They grew 1.75x while a boss was up until the owner's
+               -- call, 2026-12-06: "Get rid of the bonus radius for bosses".)
+               LURE_BITE = 2,
                -- A stinging glob poisons a boss part (the Glass Medusa: the
                -- balance pass found its poison never touched a boss). The
                -- venom stacks with each sting, up to VENOM_STACKS, each stack
@@ -2308,7 +2309,7 @@ function Game.auraReach(state)
   local stats = state.stats
   local lv = math.max(0, (state.level or 1) - 1)
   local grow = math.min(AURA.MAX_GROW, 1 + AURA.GROW * lv)
-  return AURA.RADIUS * (stats.lureOrbit / Stats.BASE.lureOrbit) * grow * (state.auraBoss or 1)
+  return AURA.RADIUS * (stats.lureOrbit / Stats.BASE.lureOrbit) * grow
     * require("graftfx").auraMul(state)               -- (the Lantern Bell, plated: wider while lit)
     * (1 + Game.MAW_GLOW * ((state.mawGlow or 1) - 1)) -- (the Anglerfish's Maws: applyUpgrades)
 end
@@ -2326,8 +2327,6 @@ end
 local function updateAura(state, dt)
   if not Creatures.get(state.creatureId).aura then return end
   local bossUp = state.boss and (state.boss.entering or 0) <= 0
-  local b = state.auraBoss or 1
-  state.auraBoss = b + ((bossUp and AURA.BOSS_GROW or 1) - b) * math.min(1, dt * 4)
   state.auraT = (state.auraT or 0) - dt
   if state.auraT > 0 then return end
   state.auraT = Game.auraEvery(state)
@@ -2384,12 +2383,6 @@ local function updateLures(state, dt)
     for i = #lures, 1, -1 do lures[i] = nil end
     return
   end
-  -- Grown while a boss is up (BOSS.LURE_GROW), easing in and out.
-  local bossUp = state.boss and (state.boss.entering or 0) <= 0
-  local grow = state.lureGrow or 1
-  grow = grow + ((bossUp and BOSS.LURE_GROW or 1) - grow) * math.min(1, dt * 4)
-  state.lureGrow = grow
-  local LURE_HIT = LURE_HIT * grow
   local stats = state.stats
   state.lureAngle = (state.lureAngle + stats.lureSpin * dt) % (2 * math.pi)
   local px, py = playerCenter(state)
@@ -3840,7 +3833,6 @@ function Game.new(opts)
     lures = {},                -- the Anglerfish's lures: { x, y } (for drawing)
     lureAngle = 0,
     lureCast = nil, lureCastTimer = 0,   -- the Anglerfish's cast lure (stepLureCast)
-    lureGrow = 1,                        -- the lures' size while a boss is up
     jaw = nil,                 -- the Jaw in flight: { x, y, oy, traveled, phase, t }
     dashCharges = stats.dashCharges,
     dashCooldown = 0,          -- seconds until the next dash charge regrows (the soonest of dashRegen)
@@ -3945,7 +3937,7 @@ function Game:start(seed)
     + (Creatures.get(state.creatureId).jaw and Workshop.startJaw((Game.workshopOf(state))) or 0), state.stats.bombMax)
   state.shellCharges = 0
   state.lureAngle = 0
-  state.lureCast, state.lureCastTimer, state.lureGrow = nil, 0, 1
+  state.lureCast, state.lureCastTimer = nil, 0
   state.bossAfterPicks = nil
   state.boss, state.bossCtx, state.bossWave, state.bossBiteAt = nil, nil, nil, nil
   state.swallowed = nil

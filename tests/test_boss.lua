@@ -610,16 +610,18 @@ return {
         t.near(arm.max - arm.hp, g.stats.damage * Game.SNAP.damage, 1e-6, "the snap alone hit the arm")
     end,
 
-    -- The user's playtest notes (2026-11-29): the orbitals grow while a boss
-    -- is up, and bite its parts BOSS.LURE_BITE times harder (the lure's bite
-    -- was halved for early fish; this keeps its boss damage).
-    ["lures grow while a boss is up, and bite its parts harder"] = function(t)
+    -- The orbitals bite a boss's parts BOSS.LURE_BITE times harder (the
+    -- lure's bite was halved for early fish; this keeps its boss damage).
+    -- They no longer grow while a boss is up (the owner, 2026-12-06: "Get rid
+    -- of the bonus radius for bosses"; they grew 1.75x).
+    ["lures keep their size at a boss, and bite its parts harder"] = function(t)
         local g = atBoss(4, "spitfin")
         local b = arrived(g)
         g.stats.lureCount, g.stats.lureSpin = 2, 0          -- a Lantern Bulb ring
         g.fireCooldown = math.huge
         H.run(g, 1.5, {})
-        t.near(g.lureGrow, Game.BOSS.LURE_GROW, 0.02, "grown")
+        t.eq(Game.BOSS.LURE_GROW, nil, "no boss growth left")
+        t.eq(g.lureGrow, nil, "no boss size kept")
         local arm = b.parts.arm_l
         local x, y, w, h = Boss.box(b, arm)
         local L, p = g.lures[1], g.player
@@ -627,9 +629,14 @@ return {
         local hp = arm.hp
         g:update(DT, {})
         t.near(hp - arm.hp, g.stats.lureDamage * Game.BOSS.LURE_BITE, 1e-6, "a doubled bite")
-        g.boss = nil
-        H.run(g, 1.5, {})
-        t.near(g.lureGrow, 1, 0.02, "back to size once the boss is gone")
+        -- A lure's own reach (Game.LURE_HIT, 16 px) at a boss: one just
+        -- out of it bites nothing (grown 1.75x, it reached 28 px).
+        local L2 = g.lures[1]
+        p.x = p.x + ((x - Game.LURE_HIT - 2) - L2.x)
+        local hp2 = arm.hp
+        g.bossBiteAt = {}
+        g:update(DT, {})
+        t.eq(arm.hp, hp2, "a lure past its own reach misses: it is not grown")
     end,
 
     -- The balance pass (2026-11-29): the Glass Medusa's poison never touched
@@ -698,14 +705,17 @@ return {
 
     -- The balance pass (2026-11-29): the Anglerfish need not hug a boss; its
     -- cast lure bites the nearest part it can hurt from up to 300 px away.
-    ["the Anglerfish's aura reaches wider while a boss is up"] = function(t)
+    -- It reached AURA.BOSS_GROW (1.5x) wider while a boss was up until the
+    -- owner's call, 2026-12-06: "Get rid of the bonus radius for bosses".
+    ["the Anglerfish's aura reaches no wider while a boss is up"] = function(t)
         local g = atBoss(4, "anglerfish")
         arrived(g)
         H.run(g, 1.5, {})
-        t.near(g.auraBoss, Game.AURA.BOSS_GROW, 0.02, "grown")
+        t.eq(Game.AURA.BOSS_GROW, nil, "no boss growth left")
+        local up = Game.auraReach(g)
         g.boss = nil
         H.run(g, 1.5, {})
-        t.near(g.auraBoss, 1, 0.02, "back to size once the boss is gone")
+        t.near(Game.auraReach(g), up, 1e-9, "the same reach with the boss gone")
     end,
 
     -- The lab's boss step (the owner's picks, 2026-12-02): the Deepshell's
