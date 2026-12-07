@@ -664,6 +664,7 @@ function Step.beginner(skill, seeds, threat)
             for w = 1, 4 do
                 local times, hits, cracks, rescues, shards, began, cleared, dashes, themes = {}, 0, 0, 0, 0, 0, 0, 0, {}
                 local lost, hpEnd, ended = 0, 0, 0
+                local grazes, gPaid, gMeat = 0, 0, 0
                 local lvls, lvCount, lvSum = {}, {}, 0
                 for _, r in ipairs(rs) do
                     local x = r.waves[w]
@@ -675,6 +676,7 @@ function Step.beginner(skill, seeds, threat)
                         lost = lost + (x.lost or 0)
                         if x.done and x.hpEnd then hpEnd, ended = hpEnd + x.hpEnd, ended + 1 end
                         dashes = dashes + (x.dashes or 0) / math.max(1, x.time)
+                        grazes, gPaid, gMeat = grazes + (x.grazes or 0), gPaid + (x.grazesPaid or 0), gMeat + (x.grazeMeat or 0)
                         themes[x.theme or "plain"] = (themes[x.theme or "plain"] or 0) + 1
                     end
                 end
@@ -689,6 +691,8 @@ function Step.beginner(skill, seeds, threat)
                 print(string.format("    wave %d: began %d/%d, cleared %d, median %.0f s, hits %.1f, health hits %.1f (%.0f lost), rescues %.1f, healed %.1f, health at the clear %.0f, dashes %.2f/s (a run that began it; %s)",
                     w, began, #rs, cleared, median(times), hits / n, cracks / n, lost / n, rescues / n, shards / n,
                     hpEnd / math.max(1, ended), dashes / n, table.concat(th, ", ")))
+                print(string.format("      grazes %.1f a run that began it, %.1f paid, %.1f meat (close calls: W56)",
+                    grazes / n, gPaid / n, gMeat / n))
                 if #lvls > 0 then
                     print(string.format("      levels gained by the end of the wave (runs that cleared it; level: runs): median %.0f, mean %.2f with the part of the next, %s", median(lvls), lvSum / #lvls, table.concat(lv, " ")))
                 end
@@ -700,10 +704,15 @@ function Step.beginner(skill, seeds, threat)
                     if r.boss.won then won = won + 1; times[#times + 1] = r.boss.time end
                 end
             end
-            local stolen = 0
-            for _, r in ipairs(rs) do stolen = stolen + (r.stolen or 0) end
-            print(string.format("    boss 1: reached %d/%d, won %d, median fight %.0f s, hits %.1f; lifesteal healed %.1f a run", reached, #rs, won,
-                median(times), hits / math.max(1, reached), stolen / #rs))
+            local stolen, bGrazes, runGrazes, runMeat = 0, 0, 0, 0
+            for _, r in ipairs(rs) do
+                stolen = stolen + (r.stolen or 0)
+                bGrazes = bGrazes + ((r.boss.reached and r.boss.grazes) or 0)
+                runGrazes, runMeat = runGrazes + (r.grazes or 0), runMeat + (r.grazeMeat or 0)
+            end
+            print(string.format("    boss 1: reached %d/%d, won %d, median fight %.0f s, hits %.1f, grazes %.1f; lifesteal healed %.1f a run", reached, #rs, won,
+                median(times), hits / math.max(1, reached), bGrazes / math.max(1, reached), stolen / #rs))
+            print(string.format("    grazes a run %.1f, their meat %.1f (close calls: W56)", runGrazes / #rs, runMeat / #rs))
             -- The Pearls the runs pay (the Workshop's currency), by the wave
             -- they end in, and what the cheapest items cost (workshop.lua:
             -- 12 Gut I, 15 Teeth, Glands or Fins I, 20-30 a signature item I).

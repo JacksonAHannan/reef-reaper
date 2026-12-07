@@ -352,8 +352,9 @@ function B.run(creature, seed, skillName, threat)
     local cur
     local function open(kind, w)
         local h, c, r, l = counts()
+        local z = g.run.grazes or {}
         cur = { kind = kind, wave = w, t0 = t, h0 = h, c0 = c, r0 = r, l0 = l, shards = 0, dashes = 0,
-            theme = g.run.themes and g.run.themes[w] or nil }
+            theme = g.run.themes and g.run.themes[w] or nil, z0 = z.n or 0, zp0 = z.paid or 0, zm0 = z.meat or 0 }
     end
     local function close(done)
         if not cur then return end
@@ -361,6 +362,8 @@ function B.run(creature, seed, skillName, threat)
         local row = { time = t - cur.t0, hits = h - cur.h0, cracks = c - cur.c0, rescues = r - cur.r0, lost = l - cur.l0,
             hpEnd = g.hp,
             shards = cur.shards, dashes = cur.dashes, theme = cur.theme, done = done }
+        local z = g.run.grazes or {}                           -- (close calls: game.lua Game.grazed, W56)
+        row.grazes, row.grazesPaid, row.grazeMeat = (z.n or 0) - cur.z0, (z.paid or 0) - cur.zp0, (z.meat or 0) - cur.zm0
         if cur.kind == "boss" then
             out.boss = row
             out.boss.reached, out.boss.won = true, done
@@ -417,6 +420,7 @@ function B.run(creature, seed, skillName, threat)
     out.kills, out.cleared = g.run.kills or 0, g.run.wavesCleared or 0   -- (and the Pearls the run pays at its end: the Workshop's currency)
     out.pearls = require("save").payout(g.run)
     out.stolen = g.run.stolen or 0                           -- (the Tiger's lifesteal: health.lua)
+    out.grazes, out.grazeMeat = g.run.grazes and g.run.grazes.n or 0, g.run.grazes and g.run.grazes.meat or 0   -- (W56)
     out.causes = {}                                          -- (what reached it, dodged or not: logHit's causes)
     for k, n in pairs(g.run.hits and g.run.hits.causes or {}) do out.causes[k] = n end
     out.cause = (out.result == "dead") and Game.causeCode(g.run.cause or g.lastHit) or ""
