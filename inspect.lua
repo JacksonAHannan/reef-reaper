@@ -170,9 +170,9 @@ function Inspect.card(state, id, tier, variant)
             -- (A partner that this card would take the place of goes to the
             -- tray or is sold: the two fuse only if another card makes room.)
             local with, instead = {}, nil
-            for _, p in ipairs(Fuse.partnersFor(state, id)) do
+            for _, p in ipairs(Fuse.partnersFor(state, id, variant)) do
                 local name, duo = Lang.upper(Pool.name(p.partner)), Lang.upper(Fuse.name(p.duo))
-                if p.partner == out then
+                if p.out then
                     instead = Lang.t("inspect.fuse_free_first", { card = name, duo = duo })
                 else with[#with + 1] = Lang.t("inspect.fuses_with.item", { card = name, duo = duo }) end
             end
@@ -183,8 +183,9 @@ function Inspect.card(state, id, tier, variant)
             if instead then lines[#lines + 1] = { text = instead, color = C.amber } end
         end
     end
+    -- (In a run, none for a part that can make no fusion more.)
     local makes = {}
-    for _, f in ipairs((not state or Fuse.open(state)) and fams or {}) do
+    for _, f in ipairs((not state or Fuse.possible(state, id)) and fams or {}) do
         for _, d in ipairs(Fuse.duosOf(f)) do
             makes[#makes + 1] = Lang.t("inspect.makes.item", { family = famWord(d.with), duo = Lang.upper(Fuse.name(d.duo)) })
         end

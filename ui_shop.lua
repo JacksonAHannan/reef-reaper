@@ -2356,13 +2356,13 @@ function ui.drawShop(state)
                     Lang.upper(SH.Body.name(part or "MAW")), ui.TAG_COLOR[Families.of(id)],
                     { dy = dy, dim = afford and 0 or 0.4, lift = focused and 0.6 or 0.25, sc = focused and 1.05 or 1 })
             end
-            -- A card that would pair with one grown in its part (the owner,
+            -- A card that, grown, would pair with one in its part (the owner,
             -- 2026-12-04: "some kind of indication of which parts create
             -- fusions together"): amber dashes crawl round it; in focus, a
             -- line runs from it to the card it pairs with (after the panel's
             -- shift: below), and its pane names both and the duo.
-            local partners = (not carried) and require("fuse").partnersFor(state, id) or {}
-            if #partners > 0 then
+            local pair = (not carried) and require("fuse").mark(state, id, v)
+            if pair then
                 ui.tip("fusion")
                 local x0, y0, x1, y1 = el.x - 5, el.y + dy - 5, el.x + el.w + 5, el.y + dy + el.h + 5
                 local crawl = fx.tellCrawl(now(), 1)
@@ -2371,7 +2371,7 @@ function ui.drawShop(state)
                 fx.tellLine(x1, y0, x1, y1, 3, 2, crawl)
                 fx.tellLine(x1, y1, x0, y1, 3, 2, crawl)
                 fx.tellLine(x0, y1, x0, y0, 3, 2, crawl)
-                if focused then u.fuseLink = { x = el.x + el.w / 2 + slide, y = el.y + dy + el.h / 2, partner = partners[1].partner } end
+                if focused then u.fuseLink = { x = el.x + el.w / 2 + slide, y = el.y + dy + el.h / 2, partner = pair.partner } end
             end
             -- Its price.
             local ty = el.y + el.h + 6 + math.max(0, dy)

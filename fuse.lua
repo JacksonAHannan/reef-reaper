@@ -131,18 +131,39 @@ end
 -- A pair's progress: the tiers of its two cards (for the part's label).
 function Fuse.tiers(state, f) return tierOf(state, f.a), tierOf(state, f.b) end
 
--- The grown cards a card id (not grown) would pair with in its part, and
--- the duo each makes: { { partner, duo } }. None when the part has fused.
-function Fuse.partnersFor(state, id)
+-- Whether card id's part can still make a fusion in this run: the run has
+-- fusions, the part is open, and none has fused there (one a part). Every
+-- word and mark about a fusion to come asks this.
+function Fuse.possible(state, id)
     local Body = require("body")
     local slot = Body.slot(id)
+    if not slot or not Fuse.open(state) or not Body.isOpen(state, slot) then return false end
+    return not (state.fusions and state.fusions[slot])
+end
+
+-- The grown cards a card id (not grown) would pair with in its part, and
+-- the duo each makes: { { partner, duo, out } }. out: growing id (with
+-- variant) would take that partner off the full part (body.lua), so the two
+-- pair only if another card makes room first.
+function Fuse.partnersFor(state, id, variant)
+    local Body = require("body")
     local out = {}
-    if not slot or (state.fusions and state.fusions[slot]) or not Fuse.open(state) then return out end
-    for _, other in ipairs(grownIn(state, slot)) do
+    if not Fuse.possible(state, id) then return out end
+    local leaves = Body.replaces(state, id, variant)
+    for _, other in ipairs(grownIn(state, Body.slot(id))) do
         local d = (other ~= id) and Fuse.duoOfCards(id, other)
-        if d then out[#out + 1] = { partner = other, duo = d } end
+        if d then out[#out + 1] = { partner = other, duo = d, out = other == leaves } end
     end
     return out
+end
+
+-- The pair growing card id would make, or nil: the shop's amber dashes (the
+-- owner, 2026-12-07: they showed where a full part gave up the very partner).
+function Fuse.mark(state, id, variant)
+    for _, p in ipairs(Fuse.partnersFor(state, id, variant)) do
+        if not p.out then return p end
+    end
+    return nil
 end
 
 -- The duos a family makes, and with which family: { { duo, with } }.

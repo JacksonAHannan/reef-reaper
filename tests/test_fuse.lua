@@ -40,7 +40,82 @@ local function fish(g, cx, cy, hp)
     return a
 end
 
+-- A card of part slot, none of the skipped ids, that fits(id).
+local function member(slot, fits, skip)
+    for _, id in ipairs(Body.MEMBERS[slot]) do
+        local no = false
+        for _, s in ipairs(skip or {}) do no = no or s == id end
+        if not no and fits(id) then return id end
+    end
+    return nil
+end
+
+-- Whether any line of card id's inspect speaks of a fusion to come.
+local function speaks(g, id)
+    for _, l in ipairs(require("inspect").card(g, id, 1).lines) do
+        if l.text:find("FUSE", 1, true) then return l.text end
+    end
+    return nil
+end
+
 return {
+    -- (The owner, 2026-12-07: "Parts in the shop still indicate fusion even
+    -- when there aren't available slots or when a fusion has already happened
+    -- and isn't possible.")
+    ["an offer whose partner has a place beside it is marked, and buying it pairs them"] = function(t)
+        local g = grown({ "venom_glands" })
+        local p = Fuse.mark(g, "caustic_spit")
+        t.ok(p and p.partner == "venom_glands" and p.duo == "caustic_rot", "marked")
+        g.mode, g.purse = "shop", 1e6
+        g.shop = { offers = { "caustic_spit" }, variants = {}, tiers = { 3 }, gifts = {}, rerolls = 0 }
+        while Pool.tier(g, "venom_glands") < 3 do Pool.upgrade(g, "venom_glands") end
+        t.ok(Fuse.mark(g, "caustic_spit"), "at III + III too: it fuses as it is bought")
+        t.ok(require("shop").buy(g, 1))
+        t.ok(Fuse.has(g, "caustic_rot"), "and it does")
+    end,
+
+    ["no mark once the part has fused: its cards are spoken for, and it makes no other"] = function(t)
+        local g = fused({ "venom_glands", "caustic_spit" })
+        local third = member("MAW", function(id)
+            return Fuse.duoOfCards(id, "venom_glands") or Fuse.duoOfCards(id, "caustic_spit")
+        end, { "venom_glands", "caustic_spit" })
+        t.ok(third, "a card that would pair with one of the fused two")
+        t.eq(Fuse.mark(g, third), nil)
+        t.eq(Fuse.mark(g, third, "negative"), nil, "nor an Abyssal one")
+        t.eq(#Fuse.partnersFor(g, third), 0)
+        t.eq(speaks(g, third), nil, "and none of its lines says it fuses")
+        Pool.remove(g, "caustic_spit"); Game.applyUpgrades(g)
+        t.ok(speaks(g, third), "the fusion broken, it can again")
+    end,
+
+    ["no mark where a full part would give up the partner for the offer"] = function(t)
+        local other = member("MAW", function(id) return not Fuse.duoOfCards(id, "caustic_spit") end,
+            { "venom_glands", "caustic_spit", "twin_cannons" })
+        t.ok(other, "a Maw card that doesn't pair with it")
+        local g = grown({ "venom_glands", other })
+        g.run.picks = { "venom_glands", other }                   -- (both at I: the earlier makes room)
+        t.eq(Body.replaces(g, "caustic_spit"), "venom_glands")
+        t.eq(Fuse.mark(g, "caustic_spit"), nil, "buying it takes the partner off")
+        t.ok(Fuse.mark(g, "caustic_spit", "negative"), "an Abyssal one takes no place: it stays")
+        t.ok(speaks(g, "caustic_spit"):find("FREE ANOTHER PLACE FIRST", 1, true), "its pane says how")
+        Pool.upgrade(g, "venom_glands")
+        t.ok(Fuse.mark(g, "caustic_spit"), "full, but the other card makes room: marked")
+    end,
+
+    ["no mark for a part not yet open"] = function(t)
+        local a, b
+        for _, x in ipairs(Body.MEMBERS.HIDE) do
+            local y = not a and member("HIDE", function(id) return Fuse.duoOfCards(x, id) end, { x })
+            if y then a, b = x, y end
+        end
+        t.ok(a, "two Hide cards that pair")
+        local g = grown({ a })
+        g.run.bosses = 0
+        t.eq(Fuse.mark(g, b), nil)
+        g.run.bosses = 1
+        t.ok(Fuse.mark(g, b), "open: marked")
+    end,
+
     ["seven duos, a ring: each family in two"] = function(t)
         local count = {}
         for _, id in ipairs(Fuse.ORDER) do
@@ -181,6 +256,7 @@ return {
         t.eq(Fuse.ofCard(g, "venom_glands"), nil)
         t.eq(#Fuse.ready(g), 0)
         t.eq(#Fuse.partnersFor(g, "venom_glands"), 0)
+        t.eq(Fuse.mark(g, "numbing_spit"), nil, "and the shop marks nothing")
         for _, l in ipairs(require("inspect").card(g, "venom_glands", 3).lines) do
             t.ok(not l.text:find("CAUSTIC ROT", 1, true) and not l.text:find("FUSE", 1, true), l.text)
         end
