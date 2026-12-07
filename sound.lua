@@ -358,7 +358,8 @@ end
 -- Play an effect, optionally pitched (the slurp ladder, the chain climb),
 -- optionally panned (-1 left .. 1 right: a mono effect placed beside the
 -- listener).
-function Sound.play(name, pitch, pan)
+-- vol: a share of the effect's level (default whole; a graze's glint is a quarter).
+function Sound.play(name, pitch, pan, vol)
     if Sound.muted or not pools then return end
     local pool = pools[name]
     if not pool then return end
@@ -372,7 +373,7 @@ function Sound.play(name, pitch, pan)
     pool.nextVoice = pool.nextVoice % #pool.voices + 1
     local jitter = SFX_PITCH_JITTER[name] or 0
     src:stop()
-    src:setVolume((pool.base or 1) * Sound.volumes.sfx)
+    src:setVolume((pool.base or 1) * Sound.volumes.sfx * (vol or 1))
     src:setPitch((pitch or 1) * (1 + (love.math.random() * 2 - 1) * jitter))
     pcall(src.setRelative, src, true)
     pcall(src.setPosition, src, math.max(-1, math.min(1, pan or 0)) * 0.85, 0, 0)

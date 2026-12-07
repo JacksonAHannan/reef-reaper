@@ -632,6 +632,7 @@ local function resetPlayer(p)
   p.dashDist = 0         -- px the current dash covers
   p.dashGhosts = 0       -- afterimage events sent for the current dash
   p.recover = 0          -- seconds of post-dash slowdown left
+  p.swimSpeed = 0        -- px/s it truly swam last tick (a graze pays only while it swims)
   p.lastDirX, p.lastDirY = 0, -1   -- a dash with no input goes this way
   p.bank = 0             -- horizontal movement in [-1, 1], for banking art
   p.dashEnded = nil
@@ -2202,6 +2203,68 @@ function Game.swallowedTick(state, dt, input)
   end
 end
 
+-- CLOSE CALLS PAY (clarity.lua Clarity.GRAZE; W56, the owner, 2026-12-07:
+-- "We should be rewarding skill and swim speed more"): the near miss's other
+-- half beside the close dodge (below), for the shots the creature swims past.
+-- Each tick, every enemy shot is measured against the hurt box: one that
+-- comes within the graze band (Clarity.grazePad) is marked, spoilt for good
+-- if the creature is untouchable then, and seen to swim by if it swims; once
+-- it leaves the band it has grazed (each shot once). One that touches the box
+-- never grazes (a hit is a hit; one met while untouchable is a pass).
+function Game.grazePass(state, hurt)
+  local p, G = state.player, Clarity.GRAZE
+  local untouchable = p.invulnerable > 0 or p.dashSafe > 0 or p.dashTimer > 0
+  local swimming = (p.swimSpeed or 0) >= G.MIN_SWIM * state.stats.moveSpeed
+  local pad = Clarity.grazePad(state)
+  for _, b in ipairs(state.bullets) do
+    if b.owner == "alien" and not b.grazed then
+      local d = Clarity.gap(b, hurt)
+      if d <= 0 then
+        b.grazed = true
+      elseif d <= pad then
+        b.grazeNear = true
+        if untouchable then b.grazeSpoilt = true elseif swimming then b.grazeSwim = true end
+      elseif b.grazeNear then
+        b.grazed = true
+        if b.grazeSwim and not b.grazeSpoilt then Game.grazed(state, b, hurt) end
+      end
+    end
+  end
+end
+
+-- A graze (Game.grazePass): counted in the run's log and the wave's pace
+-- record (logHit's "graze"), and paid, at most once each GRAZE.GAP s and
+-- GRAZE.CAP times a wave: GRAZE.DASH of a dash back (quietly: the graze's
+-- own cue is its event) and GRAZE.MEAT meat. Returns whether it paid. The
+-- run keeps the tally (run.grazes: n, paid, meat; and the wave's: wave,
+-- wavePaid, at, the run's time of the last paid; a finite number, which
+-- run.sav keeps).
+function Game.grazed(state, b, hurt)
+  local R = state.run
+  local Z = R.grazes
+  if not Z then
+    Z = { n = 0, paid = 0, meat = 0, wave = state.wave, wavePaid = 0, at = -1e9 }
+    R.grazes = Z
+  end
+  if Z.wave ~= state.wave then Z.wave, Z.wavePaid = state.wave, 0 end
+  Z.n = Z.n + 1
+  logHit(state, "graze")
+  local now = R.time or 0
+  local paid = Z.wavePaid < Clarity.GRAZE.CAP and now - Z.at >= Clarity.GRAZE.GAP - 1e-9
+  local x, y = playerCenter(state)
+  if paid then
+    Z.wavePaid, Z.at, Z.paid = Z.wavePaid + 1, now, Z.paid + 1
+    CardFx.refundDash(state, Clarity.GRAZE.DASH, x, y, true)
+    state.dashCooldown = Game.nextDashRegen(state)
+    Z.meat = Z.meat + gainMeat(state, Clarity.GRAZE.MEAT)
+  end
+  -- (At the edge of the box nearest the shot, as it went by.)
+  local bx, by = b.x + b.w / 2, b.y + b.h / 2
+  emit(state, "graze", clamp(bx, hurt.x, hurt.x + hurt.w), clamp(by, hurt.y, hurt.y + hurt.h),
+    { paid = paid, fromX = bx, fromY = by })
+  return paid
+end
+
 -- A parry or a close dodge at a boss gives back BOSS.DASH_REFUND of a dash:
 -- the shared refill's wait is that share of a cooldown shorter (the
 -- Tiger's half that: cardfx.lua CardFx.refundShare).
@@ -2247,6 +2310,7 @@ end
 local function movePlayer(state, dt, input)
   local p = state.player
   local W = state.world
+  local x0, y0 = p.x, p.y
   local mx, my = normalize(input.moveX or 0, input.moveY or 0)
   if p.dashTimer > 0 then
     local u0 = 1 - p.dashTimer / DASH_TIME
@@ -2286,6 +2350,9 @@ local function movePlayer(state, dt, input)
   p.y = clamp(p.y, W.ceiling, W.zoneBottom - p.h)
   local arena = state.boss and state.boss.arena      -- (the Dread Squid's gripping arms: dreadsquid.lua)
   if arena then p.x = clamp(p.x, arena.left + 28, arena.right - 28 - p.w) end
+  -- How fast it truly swam (px/s; a wall held against is still): a graze
+  -- pays only while it swims (Game.grazePass).
+  p.swimSpeed = (dt > 0) and math.sqrt((p.x - x0) ^ 2 + (p.y - y0) ^ 2) / dt or 0
 end
 
 -- Eat pickup i: meat is growth; a chitin shard heals (Health.SHARD_HEAL;
@@ -3403,6 +3470,7 @@ local function stepWorld(state, dt, input)
   -- dodge: it counts the strikes that would have hit. The dash's slip and the
   -- Deepshell's swallow, above, keep the base box, p.
   local hurt = Clarity.hurtBox(state)
+  if state.mode == "playing" and not state.swallowed then Game.grazePass(state, hurt) end   -- (close calls pay: W56)
 
   -- A close dodge: a dash through a rigged boss's strike as it lands opens
   -- its core (boss.lua closeDodge; the owner, 2026-12-01) and gives back

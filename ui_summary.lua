@@ -82,6 +82,7 @@ function ui.writeRunLog(state)
     line("")
     for _, l in ipairs(PaceLog.table(run)) do line(l) end
     line(PaceLog.timeLine(run))
+    line(PaceLog.grazeLine(run))                             -- (close calls pay: game.lua Game.grazed, W56)
     pcall(love.filesystem.write, "lastrun.txt", table.concat(L, "\n") .. "\n")
     local meta = { date = os.date("%Y-%m-%d %H:%M"), build = require("version"), seed = state.runSeed or "",
         creature = state.creatureId, threat = run.threat or 0, result = run.result or "quit", wave = state.wave or 0,

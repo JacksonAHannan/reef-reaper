@@ -785,13 +785,14 @@ end
 
 -- Give back frac of a dash: the regrowing charge nearest done jumps ahead
 -- (as a boss bite's half dash does: game.lua dashBite). (The Tiger's: half.)
-function CardFx.refundDash(state, frac, x, y)
+-- quiet: no "refund" event (a graze has its own cue: game.lua Game.grazed).
+function CardFx.refundDash(state, frac, x, y, quiet)
     local regen = state.dashRegen
     if not regen or #regen == 0 then return end
     frac = frac * CardFx.refundShare(state)
     -- (the charges regrow together: the shared wait is shorter for all)
     for k, left in ipairs(regen) do regen[k] = math.max(0, left - state.stats.dashCooldown * frac) end
-    api().emit(state, "refund", x, y)
+    if not quiet then api().emit(state, "refund", x, y) end
 end
 
 local function eachWithin(state, x, y, r, fn)

@@ -573,6 +573,15 @@ local function handleEvent(e)
     elseif kind == "refund" then
         Effects.spawn(x, y, 8, MINT, 120, 2)
         Sound.play("bombready", 1.5)
+    elseif kind == "graze" then                         -- a shot swum close past (game.lua Game.grazed, W56)
+        -- Paid: a few mint flecks at the creature's edge where it went by,
+        -- and the close dodge's glint, higher and at a quarter of its level.
+        -- (Unpaid, past the wave's cap, nothing: it is only counted.)
+        if e.paid then
+            Effects.spawn(x, y, 3, MINT, 70, 2)
+            Sound.play("closedodge", 1.35, fx.panX(x), 0.25)
+            ui.tip("graze")
+        end
     elseif kind == "lurecast" then
         Sound.play("dash", 1.45)                          -- the Anglerfish flicks a lure out
     elseif kind == "lurebite" then

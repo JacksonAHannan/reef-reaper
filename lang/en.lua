@@ -638,6 +638,8 @@ return {
         ["tip.chain.text"] = "Their current runs and rests by turns. Slip through while it is dim, or dash through it ({dash}).",
         ["tip.mend.title"] = "A CLEANER WRASSE",
         ["tip.mend.text"] = "It mends the wounded fish near it. Eat it first.",
+        ["tip.graze.title"] = "A CLOSE CALL",
+        ["tip.graze.text"] = "Swim close past a shot without a scratch: a little meat and some of a dash back. Dashing through does not count.",
         ["tip.shell.title"] = "A SHIELDBACK",
         ["tip.shell.text"] = "Spit glances off its shell. Bite through it with a dash ({dash}), or keep spitting till it cracks.",
         ["tip.vent.title"] = "A VENT",

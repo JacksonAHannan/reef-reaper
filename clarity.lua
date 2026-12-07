@@ -318,6 +318,31 @@ function Clarity.deltaE(c1, c2)
     return 100 * math.sqrt((L1 - L2) ^ 2 + (a1 - a2) ^ 2 + (b1 - b2) ^ 2)
 end
 
+-- CLOSE CALLS PAY (W56; the owner, 2026-12-07: "We should be rewarding
+-- skill and swim speed more"; their pick, close calls pay). A graze: an
+-- enemy shot passes within PAD world px of the hurt box (x hurtK, as the
+-- box grows) without touching it, while the creature swims (at least
+-- MIN_SWIM of its swim speed, measured as it moved) and is not untouchable
+-- (dashing, a dash's slip, the time after a hit: the dash is paid already,
+-- by Slip Skin and the close dodge). Each shot once, when it has gone by;
+-- one that touches the box, or comes close while the creature rests or is
+-- untouchable, never pays. A graze pays DASH of a dash back (the refund's
+-- owner: cardfx.lua CardFx.refundDash, quietly) and MEAT meat, at most
+-- once each GAP s and CAP times a wave (every graze is counted in the logs).
+Clarity.GRAZE = { PAD = 18, MIN_SWIM = 0.35, GAP = 0.3, CAP = 8, DASH = 0.1, MEAT = 1 }
+
+-- The graze band's width now (world px).
+function Clarity.grazePad(state)
+    return Clarity.GRAZE.PAD * Clarity.hurtK(state.world and state.world.scale)
+end
+
+-- The gap between a shot's box and the hurt box (0 when they touch).
+function Clarity.gap(b, h)
+    local dx = math.max(0, b.x - (h.x + h.w), h.x - (b.x + b.w))
+    local dy = math.max(0, b.y - (h.y + h.h), h.y - (b.y + b.h))
+    return math.sqrt(dx * dx + dy * dy)
+end
+
 -- Where the drawn sprite goes (art job 38: `creature_core`, 4x4;
 -- fx_world.lua draws it). k is world units per art
 -- pixel, Sprites.SCALE * the camera's world-per-screen-pixel, so an art pixel
