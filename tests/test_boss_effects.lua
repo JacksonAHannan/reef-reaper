@@ -305,4 +305,29 @@ return {
             t.ok(true, creature)
         end
     end,
+
+    -- The owner's pick 6: what still skips a boss says "(fish)" on the card,
+    -- once a text; what now reaches a boss says nothing.
+    ["a card's text marks what still skips a boss with (fish), and only that"] = function(t)
+        local Lang = require("lang")
+        local was = Lang.current
+        Lang.setLanguage("en")
+        local function text(id, tier) return Lang.t("card." .. id .. ".text." .. tier) end
+        for _, id in ipairs({ "numbing_spit", "sepia_spit", "death_bloom", "gutting_bite", "apex_predator",
+            "thunderclap", "wasp_crest", "thrall" }) do
+            for tier = 1, 3 do t.ok(text(id, tier):find("(fish)", 1, true), id .. " " .. tier .. " skips a boss") end
+        end
+        for _, id in ipairs({ "predators_eye", "barbed_fins", "venom_glands", "wounded_prey", "killers_eye",
+            "spore_queen", "stonefish_gaze", "far_sight" }) do
+            t.ok(not text(id, 1):find("(fish)", 1, true), id .. " reaches a boss")
+        end
+        for _, id in ipairs(Pool.ORDER) do
+            for tier = 1, Pool.MAX_TIER do
+                local s = Pool.text(id, nil, tier) or ""
+                local _, n = s:gsub("%(fish%)", "")
+                t.ok(n <= 1, id .. " " .. tier .. ": one mark at most")
+            end
+        end
+        Lang.setLanguage(was)
+    end,
 }
