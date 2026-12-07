@@ -218,12 +218,15 @@ end
 -- mechanic to learn ... instead of plain") every wave is themed, through
 -- endless, and plays on the beat (beat.lua: volleys with a tell and a gap,
 -- the special attacks in turn). A structured wave's rows that only make up
--- its numbers (Waves.parity's support rows) are of the plain bodies
--- (SUPPORT): the theme's own fish are its idea. A wave built with no theme
+-- its numbers (Waves.parity's support rows) are the plain wave's own rows,
+-- its every species (their special attacks wait their turn on the beat);
+-- SUPPORT, letters, would make them those fish only ("DVPL": the plain
+-- bodies, the theme's own fish alone its idea; measured, it left eight of
+-- the deep waves' species in none of waves 5-12). A wave built with no theme
 -- from STRUCTURED on (the lab's pace, the tests of a wave's own fish) is its
 -- table's, on the beat: the structured default.
 Waves.STRUCTURED = 5
-Waves.SUPPORT = "DVPL"
+Waves.SUPPORT = nil                                -- (or "DVPL": the support rows of these fish only)
 Waves.THEMED = { [2] = true, [3] = true }
 for n = Waves.STRUCTURED, Waves.LAST_DEFINED do Waves.THEMED[n] = true end
 Waves.THEMES = {

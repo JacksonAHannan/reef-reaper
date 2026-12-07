@@ -160,25 +160,48 @@ return {
         end
     end,
 
-    ["a structured wave's extra rows are the plain bodies: its own fish are its idea"] = function(t)
+    ["a structured wave's extra rows are the plain wave's own (or the plain bodies, by SUPPORT)"] = function(t)
         local Beat = require("beat")
-        local was = Beat.ON
+        local was, wasSupport = Beat.ON, Waves.SUPPORT
         local plainKinds = { drone = true, diver = true, plated = true, lanternfish = true }
         Beat.ON = true
         local ok, err = pcall(function()
-            for _, id in ipairs({ "pack", "ring", "columns" }) do
-                local spec = Waves.build(10, id)
-                local support = 0
-                for _, s in ipairs(spec.slots) do
-                    if s.support then
-                        support = support + 1
-                        t.ok(plainKinds[s.type], id .. ": a support fish is a plain body, not " .. s.type)
+            for _, support in ipairs({ false, true }) do
+                Waves.SUPPORT = support and "DVPL" or nil
+                for _, id in ipairs({ "pack", "ring", "columns" }) do
+                    local spec = Waves.build(10, id)
+                    local n, other = 0, 0
+                    for _, s in ipairs(spec.slots) do
+                        if s.support then
+                            n = n + 1
+                            if not plainKinds[s.type] then other = other + 1 end
+                        end
+                    end
+                    t.ok(n > 0, id .. " made up with support rows")
+                    if support then
+                        t.eq(other, 0, id .. ": SUPPORT, plain bodies only")
+                    else
+                        t.ok(other > 0, id .. ": the plain wave's own species among them")
                     end
                 end
-                t.ok(support > 0, id .. " made up with support rows")
             end
+            -- No species of the deep plain waves lost from waves 5-12 as runs
+            -- draw them (support rows of plain bodies left eight in none).
+            Waves.SUPPORT = nil
+            local RNG = require("rng")
+            local want, seen = {}, {}
+            for n = 5, 12 do
+                for _, s in ipairs(Waves.build(n).slots) do want[s.type] = true end
+            end
+            for seed = 1, 40 do
+                local themes = Waves.drawThemes(RNG.new(seed * 17 + 3), Waves.LAST_DEFINED)
+                for n = 5, 12 do
+                    for _, s in ipairs(Waves.build(n, themes[n]).slots) do seen[s.type] = true end
+                end
+            end
+            for kind in pairs(want) do t.ok(seen[kind], kind .. " still in waves 5-12") end
         end)
-        Beat.ON = was
+        Beat.ON, Waves.SUPPORT = was, wasSupport
         if not ok then error(err, 0) end
         -- Off the beat (before wave 5), the plain wave's rows as they are.
         local spec = Waves.build(3, "ring")

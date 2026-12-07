@@ -134,14 +134,25 @@ local function topVolley(state, list, b)
     -- Its columns (by place), each a shooter: the front-most one that fires,
     -- or (Battle Lines) the row whose turn it is.
     local spec = state.spec
+    -- A Battle Lines line is its slots' line; the rows that only make up its
+    -- numbers (Waves.parity's support, no line) fire together as line 0, last.
     local cols, keys, rows = {}, {}, {}
+    local function lineOf(s) return spec.volleyRows and (s.line or 0) or s.row end
     for _, a in ipairs(list) do
-        if a.slot.zone == "top" and shoots(a) then rows[a.slot.line or a.slot.row] = true end
+        if a.slot.zone == "top" and shoots(a) then
+            local r = lineOf(a.slot)
+            rows[r] = rows[r] or {}
+            rows[r][colKey(a.slot)] = true
+        end
     end
     local row
     if spec.volleyRows then
         local order = {}
-        for r in pairs(rows) do order[#order + 1] = r end
+        for r, ks in pairs(rows) do
+            local n = 0
+            for _ in pairs(ks) do n = n + 1 end
+            if n >= Beat.MIN then order[#order + 1] = r end            -- (a line too thin to fire is passed over)
+        end
         table.sort(order, function(x, y) return x > y end)            -- (the front row first)
         if #order == 0 then return nil end
         b.row = ((b.row or 0) % #order) + 1
@@ -149,7 +160,7 @@ local function topVolley(state, list, b)
     end
     for _, a in ipairs(list) do
         local s = a.slot
-        if s.zone == "top" and shoots(a) and (not row or (s.line or s.row) == row) then
+        if s.zone == "top" and shoots(a) and (not row or lineOf(s) == row) then
             local k = colKey(s)
             if not cols[k] or s.y0 > cols[k].slot.y0 then
                 if not cols[k] then keys[#keys + 1] = k end
