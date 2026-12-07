@@ -3,7 +3,8 @@ local Stats = require("stats")
 return {
     ["original stats keep their old values"] = function(t)
         local b = Stats.BASE
-        t.eq(b.moveSpeed, 340)
+        t.near(b.moveSpeed, 340 * 1.1, 1e-9)    -- 340 px/s until the base buff's +10% (2026-12-06)
+        t.eq(b.shieldMax, 2)                    -- one layer until the base buff (2026-12-06)
         t.eq(b.fireCooldown, 0.39)       -- slower since the spit aims itself (2026-11-30; was 0.26)
         t.eq(b.bulletSpeed, 640)
         t.eq(b.invulnTime, 1.3)
@@ -23,7 +24,7 @@ return {
         local s = Stats.derive(Stats.BASE, {})
         for k, v in pairs(Stats.BASE) do t.eq(s[k], v, k) end
         s.moveSpeed = 1
-        t.eq(Stats.BASE.moveSpeed, 340, "derive must not alias the base table")
+        t.eq(Stats.BASE.moveSpeed, 374, "derive must not alias the base table")
     end,
 
     ["adds sum before multipliers apply"] = function(t)
@@ -47,7 +48,7 @@ return {
         local mods = { { stat = "moveSpeed", add = 20, mul = 1.1 } }
         local a = Stats.derive(Stats.BASE, mods)
         local b = Stats.derive(Stats.BASE, mods)
-        t.near(a.moveSpeed, (340 + 20) * 1.1)
+        t.near(a.moveSpeed, (Stats.BASE.moveSpeed + 20) * 1.1)
         t.eq(a.moveSpeed, b.moveSpeed)
     end,
 

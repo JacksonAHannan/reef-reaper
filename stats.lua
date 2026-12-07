@@ -11,8 +11,12 @@
 local Stats = {}
 
 Stats.BASE = {
-  -- Unchanged from the original game.
-  moveSpeed    = 340,    -- px/second
+  -- Swim speed: 340 px/s until the owner's base buff (2026-12-06: "buff the
+  -- base of all the creatures a little bit"), x1.1. The chasers' and the
+  -- bosses' chase lanes are measured against it (attackers.lua CHASE,
+  -- bosskit.lua), so they swim 10% quicker too: it does not turn a chase
+  -- into an easier one.
+  moveSpeed    = 374,    -- px/second
   -- Seconds between automatic shots: 0.39 since the spit aims itself, a
   -- third fewer than the 0.26 it fired straight up at (the user, 2026-11-30:
   -- "make the rate of fire start slower").

@@ -549,6 +549,17 @@ return {
         end
     end,
 
+    -- The third part: +10% swim speed (340 -> 374 px/s), every creature.
+    ["every creature swims 10% faster at the start, before any card or Workshop"] = function(t)
+        t.near(Stats.BASE.moveSpeed, 340 * 1.1, 1e-9)
+        for _, id in ipairs(Creatures.ORDER) do
+            local g = Game.new({ seed = 1 })
+            g:setCreature(id)
+            g:keypressed("return")
+            t.near(g.stats.moveSpeed, 374, 1e-9, id .. " swim speed")
+        end
+    end,
+
     ["every creature starts a run with two chitin layers, before any card or Workshop"] = function(t)
         t.eq(Stats.BASE.shieldMax, 2)
         for _, id in ipairs(Creatures.ORDER) do
