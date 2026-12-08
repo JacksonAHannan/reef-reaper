@@ -6,7 +6,7 @@ checks them (see [tools/loc/README.md](../tools/loc/README.md)).
 
 **State (2026-12-06):** the game reads `en.lua` (the main.lua split, Part 2).
 Every data file's words have moved: cards, grafts, creatures, fish, bosses,
-champions, tides, the descent, families, milestones, achievements, tips,
+champions, elites, tides, the descent, families, milestones, achievements, tips,
 Threat, the Workshop, fusions, body parts, stat buffs, themed waves, the
 settings and the credits; the data keeps ids and numbers. The screens have
 moved too (menus, title, HUD and footers, draft, shop, body, inspect,
@@ -88,6 +88,7 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `boss.<kind>.name`, `champion.<id>.name` / `blurb` | bosses and champions | `Boss.name`, `Champions.name` … |
 | `creature.<id>.name` / `blurb` / `unlock`, `creature.<id>.<part>_note` | the creatures | `Creatures.name` … |
 | `fish.<kind>.name` / `book` | the fish and the fish book | `Game.fishName`, `Fishbook.text` |
+| `elite.<affix>.name` / `tell` / `text` | an elite fish's affix: its name, how to spot it, what it does (the Collection's ELITES tab) | `Elites.name`, `tell`, `text` |
 | `tide.<id>.name` / `danger` / `reward` / `danger_short` / `reward_short` | a tide; `…_no_banish` for a new player's reward | `Tides.name` … |
 | `descent.<id>.name` / `cost` / `gain…` | the descent's choices | `Descent.name` … |
 | `theme.<id>.name` / `blurb`, `biome.<id>.name` / `blurb` | themed waves, each depth's banner | `Waves.themeName` … |
@@ -95,6 +96,7 @@ and `fa`, and 1, 21, 31 … in `ru`.
 | `milestone.<id>.name` / `text`, `perk.<id>.name` / `text`, `system.<id>.name` | goals and what they open | `Milestones.name` … |
 | `achievement.<id>.name` / `desc` | Steam achievements | `Achievements.name`, `desc` |
 | `tip.<id>.title` / `text` | first-time tips, `{dash}` etc. the player's buttons | `Tips.title`, `Tips.text` |
+| `tip.<id>.text.<creature>` | a tip for one creature, where the plain one is wrong about its attack | `Tips.text` |
 | `workshop.<id>.name` / `text`, `fusion.<id>.name` / `text`, `part.<id>.name` / `job` | the Workshop, fusions, body parts | `Workshop.name`, `Fuse.name`, `Body.name` … |
 | `statbuff.<key>.name` / `short` / `text` | a level's stat buffs | `StatBuffs.name` … |
 | `settings.title`, `settings.tab.<tab>`, `settings.footer` | the settings panel | `ui.settingsTabLabel` |

@@ -7,6 +7,10 @@
 -- it (the profile's seen list, as the cards: save.lua seen.fish_<type>,
 -- marked as each spawns, swarm.lua newEnemy), and a champion once fought
 -- (seen.champ_<id>). Names are the game's (game.lua Game.fishName).
+-- The elites (elites.lua) have a tab of their own beside it, by the same
+-- rule: an affix shows once a run has met it (seen.elite_<affix>, marked as
+-- a wave makes its elites, swarm.lua Swarm.makeElites). (W75, the owner
+-- 2026-12-08: their words were in the code and never shown.)
 
 local Lang = require("lang")
 
@@ -28,5 +32,6 @@ Fishbook.CHAMPIONS = { "bellwether", "tyrant", "greatcoiler" }
 -- The profile's seen key for a fish type or a champion id.
 function Fishbook.key(kind) return "fish_" .. kind end
 function Fishbook.champKey(id) return "champ_" .. id end
+function Fishbook.eliteKey(affix) return "elite_" .. affix end
 
 return Fishbook

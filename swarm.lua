@@ -496,6 +496,10 @@ function Swarm.makeElites(state)
   for _ = 1, math.min(n, #pool) do
     local a = table.remove(pool, math.floor(rng:random() * #pool) + 1)
     Elites.apply(a, Elites.roll(rng, a.type))
+    if state.run and state.mode ~= "title" then          -- (met: the Collection's ELITES tab, fishbook.lua)
+      state.run.seen = state.run.seen or {}
+      state.run.seen["elite_" .. a.elite] = true
+    end
   end
 end
 

@@ -1,5 +1,5 @@
--- Reef Reaper -- the Collection: every creature, card, family, milestone and
--- fish, and the records, in tabs; its grid, its focused card, its keys and
+-- Reef Reaper -- the Collection: every creature, card, family, milestone,
+-- fish and elite, and the records, in tabs; its grid, its focused card, its keys and
 -- mouse. Split from main.lua (2026-12-05); its functions fill app.ui.
 
 local Sound = require("sound")
@@ -31,7 +31,7 @@ local drawItemIcon, drawPanel = Kit.drawItemIcon, Kit.drawPanel
 -- focused one's card. Locked creatures show as silhouettes with how to earn
 -- them.
 -- (Ids: each tab's words, "collection.tab.<id>".)
-ui.COLLECTION_TABS = { "creatures", "items", "families", "milestones", "fish", "records" }
+ui.COLLECTION_TABS = { "creatures", "items", "families", "milestones", "fish", "elites", "records" }
 ui.collection = { open = false, tab = 1, index = 1, scroll = 0, variant = 1 }
 -- The items tab shows each item's card (the user, 2026-11-29: "The cards
 -- should also be part of the collection"), in the variant chosen here.
@@ -120,15 +120,47 @@ function ui.fishIcon(kind, cx, cy, a, unseen, champ)
     app.sprites.tint = nil
 end
 
+-- An elite's picture: a drone wearing the affix as the swarm draws it (its
+-- ring, its crust and its tell, fx_enemies.lua), so the book shows what to
+-- look for; unmet, a dark drone.
+function ui.eliteIcon(affix, cx, cy, a, unseen)
+    local T = Game.ENEMY_TYPES.drone
+    if unseen then ui.fishIcon("drone", cx, cy, a, true); return end
+    local f = { type = "drone", elite = affix, state = "formation", form = 1, w = T.w, h = T.h,
+        cx = cx, cy = cy, vx = 0, vy = 0 }
+    fx.drawEliteRing(f, now())
+    if affix == "armoured" then fx.drawEliteCrust(f, now()) end
+    local name, anim, frame, px, py, flip, rot = fx.enemyPose(f, now())
+    if name then app.sprites:draw(name, anim, frame, px, py, flip, 1, rot) end
+    fx.drawEliteTell(f, now())
+end
+
 function ui.collectionItems(tab)
     local out = {}
+    local function met(key)
+        return Save.hasSeen(ui.profile, key) or (app.game and app.game.run and app.game.run.seen and app.game.run.seen[key]) or false
+    end
+    if ui.COLLECTION_TABS[tab] == "elites" then
+        -- Each affix met: its tell, then what it does; the rest "?".
+        local Fishbook, Elites = require("fishbook"), require("elites")
+        local n = 0
+        for _, id in ipairs(Elites.ORDER) do if met(Fishbook.eliteKey(id)) then n = n + 1 end end
+        local note = Lang.t("collection.elite.met", { n = n, total = #Elites.ORDER })
+        for _, id in ipairs(Elites.ORDER) do
+            local seen = met(Fishbook.eliteKey(id))
+            out[#out + 1] = { name = seen and Elites.name(id) or "???",
+                text = seen and Lang.t("collection.elite.text", { tell = Elites.tell(id), text = Elites.text(id) })
+                    or Lang.t("collection.elite.unmet"),
+                note = note, locked = not seen,
+                side = Lang.t("collection.elite.side", { k = Elites.MEAT }),
+                icon = function(cx, cy, a) ui.eliteIcon(id, cx, cy, a, not seen) end }
+        end
+        return out
+    end
     if tab == 5 then
         -- The fish book (fishbook.lua): each fish met, what it does and the
         -- answer; the rest "?" (met: save.lua seen.fish_<type>).
         local Fishbook = require("fishbook")
-        local function met(key)
-            return Save.hasSeen(ui.profile, key) or (app.game and app.game.run and app.game.run.seen and app.game.run.seen[key]) or false
-        end
         local n, total = 0, #Fishbook.ORDER + #Fishbook.CHAMPIONS
         for _, kind in ipairs(Fishbook.ORDER) do if met(Fishbook.key(kind)) then n = n + 1 end end
         for _, id in ipairs(Fishbook.CHAMPIONS) do if met(Fishbook.champKey(id)) then n = n + 1 end end
@@ -341,6 +373,25 @@ function ui.collectionItems(tab)
                     Say.printf("+", cx - 10, cy - Say.height(fonts.small) / 2, 20, "center")
                 end }
         end
+    end
+    return out
+end
+
+-- The tabs' places in a strip w wide from x, 10 px apart, as { x, width }:
+-- each as wide as its label and an even share of the room left over (seven
+-- tabs at one width squeezed MILESTONES while FISH stood half empty); when
+-- the labels do not fit, each in proportion to its label.
+ui.COLL_TAB_PAD = 12
+function ui.collTabRects(labels, x, w)
+    local n, sum = #labels, 0
+    for _, lw in ipairs(labels) do sum = sum + lw end
+    local room = w - (n - 1) * 10
+    local spare = (room - sum) / n
+    local out = {}
+    for i, lw in ipairs(labels) do
+        local tw = (spare >= 0) and (lw + spare) or (room * lw / sum)
+        out[i] = { x, tw }
+        x = x + tw + 10
     end
     return out
 end
@@ -630,19 +681,27 @@ function ui.drawCollection()
         love.graphics.setFont(fonts.mid)
         ui.heading(Lang.t(C.held and "collection.title.held" or "collection.title"), x, y + 26, w, AMBER, CORAL, 3)
         -- Tabs.
-        local tx = x + 40
-        local nTabs = #ui.collTabs()
-        local tw = (w - 80 - (nTabs - 1) * 10) / nTabs
-        -- One font for every tab: the small caps once any label is too wide
-        -- (five tabs since the milestones), as the cards' long names do.
+        -- One font for every tab: the small caps once the labels are too wide
+        -- to stand in the HUD's, as the cards' long names do.
+        local tabs = ui.collTabs()
         local tabFont = fonts.hud
-        for _, id in ipairs(ui.collTabs()) do
-            if Say.width(fonts.hud, ui.collTabLabel(id)) > tw - 10 then tabFont = fonts.small end
+        local function widths()
+            local out = {}
+            for i, id in ipairs(tabs) do out[i] = Say.width(tabFont, ui.collTabLabel(id)) end
+            return out
         end
+        local labels = widths()
+        local sum = 0
+        for _, lw in ipairs(labels) do sum = sum + lw end
+        if sum + #tabs * (10 + ui.COLL_TAB_PAD) > w - 80 then
+            tabFont = fonts.small                           -- (first: widths() reads it)
+            labels = widths()
+        end
+        local rects = ui.collTabRects(labels, x + 40, w - 80)
         C.tabRects = {}
-        for i, id in ipairs(ui.collTabs()) do
+        for i, id in ipairs(tabs) do
             local name = ui.collTabLabel(id)
-            local bx = tx + (i - 1) * (tw + 10)
+            local bx, tw = rects[i][1], rects[i][2]
             local on = C.tab == i
             ui.button(on and "focus" or "normal", bx, y + 66, tw, 36)
             local font = tabFont

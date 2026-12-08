@@ -13,24 +13,21 @@
 --   deathSpawn     { kind, n }: fish it releases on death (Parasitic)
 --   worthMul       x the meat and score it pays
 
+local Lang = require("lang")
+
 local Elites = {}
 
-Elites.AFFIXES = {
-    armoured  = { name = "ARMOURED",  tell = "barnacle crust",
-                  text = "Twice the health, and it takes half damage; a dash bite or the Jaw still kills it." },
-    frenzied  = { name = "FRENZIED",  tell = "red flicker",
-                  text = "Dives half again as fast, and twice as often." },
-    parasitic = { name = "PARASITIC", tell = "pale growths",
-                  text = "On death, three parasites crawl out and home in. One hit kills each." },
-    -- The content pass (2026-11-29; research 2.5, the rest of the ocean set).
-    venomous  = { name = "VENOMOUS",  tell = "green pulse",
-                  text = "Dies in a cloud of venom that stings a moment later: swim clear." },
-    ink       = { name = "INK",       tell = "dark stain trail",
-                  text = "Leaves ink when hit and when it dies; the ink swallows your globs." },
-    flashstep = { name = "FLASHSTEP", tell = "afterimage",
-                  text = "Hops a short way sideways every few seconds, flashing first." },
-}
+-- The affixes, in the order a roll picks from. The first three, then the
+-- content pass (2026-11-29; research 2.5, the rest of the ocean set).
 Elites.ORDER = { "armoured", "frenzied", "parasitic", "venomous", "ink", "flashstep" }
+Elites.AFFIXES = {}
+for _, id in ipairs(Elites.ORDER) do Elites.AFFIXES[id] = true end
+
+-- An affix's words (lang/en.lua "elite.<id>.*"): its name, its tell (how to
+-- spot it) and what it does. The Collection's ELITES tab shows them (W75).
+function Elites.name(id) return Lang.t("elite." .. id .. ".name") end
+function Elites.tell(id) return Lang.t("elite." .. id .. ".tell") end
+function Elites.text(id) return Lang.t("elite." .. id .. ".text") end
 
 Elites.CAP = { 0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3 }      -- elites per wave (research 2.5)
 Elites.MEAT = 2                                         -- an elite's meat and score

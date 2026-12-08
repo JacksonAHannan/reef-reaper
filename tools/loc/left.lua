@@ -16,7 +16,6 @@ return {
     ["crash.lua"] = 25,
     ["crestfx.lua"] = 7,
     ["eel.lua"] = 1,
-    ["elites.lua"] = 17,
     ["families.lua"] = 20,
     ["fuse.lua"] = 14,
     ["fx_player.lua"] = 3,
