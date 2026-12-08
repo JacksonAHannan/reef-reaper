@@ -1,9 +1,11 @@
 -- Reef Reaper -- the package check's harness (check.ps1 copies it beside the
--- game from the built .love, whose main.lua it renames gamemain.lua). It loads
--- the game as it runs and presses the developer cheat keys through the game's
--- own key handler, on the title, in a wave and in a boss fight. In a store
--- release they must change nothing; in a playtest build they must work, which
--- shows that this check sees them. Exit code 1 on any failure.
+-- game from the built .love, whose main.lua and conf.lua it renames
+-- gamemain.lua and gameconf.lua). It asks the packaged conf.lua which save
+-- folder it would use. It then loads the game as it runs and presses the
+-- developer cheat keys through the game's own key handler, on the title, in a
+-- wave and in a boss fight. In a store release they must change nothing; in a
+-- playtest build they must work, which shows that this check sees them. Exit
+-- code 1 on any failure.
 
 local release = os.getenv("REEF_CHECK_KIND") ~= "playtest"
 
@@ -100,8 +102,23 @@ local function steamLibraries(dir)
     end
 end
 
+-- The save folder the packaged conf.lua asks for, with the packaged
+-- build.lua. Only asked: this run keeps the check's own folder (conf.lua), and
+-- the player's is neither read nor written.
+local function packagedIdentity()
+    local chunk = assert(love.filesystem.load("gameconf.lua"))
+    local env = setmetatable({ love = setmetatable({}, { __index = love }) }, { __index = _G })
+    setfenv(chunk, env)()
+    local t = { window = {}, modules = {} }
+    env.love.conf(t)
+    return t.identity
+end
+
 local function run()
     if os.getenv("REEF_CHECK_KIND") == "steam" then steamLibraries(assert(os.getenv("REEF_CHECK_STEAM"))) end
+    local want = (os.getenv("REEF_CHECK_KIND") == "steam") and "reef-reaper-steam" or "reef-reaper"
+    local got = packagedIdentity()
+    check(got == want, "the packaged conf.lua's save folder is " .. want .. " (" .. tostring(got) .. ")")
     local build, version = require("build"), require("version")
     check(build.release == release, "require(\"build\").release is " .. tostring(release))
     if release then
@@ -143,8 +160,8 @@ local function run()
         check(H.ui.profile.cores == pearls + 500, "playtest: F9 pays 500 Pearls")
     end
 
-    -- A run saved with god mode on (a playtest's, in the save folder both
-    -- kinds of build share) and continued: saved here, between the wave's
+    -- A run saved with god mode on (a playtest's, in the save folder it shares
+    -- with a plain release) and continued: saved here, between the wave's
     -- start and any boss, where the game itself saves.
     g.devGod = true
     require("game").onCheckpoint(g, "wave")

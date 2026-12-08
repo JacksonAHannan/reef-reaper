@@ -6,6 +6,15 @@ $ProductName = "Reef Reaper"
 $CompanyName = "Ulysses Bloom Studios"
 $IconSizes = 16, 32, 48, 64, 256
 
+# build.lua's return line in each kind's package: stage.ps1 writes it (the
+# playtest's is the repo's own) and check.ps1 expects it. steam gives the
+# Steam build its own save folder (conf.lua).
+$BuildLines = @{
+    playtest = "return { release = false }"
+    release  = "return { release = true }"
+    steam    = "return { release = true, steam = true }"
+}
+
 # The Steam build (Package.cmd steam) adds these beside the exe, from
 # vendor\steam (ignored by git; steam.ps1 says where to get them). luasteam's
 # SHA-256 is win64_luasteam.dll's, as its GitHub release lists it; Valve's

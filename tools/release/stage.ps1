@@ -1,9 +1,10 @@
 # Reef Reaper -- the packaging's own steps, which Package.cmd calls after
 # git archive:
 #   the .love    for a store release (release or steam), build.lua's release
-#                flag set (no F1 cheats); the "#" lines (notes for maintainers)
-#                dropped from THIRD-PARTY-NOTICES.txt, and that copy also
-#                written to -Notices, to ship beside the exe;
+#                flag set (no F1 cheats), and for steam its steam flag (a save
+#                folder of its own, conf.lua); the "#" lines (notes for
+#                maintainers) dropped from THIRD-PARTY-NOTICES.txt, and that
+#                copy also written to -Notices, to ship beside the exe;
 #   playtest     only: the testers' note (PLAYTEST-README.txt, the build's
 #                version filled in) beside the exe and beside the .love;
 #   -Exe         a copy of LOVE's love.exe given the game's icon and file
@@ -121,7 +122,7 @@ try {
         $build = Read-Entry $zip "build.lua"
         $flag = "(?m)^return \{ release = false \}"
         if ([regex]::Matches($build, $flag).Count -ne 1) { throw "build.lua: no 'return { release = false }' line to set" }
-        Write-Entry $zip "build.lua" ([regex]::Replace($build, $flag, "return { release = true }"))
+        Write-Entry $zip "build.lua" ([regex]::Replace($build, $flag, $BuildLines[$Kind]))
     }
     $kept = (Read-Entry $zip "THIRD-PARTY-NOTICES.txt") -split "`r?`n" | Where-Object { -not $_.StartsWith("#") }
     $text = (($kept -join "`r`n").Trim()) + "`r`n"

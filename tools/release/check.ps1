@@ -1,7 +1,10 @@
 # Reef Reaper -- checks what Package.cmd built in dist\, and fails (exit 1) on
 # anything wrong:
-#   the .love   the kind's release flag in build.lua, the version stamped, the
+#   the .love   the kind's line in build.lua, the version stamped, the
 #               third-party notices without their maintainers' notes;
+#   the save    the packaged conf.lua, asked for its save folder: a steam
+#               build's own, reef-reaper-steam; every other's, reef-reaper
+#               (tools\release\check\main.lua);
 #   the exe     the .love appended whole; its file properties; its icon at
 #               every size, read back through Windows, pixel for pixel;
 #   the folder  and the zip: the licence and notices beside the exe; when the
@@ -52,8 +55,8 @@ $exe = Join-Path $folder "ReefReaper.exe"
 
 $zip = [System.IO.Compression.ZipFile]::OpenRead($love)
 try {
-    $flag = if ($release) { "true" } else { "false" }
-    Check ((Read-Entry $zip "build.lua") -match "(?m)^return \{ release = $flag \}") "the .love's build.lua: release = $flag"
+    $line = $BuildLines[$Kind]
+    Check ((Read-Entry $zip "build.lua") -match ("(?m)^" + [regex]::Escape($line) + "\r?$")) "the .love's build.lua: $line"
     $v = Get-BuildVersion $zip
     Check $true "the .love's version: $($v.Version), commit $($v.Commit)"
     $notices = Read-Entry $zip "THIRD-PARTY-NOTICES.txt"
@@ -177,6 +180,7 @@ $work = Join-Path ([IO.Path]::GetTempPath()) $id
 try {
     [System.IO.Compression.ZipFile]::ExtractToDirectory($love, $work)
     Move-Item -LiteralPath (Join-Path $work "main.lua") -Destination (Join-Path $work "gamemain.lua")
+    Move-Item -LiteralPath (Join-Path $work "conf.lua") -Destination (Join-Path $work "gameconf.lua")
     Copy-Item -Path (Join-Path $PSScriptRoot "check\*.lua") -Destination $work -Force
     $env:REEF_CHECK_ID = $id
     $env:REEF_CHECK_KIND = $Kind

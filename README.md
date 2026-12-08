@@ -240,7 +240,8 @@ The game keeps 44 achievements, worked out from your profile, so one you had
 already earned counts the first time you start a build that has them. They show
 nowhere in the game yet: they are there for a store release, which sends them to
 the store (`achievements.lua`, `platform.lua`). The builds here need no store and
-send nothing.
+send nothing. The Steam build keeps its own save folder, so progress made in the
+builds here doesn't carry over to it.
 
 ## Running from source
 
@@ -259,7 +260,10 @@ send nothing.
   `runtime\tools\` and checked against a pinned SHA-256, so the first build
   needs a network connection. They then check what they built
   (`tools\release\check.ps1`), running the packaged game off screen with its
-  own save folder. Playtest and release builds use the same save folder.
+  own save folder. Playtest and release builds use the same save folder,
+  `reef-reaper` (`%APPDATA%\reef-reaper` for `ReefReaper.exe`); the Steam
+  build has its own, `reef-reaper-steam` (`conf.lua`), and reads nothing of
+  the other.
   The playtest build also carries `PLAYTEST-README.txt` (beside the exe, and
   in `dist\` to hand out with the `.love`): where a tester's logs are and what
   to send. It is written from `tools\release\PLAYTEST-README.txt`.

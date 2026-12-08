@@ -154,7 +154,7 @@ function RunSave.load(text, Game)
     local state = root.state
     state.events = {}
     -- A playtest build's god mode (F2) is not carried into a store release,
-    -- which has no cheats and reads the same save folder (build.lua).
+    -- which has no cheats; a plain one reads the same save folder (conf.lua).
     if require("build").release then state.devGod = nil end
     setmetatable(state, { __index = Game })
     return state, root.kind, root.build

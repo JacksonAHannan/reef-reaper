@@ -37,8 +37,19 @@ local function fitWindow()
     return ok and res or nil
 end
 
+-- The save folder. The Steam build has its own (2026-12-07, the owner's pick):
+-- playtest and release builds share "reef-reaper", where a tester's F1 cheats
+-- may have changed the profile, and Steam would be sent those achievements on
+-- its first launch. Nothing is carried over. build.lua says which build this
+-- is; LOVE reads it from the fused exe or the .love, as it does this file.
+local function saveIdentity()
+    local ok, build = pcall(require, "build")
+    if ok and type(build) == "table" and build.steam then return "reef-reaper-steam" end
+    return "reef-reaper"
+end
+
 function love.conf(t)
-    t.identity = "reef-reaper"
+    t.identity = saveIdentity()
     t.version = "11.5"
     t.console = false
 

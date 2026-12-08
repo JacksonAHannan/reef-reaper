@@ -1,7 +1,8 @@
 -- The build's kind and version (build.lua, version.lua; 2026-12-05, the
--- owner: "no F1 cheats in the release build") and the notices that ship. The
--- cheat keys of a built package are checked by tools/release/check.ps1, as
--- are the Steam build's libraries and the playtest build's note.
+-- owner: "no F1 cheats in the release build"), its save folder (conf.lua) and
+-- the notices that ship. The cheat keys and save folder of a built package are
+-- checked by tools/release/check.ps1, as are the Steam build's libraries and
+-- the playtest build's note.
 local Game = require("game")
 local RunSave = require("runsave")
 
@@ -27,6 +28,30 @@ local function asRelease(fn)
 end
 
 local SEMVER = "%d+%.%d+%.%d+"
+
+-- The save folder conf.lua asks for when require("build") gives build (nil:
+-- there is no build.lua). Its window fitting is left out (no jit here).
+local function identityOf(build)
+    local env = setmetatable({ love = {}, require = function(name)
+        if name == "build" and build ~= nil then return build end
+        error("module '" .. name .. "' not found")
+    end }, { __index = _G })
+    local chunk = assert(loadstring(read("conf.lua"), "=conf.lua"))
+    setfenv(chunk, env)()
+    local conf = { window = {}, modules = {} }
+    env.love.conf(conf)
+    return conf.identity
+end
+
+-- build.lua as each kind's package carries it (tools/release/common.ps1).
+local function packagedBuilds()
+    local block = read("tools/release/common.ps1"):match("%$BuildLines = @{(.-)\r?\n}")
+    local builds = {}
+    for kind, line in (block or ""):gmatch('(%w+)%s*=%s*"([^"]+)"') do
+        builds[kind] = assert(loadstring(line))()
+    end
+    return builds
+end
 
 return {
     ["the repo is never a release build: only the release packaging sets it"] = function(t)
@@ -152,6 +177,34 @@ return {
         t.ok(read("tools/release/stage.ps1"):find('if ($Kind -ne "playtest")', 1, true), "the release flag")
     end,
 
+    ["the Steam build has a save folder of its own; every other build keeps reef-reaper"] = function(t)
+        local builds = packagedBuilds()
+        t.eq(builds.playtest.release, false, "playtest: the cheats")
+        t.eq(builds.release.release, true, "release")
+        t.eq(builds.steam.release, true, "steam is a release")
+        t.eq(identityOf(builds.steam), "reef-reaper-steam", "steam")
+        t.eq(identityOf(builds.release), "reef-reaper", "release")
+        t.eq(identityOf(builds.playtest), "reef-reaper", "playtest")
+        t.eq(identityOf(require("build")), "reef-reaper", "run from the repo")
+    end,
+
+    ["with no build.lua, or an unreadable one, the save folder is reef-reaper"] = function(t)
+        t.eq(identityOf(nil), "reef-reaper", "missing")
+        t.eq(identityOf(true), "reef-reaper", "a build.lua that returns nothing")
+    end,
+
+    ["the packaging writes each kind's line, and the package check holds it to it and to its save folder"] = function(t)
+        local stage, check = read("tools/release/stage.ps1"), read("tools/release/check.ps1")
+        t.ok(stage:find("$BuildLines[$Kind]", 1, true), "stage.ps1 writes the kind's line")
+        t.ok(check:find("$line = $BuildLines[$Kind]", 1, true), "check.ps1 expects it")
+        t.ok(check:find('[regex]::Escape($line) + "\\r?$"', 1, true), "the whole line: a release's must not carry steam")
+        -- (the packaged conf.lua is asked, so it must be kept beside the harness)
+        t.ok(check:find('-Destination (Join-Path $work "gameconf.lua")', 1, true), "kept as gameconf.lua")
+        local harness = read("tools/release/check/main.lua")
+        t.ok(harness:find('love.filesystem.load("gameconf.lua")', 1, true), "and asked")
+        t.ok(harness:find('== "steam") and "reef-reaper-steam" or "reef-reaper"', 1, true), "for the kind's folder")
+    end,
+
     ["the testers' note is the playtest build's, and says where the logs are"] = function(t)
         local note = read("tools/release/PLAYTEST-README.txt")
         local PaceLog = require("pacelog")
@@ -162,7 +215,7 @@ return {
             "the person who gave you this build", "Ulysses Bloom Studios" }) do
             t.ok(note:find(words, 1, true), words)
         end
-        t.ok(read("conf.lua"):find('t.identity = "reef-reaper"', 1, true), "the save folder's name")
+        t.eq(identityOf(packagedBuilds().playtest), "reef-reaper", "the save folder's name")
         local stage = read("tools/release/stage.ps1")
         local only = stage:find('if ($Kind -eq "playtest") {', 1, true)
         t.ok(only and stage:find("$TesterNote", only, true), "written for the playtest kind")
