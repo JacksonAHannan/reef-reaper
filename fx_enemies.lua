@@ -1495,7 +1495,9 @@ end
 -- mouth brightening; an eruption a column of scalding water, amber and
 -- ivory, its edges wavering, to the top of the water.
 -- The Whale Fall's carcass (attackers.lua Attackers.WHALE; art job 29):
--- its pivot on the seabed, its mats' light additive; bitten once a bite.
+-- its whole frame on the seabed as seen (fx.floorY): its mound and mats lie
+-- under its pivot, which on the seabed line would leave them behind the
+-- control bar. Its mats' light additive; bitten once a bite.
 function fx.drawCarcass(state, t)
     local c = state.carcass
     if not (app.sprites and app.sprites:has("whale_fall", "idle")) then return end
@@ -1504,10 +1506,12 @@ function fx.drawCarcass(state, t)
         anim, ft = "bitten", t - fx.carcassBite
     end
     local f = app.sprites:frameAt("whale_fall", anim, ft)
-    app.sprites:draw("whale_fall", anim, f, c.x, c.y, c.flip, 1, 0)
+    local e = app.sprites.entities.whale_fall
+    local y = fx.floorY(state.world) - (e.h - e.ay) * Sprites.SCALE
+    app.sprites:draw("whale_fall", anim, f, c.x, y, c.flip, 1, 0)
     if app.sprites:has("whale_fall", anim .. "_glow") then
         love.graphics.setBlendMode("add")
-        app.sprites:draw("whale_fall", anim .. "_glow", f, c.x, c.y, c.flip, 0.9 * fx.light.glow, 0)
+        app.sprites:draw("whale_fall", anim .. "_glow", f, c.x, y, c.flip, 0.9 * fx.light.glow, 0)
         love.graphics.setBlendMode("alpha")
     end
 end

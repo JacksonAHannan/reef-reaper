@@ -874,8 +874,9 @@ with the music. Bosses go further.
      small at 1x; the shared design with job 31's picture is by eye only.
      Ticked when the theme uses it and the owner has seen it in play.
    - Used (2026-12-05): the Whale Fall theme draws it (main.lua
-     fx.drawCarcass), its pivot on the control bar's top at the middle of
-     the seabed, `bitten` once a bite, mirrored at random. At depth 3's
+     fx.drawCarcass), its frame's foot on the control bar's top at the
+     middle of the seabed (W87, 2026-12-08: its pivot there hid the mound),
+     `bitten` once a bite, mirrored at random. At depth 3's
      zoom it reads small and dark: the owner's playtest will say whether
      it wants a larger master.
 

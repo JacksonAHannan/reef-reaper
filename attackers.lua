@@ -109,7 +109,8 @@ Attackers.VENT = { RUMBLE = 1.2, ERUPT = 1.1, WIDTH = 46, SCALD = 0.35 }
 -- the biomes and the Whale Fall): a carcass in the middle of the seabed, W
 -- wide and TOP high above it (the art's 90 px and the 33 over its pivot, at
 -- 3x), resting FLOOR x the world's scale above the world's bottom (on the
--- control bar, main.lua FOOT_H, so it is seen whole). Every spec.whalefall.every s a small fish in its place (FEED_TYPES)
+-- control bar, main.lua FOOT_H; the art is drawn its mound higher,
+-- fx.drawCarcass, so it is seen whole). Every spec.whalefall.every s a small fish in its place (FEED_TYPES)
 -- swims down at SPEED to feed on its top for spec.whalefall.feed s, up to
 -- FEEDERS at once, worth MEAT x its meat from the moment it feeds, then
 -- swims home. A dash taken low over it (the creature's underside within
