@@ -361,9 +361,12 @@ local function playRun(creature, seed, threat, mortal, opts)
         elseif m == "shop" and opts.shop and opts.shop(g, r) then
             break                                       -- (the caller has what it came for)
         elseif m == "shop" then
-            -- The shop (shop.lua): buy what it can afford (the build bot its
-            -- best fit first), sometimes upgrade a card, then leave.
+            -- The shop (shop.lua): mend broken chitin when it can afford it
+            -- (W73; BOT_MEND=0 turns it off, as the bot was before), buy
+            -- what it can afford (the build bot its best fit first),
+            -- sometimes upgrade a card, then leave.
             local Shop = Game.Shop
+            if os.getenv("BOT_MEND") ~= "0" and g:shopMend() then r.mends = (r.mends or 0) + 1 end
             for _ = 1, 4 do
                 local s = g.shop
                 local afford = {}
