@@ -150,7 +150,7 @@ with the music. Bosses go further.
      tests/test_form_poses.lua checks all three. Previews:
      research/art6-champs/.
 
-45. [ ] **The beat's tells** (2026-12-07, readiness A10, W55; beat.lua):
+45. [x] **The beat's tells** (2026-12-07, readiness A10, W55; beat.lua):
    - `tell_volley` `pulse`: a softer lane tell for a volley than the
      sniper's coral dashes; 3x6, pivot (1, 0), its long axis pointing south
      (+y), 2 frames looping, tiled along the aim line every 12 px as
@@ -164,6 +164,15 @@ with the music. Bosses go further.
      the right wall). Code: fx_events.lua's `sweepwarn` with `e.column`
      keeps it at the column's x from the formation's top to the creature's
      floor for Swarm.COLUMNS.WARN s, until the column starts across.
+   - Done (2026-12-07, ART6): `tell_volley` (coral_light caret over two
+     coral points, stepping down a half tile on the second frame) reads
+     as a chain of small arrows where the sniper's are dashes;
+     `tell_column` a coral line with a coral_mid trail, stepping 2 px +x a
+     frame, chevron caps top and bottom. sprites.lua drawNineSlice takes an
+     optional frame (its quads cached per frame); fx_events.lua `sweepwarn`
+     with `e.column` pushes onto fx.columnWarns, which drawTelegraphs draws
+     at alpha 0.85 and drops after Swarm.COLUMNS.WARN.
+     tests/test_assets.lua requires both. Previews: research/art6-tells/.
 
 46. [ ] **Trophy art** (2026-12-07, readiness A12; **blocked until W60
    merges**, research/boss-trophies.md): 15 trophy icons and 15 card

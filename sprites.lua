@@ -446,15 +446,19 @@ local function sliceSpan(k, near, far, artSize, start, size, s)
     return artSize - far, far, start + size - far * s, far * s
 end
 
-function Sprites:drawNineSlice(name, animName, x, y, w, h, alpha)
+-- frame (optional, 1 when nil): which frame of the animation to stretch.
+function Sprites:drawNineSlice(name, animName, x, y, w, h, alpha, frame)
     local e = self.entities[name]
     local ns = e.nineSlice
     local s = Sprites.SCALE
     local L, R, T, B = ns.left, ns.right, ns.top, ns.bottom
     e.sliceQuads = e.sliceQuads or {}
-    local cache = e.sliceQuads[animName]
+    local quads = e.anims[animName].quads
+    frame = (frame and quads[frame]) and frame or 1
+    local key = (frame == 1) and animName or (animName .. "#" .. frame)
+    local cache = e.sliceQuads[key]
     if not cache then
-        local fx, fy = e.anims[animName].quads[1]:getViewport()
+        local fx, fy = quads[frame]:getViewport()
         local iw, ih = e.image:getDimensions()
         cache = {}
         for j = 1, 3 do
@@ -464,7 +468,7 @@ function Sprites:drawNineSlice(name, animName, x, y, w, h, alpha)
                 cache[#cache + 1] = love.graphics.newQuad(fx + sx, fy + sy, sw, sh, iw, ih)
             end
         end
-        e.sliceQuads[animName] = cache
+        e.sliceQuads[key] = cache
     end
     setDrawColor(self, alpha)                -- honours Sprites.tint, like every draw
     local k = 0

@@ -109,6 +109,9 @@ return {
     { name = "sniper_bolt", tier = 1, group = "projectiles" },
     { name = "harpoon_shot", tier = 1, group = "projectiles" },
     { name = "sniper_telegraph", tier = 1, group = "projectiles" },
+    -- The beat's tells (beat.lua, swarm.lua; art/QUEUE.md job 45), hand-drawn.
+    { name = "tell_volley", tier = 1, group = "projectiles" },
+    { name = "tell_column", tier = 1, group = "projectiles" },
     { name = "boss_orb", tier = 1, group = "projectiles" },
 
     { name = "muzzle_flash", tier = 1, group = "effects" },

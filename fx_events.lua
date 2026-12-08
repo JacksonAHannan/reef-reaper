@@ -514,6 +514,13 @@ local function handleEvent(e)
         shake(0.2)
     elseif kind == "sweepwarn" then
         Sound.play("entry_whoosh", 0.9, fx.panX(x))
+        -- Its wall (tell_column, art job 45), at the column's x till it
+        -- starts across (fx_enemies.lua drawTelegraphs); from the right
+        -- wall, flipped.
+        if e.column then
+            fx.columnWarns = fx.columnWarns or {}
+            fx.columnWarns[#fx.columnWarns + 1] = { x = x, t0 = now(), flip = e.zone == "right" }
+        end
     elseif kind == "pilferin" or kind == "pilfer" then
         Sound.play("enemy_dive", kind == "pilfer" and 1.6 or 1.2, fx.panX(x))
     elseif kind == "pilferescape" then

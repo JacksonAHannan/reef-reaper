@@ -8,6 +8,7 @@
 local app = require("app")
 local Game = require("game")
 local Sprites = require("sprites")
+local Swarm = require("swarm")
 local Effects = require("effects")
 local Clarity = require("clarity")
 local Sound = require("sound")
@@ -2094,6 +2095,30 @@ local function drawTelegraphs(state)
     local t = now()
     fx.laneSeen = {}                                  -- (a flank sweep's lane: once a row)
     fx.drawLobs(state)
+    -- A sweeping column's wall (tell_column, art job 45; fx_events.lua
+    -- `sweepwarn`): from the formation's top to the creature's floor for
+    -- Swarm.COLUMNS.WARN s, until the column starts across, its chevrons
+    -- the way it will cross.
+    local cw = fx.columnWarns
+    if cw and #cw > 0 then
+        local W, art = state.world, app.sprites and app.sprites:has("tell_column", "wall")
+        for i = #cw, 1, -1 do
+            local c = cw[i]
+            local age = t - c.t0
+            if age < 0 or age > Swarm.COLUMNS.WARN then
+                table.remove(cw, i)
+            elseif art and W then
+                local w = app.sprites.entities.tell_column.w * Sprites.SCALE
+                local top, bottom = W.formationTop, W.zoneBottom
+                love.graphics.push()
+                love.graphics.translate(c.x, 0)
+                if c.flip then love.graphics.scale(-1, 1) end
+                app.sprites:drawNineSlice("tell_column", "wall", -w / 2, top, w, bottom - top, 0.85,
+                    app.sprites:frameAt("tell_column", "wall", t))
+                love.graphics.pop()
+            end
+        end
+    end
     for _, a in ipairs(state.aliens or {}) do
         fx.drawNewTells(state, a, t)
         if a.charge and a.aimX then
@@ -2110,9 +2135,11 @@ local function drawTelegraphs(state)
                     local ux, uy = dx * c - dy * sn, dx * sn + dy * c
                     if app.sprites then
                         local rot = math.atan2(-ux, uy)     -- the tile's long axis points south
-                        local frame = app.sprites:frameAt("sniper_telegraph", "pulse", t)
+                        -- (A volley's line the softer tell_volley, art job 45.)
+                        local tile = (a.volley and app.sprites:has("tell_volley", "pulse")) and "tell_volley" or "sniper_telegraph"
+                        local frame = app.sprites:frameAt(tile, "pulse", t)
                         for d = 30, 1150, 12 do
-                            app.sprites:draw("sniper_telegraph", "pulse", frame, a.cx + ux * d, a.cy + uy * d, false, alpha, rot)
+                            app.sprites:draw(tile, "pulse", frame, a.cx + ux * d, a.cy + uy * d, false, alpha, rot)
                         end
                     else
                         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], alpha)

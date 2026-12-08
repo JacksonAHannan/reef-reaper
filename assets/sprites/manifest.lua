@@ -3036,6 +3036,35 @@ return {
             },
         },
     },
+    tell_volley = {
+        image = "tell_volley.png",
+        frameW = 3,
+        frameH = 6,
+        pivot = { 1, 0 },
+        anims = {
+            pulse = {
+                row = 0,
+                frames = 2,
+                durations = { 167, 167 },
+                loop = true,
+            },
+        },
+    },
+    tell_column = {
+        image = "tell_column.png",
+        frameW = 7,
+        frameH = 12,
+        pivot = { 0, 0 },
+        anims = {
+            wall = {
+                row = 0,
+                frames = 3,
+                durations = { 167, 167, 167 },
+                loop = true,
+            },
+        },
+        nineSlice = { bottom = 3, left = 0, right = 0, top = 3 },
+    },
     boss_orb = {
         image = "boss_orb.png",
         frameW = 7,
