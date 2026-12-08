@@ -59,6 +59,7 @@ local function start(creature, w, build, seed, threat, themes)
         for _ = 1, n do StatBuffs.take(g, kind, Waves.sector(w)) end
     end
     g.level = 1 + (build.levels or 0)
+    require("measure").giveTrophies(g, build)          -- (W60: build.trophies, LAB_TROPHIES)
     Game.applyUpgrades(g)
     g.run.themes, g.run.themeAlts = themes or {}, {}
     g.draft = { kind = "trophy", offers = {} }

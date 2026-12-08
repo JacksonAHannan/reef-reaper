@@ -15,6 +15,10 @@
 --   runtime\love-11.5-win64\lovec.exe bot pace [creature|all] [seeds] [floor]
 --       Invulnerable runs: seconds per fish wave and how long the swarm sat
 --       thin waiting on spawns; "floor" kills each fish on arrival.
+--   runtime\love-11.5-win64\lovec.exe bot keystones [creature|all] [seeds] [threat]
+--       Invulnerable build-bot runs to the second boss's spoils (W60: the
+--       keystone gate, pool.lua Pool.KEYSTONE_RANK): the families' ranks
+--       there, and how many family keystones a gate at rank 4 or 3 opens.
 --   runtime\love-11.5-win64\lovec.exe bot report [label ...]
 --       Reads those CSVs and writes research/balance-report.md: win rate,
 --       waves reached and run length per creature, and each item's lift
@@ -348,6 +352,8 @@ local function playRun(creature, seed, threat, mortal, opts)
             else
                 g:draftSkip()
             end
+        elseif m == "shop" and opts.shop and opts.shop(g, r) then
+            break                                       -- (the caller has what it came for)
         elseif m == "shop" then
             -- The shop (shop.lua): buy what it can afford (the build bot its
             -- best fit first), sometimes upgrade a card, then leave.
@@ -484,6 +490,49 @@ function MODES.levels(args)
         end
         print(string.format("%s: picks per run mean %.1f (min %d, max %d) over %d seeds", c, sum / seeds, lo, hi, seeds))
     end
+    return 0
+end
+
+-- The keystone gate at the second boss (W60: trophies count toward no
+-- family, where a graft did): invulnerable build-bot runs, stopped at the
+-- second boss's spoils, where the families' ranks are read. A family's
+-- keystone opens at rank Pool.KEYSTONE_RANK (4), or would at 3.
+function MODES.keystones(args)
+    local list = creatureList(args[2])
+    local seeds = tonumber(args[3] or 8)
+    local threat = tonumber(args[4] or 0)
+    local all = { runs = 0, reached = 0, any4 = 0, any3 = 0, open4 = 0, open3 = 0 }
+    for _, c in ipairs(list) do
+        local acc = { runs = 0, reached = 0, any4 = 0, any3 = 0, open4 = 0, open3 = 0 }
+        for seed = 1, seeds do
+            local seen
+            local function shop(g)
+                if not (g.shop and g.shop.spoils and (g.run.bosses or 0) == 2) then return false end
+                local open4, open3 = 0, 0
+                for fam, n in pairs(g.ranks or {}) do
+                    if n >= 4 then open4 = open4 + 1 end
+                    if n >= 3 then open3 = open3 + 1 end
+                end
+                seen = { open4 = open4, open3 = open3 }
+                return true
+            end
+            local ok, r = xpcall(function() return playRun(c, seed, threat, false, { build = true, shop = shop }) end, debug.traceback)
+            acc.runs = acc.runs + 1
+            if not ok then print("CRASH " .. c .. " seed " .. seed); print(r)
+            elseif seen then
+                acc.reached = acc.reached + 1
+                acc.open4, acc.open3 = acc.open4 + seen.open4, acc.open3 + seen.open3
+                if seen.open4 > 0 then acc.any4 = acc.any4 + 1 end
+                if seen.open3 > 0 then acc.any3 = acc.any3 + 1 end
+            end
+        end
+        print(string.format("%-12s boss 2 reached %d/%d: a family at rank 4 in %d (%.2f families a run), at rank 3 in %d (%.2f)",
+            c, acc.reached, acc.runs, acc.any4, acc.open4 / math.max(1, acc.reached), acc.any3, acc.open3 / math.max(1, acc.reached)))
+        for k, v in pairs(acc) do all[k] = all[k] + v end
+    end
+    print(string.format("all          boss 2 reached %d/%d: a family at rank 4 in %d (%.0f%%; %.2f families a run), at rank 3 in %d (%.0f%%; %.2f)",
+        all.reached, all.runs, all.any4, 100 * all.any4 / math.max(1, all.reached), all.open4 / math.max(1, all.reached),
+        all.any3, 100 * all.any3 / math.max(1, all.reached), all.open3 / math.max(1, all.reached)))
     return 0
 end
 

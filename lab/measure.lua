@@ -70,8 +70,22 @@ local function quiet(g)
     g.motherAt = nil
 end
 
+-- A build's boss trophies (W60: trophies.lua): build.trophies ({ "barb",
+-- "stomach:deep", ... }), and LAB_TROPHIES (a comma list) for every build of
+-- a step. Taken before the stats are worked out.
+function M.giveTrophies(g, build)
+    local list = {}
+    for _, id in ipairs(build and build.trophies or {}) do list[#list + 1] = id end
+    for id in tostring(os.getenv("LAB_TROPHIES") or ""):gmatch("[^,%s]+") do list[#list + 1] = id end
+    if #list == 0 then return end
+    local T = require("trophies")
+    for _, id in ipairs(list) do
+        assert(T.take(g, "trophy:" .. id), "no trophy " .. id)
+    end
+end
+
 -- A run at wave w with build: { cards = { { id, tier, variant } ... },
--- buffs = { [kind] = n } }. Cards a creature cannot use are left out.
+-- buffs = { [kind] = n }, trophies }. Cards a creature cannot use are left out.
 function M.start(creature, w, build, seed)
     local g = Game.new({ seed = seed or 7 })
     g:setCreature(creature)
@@ -88,6 +102,7 @@ function M.start(creature, w, build, seed)
     for kind, n in pairs(build.buffs or {}) do
         for _ = 1, n do StatBuffs.take(g, kind, Waves.sector(w)) end
     end
+    M.giveTrophies(g, build)
     Game.applyUpgrades(g)
     g.hp, g.chitin = g.stats.hpMax, g.stats.chitinMax
     g.aliens, g.bullets, g.pickups = {}, {}, {}

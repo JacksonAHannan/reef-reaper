@@ -34,12 +34,18 @@
 -- about 13 s whatever the boss's health, so it cannot judge that fight.
 -- A yardstick to compare the game against itself (before and after a
 -- change), not a person.
+--
+-- To the second boss (W60: the boss trophies, which come after the first):
+-- LAB_TO=2 plays on through waves 5-8 to the second boss's fall (B.TO),
+-- and LAB_TROPHY=<id> takes that trophy at its boss's pick (put first in
+-- the row when the pick did not deal it; else the row's first is taken).
 
 local B = {}
 
 B.DT = 1 / 120
 B.DECIDE = 0.1                                   -- s between decisions
 B.CAP = 1800                                     -- s of game time before a run is called stuck
+B.TO = tonumber(os.getenv("LAB_TO") or "") or 1  -- the bosses a run plays to (LAB_TO)
 B.HORIZONS = { 0.08, 0.18, 0.32, 0.5 }
 B.MARGIN = 4                                     -- px of room it wants around a threat
 -- Calibrated by outcome on the owner's own logged runs (2026-12-06, the
@@ -365,18 +371,27 @@ function B.run(creature, seed, skillName, threat)
         local z = g.run.grazes or {}                           -- (close calls: game.lua Game.grazed, W56)
         row.grazes, row.grazesPaid, row.grazeMeat = (z.n or 0) - cur.z0, (z.paid or 0) - cur.zp0, (z.meat or 0) - cur.zm0
         if cur.kind == "boss" then
-            out.boss = row
-            out.boss.reached, out.boss.won = true, done
+            local key = out.boss.reached and "boss2" or "boss"
+            out[key] = row
+            row.reached, row.won = true, done
         else
             out.waves[cur.wave] = row
         end
         cur = nil
     end
-    while t < B.CAP do
+    while t < B.CAP * B.TO do
         local m = g.mode
         if m == "victory" or m == "gameover" then break end
-        if (g.run.bosses or 0) >= 1 then break end
+        if (g.run.bosses or 0) >= B.TO then break end
         if m == "draft" then
+            local want = os.getenv("LAB_TROPHY")
+            if want and g.draft.kind == "trophy" and #g.draft.offers > 0 then
+                local card = "trophy:" .. want
+                local T = require("trophies")
+                if T.DEFS[want] and T.DEFS[want].boss == T.bossOf(g.trophyFrom) and not T.has(g, want) then
+                    g.draft.offers[1] = card
+                end
+            end
             local row = out.waves[g.wave]                      -- (the levels gained by the wave's clear, its meat pull in)
             if row and not row.levels then
                 row.levels = g.level - 1
@@ -413,9 +428,17 @@ function B.run(creature, seed, skillName, threat)
             t = t + B.DT
         end
     end
-    if cur then close(cur.kind == "boss" and (g.run.bosses or 0) >= 1 or false) end
+    if cur then close(cur.kind == "boss" and (g.run.bosses or 0) >= (out.boss.reached and 2 or 1) or false) end
     if (g.run.bosses or 0) >= 1 then out.boss.won = true end
-    out.result = ((g.run.bosses or 0) >= 1) and "won" or ((t >= B.CAP) and "stuck" or "dead")
+    if (g.run.bosses or 0) >= 2 and out.boss2 then out.boss2.won = true end
+    out.boss2 = out.boss2 or {}
+    out.result = ((g.run.bosses or 0) >= B.TO) and "won" or ((t >= B.CAP * B.TO) and "stuck" or "dead")
+    out.bosses = g.run.bosses or 0
+    out.trophies = {}                                        -- (W60: what it took, and how often each fired)
+    for _, id in ipairs(g.run.trophies or {}) do out.trophies[#out.trophies + 1] = id end
+    out.grafts = g.run.grafts and table.concat(g.run.grafts, " ") or nil   -- (a build from before W60)
+    out.procs = {}
+    for k, n in pairs(g.run.trophyProcs or {}) do out.procs[k] = n end
     out.wave, out.time, out.level = g.wave, t, g.level
     out.kills, out.cleared = g.run.kills or 0, g.run.wavesCleared or 0   -- (and the Pearls the run pays at its end: the Workshop's currency)
     out.pearls = require("save").payout(g.run)

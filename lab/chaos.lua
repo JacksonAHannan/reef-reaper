@@ -21,6 +21,10 @@
 -- dashes a second; the kills a second.
 -- Deterministic: a fixed seed per run. A yardstick to compare the game with
 -- itself before and after a change, not a person.
+-- LAB_KEEP=1 (W60, for the boss trophies that heal, soak or save): no top-up.
+-- Each wave starts whole and what it loses stays lost; a wave ends at the
+-- creature's death too (died). Added a wave: the health at its end, what was
+-- healed, and each trophy's procs.
 
 local C = {}
 
@@ -43,12 +47,18 @@ function C.wave(creature, w, build, seed, skill, threat)
         hits = 0, lost = 0, dashes = 0, ticks = 0, by = {}, freeBy = {}, shotBy = {}, arriveSum = 0 }
     local t, last, wasDash = 0, g.lastHit, false
     local kills0 = g.run.kills or 0
+    local keep = os.getenv("LAB_KEEP") ~= nil
+    local procs0 = {}
+    for k, n in pairs(g.run.trophyProcs or {}) do procs0[k] = n end
+    row.healed = 0
     local dodged0 = (g.run.hits and g.run.hits.counts["untouchable: dashing"]) or 0
     local W = g.world
-    while g.mode == "playing" and not g.boss and t < C.CAP do
+    while (g.mode == "playing" or (keep and g.mode == "rescue")) and not g.boss and t < C.CAP do
         local before = (g.hp or 0) + (g.chitin or 0)
+        local hp0 = g.hp or 0
         play()
         t = t + Bg.DT
+        if keep and (g.hp or 0) > hp0 and g.lastHit == last then row.healed = row.healed + (g.hp - hp0) end
         if g.lastHit ~= last then
             last = g.lastHit
             row.hits = row.hits + 1
@@ -57,8 +67,8 @@ function C.wave(creature, w, build, seed, skill, threat)
             local key = tostring(last and last.kind) .. ":" .. tostring(last and last.who)
             row.by[key] = (row.by[key] or 0) + lost
         end
-        g.hp, g.chitin = g.stats.hpMax, g.stats.chitinMax
-        if g.mode == "rescue" then break end
+        if not keep then g.hp, g.chitin = g.stats.hpMax, g.stats.chitinMax end
+        if g.mode == "gameover" or (g.mode == "rescue" and not keep) then row.died = keep or nil; break end
         local dashing = (p.dashTimer or 0) > 0
         if dashing and not wasDash then row.dashes = row.dashes + 1 end
         wasDash = dashing
@@ -89,6 +99,9 @@ function C.wave(creature, w, build, seed, skill, threat)
         if n > C.MANY then row.many = row.many + 1 end
         row.freeSum, row.freePeak = row.freeSum + free, math.max(row.freePeak, free)
     end
+    row.hpEnd = row.died and 0 or (g.hp or 0)
+    row.procs = {}
+    for k, n in pairs(g.run.trophyProcs or {}) do row.procs[k] = n - (procs0[k] or 0) end
     row.time, row.cleared = t, g.mode == "waveclear"
     row.kills = (g.run.kills or 0) - kills0
     row.dodged = ((g.run.hits and g.run.hits.counts["untouchable: dashing"]) or 0) - dodged0
@@ -164,6 +177,18 @@ function C.print(rows)
         return table.concat(out, ", ")
     end
     print("lost a minute, by what hit: " .. top(by, mins, 14))
+    -- (LAB_KEEP, W60: the waves played without a top-up.)
+    local died, hpEnd, healed, lost, procs = 0, {}, {}, {}, {}
+    for _, r in ipairs(rows) do
+        if r.died then died = died + 1 end
+        hpEnd[#hpEnd + 1], healed[#healed + 1], lost[#lost + 1] = r.hpEnd or 0, r.healed or 0, r.lost
+        for k, n in pairs(r.procs or {}) do procs[k] = (procs[k] or 0) + n end
+    end
+    local pl = {}
+    for k, n in pairs(procs) do pl[#pl + 1] = string.format("%s %.1f", k, n / math.max(1, #rows)) end
+    table.sort(pl)
+    print(string.format("a wave: lost %.1f, healed %.1f, health at its end %.1f, died %d of %d; trophy procs a wave: %s",
+        mean(lost), mean(healed), mean(hpEnd), died, #rows, #pl > 0 and table.concat(pl, ", ") or "none"))
     print("fish out of their places, by what they were doing (on average): " .. top(freeBy, ticks, 10))
     print("shots on screen, by what fired them (on average): " .. top(shotBy, ticks, 10))
 end

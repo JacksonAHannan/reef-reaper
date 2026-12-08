@@ -10,7 +10,8 @@
 --   lovec lab pairs <i> <n>        shard i of n of the two-card synergies
 --   lovec lab triples <i> <n>      shard i of n of the three-card synergies
 --   lovec lab time                 time one measurement
---   lovec lab probe <creature> <wave> [card:tier ...]
+--   lovec lab probe <creature> <wave> [card:tier | trophy:<id> ...]
+--   (LAB_TROPHIES=barb,stomach: those trophies in every build of a step; W60)
 --   lovec lab pace fit [procs]     fit the wave budget table (Step.pace says how)
 --   lovec lab pace [mid|bare|strong] [procs] [threat]   the waves' lengths at the table
 --                                  (at Threat 5 unless given: the table's own fish; 0 is
@@ -49,6 +50,14 @@ local function read(name)
 end
 
 local function exists(name) return read(name) ~= nil end
+
+-- A step's output name with LAB_TROPHIES in it (W60), so a run with trophies
+-- keeps the plain one: "boss" -> "boss-trophy-barb".
+local function named(base)
+    local t = os.getenv("LAB_TROPHIES")
+    if not t or t == "" then return base end
+    return base .. "-trophy-" .. t:gsub("[^%w]+", "-")
+end
 
 -- The run's model ---------------------------------------------------------------
 
@@ -341,9 +350,18 @@ end
 -- the boss's wave (none if the ladder has not run), at each depth's boss and
 -- the gulper rework; two seeds. boss.json, and a table printed.
 -- `lovec lab boss eager`: every creature dashes whenever it can (boss-eager.json).
+-- LAB_BOSSES=gulper,dread: those fights alone; LAB_CREATURE=<id>: that one;
+-- LAB_TROPHIES=<ids>: with those trophies (boss-trophy-<ids>.json; W60).
 function Step.boss(mode)
     local F = require("bossfight")
     F.EAGER = (mode == "eager")
+    if os.getenv("LAB_BOSSES") then                    -- (LAB_BOSSES=gulper,dread: those fights alone)
+        local want, keep = {}, {}
+        for id in os.getenv("LAB_BOSSES"):gmatch("[^,%s]+") do want[id] = true end
+        for _, f in ipairs(F.BOSSES) do if want[f.id] then keep[#keep + 1] = f end end
+        F.BOSSES = keep
+    end
+    if os.getenv("LAB_CREATURE") then Creatures = setmetatable({ ORDER = { os.getenv("LAB_CREATURE") } }, { __index = Creatures }) end
     local ladder = read("ladder.json")
     ladder = ladder and J.decode(ladder) or {}
     local levels = levelsByWave()
@@ -377,7 +395,7 @@ function Step.boss(mode)
         lines[#lines + 1] = line
         print(line)
     end
-    write(F.EAGER and "boss-eager.json" or "boss.json", J.encode(out))
+    write(named(F.EAGER and "boss-eager" or "boss") .. ".json", J.encode(out))
     print(table.concat(lines, "\n"))
 end
 
@@ -652,18 +670,22 @@ function Step.beginner(skill, seeds, threat)
             local r = Bg.run(c, s, skill, threat)
             runs[#runs + 1] = r
             local parts = {}
-            for w = 1, 4 do
+            for w = 1, 4 * Bg.TO do
                 local x = r.waves[w]
                 parts[#parts + 1] = x and string.format("w%d %3.0fs %2dh/%2dc", w, x.time, x.hits, x.cracks) or ("w" .. w .. "   -")
             end
             local bs = r.boss.reached and string.format("boss %3.0fs %2dh %s", r.boss.time, r.boss.hits, r.boss.won and "WON" or "lost") or "boss -"
+            if Bg.TO >= 2 then                             -- (W60: the second boss, and what the first left it)
+                bs = bs .. "  " .. (r.boss2.reached and string.format("boss2 %3.0fs %2dh %s", r.boss2.time, r.boss2.hits, r.boss2.won and "WON" or "lost") or "boss2 -")
+                    .. "  [" .. (r.grafts or table.concat(r.trophies or {}, " ")) .. "]"
+            end
             print(string.format("  %-12s seed %2d: %-5s wave %d  %s  %s  %s  %d fish, %d Pearls", c, s, r.result, r.wave,
                 table.concat(parts, "  "), bs, r.cause, r.kills or 0, r.pearls or 0))
         end
         all[c] = runs
         local function summary(label, rs)
             print(string.format("  %s:", label))
-            for w = 1, 4 do
+            for w = 1, 4 * Bg.TO do
                 local times, hits, cracks, rescues, shards, began, cleared, dashes, themes = {}, 0, 0, 0, 0, 0, 0, 0, {}
                 local lost, hpEnd, ended = 0, 0, 0
                 local grazes, gPaid, gMeat = 0, 0, 0
@@ -715,6 +737,34 @@ function Step.beginner(skill, seeds, threat)
             print(string.format("    boss 1: reached %d/%d, won %d, median fight %.0f s, hits %.1f, grazes %.1f; lifesteal healed %.1f a run", reached, #rs, won,
                 median(times), hits / math.max(1, reached), bGrazes / math.max(1, reached), stolen / #rs))
             print(string.format("    grazes a run %.1f, their meat %.1f (close calls: W56)", runGrazes / #rs, runMeat / #rs))
+            if Bg.TO >= 2 then
+                -- The second boss (W60), and waves 5-8 summed: what a run
+                -- that began wave 5 lost there, and each trophy's procs.
+                local r2, w2, t2, h2 = 0, 0, {}, 0
+                local began5, lost58, hits58, died58, procs = 0, 0, 0, 0, {}
+                for _, r in ipairs(rs) do
+                    if r.boss2.reached then
+                        r2, h2 = r2 + 1, h2 + r.boss2.hits
+                        if r.boss2.won then w2 = w2 + 1; t2[#t2 + 1] = r.boss2.time end
+                    end
+                    if r.waves[5] then
+                        began5 = began5 + 1
+                        for w = 5, 8 do
+                            local x = r.waves[w]
+                            if x then lost58, hits58 = lost58 + (x.lost or 0), hits58 + x.hits end
+                        end
+                        if r.result == "dead" and r.wave >= 5 and r.wave <= 8 and not r.boss2.reached then died58 = died58 + 1 end
+                    end
+                    for k, n in pairs(r.procs or {}) do procs[k] = (procs[k] or 0) + n end
+                end
+                print(string.format("    boss 2: reached %d/%d, won %d, median fight %.0f s, hits %.1f", r2, #rs, w2, median(t2), h2 / math.max(1, r2)))
+                print(string.format("    waves 5-8 (the %d runs that began wave 5): health lost %.1f, hits %.1f, died there %d", began5,
+                    lost58 / math.max(1, began5), hits58 / math.max(1, began5), died58))
+                local pl = {}
+                for k, n in pairs(procs) do pl[#pl + 1] = string.format("%s %.1f", k, n / math.max(1, began5)) end
+                table.sort(pl)
+                print("    trophy procs a run that began wave 5: " .. (#pl > 0 and table.concat(pl, ", ") or "none"))
+            end
             -- The Pearls the runs pay (the Workshop's currency), by the wave
             -- they end in, and what the cheapest items cost (workshop.lua:
             -- 12 Gut I, 15 Teeth, Glands or Fins I, 20-30 a signature item I).
@@ -750,7 +800,8 @@ function Step.beginner(skill, seeds, threat)
         end
         summary(c, runs)
     end
-    write("beginner-" .. skill:gsub("[^%w]", "_") .. ".json", J.encode(all))
+    local tag = (Bg.TO >= 2 and ("-to" .. Bg.TO) or "") .. (os.getenv("LAB_TROPHY") and ("-" .. os.getenv("LAB_TROPHY")) or "")
+    write("beginner-" .. skill:gsub("[^%w]", "_") .. tag .. ".json", J.encode(all))
 end
 
 -- The champions (champions.lua; W53, the owner, 2026-12-07: "rework the
@@ -871,7 +922,7 @@ function Step.champs(skill, seeds, threat)
             id, w, eaten, #champLost, lived, #champLost, median(times), mean(champLost), median({ unpack(champLost) }), mean(otherLost), mean(hits)))
       end
     end
-    write("champs-" .. tostring(skill):gsub("[^%w]", "_") .. ".json", J.encode(all))
+    write(named("champs-" .. tostring(skill):gsub("[^%w]", "_")) .. ".json", J.encode(all))
 end
 
 -- The chaos of the later waves (lab/chaos.lua; W55, the owner, 2026-12-07:
@@ -921,7 +972,7 @@ function Step.chaos(skill, seeds, threat)
         end
     end
     Ch.print(rows)
-    write("chaos-" .. tostring(skill):gsub("[^%w]", "_") .. ".json", J.encode(rows))
+    write(named("chaos-" .. tostring(skill):gsub("[^%w]", "_") .. (os.getenv("LAB_KEEP") and "-keep" or "")) .. ".json", J.encode(rows))
 end
 
 function love.load(args)
@@ -941,13 +992,18 @@ function love.load(args)
             M.WARMUP + M.T, love.timer.getTime() - t0, r.dps, r.kps))
     elseif mode == "probe" then
         local creature, w = args[2] or "spitfin", tonumber(args[3] or 4)
-        local cards = {}
+        local cards, trophies = {}, {}
         for i = 4, #args do
-            local id, tier = args[i]:match("^([%w_]+):?(%d*)$")
-            cards[#cards + 1] = { id, tonumber(tier) or 1 }
+            local tr = args[i]:match("^trophy:([%w_:]+)$")
+            if tr then
+                trophies[#trophies + 1] = tr
+            else
+                local id, tier = args[i]:match("^([%w_]+):?(%d*)$")
+                cards[#cards + 1] = { id, tonumber(tier) or 1 }
+            end
         end
         for _, kind in ipairs({ "duel", "school" }) do
-            local r = M.measure(creature, w, { cards = cards }, kind)
+            local r = M.measure(creature, w, { cards = cards, trophies = trophies }, kind)
             local src = {}
             for k, v in pairs(r.by) do src[#src + 1] = string.format("%s %.2f", k, v) end
             table.sort(src)
