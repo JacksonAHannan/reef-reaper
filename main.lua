@@ -51,6 +51,11 @@ local RESCUE_FX_SPEED = 0.2    -- effects crawl during the rescue window
 love.errorhandler = require("crash").handler(function() return app.game end)
 local acc = 0        -- fractional leftover of a fixed step
 local prevMode       -- mode observed by the driver, for accumulator resets
+-- The frame's time snapped to the display's refreshes and averaged over a
+-- few frames before the fixed step sees it (frametime.lua: the uneven 1- and
+-- 3-tick frames of "stiff", W79). The display's rate is read once a second.
+local FrameTime = require("frametime")
+local frameTime, refreshHz, refreshAt = FrameTime.new(), 0, -1
 
 -- The modules, in the order main.lua defined their parts before the split
 -- (a module's top level runs when it is required).
@@ -243,6 +248,13 @@ function love.update(dt)
     if require("platform").update(dt) then love.focus(false) end
     ui.paceScreen()
     if dt > MAX_FRAME_DT then dt = MAX_FRAME_DT end
+    local clock = love.timer.getTime()
+    if clock - refreshAt >= 1 then
+        refreshAt = clock
+        local _, _, flags = love.window.getMode()
+        refreshHz = (love.window.getVSync() ~= 0 and flags and flags.refreshrate) or 0
+    end
+    dt = FrameTime.step(frameTime, dt, refreshHz)
     if app.game and app.game.mode ~= ui.lastMode then
         if ui.lastMode == "title" and app.game.mode == "playing" then ui.titleToRun() end
         ui.lastMode, ui.modeT0 = app.game.mode, now()
