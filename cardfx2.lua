@@ -70,18 +70,45 @@ X.nearestWhere = nearestWhere
 
 -- Load one shell, as each creature's shell is (cardfx.lua swallowed): a
 -- spitter's huge shot, the Eel's gorging dash, the Anglerfish's wide pulse.
+-- (A primed gorge or wide pulse counts as a loaded shell, W74: Coral Crown
+-- counts it as it primes.)
 function X.loadShell(state, x, y)
     local A = api()
     if state.creatureId == "harpoon_eel" then
         if not state.gorgeReady then
             state.gorgeReady = true
             A.emit(state, "gorge", x, y)
+            require("traits").onShellLoaded(state)            -- Coral Crown (Shell 4)
         end
     elseif state.creatureId == "anglerfish" then
-        state.widePulse = true
+        if not state.widePulse then
+            state.widePulse = true
+            require("traits").onShellLoaded(state)
+        end
     else
         A.addShell(state, x, y)
     end
+end
+
+-- Whether the creature primes its shell instead of storing it: the Tiger's
+-- gorge, the Anglerfish's wide pulse (one at a time).
+function X.primesShell(state)
+    return state.creatureId == "harpoon_eel" or state.creatureId == "anglerfish"
+end
+
+-- How many shells are loaded, for every rule that reads them (the owner's
+-- pick, 2026-12-08, W74): the stored charges, or for a creature that primes,
+-- 1 while a gorge or a wide pulse is primed. Pearl Eye, Pearl Lance, Pearl
+-- Cannon III, Nautilus Eye III read it; "with 3 loaded" reads shellsFull.
+function X.shellsLoaded(state)
+    if state.creatureId == "harpoon_eel" then return state.gorgeReady and 1 or 0 end
+    if state.creatureId == "anglerfish" then return state.widePulse and 1 or 0 end
+    return state.shellCharges or 0
+end
+
+-- Whether n shells are loaded, or all a priming creature can hold (its one).
+function X.shellsFull(state, n)
+    return X.shellsLoaded(state) >= (X.primesShell(state) and 1 or n)
 end
 
 -- One whole dash back: the regrowing charge nearest ready (not one that is).
@@ -1094,7 +1121,7 @@ function X.onDash(state, x, y)
         s.pods[#s.pods + 1] = { x = x, y = y, t = F.pod.hatch[n], burst = n >= 3 }
     end
     -- Pearl Bite III: a dash with 3 shells loaded wipes the shots near you.
-    if tier(state, "pearl_bite") >= 3 and (state.shellCharges or 0) >= 3 then
+    if tier(state, "pearl_bite") >= 3 and X.shellsFull(state, 3) then
         X.wipeLater(state, x, y, F.pearlbite.wipeR)
         A.emit(state, "pulse", x, y, { radius = F.pearlbite.wipeR })
     end
@@ -1765,7 +1792,7 @@ function X.attackBonus(state)
     n = tier(state, "chain_focus")
     if n > 0 then b = b + E.chain.per * math.min(E.chain.max[n], math.floor((state.chain or 0) / E.chain.every)) end
     n = tier(state, "pearl_eye")
-    if n > 0 then b = b + E.pearl.per[n] * (state.shellCharges or 0) end
+    if n > 0 then b = b + E.pearl.per[n] * X.shellsLoaded(state) end
     return b + X.hideBonus(state) + X.crestBonus(state)     -- Blood Rage (the Hide), Bloodlust III
 end
 
@@ -1929,7 +1956,7 @@ function X.eyesTick(state, dt)
         s.calm = calm
     end
     -- Pearl Eye III: firing your last shell wipes the shots near you.
-    local shells = state.shellCharges or 0
+    local shells = X.shellsLoaded(state)
     if tier(state, "pearl_eye") >= 3 and p and (s.lastShells or 0) > 0 and shells == 0 then
         X.wipeLater(state, p.x + p.w / 2, p.y + p.h / 2, E.pearl.wipeR)
         A.emit(state, "pulse", p.x + p.w / 2, p.y + p.h / 2, { radius = E.pearl.wipeR })
@@ -2126,7 +2153,7 @@ function X.bellyKill(state, a, bite)
         if n >= 3 then state.chainTimer = (state.chainTimer or 0) + B.glutton.longer end
     end
     -- Calcified Gut III: with 3 shells loaded, kills throw splinters.
-    if tier(state, "calcified_gut") >= 3 and (state.shellCharges or 0) >= 3 and not a.boss then
+    if tier(state, "calcified_gut") >= 3 and X.shellsFull(state, 3) and not a.boss then
         local sp = state.stats.bulletSpeed * 0.7
         as(state, "calcified_gut", function()
             for k = 1, B.calcified.splinters do
@@ -2523,7 +2550,7 @@ function BEAT.killing_beat(state, n, x, y, P, A)
     A.emit(state, "beat", x, y)
 end
 function BEAT.pearl_heart(state, n, x, y, P, A)
-    if n >= 3 and (state.shellCharges or 0) >= 3 then
+    if n >= 3 and X.shellsFull(state, 3) then
         X.wipeLater(state, x, y, P.wipeR)
         A.emit(state, "pulse", x, y, { radius = P.wipeR })
     else
@@ -2859,7 +2886,7 @@ function X.crestTick(state, dt)
             s.cannonT = K.cannon.every[n]
             X.loadShell(state, x, y)
         end
-        local shells = state.shellCharges or 0
+        local shells = X.shellsLoaded(state)
         if n >= 3 and shells < (s.cannonShells or 0) then X.wipeLater(state, x, y, K.cannon.wipeR) end
         s.cannonShells = shells
     end

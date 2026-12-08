@@ -260,16 +260,7 @@ function CardFx.swallowed(state, x, y, count)
             state.nacreCount = (state.nacreCount or 0) + 1
             if state.nacreCount >= CardFx.T.nacre.every[n] then
                 state.nacreCount = 0
-                if state.creatureId == "harpoon_eel" then
-                    if not state.gorgeReady then
-                        state.gorgeReady = true
-                        A.emit(state, "gorge", x, y)
-                    end
-                elseif state.creatureId == "anglerfish" then
-                    state.widePulse = true
-                else
-                    A.addShell(state, x, y)
-                end
+                require("cardfx2").loadShell(state, x, y)    -- (a gorge, a wide pulse, a shell)
             end
         end
     end
@@ -325,10 +316,11 @@ end
 
 -- The Anglerfish's pulse at (x, y), reach r: Nacre Throat's swallow of the
 -- shot nearest in the glow, and the wide pulse. Returns the reach's multiplier
--- for this pulse.
+-- for this pulse. (A wide pulse any card primed goes out with or without
+-- Nacre Throat, W74: Pearl Heart's and the like stayed primed for good.)
 function CardFx.pulse(state, x, y, r)
+    if state.creatureId ~= "anglerfish" then return 1 end
     local n = tier(state, "nacre_throat")
-    if n <= 0 or state.creatureId ~= "anglerfish" then return 1 end
     local mul = 1
     local bullets = state.bullets
     if state.widePulse then
@@ -349,6 +341,7 @@ function CardFx.pulse(state, x, y, r)
             return mul
         end
     end
+    if n <= 0 then return mul end
     local best, bestD = nil, r * r
     for i, e in ipairs(bullets) do
         if e.owner == "alien" then
@@ -1261,7 +1254,7 @@ end
 function CardFx.damageMul(state)
     local n = tier(state, "nautilus_eye")
     if n == 0 then return 1 end
-    local layers = require("health").layers(state) + (n >= 3 and (state.shellCharges or 0) or 0)   -- (10 chitin a layer)
+    local layers = require("health").layers(state) + (n >= 3 and require("cardfx2").shellsLoaded(state) or 0)   -- (10 chitin a layer)
     return 1 + CardFx.E.nautilus.per * layers
 end
 

@@ -2655,6 +2655,7 @@ local function updateAura(state, dt)
   local r, burn = Game.auraReach(state), Game.auraBurn(state)
   Traits.spent(state)                                  -- a pulse is an attack: it spends charges (Heart, Slipstream)
   local x, y = playerCenter(state)
+  local wide = state.widePulse                         -- (a wide pulse is the Anglerfish's shell: Pearl Lance)
   r = r * CardFx.pulse(state, x, y, r)                 -- Nacre Throat (cardfx.lua): a swallow, a wide pulse
   -- A Spine card shapes the glow (cardfx.lua): a beam ahead (Acid Jet), or a
   -- ring rolling out (Shock Coil, which then burns nothing in the circle).
@@ -2676,6 +2677,7 @@ local function updateAura(state, dt)
         local prevPlain = state.plain
         state.plain = true                         -- (the hit's effects: secondary)
         CardFx.onHit(state, a, burn, "aura")       -- the glow is the Anglerfish's attack (cardfx.lua)
+        if wide then require("fuse").lanceHit(state, a) end   -- Pearl Lance (W74)
         if not a.dead then                         -- Venomous, Acidic (the glow's at half chance)
           require("statbuffs").onHit(state, a, Game.poison, require("statbuffs").GLOW_CHANCE)
         end
@@ -3164,6 +3166,7 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
       local prevPlain = state.plain
       state.plain = true                         -- (the hit's effects: secondary)
       CardFx.onHit(state, a, damage, "burst")   -- the snap is the Eel's attack (cardfx.lua)
+      if gorge then require("fuse").lanceHit(state, a) end   -- Pearl Lance: a gorge is the Tiger's shell (W74)
       if not a.dead then require("statbuffs").onHit(state, a, Game.poison) end   -- Venomous, Acidic
       state.plain = prevPlain
       if not a.dead then
@@ -3233,6 +3236,7 @@ local function useJaw(state)
     local x, y = playerCenter(state)
     emit(state, "gorge", x, y)
     Traits.onJaw(state)                        -- Cold Light
+    Traits.onShellLoaded(state)                -- Coral Crown: a primed gorge is a loaded shell (W74)
   elseif not state.jaw and not state.jawsExtra then
     launchJaw(state, false)
   end

@@ -765,7 +765,7 @@ function ui.drawFusion(state)
         ui.shadowPrintf(Lang.t("fuse.pair", { a = Lang.upper(Pool.name(f.a)), b = Lang.upper(Pool.name(f.b)) }), 0, cy + ch / 2 + 26,
             VIEW_W, "center", IVORY, 0.85 * ta)
         love.graphics.setFont(fonts.body)
-        ui.shadowPrintf(Fuse.text(f.duo), VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)
+        ui.shadowPrintf(Fuse.text(f.duo, state.creatureId), VIEW_W / 2 - 320, cy + ch / 2 + 54, 640, "center", MINT, ta)
         if k > 1.0 then
             love.graphics.setFont(fonts.small)
             ui.shadowPrintf(Lang.t(app.lastDevice == "gamepad" and "prompt.any_button" or "prompt.any_key"),

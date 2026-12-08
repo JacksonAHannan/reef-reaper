@@ -87,7 +87,13 @@ for _, fam in ipairs(Families.ORDER) do
     for _, step in ipairs(Families.RANK_STEPS) do Families.RANKS[fam][step] = { family = fam, step = step } end
 end
 function Families.rankName(r) return Lang.t("family." .. r.family:lower() .. ".rank." .. r.step .. ".name") end
-function Families.rankText(r) return Lang.t("family." .. r.family:lower() .. ".rank." .. r.step .. ".text") end
+-- (creature: its own words when it has them, ".alt.<creature>": the Tiger's
+-- and the Anglerfish's Coral Crown, W74.)
+function Families.rankText(r, creature)
+    local k = "family." .. r.family:lower() .. ".rank." .. r.step
+    if creature and Lang.has(k .. ".alt." .. creature) then return Lang.t(k .. ".alt." .. creature) end
+    return Lang.t(k .. ".text")
+end
 
 -- A family's bonus for each of its cards of one rarity grown, whatever the
 -- tier (traits.lua Traits.mods). Venom's (the owner, 2026-12-05: "get rid of

@@ -132,7 +132,7 @@ function Inspect.card(state, id, tier, variant)
         local gains, lost = Inspect.rankChanges(state, id, variant, out)
         for _, g in ipairs(gains) do
             lines[#lines + 1] = { text = Lang.t("inspect.rank_gain", { family = famWord(g.fam), from = g.from, step = g.step,
-                rank = Lang.upper(Families.rankName(g.rule)), text = Families.rankText(g.rule) }), color = C.amber }
+                rank = Lang.upper(Families.rankName(g.rule)), text = Families.rankText(g.rule, state.creatureId) }), color = C.amber }
         end
         if #lost > 0 then
             local names = {}
@@ -157,7 +157,7 @@ function Inspect.card(state, id, tier, variant)
         local fused = slot and state.fusions and state.fusions[slot]
         if fused and Pool.held(state, id) and (fused.a == id or fused.b == id) then
             local D = Fuse.DUOS[fused.duo]
-            lines[#lines + 1] = { text = Lang.t("inspect.fused", { duo = Lang.upper(Fuse.name(fused.duo)), text = Fuse.text(fused.duo) }),
+            lines[#lines + 1] = { text = Lang.t("inspect.fused", { duo = Lang.upper(Fuse.name(fused.duo)), text = Fuse.text(fused.duo, state.creatureId) }),
                 color = C.amber }
         elseif Pool.held(state, id) then
             for _, f in ipairs(Fuse.ready(state)) do
@@ -255,7 +255,7 @@ function Inspect.fusion(state, f)
     local D = Fuse.DUOS[f.duo]
     local slot = Body.slot(f.a)
     local creature = state and state.creatureId
-    local lines = { { text = Fuse.text(f.duo), color = C.amber } }
+    local lines = { { text = Fuse.text(f.duo, creature), color = C.amber } }
     for _, id in ipairs({ f.a, f.b }) do
         local t = Cards.tier(state and state.items or {}, id)
         lines[#lines + 1] = { text = Lang.t("inspect.fusion_card", { card = Lang.upper(Pool.name(id)), tier = ROMAN[t] or "",
@@ -288,7 +288,7 @@ function Inspect.stat(kind, n, offered, state)
 end
 
 -- A family's rank: n cards grown; its rules, reached or not.
-function Inspect.rank(fam, n, inWater)
+function Inspect.rank(fam, n, inWater, creature)
     -- Its ladder: the rules reached lit, the next marked with how many more
     -- cards it needs, the rest dim (the owner, 2026-12-02: "there needs to be
     -- some way to see what the family set bonuses are").
@@ -297,7 +297,7 @@ function Inspect.rank(fam, n, inWater)
         local r = Families.RANKS[fam] and Families.RANKS[fam][step]
         if r then
             local got = n >= step
-            local words = { step = step, more = step - n, rank = Lang.upper(Families.rankName(r)), text = Families.rankText(r) }
+            local words = { step = step, more = step - n, rank = Lang.upper(Families.rankName(r)), text = Families.rankText(r, creature) }
             local key, isNext = "inspect.rank.later", false
             if got then key = "inspect.rank.got"
             elseif not nextShown then key, isNext, nextShown = "inspect.rank.next", true, true end
@@ -338,7 +338,7 @@ function Inspect.part(state, slot)
     local Fuse = require("fuse")                                           -- (fusions)
     local f = state.fusions and state.fusions[slot]
     if f and Fuse.DUOS[f.duo] then
-        lines[#lines + 1] = { text = Lang.t("inspect.part.fused", { duo = Fuse.name(f.duo), text = Fuse.text(f.duo) }),
+        lines[#lines + 1] = { text = Lang.t("inspect.part.fused", { duo = Fuse.name(f.duo), text = Fuse.text(f.duo, state.creatureId) }),
             color = C.amber or C.ivory }
     else
         local pairsHere = {}
@@ -350,7 +350,7 @@ function Inspect.part(state, slot)
         end
         for _, r in ipairs(pairsHere) do
             local ta, tb = Fuse.tiers(state, r)                  -- (they fuse at III + III: fuse.lua)
-            local words = { a = ROMAN[math.min(3, ta)], b = ROMAN[math.min(3, tb)], duo = Fuse.name(r.duo), text = Fuse.text(r.duo) }
+            local words = { a = ROMAN[math.min(3, ta)], b = ROMAN[math.min(3, tb)], duo = Fuse.name(r.duo), text = Fuse.text(r.duo, state.creatureId) }
             local key = "inspect.part.fuses_once"
             if #pairsHere > 1 then
                 key, words.card, words.other = "inspect.part.one_of", Pool.name(r.a), Pool.name(r.b)

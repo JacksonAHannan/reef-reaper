@@ -32,9 +32,14 @@ Fuse.DUOS = {
     glow_brood  = { fams = { "SPORE", "LIGHT" } },
     neurotoxin  = { fams = { "LIGHT", "VENOM" } },
 }
--- A fusion's name and rule (lang/en.lua "fusion.<id>.*").
+-- A fusion's name and rule (lang/en.lua "fusion.<id>.*"; a creature's own
+-- rule "fusion.<id>.alt.<creature>" when it has one: Pearl Lance, W74).
 function Fuse.name(id) return Lang.t("fusion." .. id .. ".name") end
-function Fuse.text(id) return Lang.t("fusion." .. id .. ".text") end
+function Fuse.text(id, creature)
+    local alt = creature and ("fusion." .. id .. ".alt." .. creature)
+    if alt and Lang.has(alt) then return Lang.t(alt) end
+    return Lang.t("fusion." .. id .. ".text")
+end
 Fuse.ORDER = { "caustic_rot", "pearl_lance", "ironjaw", "razor_wake", "decoy_brood", "glow_brood", "neurotoxin" }
 Fuse.N = {
     rotEvery = 1,                   -- Caustic Rot: s a corrode stack
@@ -249,15 +254,20 @@ function Fuse.poisonTick(state, a, dt)
     return 1
 end
 
+-- Pearl Lance on fish a, hit by a shell (or by the Tiger's gorging bite or
+-- the Anglerfish's wide pulse, its shell: W74): corrode 1, and acid behind.
+function Fuse.lanceHit(state, a)
+    if not (state.duos and state.duos.pearl_lance) or not a or a.dead then return end
+    require("marks").corrode(state, a, 1)
+    require("cardfx2").pool(state, a.cx, a.cy, Fuse.N.lanceR, Fuse.N.lanceTime, 1, 0, "pearl_lance")
+end
+
 -- A hit of yours on fish a (cardfx.lua onHit).
 function Fuse.onHit(state, a, glob)
     local D = state.duos
     if not D or not a or a.dead then return end
     local Marks = require("marks")
-    if D.pearl_lance and glob and glob.shell then
-        Marks.corrode(state, a, 1)
-        require("cardfx2").pool(state, a.cx, a.cy, Fuse.N.lanceR, Fuse.N.lanceTime, 1, 0, "pearl_lance")
-    end
+    if glob and glob.shell then Fuse.lanceHit(state, a) end
     if glob and glob.spore then
         if D.decoy_brood then Marks.ink(state, a, Fuse.N.decoyInk) end
         if D.glow_brood then Marks.paralyse(state, a, Fuse.N.glowPara) end

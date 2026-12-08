@@ -1464,7 +1464,7 @@ function SH.paneFor(state, e)
             sub = Lang.t("pane.onward.sub"),
             lines = { { text = Lang.t(s.taken and "pane.onward.text_taken" or "pane.onward.text"), color = IVORY } } }
     elseif e.kind == "rank" then
-        return Inspect.rank(e.fam, e.n, state.water and Families.inWater(state.water, e.fam))
+        return Inspect.rank(e.fam, e.n, state.water and Families.inWater(state.water, e.fam), state.creatureId)
     end
     return nil
 end
@@ -2161,7 +2161,7 @@ function ui.drawBodySide(state, preview, focus, fams)
             ui.inspectable(el.key, el.x, el.y, el.w, el.h, function() return Inspect.part(state, slot) end)
         elseif el.kind == "rank" then
             local fam, n = el.fam, el.n
-            ui.inspectable(el.key, el.x, el.y, el.w, el.h, function() return Inspect.rank(fam, n) end)
+            ui.inspectable(el.key, el.x, el.y, el.w, el.h, function() return Inspect.rank(fam, n, nil, state.creatureId) end)
         end
     end
     return E
