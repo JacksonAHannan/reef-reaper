@@ -91,6 +91,10 @@ require("fx_arsenal")
 -- The bosses and their hazards and bars (fx_bosses.lua).
 require("fx_bosses")
 
+-- The damage numbers, the fish bars and a big hit's feel (fx_damage.lua, dmgfeed.lua; W78).
+require("fx_damage")
+local DmgFeed = require("dmgfeed")
+
 -- The menus: main, pause, corners and the saved run (ui_menus.lua).
 require("ui_menus")
 
@@ -328,6 +332,7 @@ function love.update(dt)
             if not ui.resuming then ui.discardSavedRun() end          -- (a new run: no older run to continue)
             ui.resuming = nil
             Effects.clear()
+            DmgFeed.clear()
             app.flash, app.dashFx, fx.ghosts, fx.chunks = 0, nil, {}, {}
             -- A new run starts at its own size, water and light, not gliding
             -- back from the last run's depth (the owner's report, 2026-12-03:
@@ -372,6 +377,9 @@ function love.update(dt)
         updateBank(dt)
         return
     end
+    -- The damage numbers and fish bars age (held still in a pause and a freeze).
+    DmgFeed.mode = app.settings.damageNumbers or DmgFeed.DEFAULT
+    DmgFeed.update(dt)
 
     acc = acc + dt * ((ui.dev and ui.devSpeed) or 1)     -- the dev speed cheat
         * (app.settings.gameSpeed or 1)                       -- (GAME SPEED, accessibility: settings.lua)
@@ -431,6 +439,7 @@ function love.update(dt)
             break
         end
     end
+    fx.feelBigHits()                                  -- (the big hits of these ticks: flash, sparks, a hit-stop)
 
     -- Nothing to press Dash or Bomb on outside of play.
     local m = app.game.mode

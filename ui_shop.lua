@@ -52,6 +52,7 @@ local Waves = require("waves")
 local Player = require("fx_player")
 local CardsUI = require("ui_cards")
 local Kit = require("ui_kit")
+local DmgFeed = require("dmgfeed")
 local VIEW_W, VIEW_H, FOOT_H, BG, VOID, IVORY = app.VIEW_W, app.VIEW_H, app.FOOT_H, app.BG, app.VOID, app.IVORY
 local MINT, CORAL, AMBER, PANEL, RULE, tint = app.MINT, app.CORAL, app.AMBER, app.PANEL, app.RULE, app.tint
 local now, ROMAN, fx, ui, SH, fonts = app.now, app.ROMAN, app.fx, app.ui, app.SH, app.fonts
@@ -989,7 +990,9 @@ function SH.stats(state, view)
     local prov = Traits.provides(state, c.provides, c.dashBurst) or {}
     local L = {}
     local function add(id, value) L[#L + 1] = { Lang.t("stat." .. id), value, id } end
-    add("damage", pct(string.format("%+d", math.floor((s.damageBonus or 0) * 100 + 0.5))))
+    -- (Your damage a hit, in the damage numbers' units: a plain hit is 10;
+    -- W78, the owner: damage increases should feel important.)
+    add("damage", Lang.t("unit.per_hit", { n = DmgFeed.perHit(s) }))
     if c.jawWeapon then                                   -- (the Moray: the Jaw is its weapon)
         add("jaw_every", secs(s.jawRegen or 0))
         add("jaw_speed", tostring(math.floor((s.jawSpeed or Game.JAW_SPEED) + 0.5)))
@@ -1081,6 +1084,89 @@ function ui.statPreview(state, kind)
     end
     c.by[kind] = { rows = rows, changes = changes }
     return c.by[kind]
+end
+
+-- What growing the shop's offer under key (its focus, or one in hand) makes
+-- of the creature's stats, as the stat pick's preview: { rows, stats, shop },
+-- or nil for anything else. It grows on the run's cards in a copy, taking the
+-- place of the card it would move off its part (body.lua Body.replaces), its
+-- family's count with it; the run is left as it was. Kept while the offer and
+-- the stats stand (a new state.stats each time they are rebuilt).
+function SH.offerPreview(state, key)
+    local s = state.shop
+    local i = tonumber((key or ""):match("^offer(%d+)$") or "")
+    local id = i and s and s.offers[i]
+    if not id then return nil end
+    local tier, v = s.tiers[i] or 1, s.variants and s.variants[i]
+    local c = SH.ui.offerPrev
+    if c and c.stats == state.stats and c.id == id and c.tier == tier and c.v == v then return c.preview end
+    local b = {}
+    for k, val in pairs(state) do b[k] = val end
+    setmetatable(b, getmetatable(state))
+    local items, tiers, variants = {}, {}, {}
+    for k, val in pairs(state.items or {}) do items[k] = val end
+    for k, val in pairs(state.tiers or {}) do tiers[k] = val end
+    for k, val in pairs(state.variants or {}) do variants[k] = val end
+    local old = SH.Body.replaces(state, id, v)
+    if old then items[old], tiers[old], variants[old] = nil, nil, nil end
+    items[id], tiers[id], variants[id] = tier, tier, v
+    b.items, b.tiers, b.variants = items, tiers, variants
+    b.ranks = Traits.familyCounts(b)
+    local st = Game.deriveStats(Game.upgradeMods(b), b)
+    local preview = { rows = SH.stats(b, { stats = st }), stats = st, shop = true }
+    SH.ui.offerPrev = { stats = state.stats, id = id, tier = tier, v = v, preview = preview }
+    return preview
+end
+
+-- The line a card or pick in focus puts first in what it does when it
+-- changes your damage: "DAMAGE 10 > 12 A HIT" (the owner's words, 2026-12-08:
+-- "DAMAGE 12 -> 15 a hit"), in the damage numbers' units; nil when it
+-- changes none.
+function SH.damageLine(state, after)
+    if not after then return nil end
+    local a, b = DmgFeed.perHit(state.stats), DmgFeed.perHit(after)
+    if a == b then return nil end
+    return Lang.t("shop.damage_change", { a = a, b = b })
+end
+
+-- LAST WAVE (W78): the wave just played's damage by source, its top three
+-- and their shares (dmgfeed.lua DmgFeed.lastWave), as { text, lead } (lead:
+-- the first, lit); nil when no wave has dealt any.
+SH.LAST_WAVE_N = 3
+function SH.lastWaveRows(state)
+    local list = DmgFeed.lastWave(state.run, SH.LAST_WAVE_N)
+    if not list or #list == 0 then return nil end
+    local rows = {}
+    for k, e in ipairs(list) do
+        rows[k] = { text = Lang.t("summary.damage.part", { name = ui.damageSourceName(e.src), pct = e.pct }), lead = k == 1 }
+    end
+    return rows
+end
+
+-- Drawn under the creature's stats, over the family badges: a heading and
+-- its three in a row, each narrowed to its third (the shop only: the space
+-- between the stats, 4 rows at most, and the badges; the pane and the
+-- offers' side are full). Not a place the focus visits: it says, it does
+-- nothing.
+function SH.drawLastWave(state, fade)
+    local rows = SH.lastWaveRows(state)
+    if not rows then return end
+    local st = SH.statsPlace(state)
+    local fh = Say.height(fonts.small) + 2
+    local x0, w = st.x, st.w
+    local y = st.y + st.h + 6
+    love.graphics.setFont(fonts.small)
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.45 * fade)
+    love.graphics.rectangle("fill", x0, y - 3, w, 2 * fh + 4, 6, 6)
+    love.graphics.setColor(tint(IVORY, 0.55 * fade))
+    Say.print(Lang.t("shop.last_wave"), x0 + 8, y)
+    local cw = (w - 16) / SH.LAST_WAVE_N
+    for k, r in ipairs(rows) do
+        local tw = Say.width(fonts.small, r.text)
+        local kx = math.min(1, (cw - 10) / math.max(1, tw))
+        love.graphics.setColor(tint(r.lead and AMBER or IVORY, (r.lead and 1 or 0.8) * fade))
+        Say.print(r.text, x0 + 8 + (k - 1) * cw, y + fh, 0, kx, 1)
+    end
 end
 
 -- A card's name in lines that fit room at full size (inspect.lua nameLines).
@@ -1423,6 +1509,13 @@ function SH.paneFor(state, e)
     if e.kind == "offer" then
         local id, tier, v = s.offers[e.i], s.tiers[e.i] or 1, s.variants[e.i]
         local info = SH.nextTierOnly(Inspect.card(state, id, tier, v), tier)
+        -- (Growing it changes your damage: that first, from what to what; W78.)
+        local dmg = info and SH.damageLine(state, (SH.offerPreview(state, e.key) or {}).stats)
+        if dmg then
+            local lines = { { text = dmg, color = MINT } }
+            for _, l in ipairs(info.lines or {}) do lines[#lines + 1] = l end
+            info = setmetatable({ lines = lines }, { __index = info })
+        end
         local price = Shop.offerPrice(state, e.i)
         local part = SH.Body.slot(id)
         local open = SH.Body.isOpen(state, part)
@@ -2445,7 +2538,11 @@ function ui.drawShop(state)
     local motion = not app.settings.reducedMotion
     local t = now()
 
-    SH.drawBody(state, E, px, py, sc, wx, wy, ew, fade, T, h)
+    -- (An offer in focus, or in hand: what it would make of the stats, lit
+    -- beside them as a stat pick's are; its damage "10 > 12/HIT".)
+    local preview = SH.offerPreview(state, (h and h.from == "offer") and h.key or (not h and u.focus) or nil)
+    SH.drawBody(state, E, px, py, sc, wx, wy, ew, fade, T, h, preview)
+    SH.drawLastWave(state, fade)                                  -- (the wave just played's damage: W78)
 
     -- The right: the shop (it slides in and out).
     love.graphics.push()

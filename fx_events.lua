@@ -14,6 +14,7 @@ local Effects = require("effects")
 local Pool = require("pool")
 local Descent = require("descent")
 local Util = require("util")
+local DmgFeed = require("dmgfeed")
 local VIEW_W, VIEW_H, VOID, IVORY, MINT = app.VIEW_W, app.VIEW_H, app.VOID, app.IVORY, app.MINT
 local CORAL, AMBER, VIOLET, now, ROMAN, fx = app.CORAL, app.AMBER, app.VIOLET, app.now, app.ROMAN, app.fx
 local ui, rumble = app.ui, app.rumble
@@ -30,6 +31,14 @@ end
 local function shake(v)
     if app.settings.reducedMotion then return end
     fx.trauma = math.min(1, fx.trauma + v * (app.settings.motion or 1))     -- the motion scale (settings.lua)
+end
+
+-- A hit's step against your normal damage (dmgfeed.lua): its sound's pitch
+-- drops for a big one (W78; the volume as before).
+local function hitPitch(e)
+    local g = app.game
+    local normal = g and g.stats and g.stats.damage or 1
+    return DmgFeed.PITCH[DmgFeed.step(e.dealt or 0, normal)]
 end
 
 -- Simulation events --------------------------------------------------------
@@ -389,7 +398,7 @@ local function handleEvent(e)
     elseif kind == "bosshit" then
         fx.bossFlash = 0.6
         Effects.gore(x, y, 0.5)
-        Sound.play("hit", 0.8)
+        Sound.play("hit", 0.8 * hitPitch(e))
     elseif kind == "bossblock" then
         if e.parry then                                  -- a parry: a dash bite on a limb mid-strike
             Effects.addRing(x, y, 120, 0.35)
@@ -746,7 +755,7 @@ local function handleEvent(e)
         app.comboPop = 1
         shake(0.1)
     elseif kind == "hit" then
-        Sound.play("hit")
+        Sound.play("hit", hitPitch(e))
         Effects.addSprite("hit_spark", "spark", x, y)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
         Effects.spawn(x, y, 3, GORE.blood, 90, 2, 80)

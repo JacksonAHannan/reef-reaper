@@ -16,6 +16,10 @@
 --                      ms pooled apart from the rest (what the slow ones add)
 --   BENCH_PROFILE=1    LuaJIT's sampling profiler, by function and line (one
 --                      scene at a time)
+--   BENCH_NUMBERS=m    the DAMAGE NUMBERS setting for every scene: off, big
+--                      or all (W78; the game's default otherwise)
+--   BENCH_MATCH=a,b    with BENCH_SLOWT or BENCH_ALLOC: every function whose
+--                      name matches one of the Lua patterns, not just the top
 -- Single runs vary with what else the PC runs (0.4 ms with the lab's four
 -- processes): compare builds alternately, more than once.
 io.stdout:setvbuf("no")
@@ -41,6 +45,7 @@ local function run()
   love.audio.setVolume(0)                     -- (silent from the start: it runs behind your own play)
   require("milestones").ALL_OPEN = true       -- (the scenes reach every system: this save folder has no runs)
   gLoad()
+  if os.getenv("BENCH_NUMBERS") then app.settings.damageNumbers = os.getenv("BENCH_NUMBERS") end
   Hd.ui.splash = nil                          -- (no studio splash: the scenes start at once)
   Hd.ui.flashNotice = nil                     -- (nor the first-run flashing-lights notice)
   if not os.getenv("BENCH_VISIBLE") then love.window.setPosition(-6000, 40) end
@@ -74,6 +79,10 @@ local function run()
   local LADDER = {
     spitfin = { "pearl_gullet", "skewer", "spread", "pounding_heart", "lure_gut", "venom_flare", "shock_coil", "carrion_lice", "giants_bane", "calm_eye" },
     anglerfish = { "lure_gut", "carrion_lice", "pounding_heart", "puffer_hide", "thrall", "predators_eye", "vengeful_hide", "anemone", "sporing_glow", "lantern_bulb" },
+    -- (W78's heavy scene: poison, corrode and chain lightning on every hit,
+    -- companions in the water: polyps, a firefly, lampreys, an orbit)
+    heavy = { "lionfish_barbs", "acid_lance", "spark_trail", "polyp_ring", "storm_eye", "lure_gut", "acid_blood",
+      "thunderheart", "galvanic" },
   }
   local function newRun(creature, build, ranks)
     local g = Hd.game()
@@ -111,6 +120,20 @@ local function run()
         local g = newRun("spitfin", LADDER.spitfin, { VENOM = 6, LIGHT = 6 }); toWave(g, 9)
         g.aliens, g.bullets = {}, {}
         Game.startBoss(g, "squid"); return g end, "boss" },
+    -- The heaviest hits a frame (W78, the damage numbers): wave 12's school
+    -- at its thickest, every fish poisoned and corroded again each half
+    -- second, chain lightning, companions (S[5]: each frame, before it).
+    { "swarm_heavy", "wave 12, every fish poisoned and corroded, chain lightning, companions", function()
+        local g = newRun("spitfin", LADDER.heavy, { VENOM = 6, ACID = 6, LIGHT = 6 })
+        g.statBuffs = { sharper = 3, quicker = 3, tail = 2, venomous = 3, acidic = 3 }
+        Game.applyUpgrades(g)
+        toWave(g, 12); return g end, "playing", function(g, f)
+        if f % 30 ~= 0 then return end
+        local Marks = require("marks")
+        for _, a in ipairs(g.aliens) do
+          if not a.dead then Game.poison(g, a); Marks.corrode(g, a, 2) end
+        end
+      end },
     { "shop", "the shop, the Spitfin's build, two families at 6", function()
         local g = newRun("spitfin", LADDER.spitfin, { VENOM = 6, LIGHT = 6 }); toWave(g, 6)
         require("shop").open(g); g.mode = "shop"; g.purse = 300; return g end, "shop" },
@@ -224,6 +247,7 @@ local function run()
         g.hp = math.max(g.hp or 0, g.stats and g.stats.hpMax or 100)
         if S[4] == "playing" and g.mode ~= "playing" then g = S[3](); restarts = restarts + 1 end
         if S[4] == "boss" and not g.boss then g = S[3](); restarts = restarts + 1 end
+        if S[5] then S[5](g, f) end
         love.event.pump()
         local kb0 = collectgarbage("count")
         simT, simKB = 0, 0
@@ -285,15 +309,21 @@ local function run()
       print(string.format("      of which sim    mean %6.1f  p99 %6.1f  max %6.1f", m, p99, mx))
     end
   end
+  local match = os.getenv("BENCH_MATCH")
+  local function shown(id)
+    if not match then return true end
+    for pat in match:gmatch("[^,]+") do if allocName[id]:find(pat) then return true end end
+    return false
+  end
   if slowT then
     local ids = {}
-    for id = 1, #allocName do ids[#ids + 1] = id end
+    for id = 1, #allocName do if shown(id) then ids[#ids + 1] = id end end
     local function per(sum, id, n) return sum[id] / math.max(1, n) * 1000 end
     table.sort(ids, function(x, y)
       return per(slowSum, x, slowFrames) - per(fastSum, x, fastFrames) > per(slowSum, y, slowFrames) - per(fastSum, y, fastFrames)
     end)
     print(string.format("own time a frame, ms: %d slow frames (> %g ms) against %d others; by how much more in the slow", slowFrames, slowT, fastFrames))
-    for i = 1, math.min(30, #ids) do
+    for i = 1, match and #ids or math.min(30, #ids) do
       local id = ids[i]
       print(string.format("  slow %7.3f  others %7.3f  (+%6.3f)  %s", per(slowSum, id, slowFrames), per(fastSum, id, fastFrames),
         per(slowSum, id, slowFrames) - per(fastSum, id, fastFrames), allocName[id]))
@@ -302,12 +332,12 @@ local function run()
   if os.getenv("BENCH_ALLOC") then
     local frames = FRAMES + WARMUP
     local ids = {}
-    for id = 1, #allocName do if allocSelf[id] > 0 then ids[#ids + 1] = id end end
+    for id = 1, #allocName do if allocSelf[id] > 0 and shown(id) then ids[#ids + 1] = id end end
     table.sort(ids, function(x, y) return allocSelf[x] > allocSelf[y] end)
     local tot = 0
     for _, id in ipairs(ids) do tot = tot + allocSelf[id] end
     print(string.format("garbage by function, its own (KB a frame; %.1f KB a frame in all)", tot / frames))
-    for i = 1, math.min(40, #ids) do
+    for i = 1, match and #ids or math.min(40, #ids) do
       local id = ids[i]
       print(string.format("  %7.2f KB  %8.1f calls  %s", allocSelf[id] / frames, allocCalls[id] / frames, allocName[id]))
     end

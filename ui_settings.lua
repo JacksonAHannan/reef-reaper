@@ -151,6 +151,17 @@ ui.SETTING = {
     motion = { key = "motion",
         value = function() return pct(app.settings.motion) end,
         change = function(dir) app.settings.motion = Settings.stepMotion(app.settings.motion, dir) end },
+    -- The damage numbers over the fish (dmgfeed.lua; W78): none, the big
+    -- hits only (the default) or all.
+    damageNumbers = { key = "damage_numbers",
+        value = function() return Lang.t("setting.value." .. Settings.damageNumbers(app.settings.damageNumbers)) end,
+        change = function(dir)
+            local was = Settings.damageNumbers(app.settings.damageNumbers)
+            local list = Settings.DAMAGE_NUMBERS
+            local v = Settings.stepDamageNumbers(was, dir)
+            if v == was then v = list[(dir > 0) and 1 or #list] end      -- (Enter at the end: round again)
+            app.settings.damageNumbers = v
+        end },
     music = { key = "music",
         help = function()
             return Lang.t(ui.musicPreview and "setting.music.help_playing" or "setting.music.help",
@@ -287,7 +298,7 @@ ui.SETTING.padReset = { key = "reset_buttons",
 -- The tabs: each one's words, lang/en.lua "settings.tab.<key>" (ui.settingsTabLabel).
 ui.SETTINGS_TABS = {
     { key = "game", rows = { "language", "aimAssist", "tips", "credits", "erase", "back" } },
-    { key = "video", rows = { "fullscreen", "hudScale", "motion", "back" } },
+    { key = "video", rows = { "fullscreen", "hudScale", "motion", "damageNumbers", "back" } },
     { key = "audio", rows = { "music", "musicVol", "sfxVol", "back" } },
     { key = "keyboard", rows = { "key_up", "key_down", "key_left", "key_right", "key_dash", "key_jaw", "key_pause",
         "key_body", "key_mute", "keysReset", "back" } },

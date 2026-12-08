@@ -44,6 +44,9 @@
 --                  they choose one: the game then starts in Steam's language
 --                  if it has it, else English (Settings.firstLanguage). An
 --                  older file has none.
+--   damageNumbers  the damage numbers over the fish (dmgfeed.lua; W78):
+--                  "off", "big" (the big hits only: the default, and an
+--                  older file's) or "all".
 
 local Controls = require("controls")
 local Lang = require("lang")
@@ -61,6 +64,10 @@ function Settings.keys(s)
 end
 
 Settings.FILE = "settings.txt"
+-- DAMAGE NUMBERS' values, in the order the row steps (dmgfeed.lua MODES):
+-- none, the big hits only (the default, an older file's too), all. Their
+-- words: lang/en.lua "setting.value.<value>".
+Settings.DAMAGE_NUMBERS = { "off", "big", "all" }
 Settings.HUD_SCALES = { 1, 1.25, 1.5 }
 Settings.MOTION_STEPS = { 0, 0.25, 0.5, 0.75, 1 }
 
@@ -102,7 +109,8 @@ function Settings.defaults()
         keyDash = "shift", keyJaw = "space", padSwap = false, rumble = true, gameSpeed = 1,
         keyUp = "@w", keyDown = "@s", keyLeft = "@a", keyRight = "@d", keyPause = "p", keyBody = "i", keyMute = "m",
         padMap = Controls.padMapText(Controls.PAD_DEFAULT), colourblind = false,
-        creatureMarker = true, fadeOwnFx = true, chitinPips = true, flashNoticeSeen = false, language = nil }
+        creatureMarker = true, fadeOwnFx = true, chitinPips = true, flashNoticeSeen = false, language = nil,
+        damageNumbers = Settings.DAMAGE_NUMBERS[2] }
 end
 
 -- The languages the LANGUAGE row offers: each whose lang/<code>.lua is in
@@ -205,6 +213,10 @@ function Settings.parse(text)
             s.padMap, mapSeen = Controls.padMapText(Controls.parsePadMap(v)), true
         elseif k == "language" then
             if v ~= "auto" and (Lang.INFO[v] or v == Lang.PSEUDO) then s.language = v end
+        elseif k == "damageNumbers" then
+            for _, ok in ipairs(Settings.DAMAGE_NUMBERS) do
+                if v == ok then s.damageNumbers = ok end
+            end
         elseif k == "musicVol" or k == "sfxVol" then
             local n = tonumber(v)
             if n and n >= 0 and n <= 1 then s[k] = math.floor(n * 10 + 0.5) / 10 end
@@ -220,7 +232,7 @@ function Settings.serialize(s)
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
         "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n" ..
         "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\ncolourblind = %s\n" ..
-        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\nflashNoticeSeen = %s\nlanguage = %s\n",
+        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\nflashNoticeSeen = %s\nlanguage = %s\ndamageNumbers = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
@@ -231,7 +243,24 @@ function Settings.serialize(s)
         s.keyMute or "m", s.padMap or Controls.padMapText(Controls.PAD_DEFAULT), tostring(s.colourblind == true),
         tostring(s.creatureMarker ~= false), tostring(s.fadeOwnFx ~= false), tostring(s.chitinPips ~= false),
         tostring(s.flashNoticeSeen == true),
-        (s.language and (Lang.INFO[s.language] or s.language == Lang.PSEUDO)) and s.language or "auto")
+        (s.language and (Lang.INFO[s.language] or s.language == Lang.PSEUDO)) and s.language or "auto",
+        Settings.damageNumbers(s.damageNumbers))
+end
+
+-- DAMAGE NUMBERS' value: v when it is one, else the default.
+function Settings.damageNumbers(v)
+    for _, ok in ipairs(Settings.DAMAGE_NUMBERS) do
+        if v == ok then return v end
+    end
+    return Settings.DAMAGE_NUMBERS[2]
+end
+-- DAMAGE NUMBERS dir steps away (1 = more shown), stopping at the ends.
+function Settings.stepDamageNumbers(current, dir)
+    local list, at = Settings.DAMAGE_NUMBERS, 2
+    for i, v in ipairs(list) do
+        if v == current then at = i end
+    end
+    return list[math.max(1, math.min(#list, at + dir))]
 end
 
 -- The game's pace (2026-12-05, the owner's list for 1.0: a slower game speed

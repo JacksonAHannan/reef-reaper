@@ -154,6 +154,14 @@ end
 local SOURCES = { spit = true, shell = true, bite = true, burst = true,
     jaw = true, lures = true, aura = true, poison = true, frenzy = true, other = true,
     spore_laden = true, bloodletting = true }
+-- A source of damage's name, in capitals: a family rule, one of the
+-- creature's own, a card, else its id (the shop's LAST WAVE too, W78).
+function ui.damageSourceName(src)
+    local fam = src:match("^rank:(%u+)$")
+    local rule = fam and Families.RANKS[fam] and Families.RANKS[fam][2]
+    return (rule and Lang.upper(Families.rankName(rule))) or (SOURCES[src] and Lang.t("damage." .. src))
+        or (Pool.def(src) and Lang.upper(Pool.name(src))) or src:upper()
+end
 function ui.damageShares(state)
     local d = state.run and state.run.damage
     if not d then return nil end
@@ -166,11 +174,7 @@ function ui.damageShares(state)
         if Pool.held(state, src) then
             share[src] = (pct < 1 and v > 0) and "<1" or pct
         elseif pct >= 1 then
-            local fam = src:match("^rank:(%u+)$")
-            local rule = fam and Families.RANKS[fam] and Families.RANKS[fam][2]
-            local name = (rule and Lang.upper(Families.rankName(rule))) or (SOURCES[src] and Lang.t("damage." .. src))
-                or (Pool.def(src) and Lang.upper(Pool.name(src))) or src:upper()
-            rest[#rest + 1] = { name, pct }
+            rest[#rest + 1] = { ui.damageSourceName(src), pct }
         end
     end
     -- (Ties by name: the list came in a table's order, which changes from one

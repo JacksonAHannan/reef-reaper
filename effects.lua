@@ -15,6 +15,7 @@ local Effects = {
     pool = {},                 -- dead particle tables, reused by spawn
     sprites = nil,             -- the sprite set (set by main.lua after loading)
     list = {},                 -- one-shot sprite animations (blood clouds, spurts)
+    spritePool = {},           -- finished sprite entries, reused by addSprite (W78)
     rings = {},                -- expanding shock rings
     -- coral_dark, coral_mid, haze
     GORE = { dark = hex("#79264F"), blood = hex("#C63F5B"), bone = hex("#A3ABC6") },
@@ -189,9 +190,12 @@ end
 function Effects.addSprite(name, anim, x, y, flip, rot, opts)
     local sprites = Effects.sprites
     if not (sprites and sprites:has(name, anim)) then return end
-    local list = Effects.list
-    list[#list + 1] = { name = name, anim = anim, x = x, y = y, t = 0, flip = flip, rot = rot,
-        k = opts and opts.k, alpha = opts and opts.alpha, glow = opts and opts.glow }
+    local list, pool = Effects.list, Effects.spritePool
+    local e = pool[#pool]
+    if e then pool[#pool] = nil else e = {} end
+    e.name, e.anim, e.x, e.y, e.t, e.flip, e.rot = name, anim, x, y, 0, flip, rot
+    e.k, e.alpha, e.glow = opts and opts.k, opts and opts.alpha, opts and opts.glow
+    list[#list + 1] = e
 end
 
 -- A shock ring growing to radius over dur seconds.
@@ -206,7 +210,11 @@ function Effects.updateSprites(dt)
         local e = list[i]
         e.t = e.t + dt
         local _, done = sprites:frameAt(e.name, e.anim, e.t)
-        if done then table.remove(list, i) end
+        if done then
+            table.remove(list, i)
+            local pool = Effects.spritePool
+            pool[#pool + 1] = e
+        end
     end
     local rings = Effects.rings
     for i = #rings, 1, -1 do

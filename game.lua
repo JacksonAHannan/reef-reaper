@@ -53,6 +53,7 @@ local CardFx = require("cardfx")
 local TrophyFx = require("trophyfx")                -- (the boss trophies' rules: trophies.lua)
 local Swarm = require("swarm")
 local PaceLog = require("pacelog")                 -- (each wave's pace, for the playtests' numbers)
+local DmgFeed = require("dmgfeed")                 -- (each hit reported: the damage numbers, fish bars, big hits; W78)
 local Hazards = require("hazards")
 
 local Game = {}
@@ -356,6 +357,7 @@ local ENEMY_TYPES = {
   -- to slip through, so a dash timed through it as it reaches you.
   eray        = { hp = 5, w = 39, h = 30, score = 140, anchor = true, fireWeight = 0, meat = 2 },
 }
+DmgFeed.setTypes(ENEMY_TYPES)                      -- (the heavies' fish bars: their base health)
 -- Fish whose art is still to be drawn (in Pixelorama, as each design
 -- settles) and the art standing in for it meanwhile, tinted (main.lua
 -- fx.STANDIN_TINT). Empties as the art lands (tests/test_assets.lua).
@@ -1014,6 +1016,7 @@ local function credit(state, src, dealt, stealCap)
   if not d then d = {}; state.run.damage = d end
   src = src or state.dmgSrc or "other"
   d[src] = (d[src] or 0) + dealt
+  DmgFeed.credit(state, src, dealt)               -- (the wave's damage by source: the shop's LAST WAVE)
   -- The Tiger's lifesteal (W52, the owner's pick, 2026-12-07): its dash
   -- bites heal a share of what they deal, on a fish or a boss's part.
   local steal = Health.lifestealFor(state, src, stealCap and math.min(dealt, stealCap) or dealt)
@@ -1048,7 +1051,9 @@ local function damageAlien(state, index, amount, src)
   local cover = plain and 1 or require("ink").coverMul(state)      -- Cover (Ink 4): the first hit out of ink
   a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a) * cover   -- phase 5 (arsenal.lua)
     * TrophyFx.hitMul(state, a, src or state.dmgSrc)                         -- (the trophies': the eye, the lure)
-  credit(state, src, hp0 - math.max(0, a.hp))
+  local dealt = hp0 - math.max(0, a.hp)
+  credit(state, src, dealt)
+  DmgFeed.hit(state, a, a.cx, a.cy - a.h / 2, dealt)
   if a.warded then                                -- (what a Bellshell's ward took away: pacelog.lua)
     local W = require("attackers").WARD
     PaceLog.warded(state, (hp0 - math.max(0, a.hp)) * (1 / W.TAKEN - 1))
@@ -1057,7 +1062,7 @@ local function damageAlien(state, index, amount, src)
     killAlien(state, index)
   else
     if not plain then Traits.onAnyHit(state, a) end   -- Rending Teeth
-    emit(state, "hit", a.cx, a.cy, { type = a.type, enemy = a })
+    emit(state, "hit", a.cx, a.cy, { type = a.type, enemy = a, dealt = dealt })   -- (dealt: a big hit's sound)
     -- An Ink elite leaves ink when hit, at most every INK_EVERY s.
     if a.inky and (state.waveTime or 0) >= (a.inkAt or 0) then
       a.inkAt = (state.waveTime or 0) + Hazards.INK_EVERY
@@ -1087,6 +1092,7 @@ function Game.biteKill(state, i, nominal, bite, src)
   local a = state.aliens[i]
   if src ~= "burst" then Game.biteRegrow(state) end  -- (before the kill's cards give dash back: W68)
   credit(state, src or "bite", math.max(0, a.hp), nominal)
+  DmgFeed.hit(state, a, a.cx, a.cy - a.h / 2, math.max(0, a.hp))
   a.hp = 0                                        -- (eaten: none left)
   return killAlien(state, i, bite)
 end
@@ -1134,6 +1140,7 @@ local function tickStatus(state, a, dt)
       * (state.stats.poisonMul or 1)                -- (the common Venom cards: families.lua EACH)
     a.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, a.hp))
+    DmgFeed.hit(state, a, a.cx, a.cy - a.h / 2, hp0 - math.max(0, a.hp), true)   -- (a tick: merged a fish)
     if a.venom <= 0 then a.venom, a.venomDps, a.venomStacks = nil, nil, nil end
   end
   if a.frenzy then
@@ -1172,6 +1179,7 @@ local function tickStatus(state, a, dt)
         -- 2026-11-30; it was half its prey's health. marks.lua turnBite.)
         prey.hp = prey.hp - Marks.turnBite(state, a, prey)
         credit(state, "frenzy", hp0 - math.max(0, prey.hp))
+        DmgFeed.hit(state, prey, prey.cx, prey.cy - prey.h / 2, hp0 - math.max(0, prey.hp))
         emit(state, "frenzybite", prey.cx, prey.cy, { enemy = prey })
       end
     end
@@ -1206,6 +1214,7 @@ local function stingFish(state, e)
     e.hp = e.hp - e.venomDps * stats.venomRate * (stats.poisonMul or 1) * Game.STING_BITE
     e.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, e.hp))
+    DmgFeed.hit(state, e, e.cx, e.cy - e.h / 2, hp0 - math.max(0, e.hp))
   end
   e.stings = (e.stings or 0) + 1
   -- (A chance a sting, the owner's pick, 2026-12-02: the third sting on a
@@ -1930,6 +1939,10 @@ local function hitBoss(state, part, amount, quiet, src, shred)
     * TrophyFx.hitMul(state, part, src or state.dmgSrc)), quiet, shred)                                             -- (the trophies': the eye, the lure)
   local dealt = math.max(0, hp0) - math.max(0, part.hp)
   credit(state, src, dealt)
+  if dealt > 0 then
+    local _, top = Boss.box(b, part)
+    DmgFeed.hit(state, part, x, top, dealt, quiet)  -- (quiet: venom at the part, a tick)
+  end
   if not plain and r ~= "blocked" and not part.dead then Traits.onAnyHit(state, part) end   -- Rending Teeth (a bleed, as on a fish)
   -- (The Jaw's own strikes and Jaw Volley's spores grow no charge: the
   -- owner's pick, 2026-12-02. A boss probe found the Moray's Jaw refilling
@@ -1941,7 +1954,7 @@ local function hitBoss(state, part, amount, quiet, src, shred)
   if r == "blocked" then
     if not quiet then emit(state, "bossblock", x, y) end
   elseif r == "hit" then
-    if not quiet then emit(state, "bosshit", x, y, { part = part.id }) end
+    if not quiet then emit(state, "bosshit", x, y, { part = part.id, dealt = dealt }) end   -- (dealt: a big hit's sound)
   elseif r == "armor" then                    -- (its armor took it: bosskit.lua)
     if not quiet then emit(state, "bossarmor", x, y, { part = part.id }) end
   elseif r == "part" then
@@ -2896,6 +2909,7 @@ local function dashBite(state)
         else
           local hp0 = math.max(0, v.hp)             -- (a champion's last bite)
           credit(state, "bite", hp0)
+          DmgFeed.hit(state, v, v.cx, v.cy - v.h / 2, hp0)
           worth = killAlien(state, i, "dash")
         end
         -- Explosive Bite bursts a dash bite's kill too (W74), at a plain
@@ -2971,6 +2985,7 @@ local function jawDevour(state, x, y, struck, radius, echo)
       local dx, dy = a.cx - x, a.cy - y
       if dx * dx + dy * dy <= r2 then
         Game.credit(state, nil, math.max(0, a.hp))     -- the Jaw devours it whole
+        DmgFeed.hit(state, a, a.cx, a.cy - a.h / 2, math.max(0, a.hp))
         gone[a] = true
         killAlien(state, i, true)
         eaten = eaten + 1
