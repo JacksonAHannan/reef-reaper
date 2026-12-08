@@ -69,8 +69,12 @@ function ui.loadProfile()
     -- Achievements already earned are awarded now and the platform started;
     -- later ones at each save of the profile (achievements.lua).
     local earned = require("achievements").start(ui.profile)
+    -- A removed Workshop item's Pearls came back (save.lua): the title says
+    -- so (ui.drawSaveNotice), and it is written now, so it says it once.
+    local refunded = ui.profile.refunded
+    ui.refundNotice = refunded and { key = "notice.refund.acid", n = refunded } or nil
     -- Milestones already reached (before they existed, or since) pay now.
-    if #Milestones.claim(ui.profile) > 0 or moved or earned then pcall(Save.write, love.filesystem, ui.profile) end
+    if #Milestones.claim(ui.profile) > 0 or moved or earned or refunded then pcall(Save.write, love.filesystem, ui.profile) end
 end
 
 -- Settings: a panel over the title or pause screen, its rows in tabs by
@@ -559,6 +563,7 @@ function ui.eraseProgress()
     end
     ui.discardSavedRun()
     ui.profile = p
+    ui.refundNotice = nil
     ui.bankedRun, ui.payout = nil, nil
     ui.threatChoices = nil
     ui.tipNow, ui.tipQueue = nil, {}

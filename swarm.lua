@@ -975,10 +975,16 @@ local function updateEnemy(state, e, dt)
     place(e)
     return
   end
+  local real = dt
   if e.slowT then                          -- Blood in the Water: half speed in a pool
     e.slowT = e.slowT - dt
     if e.slowT <= 0 then e.slowT = nil end
     dt = dt * require("traits").BLOOD_SLOW
+  end
+  if e.baitT then                          -- Bright Bait: slower still (cardfx.lua CardFx.bait)
+    dt = dt * e.baitSpeed
+    e.baitT = e.baitT - real
+    if e.baitT <= 0 then e.baitT, e.baitSpeed = nil, nil end
   end
   if e.elite == "flashstep" then flashstep(state, e, dt) end
   if e.volley then Beat.tick(state, e, dt) end        -- (a volley's tell and its fire: beat.lua)

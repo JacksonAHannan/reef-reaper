@@ -700,14 +700,17 @@ function X.tipBurst(state, a, dmg)
     A.emit(state, "caustic", a.cx, a.cy, { radius = P.tip.r })
 end
 
--- The Tiger's Dissolving Spit (W74): the share of its health under which
--- the bite's cone finishes fish a (base: SNAP.execute), half on a fish at 5
--- (3+) corrode stacks (fish: a champion keeps the quarter); and whether
--- the acid is why.
+-- The share of its health under which the Tiger's bite cone finishes fish a
+-- (base: SNAP.execute), and whether Dissolving Spit's acid is why. Fish only,
+-- a champion keeping the base quarter: Barbed Teeth add to it (the Workshop,
+-- W76), and Dissolving Spit (W74) makes it half on a fish at 5 (3+) corrode
+-- stacks.
 function X.snapExecute(state, a, base)
+    local fish = isFish(a) and not a.champion
+    if fish then base = base + (state.stats.snapFinish or 0) end
     local n = tier(state, "dissolving_spit")
     local D = X.MAW.dissolve
-    if n > 0 and isFish(a) and not a.champion and (a.corrodeStacks or 0) >= D.at[n] and (a.corrodeT or 0) > 0 and D.finish > base then
+    if n > 0 and fish and (a.corrodeStacks or 0) >= D.at[n] and (a.corrodeT or 0) > 0 and D.finish > base then
         return D.finish, true
     end
     return base, false

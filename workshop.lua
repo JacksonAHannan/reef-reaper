@@ -104,7 +104,7 @@ function Workshop.text(id, creature) return words(id, "text", creature) end
 -- The Moray's restores the Jaw it lost at the start (creatures.lua): fully
 -- bought, 3 charges, 15 kills a charge and a charge every 1.1 s.
 Workshop.SIGNATURE = {
-    spitfin = { "spitfin_acid", "spitfin_throat", "spitfin_needle" },
+    spitfin = { "spitfin_throat", "spitfin_needle" },
     harpoon_eel = { "eel_barb", "eel_line", "eel_eye" },
     moray = { "moray_marrow", "moray_regrowth", "moray_hunger" },
     glass_medusa = { "medusa_venom", "medusa_linger", "medusa_numb" },
@@ -114,12 +114,14 @@ Workshop.SIGNATURE = {
 local function mul(stat, k) return function(n) return { { stat = stat, mul = k ^ n } } end end
 local function add(stat, k) return function(n) return { { stat = stat, add = k * n } } end end
 local SIG = {
-    spitfin_acid = { costs = { 20, 40, 70 }, stats = mul("spitDamage", 1.08) },
     spitfin_throat = { costs = { 20, 45 }, stats = mul("bulletSpeed", 1.15) },
     spitfin_needle = { costs = { 120 }, stats = add("globPierce", 1) },
     -- (The Eel's snap, 2026-12-04: its harpoon's three, the ids kept as
     -- profiles save them.)
-    eel_barb = { costs = { 20, 40, 70 }, stats = mul("snapDamage", 1.2) },
+    -- Barbed Teeth (W76, the owner's pick, 2026-12-08: it was the bite 20%
+    -- harder, the shared Teeth's job): the bite's cone finishes fish under 5
+    -- points more health a level, 30, 35, 40% (cardfx2.lua X.snapExecute).
+    eel_barb = { costs = { 20, 40, 70 }, stats = add("snapFinish", 0.05) },
     eel_line = { costs = { 30, 60 }, stats = mul("burstRadius", 1.15) },
     eel_eye = { costs = { 20, 45 }, stats = mul("snapWidth", 1.2) },
     moray_marrow = { costs = { 30, 60 }, startJaw = true },
@@ -135,8 +137,13 @@ local SIG = {
     deepshell_store = { costs = { 30, 60 }, stats = add("shellMax", 1) },
     deepshell_shell = { costs = { 20, 40, 70 }, stats = mul("shellDamage", 1.2) },
     -- The Anglerfish's aura (2026-11-30): the ids stay, so bought levels carry over.
-    angler_lure = { costs = { 40, 90 }, stats = mul("lureSpin", 1.15) },
-    angler_bait = { costs = { 20, 40, 70 }, stats = mul("lureDamage", 1.1) },
+    -- (W76, the owner's picks, 2026-12-08: they were the pulse 15% faster and
+    -- the burn 10% harder, the shared Glands' and Teeth's jobs.) Quick Esca:
+    -- each pulse burns the nearest fish or boss part again, at 1.5 then 2
+    -- times the pulse's burn (game.lua escaStrike). Bright Bait: the fish a
+    -- pulse holds swim 10, 20, 30% slower still (cardfx.lua CardFx.bait).
+    angler_lure = { costs = { 40, 90 }, stats = function(n) return { { stat = "escaStrike", add = ({ 1.5, 2 })[n] } } end },
+    angler_bait = { costs = { 20, 40, 70 }, stats = add("baitSlow", 0.1) },
     angler_ring = { costs = { 20, 45 }, stats = mul("lureOrbit", 1.1) },
 }
 for c, ids in pairs(Workshop.SIGNATURE) do
@@ -146,6 +153,26 @@ for c, ids in pairs(Workshop.SIGNATURE) do
         Workshop.DEFS[id] = d
     end
 end
+-- Items no longer sold, with the prices their levels were bought at: a
+-- profile gets those Pearls back (Workshop.refund). Strong Acid went in W76
+-- (the owner, 2026-12-08: the Spitfin's identity is its pierce).
+Workshop.REMOVED = { spitfin_acid = { 20, 40, 70 } }
+
+-- Take the removed items out of every creature's tree and give back the
+-- Pearls their levels cost. Returns the Pearls given back. (Save.parse calls
+-- it for a file from before; the levels go, so it pays once.)
+function Workshop.refund(profile)
+    local back = 0
+    for _, levels in pairs(profile.tree or {}) do
+        for id, costs in pairs(Workshop.REMOVED) do
+            for n = 1, math.min(#costs, levels[id] or 0) do back = back + costs[n] end
+            levels[id] = nil
+        end
+    end
+    profile.cores = (profile.cores or 0) + back
+    return back
+end
+
 -- Every item, in a fixed order (the shared eight, then each creature's).
 Workshop.ALL = {}
 for _, id in ipairs(Workshop.ORDER) do Workshop.ALL[#Workshop.ALL + 1] = id end

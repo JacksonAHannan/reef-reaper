@@ -29,7 +29,9 @@ local Save = {}
 -- 7: each creature opens its own depths (Save.openLevel; the owner,
 -- 2026-12-07): the one level shared by all of them ("threat") is no longer
 -- kept or read, so a creature that never won starts at Threat 0.
-Save.VERSION = 7
+-- 8: Strong Acid left the Spitfin's Workshop (the owner, 2026-12-08): its
+-- bought levels go and their Pearls come back (workshop.lua Workshop.refund).
+Save.VERSION = 8
 Save.FILE, Save.BACKUP = "profile.txt", "profile.bak"
 Save.VARIANT_BIT = { shiny = 1, foil = 2, holo = 4, negative = 8 }
 
@@ -195,6 +197,12 @@ function Save.parse(text)
     -- Version 7 converts nothing: what a creature has open follows from its
     -- own wins (Save.openLevel), and an older file's shared "threat" line is
     -- a key no longer read.
+    -- Removed Workshop items give their Pearls back; p.refunded, never
+    -- written, tells the title (ui_settings.lua ui.loadProfile).
+    if valid and from < 8 then
+        local back = require("workshop").refund(p)
+        if back > 0 then p.refunded = back end
+    end
     if valid then p.version = Save.VERSION end
     -- Profiles from before the fish total and the bosses-by-kind counters:
     -- the first boss is always the Bloom Matriarch, and the best run's fish

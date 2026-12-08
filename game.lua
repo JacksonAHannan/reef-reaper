@@ -704,8 +704,7 @@ local function addGlob(state, cx, top, vx, vy, look, damageMul, plain)
     owner = "player", look = look,
     vx = vx, vy = vy,
     damage = state.stats.damage * Traits.damageMul(state) * (state.weapon.globDamage or 1) * (damageMul or 1)
-      * state.stats.globMul                        -- (the Glass Medusa's weak globs)
-      * state.stats.spitDamage,
+      * state.stats.globMul,                       -- (the Glass Medusa's weak globs)
     pierce = pierce, hits = (pierce > 0) and {} or nil,
     src = state.dmgSrc,                       -- what made it (credit): nil for the spit
     plain = plain,
@@ -2646,6 +2645,45 @@ function Game.auraEvery(state)
   return AURA.TICK / math.max(0.25, rate)
 end
 
+-- Quick Esca (the Workshop, W76): after a pulse at (x, y), reach r, the
+-- nearest fish it reaches or open boss part, to its near edge, burns again,
+-- for stats.escaStrike times the pulse's burn (a part hotter, AURA). Damage
+-- only: the cards' on-hit effects ran on the pulse's own burn. (On Game, not
+-- a local: the main chunk is near Lua's 200-local limit.)
+function Game.escaStrike(state, x, y, r, burn, shape, bossUp)
+  local k = state.stats.escaStrike or 0
+  if k <= 0 then return end
+  local fish, best = nil, math.huge
+  local aliens = state.aliens
+  for i = 1, #aliens do
+    local a = aliens[i]
+    if isSolid(a) and not a.dead then
+      local half = math.max(a.w, a.h) / 2
+      local d = math.sqrt((a.cx - x) ^ 2 + (a.cy - y) ^ 2)
+      local inside
+      if shape == "beam" then inside = CardFx.inBeam(state, a, x, y, r)
+      else inside = d <= r + half end
+      if inside and d - half < best then fish, best = i, d - half end
+    end
+  end
+  local b = bossUp and state.boss
+  local part = b and Boss.nearestVulnerable(b, x, y, r)
+  if part then
+    local px, py, pw, ph = Boss.box(b, part)
+    local dx, dy = math.max(px - x, 0, x - (px + pw)), math.max(py - y, 0, y - (py + ph))
+    if math.sqrt(dx * dx + dy * dy) <= best then
+      emit(state, "escabite", px + pw / 2, py + ph / 2)
+      hitBoss(state, part, burn * k * AURA.BOSS_BURN, nil, "aura")
+      return
+    end
+  end
+  if fish then
+    local a = aliens[fish]
+    emit(state, "escabite", a.cx, a.cy, { enemy = a })
+    damageAlien(state, fish, burn * k, "aura")
+  end
+end
+
 local function updateAura(state, dt)
   if not Creatures.get(state.creatureId).aura then return end
   local bossUp = state.boss and (state.boss.entering or 0) <= 0
@@ -2673,6 +2711,7 @@ local function updateAura(state, dt)
       else inside = dx * dx + dy * dy <= reach * reach end
       if inside then
         a.slowT = math.max(a.slowT or 0, state.auraT + 0.05)   -- held in the glow until the next pulse
+        CardFx.bait(state, a, state.auraT + 0.05)              -- Bright Bait (the Workshop): slower still
         damageAlien(state, i, burn, "aura")
         local prevPlain = state.plain
         state.plain = true                         -- (the hit's effects: secondary)
@@ -2693,6 +2732,7 @@ local function updateAura(state, dt)
       markPart(state, part, StatBuffs.GLOW_CHANCE, burn, "aura")           -- Venomous, Acidic (half)
     end
   end
+  Game.escaStrike(state, x, y, r, burn, shape, bossUp) -- Quick Esca (the Workshop)
   CardFx.afterPulse(state, x, y, r, burn)              -- edge arcs, spores, the shove, nettles (cardfx.lua)
   state.auraPulse = (state.auraPulse or 0) + 1                  -- main.lua flashes the glow
   emit(state, "aurapulse", x, y, { radius = r })
@@ -3125,7 +3165,7 @@ dashBurst = function(...) return dashBurstInner(...) end
 -- A plain cone's damage now (no gorge, no Rebound III): Explosive Bite's
 -- burst on a dash bite's kill reads it.
 function Game.snapDamage(state)
-  return state.stats.damage * SNAP.damage * Traits.damageMul(state) * (state.stats.snapDamage or 1)
+  return state.stats.damage * SNAP.damage * Traits.damageMul(state)
 end
 
 dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
@@ -3142,7 +3182,6 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
   local r, half = Game.snapSize(state, gorge, reach, wide)
   local damage = state.stats.damage * SNAP.damage * (gorge and GORGE_DAMAGE or 1) * Traits.damageMul(state)
     * X.snapMul(state, echo)                         -- Rebound III
-    * (state.stats.snapDamage or 1)                  -- Barbed Teeth (the Workshop)
   Traits.spent(state)
   local ux, uy, cosHalf = math.cos(ang), math.sin(ang), math.cos(half)
   -- Whether (px, py) is in the cone (anything right at the jaws is).
@@ -3183,7 +3222,8 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
       end
       -- It finishes a fish it leaves under a quarter of its health, an
       -- armoured elite too (2026-12-08, W74: since W65 a dash bite kills one);
-      -- half, at Dissolving Spit's corrode stacks (cardfx2.lua, W74).
+      -- half, at Dissolving Spit's corrode stacks (cardfx2.lua, W74). Barbed
+      -- Teeth raise the quarter for fish, to 40% at most (the Workshop, W76).
       local below, dissolving = X.snapExecute(state, a, SNAP.execute)
       if not a.dead and a.maxHp and a.hp < below * a.maxHp then
         for i = #aliens, 1, -1 do

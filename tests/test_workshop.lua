@@ -104,18 +104,19 @@ return {
         -- The others' signature stats.
         local e = run("harpoon_eel", { eel_barb = 1, eel_line = 2, eel_eye = 1 })   -- (its snap's, 2026-12-04)
         local e0 = run("harpoon_eel", {})
-        t.near(e.stats.snapDamage, 1.2, 1e-9); t.near(e.stats.burstRadius / e0.stats.burstRadius, 1.15 ^ 2, 1e-9)
+        t.near(e.stats.snapFinish, 0.05, 1e-9); t.near(e.stats.burstRadius / e0.stats.burstRadius, 1.15 ^ 2, 1e-9)
         t.near(e.stats.snapWidth, 1.2, 1e-9)
         local a = run("anglerfish", { angler_lure = 1, angler_bait = 2, angler_ring = 1 })
         local a0 = run("anglerfish", {})
-        t.near(a.stats.lureSpin, a0.stats.lureSpin * 1.15, 1e-9, "Second Esca: the aura pulses faster")
-        t.near(a.stats.lureDamage, a0.stats.lureDamage * 1.21, 1e-9)
+        t.near(a.stats.escaStrike, 1.5, 1e-9, "Quick Esca: the nearest burns again")
+        t.near(a.stats.baitSlow, 0.2, 1e-9, "Bright Bait: slower still")
+        t.eq(a.stats.lureSpin, a0.stats.lureSpin, "neither is the pulse's rate"); t.eq(a.stats.lureDamage, a0.stats.lureDamage, "nor its burn")
         t.near(a.stats.lureOrbit, a0.stats.lureOrbit * 1.1, 1e-9)
         local g = run("glass_medusa", { medusa_venom = 1, medusa_linger = 2, medusa_numb = 1 })
         local g0 = run("glass_medusa", {})
         t.near(g.stats.venomMul, g0.stats.venomMul * 1.25, 1e-9); t.eq(g.stats.venomTime, 2); t.near(g.stats.stingPara, 0.05, 1e-9)
-        local s = run("spitfin", { spitfin_acid = 1, spitfin_throat = 1, spitfin_needle = 1 })
-        t.near(s.stats.spitDamage, 1.08, 1e-9); t.near(s.stats.bulletSpeed, B.bulletSpeed * 1.15, 1e-9)
+        local s = run("spitfin", { spitfin_throat = 1, spitfin_needle = 1 })
+        t.near(s.stats.bulletSpeed, B.bulletSpeed * 1.15, 1e-9)
         t.eq(s.stats.globPierce, 1)
         local d = run("deepshell", { deepshell_store = 2, deepshell_shell = 1 })
         t.eq(d.stats.shellMax, B.shellMax + 2); t.near(d.stats.shellDamage, 1.2, 1e-9)
@@ -144,12 +145,12 @@ return {
             end
             return ({
                 chitin = { "hpMax" }, fins = { "moveSpeed", "dashCooldown" }, gut = { "meatMult" },
-                spitfin_acid = { "spitDamage" }, spitfin_throat = { "bulletSpeed" }, spitfin_needle = { "globPierce" },
-                eel_barb = { "snapDamage" }, eel_line = { "burstRadius" }, eel_eye = { "snapWidth" },
+                spitfin_throat = { "bulletSpeed" }, spitfin_needle = { "globPierce" },
+                eel_barb = { "snapFinish" }, eel_line = { "burstRadius" }, eel_eye = { "snapWidth" },
                 moray_regrowth = { "jawRegen" }, moray_hunger = { "bombKills" },
                 medusa_venom = { "venomMul" }, medusa_linger = { "venomTime" }, medusa_numb = { "stingPara" },
                 deepshell_store = { "shellMax" }, deepshell_shell = { "shellDamage" },
-                angler_lure = { "lureSpin" }, angler_bait = { "lureDamage" }, angler_ring = { "lureOrbit" },
+                angler_lure = { "escaStrike" }, angler_bait = { "baitSlow" }, angler_ring = { "lureOrbit" },
             })[id]
         end
         local function started(c, levels)
@@ -241,9 +242,19 @@ return {
         t.ok(Workshop.text("glands", "anglerfish"):find("6%", 1, true), "1 / 0.94 is 6% faster")
         t.ok(Workshop.text("teeth"):find("8%", 1, true)); t.ok(Workshop.text("glands"):find("6%", 1, true))
         t.ok(Workshop.text("fins"):find("5%", 1, true)); t.ok(Workshop.text("gut"):find("8%", 1, true))
-        t.ok(Workshop.text("eel_barb"):find("20%", 1, true)); t.ok(Workshop.text("eel_line"):find("15%", 1, true))
-        t.ok(Workshop.text("angler_lure"):find("15%", 1, true)); t.ok(Workshop.text("angler_bait"):find("10%", 1, true))
+        t.ok(Workshop.text("eel_line"):find("15%", 1, true))
         t.ok(Workshop.text("angler_ring"):find("10%", 1, true))
+        -- W76's three: each level's number, from the run's own stats.
+        for n = 1, 3 do
+            local finish = (Game.SNAP.execute + started("harpoon_eel", { eel_barb = n }).stats.snapFinish) * 100
+            t.ok(Workshop.text("eel_barb"):find(string.format("%d%%", math.floor(finish + 0.5)), 1, true), "Barbed Teeth, level " .. n)
+            local slow = started("anglerfish", { angler_bait = n }).stats.baitSlow * 100
+            t.ok(Workshop.text("angler_bait"):find(string.format("%d%%", math.floor(slow + 0.5)), 1, true), "Bright Bait, level " .. n)
+        end
+        for n = 1, 2 do
+            local k = started("anglerfish", { angler_lure = n }).stats.escaStrike
+            t.ok(Workshop.text("angler_lure"):find("x" .. tostring(k), 1, true), "Quick Esca, level " .. n)
+        end
         -- No text names a creature that is gone (the Harpoon Eel is the Tiger since 2026-12-04).
         for _, id in ipairs(Workshop.ALL) do
             for _, c in ipairs({ false, "spitfin", "harpoon_eel", "moray", "glass_medusa", "deepshell", "anglerfish" }) do
@@ -373,6 +384,87 @@ return {
         g2:setWorkshop({}, 3)
         g2:keypressed("return")
         t.near(g2.stats.damage, B.damage * 1.1 ^ 3, 1e-12, "stacking")
+    end,
+
+    -- W76 (the owner, 2026-12-08: "spitfin already has a bullet penetration
+    -- identity, get rid of it entirely").
+    ["Strong Acid is gone: not in the Spitfin's tree, not for sale, no words"] = function(t)
+        local Lang = require("lang")
+        t.eq(table.concat(Workshop.SIGNATURE.spitfin, " "), "spitfin_throat spitfin_needle")
+        t.eq(Workshop.DEFS.spitfin_acid, nil)
+        for _, id in ipairs(Workshop.ALL) do t.ok(id ~= "spitfin_acid") end
+        t.ok(not Lang.has("workshop.spitfin_acid.name") and not Lang.has("workshop.spitfin_acid.text"))
+        t.eq(#Workshop.mods({ spitfin_acid = 3 }, 0, "spitfin"), 0, "an old level does nothing")
+        -- A Spitfin with the rest bought has the whole tree.
+        local levels = {}
+        for _, id in ipairs(Workshop.orderFor("spitfin")) do levels[id] = Workshop.max(id) end
+        t.ok(Workshop.complete(levels, "spitfin"))
+    end,
+
+    ["an old profile's Strong Acid levels are refunded, once"] = function(t)
+        local files = {}
+        local fs = {
+            getInfo = function(name) return files[name] and { type = "file" } or nil end,
+            read = function(name) return files[name] end,
+            write = function(name, text) files[name] = text; return true end,
+        }
+        -- A version 7 file, as the build before wrote it.
+        local function old(level)
+            return "version = 7\ncores = 11\ncoresEarned = 900\nruns = 12\nfish = 40\n" ..
+                "creature.spitfin.runs = 12\ncreature.spitfin.prestige = 1\n" ..
+                "tree.moray.teeth = 2\ntree.spitfin.chitin = 1\n" ..
+                "tree.spitfin.spitfin_acid = " .. level .. "\ntree.spitfin.spitfin_throat = 2\n"
+        end
+        for level, back in pairs({ [1] = 20, [2] = 60, [3] = 130, [9] = 130 }) do
+            files = { [Save.FILE] = old(level) }
+            local p = Save.load(fs)
+            t.eq(p.cores, 11 + back, level .. " levels: their price back")
+            t.eq(p.refunded, back); t.eq(p.version, 8)
+            t.eq(p.coresEarned, 900, "Pearls given back are not earned again")
+            t.eq(p.tree.spitfin.spitfin_acid, nil)
+            t.eq(p.tree.spitfin.spitfin_throat, 2, "the rest of the tree stays"); t.eq(p.tree.spitfin.chitin, 1)
+            t.eq(p.tree.moray.teeth, 2); t.eq(Workshop.prestigeOf(p, "spitfin"), 1)
+            t.ok(Save.write(fs, p))
+            t.ok(not files[Save.FILE]:find("spitfin_acid", 1, true) and not files[Save.FILE]:find("refunded", 1, true))
+            local again = Save.load(fs)
+            t.eq(again.cores, 11 + back, "a second load adds nothing"); t.eq(again.refunded, nil)
+            t.eq(again.tree.spitfin.spitfin_throat, 2)
+            t.ok(Save.write(fs, again))
+            t.eq(Save.load(fs).cores, 11 + back, "and stays loadable")
+            -- Even from the backup of the old file, once.
+            files = { [Save.BACKUP] = old(level) }
+            t.eq(Save.load(fs).cores, 11 + back, "from the backup")
+        end
+        local none = Save.parse("version = 7\ncores = 11\ntree.spitfin.chitin = 1\n")
+        t.eq(none.cores, 11); t.eq(none.refunded, nil, "nothing bought, nothing to say")
+    end,
+
+    -- The title's notice of it: the real ui.loadProfile (ui_settings.lua) over
+    -- a filesystem of the test's own.
+    ["loading an old profile writes the refund at once and gives the title its notice"] = function(t)
+        local Source = love.filesystem.load("source.lua")()
+        local src = Source.read("ui_settings.lua"):gsub("\r\n", "\n")
+        local a = assert(src:find("function ui.loadProfile()", 1, true))
+        local b = assert(src:find("\nend\n", a, true))
+        local files = { [Save.FILE] = "version = 7\ncores = 5\ntree.spitfin.spitfin_acid = 2\n" }
+        local fs = {
+            getInfo = function(name) return files[name] and { type = "file" } or nil end,
+            read = function(name) return files[name] end,
+            write = function(name, text) files[name] = text; return true end,
+        }
+        local ui = {}
+        local env = setmetatable({ ui = ui, Save = Save, Workshop = Workshop, Creatures = Creatures,
+            Milestones = { claim = function() return {} end }, love = { filesystem = fs },
+            require = function() return { start = function() return false end } end }, { __index = _G })
+        local f = assert(loadstring(src:sub(a, b + 4), "=loadProfile"))
+        setfenv(f, env)
+        f()
+        ui.loadProfile()
+        t.eq(ui.refundNotice.key, "notice.refund.acid"); t.eq(ui.refundNotice.n, 60); t.eq(ui.profile.cores, 65)
+        t.ok(require("lang").t(ui.refundNotice.key, ui.refundNotice):find("60 PEARLS", 1, true))
+        t.ok(files[Save.FILE]:find("version = 8", 1, true) and files[Save.FILE]:find("cores = 65", 1, true), "written")
+        ui.loadProfile()
+        t.eq(ui.refundNotice, nil, "told once"); t.eq(ui.profile.cores, 65)
     end,
 
     ["Workshop levels survive a save"] = function(t)

@@ -172,7 +172,7 @@ return {
         local p, valid = Save.parse("version = 6\nruns = 5\nwins = 1\nthreat = 1\n" ..
             "creature.anglerfish.runs = 3\ncreature.anglerfish.wins = 1\ncreature.anglerfish.threat = 0\n" ..
             "creature.spitfin.runs = 2\ncreature.spitfin.wins = 0\ncreature.spitfin.threat = 0\n")
-        t.ok(valid); t.eq(p.version, Save.VERSION); t.eq(Save.VERSION, 7)
+        t.ok(valid); t.eq(p.version, Save.VERSION); t.eq(Save.VERSION, 8)
         t.eq(Save.openLevel(p, "anglerfish"), 1, "Sunlight II for the Anglerfish")
         t.eq(Save.openLevel(p, "spitfin"), 0, "Sunlight I for the Spitfin, though the shared level was higher")
         t.eq(Save.openLevel(p, "moray"), 0)

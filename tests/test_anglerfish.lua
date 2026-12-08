@@ -35,6 +35,18 @@ local function center(g)
     return p.x + p.w / 2, p.y + p.h / 2
 end
 
+-- An Anglerfish with Workshop levels, and a card if named.
+local function withTree(levels, card)
+    local g = Game.new({ seed = 4, creature = "anglerfish" })
+    g:setTrees({ anglerfish = levels })
+    g:keypressed("return")
+    if card then H.giveItem(g, card) end
+    H.calm(g)
+    g.aliens, g.bullets, g.pickups = {}, {}, {}
+    g.player.invulnerable = 99
+    return g
+end
+
 -- A fish parked where the first lure will be after this tick.
 local function fishOnLure(g, hp, state)
     g:update(DT, {})                              -- place the lures
@@ -128,6 +140,96 @@ return {
         H.run(g, Game.AURA.TICK + 0.02)
         t.ok(50 - near.hp > Game.auraBurn(g) * 1.5, "then again")
         t.ok((g.run.damage or {}).aura, "credited to the aura")
+    end,
+
+    -- W76: Quick Esca (the Workshop).
+    ["Quick Esca: each pulse burns the nearest fish again, x1.5 then x2"] = function(t)
+        for n, k in pairs({ [0] = 0, [1] = 1.5, [2] = 2 }) do
+            local g = withTree({ angler_lure = n })
+            local x, y = center(g)
+            local near = fishAt(g, x + 40, y - 20, 500)
+            local other = fishAt(g, x - 80, y - 40, 500)
+            g.auraT = 0
+            g:update(DT, {})
+            local burn = Game.auraBurn(g)
+            t.near(500 - near.hp, burn * (1 + k), 1e-6, n .. " levels: the nearest")
+            t.near(500 - other.hp, burn, 1e-6, n .. " levels: the rest once")
+            t.eq(H.hasEvent(g, "escabite") and true or false, n > 0)
+        end
+        -- The nearest falls to the pulse itself: the next nearest still living.
+        local g = withTree({ angler_lure = 2 })
+        local x, y = center(g)
+        local weak = fishAt(g, x + 30, y - 10, 0.5)
+        local next = fishAt(g, x - 70, y - 20, 500)
+        g.auraT = 0
+        g:update(DT, {})
+        t.ok(weak.dead)
+        t.near(500 - next.hp, Game.auraBurn(g) * 3, 1e-6)
+    end,
+
+    ["Quick Esca burns the nearest boss part again, as hot as the pulse burns a part"] = function(t)
+        local Boss = require("boss")
+        local dealt = {}
+        for n = 0, 2 do
+            local g = withTree({ angler_lure = n })
+            Game.startBoss(g, "bloom")
+            g.boss.entering = 0
+            g.aliens, g.bullets = {}, {}
+            local part
+            for _, p in ipairs(g.boss.list) do
+                if not p.dead and not Boss.shielded(g.boss, p) then part = p break end
+            end
+            local px, py, pw, ph = Boss.box(g.boss, part)
+            g.player.x, g.player.y = px + pw / 2 - g.player.w / 2, py + ph + 10
+            part.hp = 1e6
+            g.auraT = 0
+            local cx, cy = center(g)
+            local target = Boss.nearestVulnerable(g.boss, cx, cy, Game.auraReach(g))
+            target.hp = 1e6
+            Game.updateAura(g, DT)
+            dealt[n] = 1e6 - target.hp
+        end
+        t.ok(dealt[0] > 0, "the pulse reaches it")
+        t.near(dealt[1], dealt[0] * 2.5, 1e-6, "I: again at 1.5")
+        t.near(dealt[2], dealt[0] * 3, 1e-6, "II: again at 2")
+    end,
+
+    -- W76: Bright Bait.
+    ["Bright Bait: a pulse's fish swim 10, 20, then 30% slower still"] = function(t)
+        local function swum(n, shape)
+            local g = withTree({ angler_bait = n }, shape)
+            local x, y = center(g)
+            local a = fishAt(g, x + 40, y - 30, 500)
+            g.auraT = 0
+            Game.updateAura(g, DT)
+            if shape then                                    -- (Shock Coil: the ring reaches it)
+                for _ = 1, 30 do require("cardfx").tick(g, DT) end
+            end
+            return g, a
+        end
+        for n = 0, 3 do
+            local g, a = swum(n)
+            if n == 0 then t.eq(a.baitT, nil) else
+                t.near(a.baitSpeed, 1 - 0.1 * n, 1e-9, n .. " levels")
+                t.near(a.baitT, Game.auraEvery(g) + 0.05, 1e-9, "held until the next pulse")
+            end
+            t.ok((a.slowT or 0) > 0, "on top of the glow's own slow")
+        end
+        -- What it does to a swimming fish: its own tick runs that much slower.
+        local Swarm = require("swarm")
+        local function travelled(n)
+            local g, a = swum(n)
+            a.vx = 100
+            local x0 = a.cx
+            Swarm.updateEnemy(g, a, 0.1)
+            return a.cx - x0
+        end
+        local plain = travelled(0)
+        t.near(plain, 100 * 0.1 * 0.5, 1e-9, "the glow's half")
+        for n = 1, 3 do t.near(travelled(n), plain * (1 - 0.1 * n), 1e-9, n .. " levels") end
+        -- Shock Coil's ring is the pulse: what it reaches is slowed by the Bait.
+        local _, hit = swum(3, "shock_coil")
+        t.near(hit.baitSpeed, 0.7, 1e-9)
     end,
 
     ["an early fish takes two pulses of the aura"] = function(t)

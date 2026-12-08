@@ -996,7 +996,6 @@ function SH.stats(state, view)
     if c.jawWeapon then add("jaw_charges", tostring(s.bombMax or 3)) end
     if prov.glob then
         add("spit", perSec(1 / math.max(0.01, s.fireCooldown)))
-        add("globs", times("%.2f", s.spitDamage or 1))
         add("pierce", tostring(math.floor((s.globPierce or 0) + 0.5)))
     end
     -- (each creature's own stat upgrades: their rows; research/creature-builds-study.md)

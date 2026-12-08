@@ -388,10 +388,13 @@ function ui.checkSavedRun()
     ui.refreshMenus()
 end
 
--- That notice, on the title under the tagline, clear of the creature (above y).
+-- That notice, or the profile's (ui.refundNotice, ui_settings.lua; the run's
+-- first when both), on the title under the tagline, clear of the creature
+-- (above y).
 function ui.drawSaveNotice(y)
-    if not ui.saveNotice then return end
-    local text = Lang.t(ui.saveNotice.key, ui.saveNotice)
+    local notice = ui.saveNotice or ui.refundNotice
+    if not notice then return end
+    local text = Lang.t(notice.key, notice)
     local font = fonts.small
     local w = 820
     local _, lines = Say.wrap(font, text, w - 32)
@@ -407,7 +410,8 @@ function ui.drawSaveNotice(y)
 end
 
 function ui.menuActivate(id)
-    ui.saveNotice = nil                                  -- (told once: a button pressed, it goes)
+    if ui.saveNotice then ui.saveNotice = nil            -- (told once: a button pressed, it goes;
+    else ui.refundNotice = nil end                       -- two notices, one press each)
     if id == "continue" then ui.continueRun(); return end
     if id == "play" and ui.savedRun then                 -- (a saved run: asked first)
         if ui.menuArmed ~= "play" then ui.menuArmed = "play"; Sound.play("hit", 0.9); return end

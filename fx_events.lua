@@ -603,6 +603,9 @@ local function handleEvent(e)
         Effects.gore(x, y, 0.6)
         if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
         Sound.play("hit", 1.25)
+    elseif kind == "escabite" then                    -- Quick Esca: the nearest burns again
+        Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
+        if e.enemy then fx.hitFlash[e.enemy] = 0.07 end
     elseif kind == "lureblock" then
         Effects.spawn(x, y, 6, AMBER, 110, 2, -20)
         Sound.play("pickup", 1.6)

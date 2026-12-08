@@ -573,6 +573,7 @@ function CardFx.tick(state, dt)
                     if g.para and state.rng:random() < S.coil.chance then   -- Shock Coil III (the Anglerfish's rings)
                         Marks.paralyse(state, o, S.coil.para)
                     end
+                    CardFx.bait(state, o, g.hold or 0.5)         -- Bright Bait: the ring is the pulse
                     as(state, "shock_coil", function() A.damageFish(state, o, g.damage) end)
                     CardFx.onHit(state, o, g.damage, "aura")
                 end
@@ -613,12 +614,20 @@ function CardFx.inBeam(state, a, x, y, r)
     return along >= -r * 0.2 and along <= len and across <= r * CardFx.S.beam.width + math.max(a.w, a.h) / 2
 end
 
+-- Bright Bait (the Workshop, W76): for t s, fish a swims stats.baitSlow
+-- slower than it would (swarm.lua), on top of the glow's own slow.
+function CardFx.bait(state, a, t)
+    local k = state.stats.baitSlow or 0
+    if k <= 0 then return end
+    a.baitSpeed, a.baitT = 1 - k, math.max(a.baitT or 0, t)
+end
+
 -- A pulse's ring (the Anglerfish's Shock Coil): it rolls out from (x, y).
 function CardFx.ringPulse(state, x, y, r, burn)
     local n = tier(state, "shock_coil")
     local cf = CardFx.state(state)
     cf.rings[#cf.rings + 1] = { x = x, y = y, r = 0, max = r * CardFx.S.ring.reach[n], damage = burn,
-        para = n >= 3, hit = {} }
+        para = n >= 3, hit = {}, hold = (state.auraT or 0) + 0.05 }   -- (hold: Bright Bait's, to the next pulse)
 end
 
 -- After the Anglerfish's pulse at (x, y), reach r: edge arcs, edge spores,

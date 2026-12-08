@@ -263,6 +263,33 @@ return {
         t.eq(a.corrodeStacks, 1, "III corrodes each fish it hits")
     end,
 
+    -- W76: Barbed Teeth (the Workshop) raise the quarter, fish only.
+    ["Barbed Teeth: the bite's cone finishes fish under 30, 35, then 40% health; champions keep the quarter"] = function(t)
+        local X = require("cardfx2")
+        for n = 0, 3 do
+            local g = Game.new({ seed = 4, creature = "harpoon_eel" })
+            g:setTrees({ harpoon_eel = { eel_barb = n } })
+            g:keypressed("return")
+            H.calm(g)
+            g.aliens, g.bullets, g.pickups = {}, {}, {}
+            g.player.invulnerable = 99
+            local finish = 0.25 + 0.05 * n
+            local ex, ey = dashEnd(g)
+            local d = snapDamage(g)
+            t.near(g.stats.damage * SNAP.damage, Game.snapDamage(g), 1e-9, "the bite hits no harder")
+            local under = fishAt(g, ex - 30, ey - 90, 1000)
+            under.hp = d + 1000 * finish - 1
+            local over = fishAt(g, ex + 30, ey - 90, 1000)
+            over.hp = d + 1000 * finish + 1
+            dashUp(g)
+            t.ok(under.dead, n .. " levels: finished just under " .. math.floor(finish * 100 + 0.5) .. "%")
+            t.ok(not over.dead, n .. " levels: just over it lives")
+            local champ = { type = "drone", champion = "tyrant", hp = 40, maxHp = 100 }
+            t.eq(X.snapExecute(g, champ, SNAP.execute), SNAP.execute, "a champion keeps the quarter")
+            t.eq(X.snapExecute(g, { type = "mothership" }, SNAP.execute), SNAP.execute, "fish only")
+        end
+    end,
+
     ["Dissolving Spit, the Tiger's: the bite finishes corroded fish under half health; III corrodes the nearest"] = function(t)
         local Marks = require("marks")
         local g = started("harpoon_eel", { "dissolving_spit" }, { dissolving_spit = 2 })

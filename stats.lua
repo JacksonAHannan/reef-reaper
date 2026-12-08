@@ -68,7 +68,6 @@ Stats.BASE = {
   lureDamage   = 1.0,    -- orbitals hit like direct fire, re-biting a fish slowly (research/damage-scaling.md R3)
 
   -- Each creature's own Workshop tree (workshop.lua SIGNATURE) tunes these.
-  spitDamage    = 1,     -- the Spitfin: its globs' damage, times
   -- The damage law (research/damage-scaling.md R5, the user's choice): the
   -- items' general damage bonuses add into this one sum, and damage is x(1 +
   -- it) once (game.lua applyUpgrades); the bonuses that come and go (Momentum,
@@ -76,7 +75,7 @@ Stats.BASE = {
   -- (traits.lua damageMul, arsenal.lua hitMul). Each family's payoff multiplies.
   damageBonus   = 0,
   globPierce    = 0,     -- fish a glob runs on through, more
-  snapDamage    = 1,     -- the Harpoon Eel's snap: its bite, times (game.lua dashBurst)
+  snapFinish    = 0,     -- the Tiger: share of health added to its bite's finish (SNAP.execute)
   snapWidth     = 1,     -- its cone's width, times
   venomMul      = 1,     -- the Glass Medusa: venom's bite, times
   globMul       = 1,     -- its globs' damage alone, times (the Glass Medusa's weak globs)
@@ -87,6 +86,8 @@ Stats.BASE = {
   poisonChance  = 0,
   poisonMul     = 1,
   stingPara     = 0,     -- chance a sting freezes, more
+  escaStrike    = 0,     -- the Anglerfish: its pulse burns the nearest again, times the burn
+  baitSlow      = 0,     -- the fish its pulse holds swim this share slower still
   shellMax      = 3,     -- the Deepshell: shells it can store
   shellDamage   = 1,     -- their damage, times
   shellSize     = 1,     -- their size, times (hitbox and art)

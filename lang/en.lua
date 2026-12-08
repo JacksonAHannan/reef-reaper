@@ -165,6 +165,8 @@ return {
         ["notice.save.aside"] = { note = "On the title. {name} is a file name.", max = 200, width = 788, lines = 4, font = "small",
             sample = { name = "run-unreadable-20261205-120000.txt" } },
         ["notice.save.stuck"] = { note = "On the title.", max = 200, width = 788, lines = 4, font = "small" },
+        ["notice.refund.acid"] = { note = "On the title, once. A Workshop upgrade of the Spitfin's was removed; {n}: the Pearls given back (20 or more).", max = 200, width = 788, lines = 4, font = "small",
+            sample = { n = 130 } },
         ["control.key.*"] = { note = "A play action, as a row of the keyboard settings (the key bound to it on the right).", max = 20, width = 420, font = "caps" },
         ["control.pad.*"] = { note = "What a controller button does in play, as a settings value. YOUR BODY opens the body view; the Jaw is the creature's second attack.", max = 14, width = 300, font = "caps" },
         ["menu.play"] = { note = "The title's first button: a new run.", max = 16 },
@@ -898,14 +900,12 @@ return {
         ["workshop.eye.text"] = "Every pick offers a fourth card.",
         ["workshop.molt.name"] = "Second Molt",
         ["workshop.molt.text"] = "Once a run, a killing blow only sheds your skin.",
-        ["workshop.spitfin_acid.name"] = "Strong Acid",
-        ["workshop.spitfin_acid.text"] = "Your globs hit 8% harder.",
         ["workshop.spitfin_throat.name"] = "Long Throat",
         ["workshop.spitfin_throat.text"] = "Your globs fly 15% faster.",
         ["workshop.spitfin_needle.name"] = "Needle Spit",
         ["workshop.spitfin_needle.text"] = "Your globs pierce one more fish.",
         ["workshop.eel_barb.name"] = "Barbed Teeth",
-        ["workshop.eel_barb.text"] = "Your bite hits 20% harder.",
+        ["workshop.eel_barb.text"] = "Your bite finishes fish under 30% health, then 35%, 40%.",
         ["workshop.eel_line.name"] = "Long Snout",
         ["workshop.eel_line.text"] = "Your bite reaches 15% farther.",
         ["workshop.eel_eye.name"] = "Hunter's Eye",
@@ -927,9 +927,9 @@ return {
         ["workshop.deepshell_shell.name"] = "Thick Shell",
         ["workshop.deepshell_shell.text"] = "Shells hit 20% harder.",
         ["workshop.angler_lure.name"] = "Quick Esca",
-        ["workshop.angler_lure.text"] = "The glow pulses 15% faster.",
+        ["workshop.angler_lure.text"] = "Each pulse burns the nearest fish or boss part again, x1.5, then x2.",
         ["workshop.angler_bait.name"] = "Bright Bait",
-        ["workshop.angler_bait.text"] = "The glow burns 10% harder.",
+        ["workshop.angler_bait.text"] = "The glow slows fish 10% more, then 20%, then 30%.",
         ["workshop.angler_ring.name"] = "Wide Glow",
         ["workshop.angler_ring.text"] = "The glow reaches 10% wider.",
 
@@ -2642,6 +2642,7 @@ return {
 
         -- A saved run this build cannot continue (ui_menus.lua ui.checkSavedRun), on the title.
         ["notice.save.aside"] = "YOUR SAVED RUN CAN'T BE READ BY THIS VERSION OF THE GAME, SO IT CAN'T BE CONTINUED. IT WAS NOT DELETED: IT IS KEPT IN THE SAVE FOLDER AS {name}.",
+        ["notice.refund.acid"] = "STRONG ACID IS GONE FROM THE SPITFIN'S WORKSHOP. THE {n} PEARLS YOU SPENT ON IT ARE BACK.",
         ["notice.save.stuck"] = "YOUR SAVED RUN CAN'T BE READ OR MOVED ASIDE. IT IS LEFT AS IT IS, AND NEW RUNS ARE NOT SAVED UNTIL THE GAME CAN MOVE IT.",
 
         -- The play actions (controls.lua): the KEYBOARD tab's rows and what a button does.
@@ -2819,7 +2820,6 @@ return {
         ["stat.jaw_charges"] = "JAW CHARGES",
         ["stat.jaw_charges.short"] = "CHARGES",
         ["stat.spit"] = "SPIT",
-        ["stat.globs"] = "GLOBS",
         ["stat.pierce"] = "PIERCE",
         ["stat.bite"] = "BITE",
         ["stat.dash_length"] = "DASH LENGTH",
