@@ -79,6 +79,22 @@ local function midRun()
 end
 
 return {
+    -- (W75, the owner 2026-12-08: it was Abyssal's near-black on a dark panel.)
+    ["the Abyssal line is written in ivory, another variant's in its colour"] = function(t)
+        local ivory, dark, shiny = { 0.9, 0.9, 0.85 }, { 0.2, 0.2, 0.3 }, { 0.55, 1, 0.85 }
+        Inspect.colors({ ivory = ivory, variant = { negative = dark, shiny = shiny } })
+        local g = H.started(1)
+        local function line(variant)
+            local want = require("cards").variantName(variant)
+            for _, l in ipairs(Inspect.card(g, "razor_fins", 1, variant).lines) do
+                if l.text:find(want, 1, true) == 1 then return l.color end
+            end
+        end
+        t.eq(line("negative"), ivory)
+        t.eq(line("shiny"), shiny)
+        Inspect.colors({ variant = false })
+    end,
+
     -- (Ported from the old cards' versions at the phase D cleanup.)
     ["a card says its part, family, rarity, its text and its text at III"] = function(t)
         local g = H.started(1)

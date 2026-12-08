@@ -109,8 +109,11 @@ function Inspect.card(state, id, tier, variant)
             color = C.dim, atTier = k }
     end
     if variant and Cards.VARIANTS[variant] then
+        -- (Abyssal's own colour is near-black, on a dark panel: ivory, as the
+        -- pick screen writes it. W75, the owner 2026-12-08.)
+        local color = (variant == "negative") and C.ivory or (C.variant and C.variant[variant]) or C.amber
         lines[#lines + 1] = { text = Lang.t("inspect.variant", { name = Cards.variantName(variant), job = Cards.variantJob(variant) }),
-            color = C.variant and C.variant[variant] or C.amber }
+            color = color }
     end
     local rule = state and not Pool.held(state, id) and Inspect.partRule(state, slot, variant, out)
     if rule then lines[#lines + 1] = { text = rule, color = C.mint or C.ivory } end
