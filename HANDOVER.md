@@ -15,7 +15,7 @@ For whoever picks the work up next. The owner's current direction (2026-12-07): 
 
 ## Where things stand
 
-- **Repo:** branch `phase-3b-predator`, code at `097de71`. `origin` is at `a242ab3` (**playtest build 12**, `v0.12-playtest`, 2026-12-06). **69 commits are local and unpushed** at `097de71`, plus whatever has merged since.
+- **Repo:** branch `phase-3b-predator`. `origin` is at `5ae3a4c` (**playtest build 13**, `v0.13-playtest`, 2026-12-08, pushed on the owner's go-ahead); later commits are local. (Sections below were written at `097de71`; PLAN.md has W59-W86.)
 - **Tests:** 1561 passed, 0 failed at `097de71`. `tools/loc check`: 0 errors.
 - **Walks and package check:** clean at `097de71` (from the board). The owner has a local playtest package of it (the board's "rel12").
 - **Version:** `1.0.0-rc.1` (`version.lua`).
