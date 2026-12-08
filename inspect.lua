@@ -114,6 +114,11 @@ function Inspect.card(state, id, tier, variant)
     end
     local rule = state and not Pool.held(state, id) and Inspect.partRule(state, slot, variant, out)
     if rule then lines[#lines + 1] = { text = rule, color = C.mint or C.ivory } end
+    -- A card for a part that gives health says how much (W70; health.lua PART_HP).
+    local hp = require("health").PART_HP[slot or ""]
+    if hp and Cards.DEFS[id] then
+        lines[#lines + 1] = { text = Lang.t("inspect.part_health", { n = hp }), color = C.mint or C.ivory }
+    end
     -- Its family's bonus for each such card grown (families.lua EACH: a
     -- common Venom card's chance to poison and poison damage).
     local E = Families.EACH[def.family or ""]

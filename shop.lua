@@ -20,6 +20,8 @@
 --             (free while a Blood Tide's free upgrade is kept: freeUpgrades)
 --             (I to II its price, II to III twice).
 --   reroll    the offers, for REROLL meat, STEP more each time in a shop.
+--   mend      the broken chitin, all of it, for MEND meat a Health.LAYER
+--             (W70: it no longer regrows).
 --   banish    an offer (the run's banishes): it leaves the run's pool.
 --   leave     by one of the shop's two tides (tides.lua: Calm Waters and a
 --             riskier one): the next wave in that water. (Leaving with no
@@ -61,6 +63,11 @@ Shop.TIER_COST = { 1, 1.75, 3.25 } -- an offer at II or III: a little under buyi
 Shop.VARIANT_PRICE = 1.25
 Shop.SELL = 0.5
 Shop.REROLL, Shop.STEP = 14, 9      -- (by depth too)
+-- Mending broken chitin (W70, the owner: "a small charge in meat"): this much
+-- for each Health.LAYER (10 points) missing, by depth as the cards are. The
+-- whole 20 of a run's start costs what a first reroll does, about a third of
+-- a common card.
+Shop.MEND = 7
 Shop.SPOILS = 3                     -- a boss's spoils: cards (the Third Eye's one more)
 
 -- From game.lua (Shop.bind).
@@ -471,6 +478,28 @@ function Shop.upgrade(state, id)
         { id = id, tier = Pool.tier(state, id), variant = state.variants and state.variants[id], price = cost })
     B.apply(state)
     return true, Pool.tier(state, id)
+end
+
+-- What mending the broken chitin costs, and how much is broken; nil when it
+-- is whole.
+function Shop.mendCost(state)
+    local broken = require("health").broken(state)
+    if broken < 0.5 then return nil end
+    local cost = Shop.MEND * broken / require("health").LAYER * Shop.priceFactor(state.wave, state.threat or 0)
+    return math.max(1, math.floor(cost + 0.5)), broken
+end
+
+-- Mend it, whole, for its price (not at a boss's spoils: no meat is spent
+-- there but on rerolls).
+function Shop.mend(state)
+    local s = state.shop
+    if state.mode ~= "shop" or not s or s.spoils then return false end
+    local cost = Shop.mendCost(state)
+    if not cost or (state.purse or 0) < cost then return false end
+    state.purse = state.purse - cost
+    local mended = require("health").mend(state)
+    PaceLog.choice(state, PaceLog.shopAt(s), "mend", { price = cost })
+    return true, mended
 end
 
 function Shop.rerollCost(state)

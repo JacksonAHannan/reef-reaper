@@ -560,14 +560,14 @@ return {
         end
     end,
 
-    ["every creature starts a run with 100 health and 20 chitin, before any card or Workshop"] = function(t)
-        t.eq(Stats.BASE.hpMax, 100); t.eq(Stats.BASE.chitinMax, 20)
+    ["every creature starts a run with 50 health and 20 chitin, before any card or Workshop"] = function(t)
+        t.eq(Stats.BASE.hpMax, 50); t.eq(Stats.BASE.chitinMax, 20)
         for _, id in ipairs(Creatures.ORDER) do
             local g = Game.new({ seed = 1 })
             g:setCreature(id)
             g:keypressed("return")
-            t.eq(g.stats.hpMax, 100, id .. " health"); t.eq(g.stats.chitinMax, 20, id .. " chitin")
-            t.eq(g.hp, 100, id .. " starts whole"); t.eq(g.chitin, 20); t.eq(g.spare, 0)
+            t.eq(g.stats.hpMax, 50, id .. " health"); t.eq(g.stats.chitinMax, 20, id .. " chitin")
+            t.eq(g.hp, 50, id .. " starts whole"); t.eq(g.chitin, 20); t.eq(g.spare, 0)
         end
     end,
 

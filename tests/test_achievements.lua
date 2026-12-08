@@ -185,7 +185,7 @@ local function beatBoss(hurt, setup)
     if hurt then
         g.player.invulnerable = 0
         g.bullets = {}
-        if hurt ~= "chitin" then g.chitin, g.chitinWait = 0, 1e9 end   -- (else the chitin soaks it whole: health.lua)
+        if hurt ~= "chitin" then g.chitin = 0 end   -- (else the chitin soaks it whole: health.lua)
         H.shootPlayer(g)
         g:update(DT, {})
     end

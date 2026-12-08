@@ -28,7 +28,7 @@ For whoever picks the work up next. The owner's current direction (2026-12-07): 
 A LÖVE 11.5 roguelite arena shooter: eat the swarm, buy body parts with the meat, survive 12 waves over three depths with a boss at the end of each, then dive on endlessly.
 
 - **Six creatures:** Spitfin, Tiger, Moray, Glass Medusa, Deepshell, Anglerfish.
-- **Health and chitin** (`health.lua`): 100 health and a 20-point chitin bar that soaks first and regrows when unhit. Damage depends on the source and rises with depth. The shop heals 30%; meat heals nothing; the Tiger's bites heal 5%.
+- **Health and chitin** (`health.lua`): 50 health (W70; the Workshop and Belly cards add more) and a 20-point chitin bar that soaks first and stays broken until mended in the shop for meat. Damage depends on the source and rises with depth. The shop heals 30%; meat heals nothing; the Tiger's bites heal 5%.
 - **Builds:** cards in nine body parts and seven families, fusions, keystones, stat picks at each level, a finite per-creature Workshop bought with Pearls.
 - **Champions** (`champions.lua`): the Bellwether, the Lantern Tyrant and the Great Coiler, each with its own moves and summons.
 - **Structured waves from wave 5** (`beat.lua`): every wave themed, volleys on a beat with a tell, one special attack at a time. Waves 1-4 are as before.

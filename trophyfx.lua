@@ -2,7 +2,7 @@
 -- and the numbers that deepen). Pure Lua: no LOVE calls. Hooks from
 -- game.lua (a hit on you, a graze, a dash, a dash bite on a fish or a boss
 -- part, a parry, a slip, the stats, the aim), cardfx.lua (each tick, a
--- kill), traits.lua (your damage), health.lua (the chitin's regrowth) and
+-- kill), traits.lua (your damage, a wave's start) and
 -- the tells (swarm.lua, attackers.lua, champions.lua, bosskit.lua).
 --
 -- Shared rules (the proposal's 3.1):
@@ -35,10 +35,9 @@ TrophyFx.N = {
     polyp = 2,                                       -- Polyp Bud: health a graze, parry or slip
     flareBites = 3, flareWindow = 3, flareTime = 4, flareRegrow = 1 / 0.77,   -- Flaring Rhopalia
     stomachEach = 0.03, stomachTime = 8,             -- Distending Stomach: a shot's damage, s it lasts
-    gulletBelow = 25, gulletSafe = 1.5,              -- Elastic Gullet: the health it keeps you over; s untouchable
+    gulletBelow = 0.25, gulletSafe = 1.5,            -- Elastic Gullet: the share of the most health it keeps you over (W70: was 25 points); s untouchable
     hingeTime = 1, hingeSwim = 0.6, hingeFar = 1.4,  -- Loose Hinge: s at speed, of top speed, the dash's length (and time)
     lureTime = 4,                                    -- Caudal Lure: s
-    plateDelay = 2, plateSwim = 0.35, plateRate = 2, -- Cranial Plate: s before the regrowth; at this share of top speed, x
     eyeEvery = 6,                                    -- Deep Eye: s between fixes
     beltEach = 0.04,                                 -- Photophore Belt: damage a lit one
     linePay = 2,                                     -- Lateral Line: a graze's pay
@@ -171,16 +170,12 @@ function TrophyFx.regrowMul(state)
     return 1
 end
 
--- The chitin's wait after a hit (health.lua Health.take), and its rate.
-function TrophyFx.regrowDelay(state, base)
-    if has(state, "plate") then return math.min(base, N.plateDelay) end
-    return base
-end
-function TrophyFx.regrowRate(state)
-    if not has(state, "plate") then return 1 end
-    local p = state.player
-    if p and (p.swimSpeed or 0) >= N.plateSwim * state.stats.moveSpeed then return N.plateRate end
-    return 1
+-- The Cranial Plate, as a wave or a boss fight begins: as much broken
+-- chitin mends as the plate adds (W70: chitin no longer regrows, so its
+-- quicker regrowth became this).
+function TrophyFx.waveMend(state)
+    if not has(state, "plate") then return end
+    if require("health").mend(state, num(state, "plate")) > 0 then proc(state, "plate") end
 end
 
 -- Tells (Lateral Line): a wind-up's or a tell's length.
@@ -453,7 +448,7 @@ function TrophyFx.gullet(state, amount)
     local s = perWave(state)
     if s.gulletUsed then return false end
     local hurt = ((state.spare or 0) > 0) and 0 or math.max(0, amount - (state.chitin or 0))
-    if (state.hp or 0) - hurt >= N.gulletBelow then return false end
+    if (state.hp or 0) - hurt >= N.gulletBelow * require("health").hpMax(state) then return false end
     s.gulletUsed, s.gulletReady = true, true
     local p = state.player
     p.invulnerable = math.max(p.invulnerable or 0, N.gulletSafe)

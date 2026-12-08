@@ -155,10 +155,10 @@ return {
             t.eq(g.chain, 6, "no time-out")
             t.near(CardFx.chainSteps(with("endless_hunger", 2), 12), 15, 1e-9, "12 counts as 15")
             local g3 = with("endless_hunger", 3)
-            g3.hp = 50
+            g3.hp = 10
             g3.chain = 25
             CardFx.crestKill(g3, fish(g3, 300, 200, 1))
-            t.eq(g3.hp, 50 + require("health").HEAL)
+            t.eq(g3.hp, 10 + require("health").HEAL)
         end)
     end,
 
@@ -238,7 +238,7 @@ return {
             t.ok(a.dead, "it died")
             t.eq(g.chitin, 20, "no crack"); t.eq(g.hp, g.stats.hpMax)
             local g1 = with("thornback", 1)
-            g1.chitin, g1.chitinWait = 15, 1e9
+            g1.chitin = 15
             g1.player.invulnerable, g1.player.dashSafe = 0, 0
             fish(g1, g1.player.x + g1.player.w / 2, g1.player.y + g1.player.h / 2, 500)
             g1:update(DT, {})

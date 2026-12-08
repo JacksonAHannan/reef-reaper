@@ -209,8 +209,8 @@ return {
     -- CHITIN AT YOUR CREATURE (clarity.lua, a readability prototype,
     -- 2026-12-05): main.lua steps the bars every frame in every mode; a hit
     -- just before the clear flashes out and the bars dim in the clear, the
-    -- chitin regrowing there (W52) lighting nothing.
-    ["the health and chitin bars' flash and light run out in the clear; the chitin regrows there"] = function(t)
+    -- chitin broken then staying broken (W70).
+    ["the health and chitin bars' flash and light run out in the clear; broken chitin stays broken there"] = function(t)
         local Clarity = require("clarity")
         local P = Clarity.newPips()
         local g = cleared("spitfin")
@@ -225,7 +225,7 @@ return {
         t.eq(g.mode, "waveclear")
         t.eq(P.crack, 0, "the flash ran out")
         t.eq(P.alert, 0, "the bars went back to faint")
-        t.eq(g.chitin, g.stats.chitinMax, "the chitin regrew in the clear")
+        t.eq(g.chitin, g.stats.chitinMax - 10, "broken chitin stays broken in the clear")
     end,
 
     ["orbiting familiars keep turning in the clear"] = function(t)

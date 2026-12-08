@@ -1694,6 +1694,7 @@ local function startBoss(state, force)
   state.pulses, state.warns, state.lobs = {}, {}, {}   -- no flanks or sacs in a boss fight
   state.dashBuffer = 0
   state.mode = "playing"
+  TrophyFx.waveMend(state)                         -- (the Cranial Plate, as the fight begins)
   -- What the boss sees and does (made once per fight).
   -- Its shots may carry a pattern (pat: they curve, brake and re-aim, weave
   -- or burst; Boss.moveShot); a heavy orb (pat.big) is twice the size. At
@@ -3344,7 +3345,6 @@ local function stepWorld(state, dt, input)
   end
 
   if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
-  Health.step(state, dt)                        -- the chitin regrows, unhit a while
   Game.tickDashSafe(p, dt)
   if state.fireCooldown > 0 then state.fireCooldown = math.max(0, state.fireCooldown - dt) end
   regrowDashes(state, dt)
@@ -3801,22 +3801,10 @@ local function applyUpgrades(state)
   state.jawMaws = creatureDef.jawWeapon and require("body").maws(state) or nil   -- (the Moray's kills a charge)
   state.snapMaws = creatureDef.dashBurst and require("body").maws(state) or nil   -- (the Eel's snaps a dash)
   local s = state.stats
-  -- New chitin arrives filled; chitin given up with its card (the tray, a
-  -- sale, a swap) leaves with it, no more than there is room for. (It
-  -- regrows on its own, so a card moved out and back mends nothing the
-  -- chitin would not.) More health arrives filled too; less leaves the
-  -- health no more than its most.
-  if before and state.chitin then
-    local gained = (s.chitinMax or 0) - (before.chitinMax or 0)
-    if gained > 0 then
-      state.chitin = math.min(s.chitinMax, state.chitin + gained)
-    elseif gained < 0 then
-      state.chitin = math.min(state.chitin, s.chitinMax)
-    end
-    local more = (s.hpMax or 0) - (before.hpMax or 0)
-    if more > 0 then state.hp = (state.hp or 0) + more end
-    state.hp = math.min(state.hp or s.hpMax, s.hpMax)
-  end
+  -- New chitin and health arrive filled; what is given up with a card (the
+  -- tray, a sale, a swap) leaves filled, so what is broken or hurt stays so
+  -- and a card moved out and back mends nothing (health.lua Health.refit).
+  if before and state.chitin then Health.refit(state, before) end
   if before and state.dashCharges then
     if s.dashCharges > before.dashCharges then
       state.dashCharges = state.dashCharges + s.dashCharges - before.dashCharges
@@ -4022,7 +4010,11 @@ function Game.resumeCheckpoint(state, kind)
   Health.migrate(state)
   local owed = Game.convertGrafts(state)            -- (a run saved with a graft: W60)
   local shells = state.stats.shellMax
+  -- (A resumed run keeps the health and chitin it was saved with, no more
+  -- than the stats now give: a run saved before W70 had 100 health.)
+  local hp, chitin, hpDebt, chitinDebt = state.hp, state.chitin, state.hpDebt, state.chitinDebt
   applyUpgrades(state)
+  state.hp, state.chitin, state.hpDebt, state.chitinDebt = hp, chitin, hpDebt, chitinDebt
   Health.finishMigrate(state)
   state.chitin = math.min(state.chitin or 0, state.stats.chitinMax)
   state.hp = math.min(state.hp or state.stats.hpMax, state.stats.hpMax)
@@ -4276,7 +4268,6 @@ function Game.new(opts)
     hp = stats.hpMax,          -- health (health.lua)
     chitin = stats.chitinMax,  -- chitin: the shell bar over it, soaking a hit first
     spare = 0,                 -- spare layers over the chitin, each taking a hit whole
-    chitinWait = 0,            -- s before the chitin regrows (a hit resets it)
     bombCharge = 0,            -- 0..1 progress toward the next Jaw charge
     bombCharges = 0,           -- Jaw charges held (up to stats.bombMax)
     lures = {},                -- the Anglerfish's lures: { x, y } (for drawing)
@@ -4721,7 +4712,6 @@ function Game:update(dt, input)
     movePlayer(state, dt, input)
     local p = state.player
     if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
-    Health.step(state, dt)                      -- (the chitin regrows between waves too)
     Game.tickDashSafe(p, dt)                    -- (and a full row's lock: no frozen effects)
     regrowDashes(state, dt)
     endDash(state)
@@ -5017,6 +5007,7 @@ function Game:shopSell(id, n) return Shop.sell(self, id, n) end
 function Game:shopFromTray(n) return Shop.fromTray(self, n) end
 function Game:shopUpgrade(id) return Shop.upgrade(self, id) end
 function Game:shopReroll() return Shop.reroll(self) end
+function Game:shopMend() return Shop.mend(self) end
 function Game:shopBanish(i) return Shop.banish(self, i) end
 function Game:shopLeave(i) return Shop.leave(self, i) end
 function Game:shopBuyToTray(i) return Shop.buyToTray(self, i) end

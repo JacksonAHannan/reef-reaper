@@ -44,12 +44,28 @@ return {
         t.ok(not ok); t.eq(why, "cores", "the second level costs more than is left")
         t.eq(p.tree.spitfin.chitin, 1)
         p.cores = 1000
-        t.ok(Workshop.buy(p, "spitfin", "chitin"))
+        for _ = 2, Workshop.max("chitin") do t.ok(Workshop.buy(p, "spitfin", "chitin")) end
         ok, why = Workshop.buy(p, "spitfin", "chitin")
         t.ok(not ok); t.eq(why, "maxed")
         t.eq(Workshop.nextCost(p.tree.spitfin, "chitin"), nil)
         ok, why = Workshop.buy(p, "spitfin", "moray_marrow")
         t.ok(not ok); t.eq(why, "other", "another creature's signature item")
+    end,
+
+    -- (W70: the base halved to 50 health, the row climbs back to 100.)
+    ["Thick Chitin: five levels of 10 max health take a run from 50 to 100"] = function(t)
+        t.eq(Stats.BASE.hpMax, 50)
+        t.eq(Workshop.max("chitin"), 5)
+        local costs = Workshop.DEFS.chitin.costs
+        t.eq(costs[1], 40); t.eq(costs[2], 90, "the first two levels cost what they did")
+        for n = 0, 5 do
+            local g = Game.new({ seed = 1 })
+            g:setWorkshop({ chitin = n })
+            g:keypressed("return")
+            t.eq(g.stats.hpMax, 50 + 10 * n, n .. " levels")
+            t.eq(g.hp, 50 + 10 * n, "and the run starts at that health")
+        end
+        t.eq(Workshop.level({ chitin = 9 }, "chitin"), 5, "never past its most")
     end,
 
     ["every creature's tree leads with its own signature items"] = function(t)

@@ -45,15 +45,21 @@ function Descent.meat(id, d, threat)
     return math.floor(base * d * require("shop").fishScale(d * Descent.BOSS_EVERY, threat) + 0.5)
 end
 
--- The Shrine's cost in health (W52: it cracked a chitin layer, never the
--- last), offered only above SHRINE_HP + SHRINE_LEFT.
-Descent.SHRINE_HP, Descent.SHRINE_LEFT = 20, 10
+-- The Shrine's cost in health, a share of the most (W52: it cracked a chitin
+-- layer, never the last; W70: a fifth of the most, where it was 20 of 100),
+-- offered only above that and SHRINE_LEFT of the most more.
+Descent.SHRINE_HP, Descent.SHRINE_LEFT = 0.2, 0.1
+function Descent.shrineCost(state)
+    return math.floor(require("health").hpMax(state) * Descent.SHRINE_HP + 0.5)
+end
 
 -- Three events for state, from rng (the draft's).
 function Descent.offer(state, rng)
     local pool = {}
     for _, id in ipairs(Descent.ORDER) do
-        if id ~= "shrine" or (state.hp or 0) > Descent.SHRINE_HP + Descent.SHRINE_LEFT then pool[#pool + 1] = id end
+        if id ~= "shrine" or (state.hp or 0) > Descent.shrineCost(state) + Descent.SHRINE_LEFT * require("health").hpMax(state) then
+            pool[#pool + 1] = id
+        end
     end
     local out = {}
     for _ = 1, math.min(3, #pool) do
@@ -67,7 +73,7 @@ function Descent.apply(state, id)
     local d = math.max(1, state.run and state.run.bosses or 1)
     if id == "whalefall" then
         require("health").heal(state, require("health").hpMax(state))   -- (healed whole; W52: every layer mended)
-        state.chitin = require("health").chitinMax(state)
+        require("health").mend(state)
         state.purse = (state.purse or 0) + Descent.meat(id, d, state.threat or 0)
     elseif id == "nursery" then
         state.freeUpgrades = (state.freeUpgrades or 0) + 1
@@ -75,7 +81,7 @@ function Descent.apply(state, id)
         state.purse = (state.purse or 0) + Descent.meat(id, d, state.threat or 0)
         state.descentElites = (state.descentElites or 0) + Descent.WRECK_ELITES
     elseif id == "shrine" then
-        state.hp = math.max(1, (state.hp or 0) - Descent.SHRINE_HP)
+        state.hp = math.max(1, (state.hp or 0) - Descent.shrineCost(state))
         state.rerolls = (state.rerolls or 0) + 3
         state.banishes = (state.banishes or 0) + 1
     elseif id == "pearlbed" then

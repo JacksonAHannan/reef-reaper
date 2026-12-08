@@ -230,14 +230,14 @@ return {
         local g = with("pearl_spit", 1)
         local a = fish(g, 300, 200, 9999)
         local HEAL = require("health").HEAL
-        g.hp = 50
+        g.hp = 10
         for _ = 1, 29 do CardFx.onHit(g, a, 1) end
-        t.eq(g.hp, 50)
+        t.eq(g.hp, 10)
         CardFx.onHit(g, a, 1)
-        t.eq(g.hp, 50 + HEAL, "the 30th heals")
-        g.hp = 50
+        t.eq(g.hp, 10 + HEAL, "the 30th heals")
+        g.hp = 10
         for _ = 1, 30 do CardFx.onHit(g, a, 1) end
-        t.eq(g.hp, 50, "once a wave")
+        t.eq(g.hp, 10, "once a wave")
         Pool.upgrade(g, "pearl_spit"); Pool.upgrade(g, "pearl_spit")
         g.hp, g.shellCharges = g.stats.hpMax, 0
         for _ = 1, 20 do CardFx.onHit(g, a, 1) end

@@ -241,7 +241,7 @@ return {
         local base = g.stats.chitinMax
         t.eq(g.chitin, base)
         H.calmTide(g)                            -- (at full health: Calm Waters pays Pearls, heals nothing)
-        g.chitin, g.chitinWait = 0, 1e9         -- (none regrowing meanwhile)
+        g.chitin = 0
         H.toDraft(g, { "bone_shards" })
         g:draftPick(1)
         -- Two Shell cards: Living Reef (Shell rank 2) adds chitin of its own.

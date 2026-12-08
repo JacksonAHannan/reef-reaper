@@ -1,9 +1,9 @@
 -- Chitin across the shop (game.lua applyUpgrades). Found in a QA sweep
 -- (2026-12-05): a card that gives a layer, moved to the tray and back, came
 -- back filled, so any shop healed the run to full for nothing, and a sale
--- left more chitin than the most. Since W52 (health.lua) the chitin regrows
--- on its own, so a card moved out and back may bring its chitin back grown;
--- it never heals the health, and never leaves more chitin than the most.
+-- left more chitin than the most. Since W70 broken chitin stays broken until
+-- the shop mends it for meat, so a card moved out and back mends nothing
+-- (health.lua Health.refit), health too.
 local Game = require("game")
 local Pool = require("pool")
 local Health = require("health")
@@ -35,7 +35,7 @@ local function roundTrip(t, g, id)
 end
 
 return {
-    ["a card moved to the tray and back heals no health, and its chitin never over the most"] = function(t)
+    ["a card moved to the tray and back mends no chitin and heals no health"] = function(t)
         local g = grown({ A, B })
         local most = g.stats.chitinMax
         for _, hurt in ipairs({ 0, 5, most }) do
@@ -43,8 +43,8 @@ return {
             for _ = 1, 3 do
                 local now = g.chitin
                 local away = roundTrip(t, g, A)
-                t.eq(away, math.min(now, most - Health.LAYER) .. "/" .. (most - Health.LAYER), "the chitin leaves with its card")
-                t.ok(g.chitin <= g.stats.chitinMax, "never over: " .. chitin(g))
+                t.eq(away, math.max(0, now - Health.LAYER) .. "/" .. (most - Health.LAYER), "the card takes its chitin filled")
+                t.eq(g.chitin, now, "what was broken stays broken: " .. chitin(g))
                 t.eq(g.stats.chitinMax, most, "back as it left")
                 t.eq(g.hp, 40, "no health mended")
             end
@@ -82,6 +82,14 @@ return {
         t.eq(g.chitin, Health.LAYER, "the new chitin is grown")
     end,
 
+    ["selling a card of chitin while broken keeps what is broken"] = function(t)
+        local g = grown({ A, B }, "foil")
+        g.chitin = g.stats.chitinMax - 5
+        t.ok(g:shopSell(A))
+        t.eq(g.chitin, g.stats.chitinMax - 5, "5 still broken: " .. chitin(g))
+        t.eq(g.chitinDebt, nil)
+    end,
+
     ["HUNT AGAIN starts whole"] = function(t)
         local g = grown({ A, B })
         g.chitin, g.hp, g.spare = 0, 10, 1
@@ -90,5 +98,6 @@ return {
         g:keypressed("return")
         t.eq(g.mode, "playing")
         t.eq(g.hp, g.stats.hpMax); t.eq(g.chitin, g.stats.chitinMax); t.eq(g.spare, 0)
+        t.eq(g.chitinDebt, nil); t.eq(g.hpDebt, nil)
     end,
 }

@@ -13,8 +13,8 @@
 --   meat        x the growth each piece of meat gives
 --   rerolls     + reroll charges, granted when the tide is chosen
 -- Each tide pays its own reward (the design review, 2026-11-30):
---   mend        Calm Waters: one chitin layer mended as the wave begins, or
---               Pearls when none is missing
+--   mend        Calm Waters: Health.HEAL health healed as the wave begins, or
+--               Pearls at full health (no chitin: the shop mends that, W70)
 --   spoils      after the wave, a free upgrade of a card grown, kept for the
 --               shop
 --   banishes    + banishes, granted when the tide is chosen; pick rerolls
@@ -28,12 +28,14 @@ local Tides = {}
 -- Each tide's words are lang/en.lua's "tide.<id>.*": its name, its danger
 -- and reward, and their short forms for the shop's tide buttons, where the
 -- next wave is chosen since the owner put the tides there, 2026-11-30.
--- (Meat is growth and money since phase B: "more meat" fills both.)
+-- (Meat is growth and money since phase B: "more meat" fills both. The risky
+-- waters' were x1.5, x1.3 and x1.4 until W70, the owner, 2026-12-08: "the
+-- event decision needs more meat to make it worth it".)
 Tides.DEFS = {
     calm = { lamp = "glow", rules = { mend = true } },
-    blood = { lamp = "ember", rules = { eliteBonus = 2, meat = 1.5, spoils = true } },
-    riptide = { lamp = "amber", rules = { current = true, meat = 1.3, banishes = 1 } },
-    dark = { lamp = "violet", rules = { dark = true, meat = 1.4, tierUp = 1 } },
+    blood = { lamp = "ember", rules = { eliteBonus = 2, meat = 2.0, spoils = true } },
+    riptide = { lamp = "amber", rules = { current = true, meat = 1.8, banishes = 1 } },
+    dark = { lamp = "violet", rules = { dark = true, meat = 1.9, tierUp = 1 } },
 }
 Tides.RISKY = { "blood", "riptide", "dark" }
 

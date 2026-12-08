@@ -82,17 +82,17 @@ return {
     ["Leech Barb: 40 meat heals, once a wave"] = function(t)
         local HEAL = require("health").HEAL
         local g = run("spitfin", {}, { "leech_barb" })
-        g.hp = 50
+        g.hp = 10
         Traits.onEat(g, 39)
-        t.eq(g.hp, 50)
+        t.eq(g.hp, 10)
         Traits.onEat(g, 1)
-        t.eq(g.hp, 50 + HEAL)
-        g.hp = 50
+        t.eq(g.hp, 10 + HEAL)
+        g.hp = 10
         Traits.onEat(g, 80)
-        t.eq(g.hp, 50, "once a wave")
+        t.eq(g.hp, 10, "once a wave")
         Traits.onWaveStart(g)
         Traits.onEat(g, 40)
-        t.eq(g.hp, 50 + HEAL)
+        t.eq(g.hp, 10 + HEAL)
     end,
 
     ["Barracuda Fang: three bites in one dash give it back"] = function(t)

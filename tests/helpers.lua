@@ -23,10 +23,10 @@ function H.started(seed, creature)
     return g
 end
 
--- One hit from the end (W52: health.lua): a sliver of health, no chitin and
--- none regrowing for a good while, no spare layer. Returns g.
+-- One hit from the end (W52: health.lua): a sliver of health, no chitin, no
+-- spare layer. Returns g.
 function H.lastHit(g)
-    g.hp, g.chitin, g.spare, g.chitinWait = 1, 0, 0, 1e9
+    g.hp, g.chitin, g.spare = 1, 0, 0
     return g
 end
 

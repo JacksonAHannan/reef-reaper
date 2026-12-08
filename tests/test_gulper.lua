@@ -268,6 +268,7 @@ return {
         local b = g.boss
         b.entering, b.cy = 0, b.targetY
         H.whole(g)
+        g.hp = 100          -- (the two blows, 96 at this depth, are more than a base creature's 50 health and 20 chitin: W70)
         local p = g.player
         p.invulnerable, p.dashSafe, p.dashTimer = 0, 0, 0
         local life = H.life(g)

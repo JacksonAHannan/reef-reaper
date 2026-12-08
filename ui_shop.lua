@@ -17,7 +17,8 @@
 --   ranks along the foot.
 --   Right: the purse; the offers, each with its price; a panel saying what
 --   the card in focus (or under the mouse) does, with buttons for it; the
---   tray, SELL, REROLL and BANISH; and the next wave's two tides: choosing
+--   tray, SELL, REROLL, BANISH and MEND (the broken chitin, for meat: W70);
+--   and the next wave's two tides: choosing
 --   one leaves (the owner put the tide choice here, 2026-11-30).
 --   Cards are picked up and moved: drag them with the mouse, or take the
 --   card in focus with Enter (A), carry it with the arrows (D-pad) to a place
@@ -94,7 +95,7 @@ SH.PANE_X = SH.GRID_X + 3 * SH.OFFER_W + 2 * SH.GRID_GAP + 26
 SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
 SH.ROW_Y, SH.ROW_H = 328, 94                              -- the tray and SELL, under the pane
 SH.TRAY_W = 99                                            -- a tray card: wide and tall enough for any name
-SH.BTN_Y, SH.BTN_H = 428, 38                              -- REROLL and BANISH, under them
+SH.BTN_Y, SH.BTN_H = 428, 38                              -- REROLL, BANISH and MEND, under them
 SH.TIDE_Y, SH.TIDE_H = 560, 104
 SH.TIDE_HEAD = 28                                         -- (the waters' heading, above a focused card's rim)
 
@@ -298,10 +299,15 @@ function SH.layout(state)
     if (state.levelsBanked or 0) > 0 and not s.spoils then      -- (the Den: the levels' picks, when you like)
         E[#E + 1] = { key = "grow", kind = "grow", x = SH.CX - 70, y = 80, w = 140, h = 28 }
     end
-    local bw = math.floor((SH.PANE_W - 10) / 2)
-    E[#E + 1] = { key = "reroll", kind = "btn", x = SH.PANE_X, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
-    if Game.opened(state, "banish") then
-        E[#E + 1] = { key = "banish", kind = "btn", x = SH.PANE_X + bw + 10, y = SH.BTN_Y, w = bw, h = SH.BTN_H }
+    -- The row under the tray, in equal places: REROLL, BANISH once open, and
+    -- MEND (none at a boss's spoils: shop.lua Shop.mend).
+    local row = { "reroll" }
+    if Game.opened(state, "banish") then row[#row + 1] = "banish" end
+    if not s.spoils then row[#row + 1] = "mend" end
+    local places = math.max(2, #row)
+    local bw = math.floor((SH.PANE_W - 10 * (places - 1)) / places)
+    for k, key in ipairs(row) do
+        E[#E + 1] = { key = key, kind = "btn", x = SH.PANE_X + (k - 1) * (bw + 10), y = SH.BTN_Y, w = bw, h = SH.BTN_H }
     end
     for i = 1, #(s.tides or {}) do
         E[#E + 1] = { key = "tide" .. i, kind = "tide", i = i, x = SH.GRID_X + (i - 1) * (SH.TIDE_W + 16), y = SH.TIDE_Y,
@@ -663,6 +669,15 @@ function SH.activate(key)
         else
             SH.deny(e.key)
         end
+    elseif e.key == "mend" then
+        local ok, mended = state:shopMend()
+        if ok then
+            Sound.play("shieldup")
+            app.toast = { text = Lang.t("toast.chitin_mended", { n = math.ceil(mended - 1e-6) }), color = MINT, t0 = now() }
+            SH.poke("stats", 1)
+        else
+            SH.deny(e.key)
+        end
     elseif e.key == "banish" then
         local j = SH.ui.lastOffer or 1
         local id = state.shop.offers[j]
@@ -922,7 +937,8 @@ local function pct(n) return Lang.t("unit.percent", { n = n }) end
 function SH.stats(state, view)
     local s = (view and view.stats) or state.stats
     local buffs = (view and view.buffs) or state.statBuffs or {}
-    local hp = (view and view.hp) or state.hp or (s.hpMax or 100)
+    local hp = (view and view.hp) or state.hp or s.hpMax
+    local chitin = (view and view.chitin) or state.chitin or s.chitinMax
     local c = Creatures.get(state.creatureId)
     local prov = Traits.provides(state, c.provides, c.dashBurst) or {}
     local L = {}
@@ -962,8 +978,8 @@ function SH.stats(state, view)
     end
     add("swim", tostring(math.floor(s.moveSpeed + 0.5)))
     add("dash", Lang.t("unit.of", { a = s.dashCharges or 1, b = secs(s.dashCooldown) }))
-    add("health", Lang.t("unit.of", { a = math.ceil(hp - 1e-6), b = math.floor((s.hpMax or 100) + 0.5) }))
-    add("chitin", tostring(math.floor((s.chitinMax or 0) + 0.5)))   -- (its most: it regrows on its own)
+    add("health", Lang.t("unit.of", { a = math.ceil(hp - 1e-6), b = math.floor(s.hpMax + 0.5) }))
+    add("chitin", Lang.t("unit.of", { a = math.floor(chitin + 1e-6), b = math.floor((s.chitinMax or 0) + 0.5) }))   -- (broken stays broken: W70)
     add("meat", times("%.2f", s.meatMult or 1))
     add("reach", px(math.floor(s.pickupRadius + 0.5)))
     local SB = require("statbuffs")
@@ -995,7 +1011,8 @@ function ui.statPreview(state, kind)
     buffs[kind] = (buffs[kind] or 0) + 1
     local st = Game.statsWithBuff(state, kind)
     local hp = (state.hp or st.hpMax) + math.max(0, (st.hpMax or 0) - (state.stats.hpMax or 0))   -- (more health comes filled)
-    local rows = SH.stats(state, { stats = st, buffs = buffs, hp = hp })
+    local chitin = (state.chitin or st.chitinMax) + math.max(0, (st.chitinMax or 0) - (state.stats.chitinMax or 0))   -- (and chitin)
+    local rows = SH.stats(state, { stats = st, buffs = buffs, hp = hp, chitin = chitin })
     local was = {}
     for _, row in ipairs(SH.stats(state, { stats = Game.deriveStats(Game.upgradeMods(state), state) })) do was[row[1]] = row[2] end
     local changes = {}
@@ -1426,6 +1443,13 @@ function SH.paneFor(state, e)
     elseif e.key == "reroll" then
         return { title = Lang.t("pane.reroll.title"), color = AMBER, sub = Lang.t("pane.reroll.sub", { cost = Shop.rerollCost(state) }),
             lines = { { text = Lang.t("pane.reroll.text"), color = IVORY } } }
+    elseif e.key == "mend" then
+        local cost, broken = Shop.mendCost(state)
+        local now_, most = math.floor((state.chitin or 0) + 1e-6), math.floor((state.stats.chitinMax or 0) + 0.5)
+        return { title = Lang.t("pane.mend.title"), color = MINT,
+            sub = cost and Lang.t("pane.mend.sub", { cost = cost }) or Lang.t("pane.mend.whole"),
+            lines = { { text = Lang.t("pane.mend.chitin", { a = now_, b = most }), color = cost and CORAL or IVORY },
+                { text = Lang.t("pane.mend.text"), color = IVORY } } }
     elseif e.key == "banish" then
         local id = s.offers[SH.ui.lastOffer or 1]
         return { title = Lang.t("pane.banish.title"), color = CORAL, sub = Lang.t("pane.banish.sub", { n = state.banishes or 0 }),
@@ -2450,7 +2474,7 @@ function ui.drawShop(state)
     u.paneBottom, u.sideBottom = SH.PANE_Y + lay.h, lay.side and (SH.sideY(lay) + lay.side) or 0
     ui.tipHidden = lay.below                               -- (that column takes the tip's band: it waits)
     if not over then SH.drawPane(state, lay) end
-    -- The tray, SELL, REROLL, BANISH.
+    -- The tray, SELL, REROLL, BANISH, MEND.
     love.graphics.setFont(fonts.small)
     for _, el in ipairs(E) do
         local sq = (el.kind == "sell" or el.kind == "btn" or el.kind == "tide" or el.kind == "onward" or el.kind == "grow")
@@ -2515,14 +2539,20 @@ function ui.drawShop(state)
             Say.printf(Lang.t("shop.grow", { n = nb }), el.x + SH.shake(el.key),
                 el.y + (el.h - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
         elseif el.kind == "btn" then
-            local rc = Shop.rerollCost(state)
-            local okb = (el.key == "reroll") and (purse >= rc and n > 0) or ((state.banishes or 0) > 0 and n > 0)
+            local rc, mc = Shop.rerollCost(state), Shop.mendCost(state)
+            local okb, label
+            if el.key == "reroll" then
+                okb, label = purse >= rc and n > 0, Lang.t("shop.reroll", { cost = rc })
+            elseif el.key == "banish" then
+                okb, label = (state.banishes or 0) > 0 and n > 0, Lang.t("shop.banish", { n = state.banishes or 0 })
+            else
+                okb, label = mc ~= nil and purse >= mc, mc and Lang.t("shop.mend", { cost = mc }) or Lang.t("shop.mend_whole")
+            end
             local focused = u.focus == el.key
             ui.button((not okb) and "disabled" or (focused and "focus" or "normal"), el.x + SH.shake(el.key), el.y, el.w, el.h)
             love.graphics.setFont(fonts.small)
             love.graphics.setColor(tint(IVORY, okb and 1 or 0.6))
-            local label = (el.key == "reroll") and Lang.t("shop.reroll", { cost = rc }) or Lang.t("shop.banish", { n = state.banishes or 0 })
-            Say.printf(label, el.x + SH.shake(el.key), el.y + (el.h - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), el.w, "center")
+            ui.fitPrintf(label, el.x + SH.shake(el.key) + 3, el.y + (el.h - Say.height(fonts.small)) / 2 + (fonts.pixel and 1 or 0), el.w - 6, "center")
         elseif el.kind == "tide" then
             local def = ui.TIDES.DEFS[s.tides[el.i]]
             local ramp = ui.LUMEN[def.lamp]

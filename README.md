@@ -4,10 +4,11 @@ A small predator in a sea of them. Eat everything.
 
 Reef Reaper is a roguelite arena shooter set in a deep, bioluminescent sea. You
 play a small, hungry creature that swims, spits, dashes and bites through
-swelling schools of glowing jellies. It has health, and over it a bar of
-chitin that soaks a hit first and grows back after a few seconds unhit; the
-shop between waves heals a little of what you lost, and the Tiger's bites heal
-it. The meat you eat grows you and is also
+swelling schools of glowing jellies. It has 50 health, and over it a bar of
+chitin that soaks a hit first and stays broken, wave after wave, until you pay
+meat to mend it in the shop; the shop between waves also heals a little of the
+health you lost, and the Tiger's bites heal it. Belly cards and the Workshop
+add health. The meat you eat grows you and is also
 what you spend: each level you grow is a stat upgrade you choose (one of
 three, and they stack; a wave's are all picked as it ends), and after every wave a shop sells parts for your body
 for meat. In the shop your creature swims beside its parts, big: pick a card up
@@ -107,7 +108,7 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R spends one of the run's pick rerolls; Skip heals 20 health) | D-pad, A (X spends a pick reroll) |
 | A boss's trophy: take one of the three it offers (no skip, no reroll), each inspectable | Arrows or 1-3, then Enter, or click | D-pad, A |
 | A boss's spoils (in the shop's layout): take one of its cards free (a keystone after the first two bosses, or rare and epic cards when none can be offered), or upgrade a grown card free instead | As in the shop; Take Nothing or Go On leaves | As in the shop |
-| The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls the shop for meat; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
+| The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; mend broken chitin; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls the shop for meat; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
 | Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick or in the shop for the one in focus | Y on a pick or in the shop |
 | Pause menu: Resume, Your Body, Options, Main Menu, Quit, in play, a pick or the shop. A run is saved at the start of every wave and boss fight, so Main Menu, Quit, closing the window or a crash keep it: Continue on the title starts that wave again (only wave 1, before any save, asks first). A saved run this version can't read is never deleted: it is renamed `run-unreadable-<date>-<time>.sav` in the save folder, and the title says so | P or Esc | Start |
 | Remapping: every play key (KEYBOARD: move, dash, Jaw, pause, Your Body, mute; a key another action has swaps the two) and what each pad button does in play (CONTROLLER: A, B, X, Y, LB, RB, LT, RT) | Settings, KEYBOARD | Settings, CONTROLLER |
@@ -129,7 +130,7 @@ You spit automatically, at the nearest enemy. Each creature plays differently: s
 all and kill by dashing, biting or with an orbiting lure.
 
 Leaving the shop, you choose the next wave's **tide**: Calm Waters, or a
-riskier tide that pays more meat. Blood Tide brings extra elites, Riptide brings a current
+riskier tide that pays more meat (twice as much, or nearly). Blood Tide brings extra elites, Riptide brings a current
 that sweeps you and the enemy shots sideways, and Deep Dark leaves only living
 light to see by.
 

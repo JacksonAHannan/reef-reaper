@@ -162,7 +162,7 @@ local function drawHUD(state)
     -- Health and chitin (W52): a chitin bar and a health bar, the health's
     -- number after them; a spare layer (Coral Heart, Leech Barb III) a chitin
     -- icon before them.
-    local hpMax = (state.stats and state.stats.hpMax) or 100
+    local hpMax = (state.stats and state.stats.hpMax) or require("stats").BASE.hpMax
     local hp = math.max(0, state.hp or hpMax)
     local chitinMax = (state.stats and state.stats.chitinMax) or 0
     local chitin = math.max(0, state.chitin or 0)

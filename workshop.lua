@@ -32,8 +32,10 @@ Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "eye"
 -- item may do its own thing for a creature that lacks what it was written
 -- for (Spit Glands: the Tiger does not spit).
 Workshop.DEFS = {
+    -- Five levels since W70 (the base halved to 50 health, health.lua: the
+    -- whole row climbs back to 100); the first two cost what they did.
     chitin = {
-        costs = { 40, 90 },
+        costs = { 40, 90, 120, 150, 180 },
         stats = function(n) return { { stat = "hpMax", add = n * 10 } } end,   -- 10 more health a level (the owner's pick, 2026-12-07; W52 gave chitin)
     },
     teeth = {

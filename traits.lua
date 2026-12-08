@@ -130,6 +130,11 @@ function Traits.mods(state)
     -- dash").
     local fins = require("body").grown(state, "FINS")
     if fins > 0 then out[#out + 1] = { stat = "dashCharges", add = fins } end
+    -- More health from the body (W70; health.lua PART_HP): each card grown there.
+    for part, hp in pairs(require("health").PART_HP) do
+        local n = require("body").grown(state, part)
+        if n > 0 then out[#out + 1] = { stat = "hpMax", add = hp * n } end
+    end
     if Traits.rank(state, "SHELL", 2) then out[#out + 1] = { stat = "chitinMax", add = require("health").LAYER } end   -- Living Reef
     if Traits.rank(state, "SHELL", 4) then out[#out + 1] = { stat = "shellMax", add = 1 } end    -- Coral Crown
     local C = require("crestfx")                                                                  -- (a banner's numbers)
@@ -341,6 +346,7 @@ function Traits.onWaveStart(state)
     -- Turncoat Tide: the wave's first fish (the Spore Banner: its first 3)
     t.waveTurn = Traits.rank(state, "SPORE", 6) and require("crestfx").num(state, "SPORE", 6, "turncoat", 1) or false
     t.crownN = 0
+    require("trophyfx").waveMend(state)                  -- (the Cranial Plate)
     Arsenal.onWaveStart(state)
 end
 

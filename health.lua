@@ -2,14 +2,24 @@
 -- 2026-12-07: "have chitin as a damage reduction/armor stat and have health
 -- pools instead of the one hit ko"). Pure Lua: no LOVE calls.
 --
--- The creature has health (state.hp of stats.hpMax, 100 at the start) and,
--- over it, its chitin: a shell bar (state.chitin of stats.chitinMax) that
--- soaks a hit first and regrows on its own once the creature has gone
--- REGROW_DELAY s unhit, REGROW_RATE points a second. A hit's damage is its
+-- The creature has health (state.hp of stats.hpMax, 50 at the start; W70,
+-- the owner, 2026-12-08: "halve the health of creatures at base with that
+-- being upgradeable through parts or meta progression with pearls": the
+-- Workshop's Thick Chitin, and the cards of PART_HP's parts) and, over it, its chitin: a
+-- shell bar (state.chitin of stats.chitinMax) that soaks a hit first. Broken
+-- chitin stays broken, across waves too (W70: "chitin should stay broken
+-- between levels, with a small charge in meat"): the shop mends it for meat
+-- (shop.lua Shop.mend), a whale fall mends it (descent.lua) and the Cranial
+-- Plate mends a little as a wave begins (trophyfx.lua). A hit's damage is its
 -- source's (Health.damageFor: a fish's shot, a ram, a boss's shot or
 -- strike), grown with the depth; what the chitin cannot soak comes off the
 -- health. At 0 health the Jaw or the Gorge may still rescue it
 -- (game.lua hurtPlayer), else the hit is fatal.
+--
+-- What scales with the most health and what does not (W70): a threshold or a
+-- cost is a share of it (LOW, CRITICAL, STAND, the Elastic Gullet, the
+-- shrine's price, the shop's heal); a hit and a heal are points (DAMAGE,
+-- HEAL, SHARD_HEAL, the Polyp Bud, the lifesteal).
 --
 -- Spare layers (state.spare): a whole extra layer over the chitin (Coral
 -- Heart's coral, Leech Barb III's spare) that takes the next hit whole, as a
@@ -28,12 +38,18 @@
 local Health = {}
 
 Health.LAYER = 10                     -- chitin points one old layer became (the cards' "+N layers", "per layer")
-Health.REGROW_DELAY = 4.0             -- s unhit before the chitin regrows
-Health.REGROW_RATE = 10               -- chitin points a second, regrowing
 Health.HEAL = 20                      -- health a "regrow a chitin layer" source heals
 Health.SHARD_HEAL = 15                -- a chitin shard eaten (the mothership's, a boss's)
 Health.SHOP_HEAL = 0.30               -- of the most health, healed at each shop between waves
 Health.LOW, Health.CRITICAL = 0.5, 0.25   -- shares of the most health: low (Fevered Hide III), critical (the HUD's warning)
+-- The HUD's critical warning starts no lower than this many points (W70): a
+-- quarter of 50 health is under a fish's shot, and the warning is "about a
+-- hit from the end".
+Health.CRITICAL_HP = 20
+-- The in-run route to more health (W70; the default the owner may swap):
+-- every card grown on one of these parts (body.lua) gives that much more of
+-- the most (traits.lua mods; lang/en.lua "part.belly.job" says it too).
+Health.PART_HP = { BELLY = 10 }
 -- Last Stand's share (the owner's pick, 2026-12-07: a quarter, not half).
 Health.STAND = 0.25
 
@@ -82,7 +98,7 @@ Health.LIFESTEAL_CREATURES = { harpoon_eel = true }
 Health.LIFESTEAL_SOURCES = { bite = true, burst = true }   -- (game.lua credit's: the dash bite, the snap and gorge)
 
 local function stats(state) return state.stats or {} end
-function Health.hpMax(state) return stats(state).hpMax or 100 end
+function Health.hpMax(state) return stats(state).hpMax or require("stats").BASE.hpMax end
 function Health.chitinMax(state) return stats(state).chitinMax or 0 end
 
 -- A new run's creature: whole.
@@ -90,7 +106,7 @@ function Health.init(state)
     state.hp = Health.hpMax(state)
     state.chitin = Health.chitinMax(state)
     state.spare = 0
-    state.chitinWait = 0
+    state.hpDebt, state.chitinDebt = nil, nil
 end
 
 -- What a hit by cause would take (before the chitin). cause: game.lua's
@@ -122,11 +138,10 @@ function Health.damageFor(state, cause)
 end
 
 -- The creature takes amount: a spare layer takes it whole, else the chitin
--- soaks what it can and the health the rest. The chitin waits to regrow.
+-- soaks what it can and the health the rest.
 -- Returns soaked (by the chitin or a spare), hurt (off the health), and
 -- spare (true when a spare layer took it).
 function Health.take(state, amount)
-    state.chitinWait = require("trophyfx").regrowDelay(state, Health.REGROW_DELAY)   -- (the Cranial Plate: sooner)
     if (state.spare or 0) > 0 then
         state.spare = state.spare - 1
         return amount, 0, true
@@ -145,18 +160,43 @@ function Health.heal(state, amount)
     local hp = state.hp or max
     local healed = math.max(0, math.min(max - hp, amount or 0))
     state.hp = hp + healed
+    if state.hp >= max - 1e-9 then state.hpDebt = nil end
     return healed
 end
 
--- Each tick: the chitin regrows once the creature has gone unhit a while.
-function Health.step(state, dt)
+-- Broken chitin: how much is missing.
+function Health.broken(state) return math.max(0, Health.chitinMax(state) - (state.chitin or 0)) end
+
+-- Mend amount of the broken chitin (all of it with no amount). Returns what
+-- it mended.
+function Health.mend(state, amount)
     local max = Health.chitinMax(state)
-    if (state.chitinWait or 0) > 0 then
-        state.chitinWait = math.max(0, state.chitinWait - dt)
-        return
-    end
     local c = state.chitin or 0
-    if c < max then state.chitin = math.min(max, c + Health.REGROW_RATE * require("trophyfx").regrowRate(state) * dt) end   -- (the Cranial Plate: twice, swimming)
+    local mended = math.max(0, math.min(max - c, amount or math.huge))
+    state.chitin = c + mended
+    if state.chitin >= max - 1e-9 then state.chitinDebt = nil end
+    return mended
+end
+
+-- The stats rebuilt (a card grown, moved or sold, a rank, a trophy), before
+-- the old ones: what is broken stays broken and what is hurt stays hurt. New
+-- chitin and health arrive filled, and what leaves takes its filling with it,
+-- so a card moved to the tray and back mends nothing. What there is no room
+-- to take away is remembered (chitinDebt, hpDebt); health never drops under 1.
+function Health.refit(state, before)
+    local function carry(now, owed, was, max, least)
+        if was == max then return now, owed end
+        local missing = math.max(0, was - now) + (owed or 0)
+        local v = math.max(math.min(least, max), max - missing)
+        local debt = missing - (max - v)
+        return v, (debt > 1e-9) and debt or nil
+    end
+    if state.chitin then
+        state.chitin, state.chitinDebt = carry(state.chitin, state.chitinDebt, before.chitinMax or 0, Health.chitinMax(state), 0)
+    end
+    if state.hp then
+        state.hp, state.hpDebt = carry(state.hp, state.hpDebt, before.hpMax or Health.hpMax(state), Health.hpMax(state), 1)
+    end
 end
 
 -- The rules the cards read.
@@ -214,7 +254,6 @@ function Health.finishMigrate(state)
     state.hp = math.max(1, math.floor(Health.hpMax(state) * share + 0.5))
     state.chitin = Health.chitinMax(state)
     state.spare = state.spare or 0
-    state.chitinWait = 0
 end
 
 return Health

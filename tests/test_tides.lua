@@ -54,7 +54,7 @@ return {
             game:update(DT, {})
             return game.meat + game.meatCarry
         end
-        t.near(growth(g) / growth(calm), 1.5, 1e-9)
+        t.near(growth(g) / growth(calm), 2.0, 1e-9, "double meat")
     end,
 
     -- (A new profile meets banish after its first boss: milestones.lua. Until
@@ -113,12 +113,33 @@ return {
         t.eq(g.current.phase, "calm", "and the surge passes")
     end,
 
+    -- (W70, the owner, 2026-12-08: "the event decision needs more meat to make
+    -- it worth it".)
+    ["the risky tides pay x2, x1.8 and x1.9 the meat, and say so; Calm none more"] = function(t)
+        for id, want in pairs({ calm = 1, blood = 2.0, riptide = 1.8, dark = 1.9 }) do
+            t.near(Tides.rules(id).meat, want, 1e-9, id)
+            local g = atTide(1, (id ~= "calm") and id or "blood")
+            g:chooseTide((id == "calm") and 1 or 2)
+            g.pickups = {}
+            for _ = 1, 10 do g.pickups[#g.pickups + 1] = H.meatOnPlayer(g) end
+            g.meat, g.meatCarry, g.purse = 0, 0, 0
+            g:update(DT, {})
+            t.near(g.meat + g.meatCarry, 10 * g.stats.meatMult * want, 1e-6, id .. ": the meat eaten")
+        end
+        for id, said in pairs({ blood = "+100%", riptide = "+80%", dark = "+90%" }) do
+            local _, short = Tides.reward(id)
+            t.ok(short:find(said, 1, true), id .. " says " .. said .. ": " .. short)
+        end
+        local _, short = Tides.reward("riptide", { banish = true })
+        t.ok(short:find("+80%", 1, true), "before banish opens too")
+    end,
+
     ["Calm Waters heals, or pays Pearls at full health"] = function(t)
         local g = atTide(1, "dark")
         local pearls = g.run.bonusPearls or 0     -- the setup's own Calm Waters, at full health
-        g.hp = 50
+        g.hp = 10
         g:chooseTide(1)
-        t.eq(g.tide, "calm"); t.eq(g.hp, 50 + require("health").HEAL, "healed")
+        t.eq(g.tide, "calm"); t.eq(g.hp, 10 + require("health").HEAL, "healed")
         t.eq(g.run.bonusPearls or 0, pearls, "and no Pearls")
         local whole = atTide(1, "dark")
         pearls = whole.run.bonusPearls or 0

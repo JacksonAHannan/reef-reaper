@@ -29,10 +29,12 @@ Stats.BASE = {
   damage       = 1,      -- HP removed per player bullet
 
   -- Health and chitin (W52, the owner, 2026-12-07: health pools in place of
-  -- the one-hit end; health.lua). Health: 100. Chitin: a shell bar over it
-  -- that soaks a hit first and regrows unhit, 20 points (the two layers the
-  -- run started with, 2026-12-06, at Health.LAYER = 10 points a layer).
-  hpMax        = 100,    -- health at most
+  -- the one-hit end; health.lua). Health: 50 (W70, the owner, 2026-12-08:
+  -- halved from 100; the Workshop and Belly cards add to it). Chitin: a shell
+  -- bar over it that soaks a hit first and stays broken until mended, 20
+  -- points (the two layers the run started with, 2026-12-06, at Health.LAYER =
+  -- 10 points a layer).
+  hpMax        = 50,     -- health at most
   chitinMax    = 20,     -- chitin points at most
   dashCooldown = 0.9,    -- seconds to regrow one dash charge
   dashDistance = 220,    -- px covered by one dash (the owner, 2026-12-01: 155 -> 220, the same speed)

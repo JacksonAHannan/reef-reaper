@@ -201,16 +201,16 @@ return {
 
     ["Bone Feast: killing an elite heals once a wave"] = function(t)
         local g = with("bone_feast", 1)
-        g.hp = 50
+        g.hp = 10
         kill(g, fish(g, 300, 200, 1))
-        t.eq(g.hp, 50, "a plain fish: nothing")
+        t.eq(g.hp, 10, "a plain fish: nothing")
         local e = fish(g, 300, 200, 1)
         e.elite = "armoured"
         kill(g, e)
-        t.eq(g.hp, 50 + require("health").HEAL)
+        t.eq(g.hp, 10 + require("health").HEAL)
         local e2 = fish(g, 300, 200, 1)
         e2.elite = "armoured"
         kill(g, e2)
-        t.eq(g.hp, 50 + require("health").HEAL, "once a wave")
+        t.eq(g.hp, 10 + require("health").HEAL, "once a wave")
     end,
 }

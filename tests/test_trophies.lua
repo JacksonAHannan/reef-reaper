@@ -378,18 +378,18 @@ return {
 
     ["Polyp Bud: a graze, parry or slip heals 2, at most 24 a wave"] = function(t)
         local g = grown({ "polyp" })
-        g.hp = 50
+        g.hp = 10
         graze(g)
-        t.eq(g.hp, 52)
+        t.eq(g.hp, 12)
         for _ = 1, 30 do graze(g) end
-        t.eq(g.hp, 50 + 24, "24 a wave at most")
+        t.eq(g.hp, 10 + 24, "24 a wave at most")
         g.wave = g.wave + 1
         graze(g)
-        t.eq(g.hp, 76, "a new wave: again")
+        t.eq(g.hp, 36, "a new wave: again")
         local h = atBoss({ "polyp" })
-        h.hp = 50
+        h.hp = 10
         TrophyFx.parry(h)
-        t.eq(h.hp, 52, "a parry at a boss heals")
+        t.eq(h.hp, 12, "a parry at a boss heals")
     end,
 
     ["Flaring Rhopalia: three dash bites in 3 s flare you: +20% damage, dashes regrow faster"] = function(t)
@@ -449,19 +449,25 @@ return {
         t.near(Traits.damageMul(h), m0 * 1.03, 1e-9, "at a boss too: your damage on its parts")
     end,
 
-    ["Elastic Gullet: once a wave, a hit that would leave you under 25 misses; the next dash bite x5"] = function(t)
+    ["Elastic Gullet: once a wave, a hit that would leave you under a quarter misses; the next dash bite x5"] = function(t)
         local plain = grown()
         local c0 = fish(plain, 0, 0)
         c0.champion = "tyrant"
         local d0 = dashInto(plain, c0)
         local g = grown({ "gullet" })
-        g.hp, g.chitin = 30, 0
+        -- A quarter of the most (W70; 25 of 100 before): a shot's 15 off 28 would
+        -- leave 13, over 12.5, and lands; off 27 it would leave 12, and misses.
+        g.hp, g.chitin = 28, 0
         H.shootPlayer(g); g:update(DT, {})
-        t.eq(g.hp, 30, "it missed")
+        t.near(g.hp, 13, 1e-6, "left over a quarter: it lands")
+        g.player.invulnerable = 0
+        g.hp, g.chitin = 27, 0
+        H.shootPlayer(g); g:update(DT, {})
+        t.eq(g.hp, 27, "it missed")
         t.ok(g.player.invulnerable > 1, "and 1.5 s untouchable")
         g.player.invulnerable = 0
         H.shootPlayer(g); g:update(DT, {})
-        t.ok(g.hp < 30, "once a wave")
+        t.ok(g.hp < 27, "once a wave")
         local eaten = fish(g, 0, 0)
         dashInto(g, eaten)
         t.ok(eaten.dead, "a fish: eaten, as any bite (W65)")
@@ -543,21 +549,27 @@ return {
         t.near(shotOn(h, p, "spit"), base * 1.35, 1e-6, "a part")
     end,
 
-    ["Cranial Plate: +10 chitin; it regrows after 2 s, twice as fast while you swim"] = function(t)
+    -- (W70: chitin no longer regrows on its own, so its quicker regrowth
+    -- became a mend as each wave and boss fight begins.)
+    ["Cranial Plate: +10 chitin; 10 broken chitin mends as a wave or boss fight begins, never mid-wave"] = function(t)
         local plain, g = grown(), grown({ "plate" })
         t.eq(g.stats.chitinMax, plain.stats.chitinMax + 10)
         g.chitin = 0
-        H.shootPlayer(g); g:update(DT, {})
-        t.ok(g.chitinWait <= 2 + 1e-9, "the wait: 2 s")
-        local c0 = g.chitin
-        g.chitinWait = 0
         g.player.invulnerable = 99
-        H.run(g, 0.5, { moveX = 1 })
-        local swum = g.chitin - c0
-        local still = grown({ "plate" })
-        still.chitin, still.chitinWait = c0, 0
-        H.run(still, 0.5, {})
-        t.ok(swum > (still.chitin - c0) * 1.6, "swimming: about twice as fast")
+        H.run(g, 5, { moveX = 1 })
+        t.eq(g.chitin, 0, "nothing regrows while it swims")
+        Traits.onWaveStart(g)
+        t.eq(g.chitin, 10, "a wave begins: 10 mends")
+        g.chitin = g.stats.chitinMax - 3
+        Traits.onWaveStart(g)
+        t.eq(g.chitin, g.stats.chitinMax, "never past the most")
+        plain.chitin = 0
+        Traits.onWaveStart(plain)
+        t.eq(plain.chitin, 0, "none without the plate")
+        local h = atBoss({ "plate" })
+        h.chitin = 0
+        Game.startBoss(h, "jelly")
+        t.eq(h.chitin, 10, "a boss fight begins: 10 mends")
     end,
 
     -- ---------------------------------------------------------------------

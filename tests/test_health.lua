@@ -23,8 +23,16 @@ local function quiet(g)
     return g
 end
 
--- The chitin kept from regrowing (a test's own numbers).
-local function still(g) g.chitinWait = 1e9; return g end
+-- In the shop after wave 1, with meat to spend.
+local function inShop(seed)
+    local g = H.started(seed)
+    H.toDraft(g, nil, 0)
+    for _ = 1, 10 do
+        if g.mode == "shop" then break end
+        if g.mode == "draft" then g:draftSkip() end
+    end
+    return g
+end
 
 local function shot(g)
     g.player.invulnerable = 0
@@ -33,10 +41,10 @@ local function shot(g)
 end
 
 return {
-    ["a run starts whole: 100 health and 20 chitin"] = function(t)
-        t.eq(Stats.BASE.hpMax, 100); t.eq(Stats.BASE.chitinMax, 2 * Health.LAYER, "the two layers it started with")
+    ["a run starts whole: 50 health and 20 chitin"] = function(t)
+        t.eq(Stats.BASE.hpMax, 50, "halved (W70)"); t.eq(Stats.BASE.chitinMax, 2 * Health.LAYER, "the two layers it started with")
         local g = H.started(1)
-        t.eq(g.hp, 100); t.eq(g.chitin, 20); t.eq(g.spare, 0)
+        t.eq(g.hp, 50); t.eq(g.chitin, 20); t.eq(g.spare, 0)
     end,
 
     ["the chitin soaks a hit first; what it cannot soak comes off the health"] = function(t)
@@ -44,38 +52,45 @@ return {
         shot(g)                                       -- a fish's shot: 15
         t.eq(g.mode, "playing")
         t.near(g.chitin, 20 - 15, 1e-6, "the chitin took it all")
-        t.eq(g.hp, 100, "the health untouched")
+        t.eq(g.hp, 50, "the health untouched")
         local e = H.hasEvent(g, "shieldbreak")
         t.ok(e and e.damage == 15 and e.hurt == 0, "a crack, nothing hurt")
         shot(g)
         t.near(g.chitin, 0, 1e-6, "the chitin broke")
-        t.near(g.hp, 100 - 10, 1e-6, "the 10 it could not soak")
+        t.near(g.hp, 50 - 10, 1e-6, "the 10 it could not soak")
         shot(g)
-        t.near(g.hp, 75, 1e-6, "no chitin: the whole hit")
+        t.near(g.hp, 25, 1e-6, "no chitin: the whole hit")
         local L = g.run.hits
         t.eq(L.counts["cracked chitin"], 1); t.eq(L.counts["chitin+health"], 1); t.eq(L.counts["health"], 1)
         t.near(L.taken.chitin, 20, 1e-6); t.near(L.taken.health, 25, 1e-6, "the run's log: the damage taken")
     end,
 
-    ["the chitin regrows once unhit for REGROW_DELAY s, REGROW_RATE a second"] = function(t)
+    -- (W70, the owner, 2026-12-08: "chitin should stay broken between levels".)
+    ["broken chitin stays broken, in a wave and between waves; health never regrows"] = function(t)
         local g = quiet(H.started(1))
-        shot(g); shot(g)                              -- (broken)
-        t.near(g.chitin, 0, 1e-6)
-        H.run(g, Health.REGROW_DELAY - 0.1)
-        t.near(g.chitin, 0, 1e-6, "still bare just before the delay")
-        H.run(g, 0.1 + 1)
-        t.near(g.chitin, Health.REGROW_RATE * 1, Health.REGROW_RATE * 2 * DT + 1e-6, "a second of regrowth")
-        shot(g)                                       -- a hit starts the wait again
-        local after = g.chitin
-        H.run(g, Health.REGROW_DELAY - 0.1)
-        t.near(g.chitin, after, 1e-6, "the wait began again")
-        H.run(g, 0.1 + 20 / Health.REGROW_RATE + 0.1)
-        t.eq(g.run.hits.counts["health"] or 0, 0, "(no other hit: " .. tostring(g.mode) .. ")")
-        t.near(g.chitin, g.stats.chitinMax, 1e-6, "whole, and never past its most")
-        t.near(g.hp, 85, 1e-6, "the third hit: 10 soaked by the regrown chitin, 5 off the health")
+        shot(g)
+        t.near(g.chitin, 5, 1e-6)
+        H.run(g, 30)
+        t.near(g.chitin, 5, 1e-6, "30 s unhit: nothing regrew")
+        shot(g)
         local hp = g.hp
-        H.run(g, 10)
-        t.eq(g.hp, hp, "health never regrows on its own")
+        g.player.invulnerable = 99
+        g.budgetLeft, g.aliens = 0, {}                -- the wave clears
+        g:update(DT, {})
+        t.eq(g.mode, "waveclear")
+        H.run(g, 2.5)
+        for _ = 1, 10 do
+            if g.mode == "shop" then break end
+            if g.mode == "draft" then g:draftSkip() end
+        end
+        t.eq(g.mode, "shop")
+        t.eq(g.chitin, 0, "into the shop broken")
+        g:shopLeave()
+        g:chooseTide(1)
+        t.eq(g.mode, "playing"); t.eq(g.wave, 2)
+        H.run(g, 6)
+        t.eq(g.chitin, 0, "and into the next wave")
+        t.ok(g.hp >= hp, "the shop and Calm Waters healed health, not chitin")
     end,
 
     ["a hit's damage is its source's, grown with the depth"] = function(t)
@@ -93,7 +108,7 @@ return {
             t.near(Health.damageFor(g, { kind = "shot" }), 15 * k, 1e-9, "wave " .. w)
         end
         -- In play: a fish swimming into the creature takes a ram's worth.
-        local q = still(quiet(H.started(1)))
+        local q = quiet(H.started(1))
         q.chitin = 0
         local p = q.player
         local a = { type = "drone", hp = 1, maxHp = 1, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
@@ -101,7 +116,7 @@ return {
         a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
         q.aliens[#q.aliens + 1] = a
         q:update(DT, {})
-        t.near(q.hp, 75, 1e-6, "a ram: 25")
+        t.near(q.hp, 25, 1e-6, "a ram: 25")
     end,
 
     ["a lighter hit leaves the creature untouchable a shorter while"] = function(t)
@@ -120,12 +135,12 @@ return {
         local g = quiet(H.started(1))
         g.spare = 1
         shot(g)
-        t.eq(g.spare, 0); t.eq(g.chitin, 20); t.eq(g.hp, 100)
+        t.eq(g.spare, 0); t.eq(g.chitin, 20); t.eq(g.hp, 50)
         t.ok(g.spareTook, "the spare went (Coral Heart reads it)")
     end,
 
     ["at no health the Jaw rescues, leaving a sliver; without a charge the hit is fatal"] = function(t)
-        local g = still(quiet(H.started(1, "moray")))
+        local g = quiet(H.started(1, "moray"))
         g.hp, g.chitin = 10, 0
         g.bombCharges = 1
         shot(g)
@@ -135,12 +150,12 @@ return {
         t.eq(g.mode, "playing", "rescued")
         t.eq(g.hp, 1, "saved at a sliver")
         t.ok(g.player.invulnerable > 0)
-        local h = still(quiet(H.started(1)))
+        local h = quiet(H.started(1))
         h.hp, h.chitin, h.bombCharges, h.molts = 10, 0, 0, 0
         shot(h)
         t.eq(h.mode, "gameover")
         t.eq(Game.causeCode(h.run.cause), "shot", "the cause of death kept")
-        local soft = still(quiet(H.started(1)))
+        local soft = quiet(H.started(1))
         soft.hp, soft.chitin, soft.bombCharges = 20, 0, 0
         shot(soft)
         t.eq(soft.mode, "playing", "a hit that leaves health is no end")
@@ -149,7 +164,7 @@ return {
 
     ["the shop heals a share of the most between waves, never past it; a boss's spoils do not"] = function(t)
         local g = H.started(1)
-        g.hp = 40
+        g.hp = 20
         H.toDraft(g, nil, 0)
         g:draftSkip()
         for _ = 1, 10 do
@@ -157,38 +172,38 @@ return {
             if g.mode == "draft" then g:draftSkip() end
         end
         t.eq(g.mode, "shop")
-        t.near(g.hp, 40 + 100 * Health.SHOP_HEAL, 1e-6, "30% of the most")
-        t.near(g.shop.healed, 30, 1e-6)
+        t.near(g.hp, 20 + 50 * Health.SHOP_HEAL, 1e-6, "30% of the most")
+        t.near(g.shop.healed, 15, 1e-6)
         local f = H.started(2)
-        f.hp = 90
+        f.hp = 45
         f.mode = "playing"
         Game.Shop.open(f)
-        t.eq(f.hp, 100, "never past the most")
+        t.eq(f.hp, 50, "never past the most")
         local s = H.started(3)
-        s.hp = 40
+        s.hp = 20
         Game.Shop.openSpoils(s)
-        t.eq(s.hp, 40, "a boss's spoils heal nothing")
+        t.eq(s.hp, 20, "a boss's spoils heal nothing")
         -- Meat heals nothing.
         local m = quiet(H.started(4))
-        m.hp = 50
+        m.hp = 25
         m.pickups = { H.meatOnPlayer(m) }
         m:update(DT, {})
-        t.eq(m.hp, 50, "meat is growth, not health")
+        t.eq(m.hp, 25, "meat is growth, not health")
     end,
 
     ["what regrew a layer heals: a shard, the skip's reward, Calm Waters"] = function(t)
         local g = quiet(H.started(1))
-        g.hp = 50
+        g.hp = 10
         local p = g.player
         g.pickups = { { kind = "shield", cx = p.x + p.w / 2, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
         g:update(DT, {})
-        t.near(g.hp, 50 + Health.SHARD_HEAL, 1e-6, "a chitin shard")
+        t.near(g.hp, 10 + Health.SHARD_HEAL, 1e-6, "a chitin shard")
         local d = H.started(1)
-        d.hp = 50
+        d.hp = 10
         H.toDraft(d, nil, 2)                          -- (two levels: the skip leads to the next pick, not the shop's heal)
         t.eq(d:skipReward(), "chitin", "a skip heals below full health")
         d:draftSkip()
-        t.near(d.hp, 50 + Health.HEAL, 1e-6)
+        t.near(d.hp, 10 + Health.HEAL, 1e-6)
         local w = H.started(1)
         H.toDraft(w, nil, 1)
         t.eq(w:skipReward(), nil, "nothing to heal: no reward")
@@ -200,7 +215,7 @@ return {
         local function run(creature, hp, champion)
             local g = quiet(H.started(4, creature))
             g.player.invulnerable = 99
-            g.hp = 50
+            g.hp = 20
             local p = g.player
             local x, y = p.x + p.w / 2, p.y + p.h / 2
             local a = { type = "drone", hp = hp, maxHp = hp, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
@@ -215,18 +230,18 @@ return {
         t.ok(a.dead, "a fish of 1000 health: eaten in one bite")
         local nominal = Game.BITE_DAMAGE * g.stats.damage * Traits.damageMul(g)
         local want = Health.LIFESTEAL * Health.LIFESTEAL_UNIT * nominal / g.stats.damage
-        t.near(g.hp, 50 + want, 1e-6, "5% of the bite's nominal damage, in its own damage: not of 1000")
+        t.near(g.hp, 20 + want, 1e-6, "5% of the bite's nominal damage, in its own damage: not of 1000")
         t.near(g.run.stolen, want, 1e-6)
         t.near(g.run.damage.bite, 1000, 1e-6, "the damage screen counts its whole health")
         local small = run("harpoon_eel", 1)
-        t.near(small.hp, 50 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * 1 / small.stats.damage, 1e-6,
+        t.near(small.hp, 20 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * 1 / small.stats.damage, 1e-6,
             "a fish with less left than the bite: its health")
         local c, ca = run("harpoon_eel", 1000, "tyrant")
         local dealt = ca.maxHp - ca.hp
         t.ok(not ca.dead and dealt > 0, "a champion: wounded")
-        t.near(c.hp, 50 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * dealt / c.stats.damage, 1e-6, "what the wound dealt")
+        t.near(c.hp, 20 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * dealt / c.stats.damage, 1e-6, "what the wound dealt")
         local s = run("moray", 1000)
-        t.eq(s.hp, 50, "the Moray's bite heals nothing")
+        t.eq(s.hp, 20, "the Moray's bite heals nothing")
         t.eq(Health.lifestealFor(g, "spit", 10), 0, "nor the Tiger's other sources")
     end,
 
@@ -246,7 +261,7 @@ return {
         local b = g.boss
         b.entering, b.cy = 0, b.targetY
         g.player.invulnerable = 999
-        g.hp = 50
+        g.hp = 20
         local part
         for _, p in ipairs(b.list) do if not p.core and not p.dead then part = p; break end end
         local hp0 = part.hp
@@ -256,7 +271,7 @@ return {
         Traits.api().biteBoss(g, x + w / 2 - 2, y + h / 2 - 2, 4, 4, 1, "dash")
         local dealt = hp0 - part.hp
         t.ok(dealt > 0, "the part bitten")
-        t.near(g.hp, 50 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * dealt / g.stats.damage, 1e-6, "healed, as on a fish")
+        t.near(g.hp, 20 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * dealt / g.stats.damage, 1e-6, "healed, as on a fish")
     end,
 
     ["Health.layers counts the chitin in old layers, a spare one each"] = function(t)
@@ -265,22 +280,22 @@ return {
         g.chitin = 19.5; t.eq(Health.layers(g), 1)
         g.chitin, g.spare = 5, 1; t.eq(Health.layers(g), 1)
         g.chitin, g.spare = 0, 0; t.ok(Health.bare(g))
-        g.hp = 50; t.ok(Health.low(g)); t.ok(Health.wounded(g))
-        g.hp = 51; t.ok(not Health.low(g))
+        g.hp = 25; t.ok(Health.low(g)); t.ok(Health.wounded(g))
+        g.hp = 26; t.ok(not Health.low(g))
     end,
 
     -- runsave.lua: a run saved by the build before W52 held chitin layers
     -- (state.shields of stats.shieldMax) and no health. It loads, its layers
     -- become its health's share (Health.migrate); nothing is put aside.
     ["a run saved before health loads, its layers as health"] = function(t)
-        for left, want in pairs({ [2] = 100, [1] = 67, [0] = 33 }) do
+        for left, want in pairs({ [2] = 50, [1] = 33, [0] = 17 }) do
             local g = H.started(1)
             g.mode = "playing"
             local old = {}
             for k, v in pairs(g) do old[k] = v end
             setmetatable(old, nil)
             old.events = nil
-            old.hp, old.chitin, old.spare, old.chitinWait = nil, nil, nil, nil
+            old.hp, old.chitin, old.spare = nil, nil, nil
             old.shields, old.layersBare = left, 0
             local st = {}
             for k, v in pairs(g.stats) do st[k] = v end
@@ -296,5 +311,108 @@ return {
             H.run(back, 0.5)
             t.ok(back.hp > 0, "and it plays on")
         end
+    end,
+
+    -- (W70) A run saved by the build before: 100 health, a chitin wait.
+    ["a run saved with 100 health loads at the new most, its broken chitin broken"] = function(t)
+        for saved, want in pairs({ [80] = 50, [30] = 30 }) do
+            local g = H.started(1)
+            g.mode = "playing"
+            local st = {}
+            for k, v in pairs(g.stats) do st[k] = v end
+            st.hpMax = 100
+            g.stats = st
+            g.hp, g.chitin, g.chitinWait = saved, 5, 3
+            local text = assert(RunSave.snapshot(g, "wave", "old"))
+            local back = assert(RunSave.load(text, Game), "the old run loads")
+            Game.resumeCheckpoint(back, "wave")
+            t.eq(back.stats.hpMax, 50)
+            t.eq(back.hp, want, "saved at " .. saved .. " of 100")
+            t.eq(back.chitin, 5, "the broken chitin stays so")
+            t.eq(back.mode, "playing")
+            H.run(back, 0.5)
+            t.ok(back.hp > 0, "and it plays on")
+        end
+    end,
+
+    ["a run saved mid-build comes back with the health and chitin it had"] = function(t)
+        local g = H.started(1)
+        g.mode = "playing"
+        g.hp, g.chitin = 17, 4
+        local back = assert(RunSave.load(assert(RunSave.snapshot(g, "wave", "now")), Game))
+        Game.resumeCheckpoint(back, "wave")
+        t.eq(back.hp, 17); t.eq(back.chitin, 4)
+    end,
+
+    ["the shop mends the broken chitin, all of it, for MEND meat a layer by depth"] = function(t)
+        local Shop = Game.Shop
+        local g = inShop(1)
+        t.eq(g.mode, "shop")
+        t.eq(Shop.mendCost(g), nil, "whole: nothing to mend")
+        g.purse = 500
+        t.eq(g:shopMend(), false)
+        t.eq(g.purse, 500)
+        local factor = Shop.priceFactor(g.wave, g.threat or 0)
+        g.chitin = 0
+        local cost, broken = Shop.mendCost(g)
+        t.eq(broken, 20)
+        t.eq(cost, math.floor(Shop.MEND * 2 * factor + 0.5), "two layers")
+        t.ok(cost < Shop.price(g, "pearl_spit", 1) / 2, "small beside a common card: " .. cost)
+        t.eq(cost, math.floor(Shop.REROLL * factor + 0.5), "a whole start's bar: a first reroll's price")
+        g.chitin = 10
+        local half = Shop.mendCost(g)
+        t.eq(half, math.floor(Shop.MEND * factor + 0.5), "half as much broken")
+        g.purse = half - 1
+        t.eq(g:shopMend(), false, "short of meat")
+        t.eq(g.chitin, 10); t.eq(g.purse, half - 1)
+        g.purse = half + 3
+        local ok, mended = g:shopMend()
+        t.ok(ok); t.eq(mended, 10)
+        t.eq(g.chitin, g.stats.chitinMax, "mended"); t.eq(g.purse, 3, "paid")
+        local row = g.run.choices[#g.run.choices]
+        t.eq(row.event, "mend"); t.eq(row.price, half)
+        -- Deeper, it costs more, as the cards do.
+        g.chitin = 0
+        g.wave = 9
+        t.ok(Shop.mendCost(g) > cost, "by depth")
+        -- A boss's spoils sell no mending.
+        local s = H.started(3)
+        s.chitin, s.purse = 0, 500
+        Shop.openSpoils(s)
+        t.eq(s:shopMend(), false)
+        t.eq(s.chitin, 0)
+    end,
+
+    ["each Belly card grown gives 10 max health, and moving it out and back heals nothing"] = function(t)
+        local Pool, Body = require("pool"), require("body")
+        t.eq(Health.PART_HP.BELLY, 10)
+        local a, b = Body.MEMBERS.BELLY[1], Body.MEMBERS.BELLY[2]
+        local g = inShop(5)
+        g.tray = {}
+        g.hp = 20
+        Pool.take(g, a); Game.applyUpgrades(g)
+        t.eq(g.stats.hpMax, 60); t.eq(g.hp, 30, "new health arrives filled")
+        Pool.take(g, b); Game.applyUpgrades(g)
+        t.eq(g.stats.hpMax, 70); t.eq(g.hp, 40)
+        for _ = 1, 3 do
+            t.ok(g:shopToTray(a))
+            t.eq(g.stats.hpMax, 60); t.eq(g.hp, 30)
+            t.ok(g:shopFromTray(#g.tray))
+            t.eq(g.stats.hpMax, 70); t.eq(g.hp, 40, "back as it was, no free heal")
+        end
+        g.hp = 5                                    -- less than the card holds: never the end of the run
+        t.ok(g:shopToTray(a))
+        t.eq(g.hp, 1)
+        t.ok(g:shopFromTray(#g.tray))
+        t.eq(g.hp, 5, "and nothing gained by it")
+        Health.heal(g, 999)
+        t.eq(g.hp, 70); t.eq(g.hpDebt, nil)
+    end,
+
+    ["the critical warning starts a hit from the end, whatever the most"] = function(t)
+        local Clarity = require("clarity")
+        t.eq(Clarity.low(20, 50), 2); t.eq(Clarity.low(21, 50), 1)
+        t.eq(Clarity.low(25, 50), 1); t.eq(Clarity.low(26, 50), 0)
+        t.eq(Clarity.low(25, 100), 2, "a quarter still, where that is more"); t.eq(Clarity.low(26, 100), 1)
     end,
 }

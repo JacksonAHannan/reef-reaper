@@ -106,10 +106,11 @@ return {
         t.eq(g.purse, purse + Descent.meat("wreck", 2, g.threat), "a hoard")
         t.eq(g.descentElites, Descent.WRECK_ELITES, "two more elites for the next wave")
         g = fresh()
-        g.hp = 80
+        g.hp = 40
         local rr, bb = g.rerolls, g.banishes or 0
         Descent.apply(g, "shrine")
-        t.eq(g.hp, 80 - Descent.SHRINE_HP, "health paid")
+        t.eq(g.hp, 40 - 10, "a fifth of the most paid")
+        t.eq(Descent.shrineCost(g), 10)
         t.eq(g.rerolls, rr + 3); t.eq(g.banishes, bb + 1)
         g = fresh()
         local pearls = g.run.bonusPearls or 0

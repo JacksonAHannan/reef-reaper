@@ -354,13 +354,13 @@ return {
         local g = run(OF.SHELL4)
         t.ok(Traits.rank(g, "SHELL", 4))
         t.eq(g.stats.shellMax, Stats.BASE.shellMax + 1)
-        g.hp = 50
+        g.hp = 10
         for _ = 1, 4 do Traits.onShellLoaded(g) end
-        t.eq(g.hp, 50, "not yet")
+        t.eq(g.hp, 10, "not yet")
         Traits.onShellLoaded(g)
-        t.eq(g.hp, 50 + require("health").HEAL, "the 5th heals")
+        t.eq(g.hp, 10 + require("health").HEAL, "the 5th heals")
         for _ = 1, 5 do Traits.onShellLoaded(g) end
-        t.eq(g.hp, 50 + require("health").HEAL, "once a wave")
+        t.eq(g.hp, 10 + require("health").HEAL, "once a wave")
         local w = run(OF.SHELL4)
         w.hp = w.stats.hpMax
         for _ = 1, 5 do Traits.onShellLoaded(w) end

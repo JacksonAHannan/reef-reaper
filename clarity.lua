@@ -99,8 +99,7 @@ end
 
 -- Health and chitin at the creature: the bars' timing. ALERT s lit after a
 -- hit or a heal (the last FADE s of it easing back), the hit flashing for
--- CRACK s at FLASH_HZ; at rest REST_A. (The chitin regrowing on its own lights
--- nothing: it would light the bars every few seconds.)
+-- CRACK s at FLASH_HZ; at rest REST_A. (Chitin mended lights nothing.)
 Clarity.ALERT, Clarity.FADE, Clarity.CRACK, Clarity.FLASH_HZ = 1.6, 0.4, 0.9, 8
 Clarity.REST_A = 0.3
 
@@ -124,13 +123,13 @@ function Clarity.stepPips(P, dt, chitin, hp)
 end
 
 -- How low the health is: 2 at critical health (health.lua Health.CRITICAL of
--- the most: about a hit from the end), 1 below Health.LOW (fx.heartLevel's
--- two), else 0.
+-- the most, or CRITICAL_HP points: about a hit from the end), 1 below
+-- Health.LOW (fx.heartLevel's two), else 0.
 function Clarity.low(hp, max)
     if (max or 0) <= 0 then return 0 end
     local H = require("health")
     hp = hp or max
-    if hp <= max * H.CRITICAL + 1e-9 then return 2 end
+    if hp <= math.max(max * H.CRITICAL, H.CRITICAL_HP) + 1e-9 then return 2 end
     if hp <= max * H.LOW + 1e-9 then return 1 end
     return 0
 end

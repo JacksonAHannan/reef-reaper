@@ -1852,8 +1852,8 @@ function CardFx.hideKill(state, a, bite)
 end
 
 -- Each tick: the crack cards' later pulses, the husks, the ghost, Nacre
--- Bulwark's heal (W52: it regrew the cracked layer; the chitin regrows on
--- its own now, so it heals Health.HEAL below full health).
+-- Bulwark's heal (W52: it regrew the cracked layer; it heals Health.HEAL
+-- below full health instead).
 function CardFx.hideTick(state, dt)
     local cf = state.cardfx
     if not cf then return end

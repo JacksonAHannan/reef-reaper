@@ -180,18 +180,18 @@ return {
             t.near(Arsenal.T.last_stand.tempo[3], 1.3, 1e-9)
             local HEAL = require("health").HEAL
             local g = with("last_stand", 3)
-            g.hp = 20
+            g.hp = 10
             for _ = 1, 19 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
-            t.eq(g.hp, 20)
+            t.eq(g.hp, 10)
             CardFx.hideKill(g, fish(g, 300, 200, 1))
-            t.eq(g.hp, 20 + HEAL, "healed")
-            g.hp = 20
+            t.eq(g.hp, 10 + HEAL, "healed")
+            g.hp = 10
             for _ = 1, 20 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
-            t.eq(g.hp, 20, "once a wave")
+            t.eq(g.hp, 10, "once a wave")
             local w = with("last_stand", 3)
-            w.hp = 30
+            w.hp = 13
             for _ = 1, 20 do CardFx.hideKill(w, fish(w, 300, 200, 1)) end
-            t.eq(w.hp, 30, "above a quarter: the kills count for nothing")
+            t.eq(w.hp, 13, "above a quarter: the kills count for nothing")
         end)
     end,
 
@@ -230,22 +230,22 @@ return {
         hide(function()
             local HEAL = require("health").HEAL
             local g = with("nacre_bulwark", 1)
-            g.hp = 50
+            g.hp = 10
             crack(g)
             wait(g, 19.9)
-            t.eq(g.hp, 50, "not yet")
+            t.eq(g.hp, 10, "not yet")
             wait(g, 0.2)
-            t.eq(g.hp, 50 + HEAL, "healed")
-            g.hp = 50
+            t.eq(g.hp, 10 + HEAL, "healed")
+            g.hp = 10
             crack(g)
             wait(g, 21)
-            t.eq(g.hp, 50, "once a wave")
+            t.eq(g.hp, 10, "once a wave")
             local g3 = with("nacre_bulwark", 3)
             Pool.take(g3, "toxic_hide")
             Game.applyUpgrades(g3)
             local x, y = center(g3)
             local a = fish(g3, x + 100, y, 500)
-            g3.hp = 50
+            g3.hp = 10
             crack(g3)
             a.venomStacks = 0
             wait(g3, 14.1)

@@ -258,12 +258,12 @@ return {
         t.ok((a.para or 0) >= 2, "2 s, 280 px away")
         Traits.onWaveStart(g)
         local HEAL = require("health").HEAL
-        g.hp = 30
+        g.hp = 5
         g.trait.shellsLoaded = 0
         for _ = 1, 8 do Traits.onShellLoaded(g) end
-        t.eq(g.hp, 30 + 2 * HEAL, "healed at the 4th and the 8th shell")
+        t.eq(g.hp, 5 + 2 * HEAL, "healed at the 4th and the 8th shell")
         for _ = 1, 4 do Traits.onShellLoaded(g) end
-        t.eq(g.hp, 30 + 2 * HEAL, "twice a wave")
+        t.eq(g.hp, 5 + 2 * HEAL, "twice a wave")
     end,
 
     -- The lab (2026-12-02): Fruiting Body's spores carried Skewer through

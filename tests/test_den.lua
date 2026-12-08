@@ -92,11 +92,11 @@ return {
 
     ["a skip in the Den heals and goes back"] = function(t)
         local g = inShop(1)
-        g.hp = 40
+        g.hp = 20
         g:shopGrow()
         t.eq(g:skipReward(), "chitin")
         g:draftSkip()
-        t.eq(g.hp, 40 + require("health").HEAL, "healed")
+        t.eq(g.hp, 20 + require("health").HEAL, "healed")
         t.eq(g.mode, "shop")
     end,
 

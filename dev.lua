@@ -99,7 +99,7 @@ end
 -- Full chitin, Jaw charges and dashes.
 function Dev.refill(g)
     if not g.stats or g.mode == "title" then return nil end
-    g.hp, g.chitin = g.stats.hpMax, g.stats.chitinMax
+    g.hp, g.chitin, g.hpDebt, g.chitinDebt = g.stats.hpMax, g.stats.chitinMax, nil, nil
     if Creatures.get(g.creatureId).jaw then g.bombCharges = g.stats.bombMax end   -- a creature with a Jaw
     g.dashCharges = g.stats.dashCharges
     return "CHITIN, JAW AND DASHES FULL"

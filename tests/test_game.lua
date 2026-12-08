@@ -496,7 +496,7 @@ return {
 
     ["health carries over between waves: the shop heals a share, never all"] = function(t)
         local g = H.started(1)
-        g.hp = 40
+        g.hp = 20
         g.budgetLeft = 0
         g.aliens = {}
         g:update(DT, {})
@@ -508,7 +508,7 @@ return {
         g:chooseTide(2)                  -- a risky tide: Calm Waters would heal (test_tides)
         t.eq(g.mode, "playing", "then the next wave")
         t.eq(g.wave, 2)
-        t.near(g.hp, 40 + 30, 1e-6, "the shop's 30%, no free refill")
+        t.near(g.hp, 20 + 15, 1e-6, "the shop's 30%, no free refill")
     end,
 
     ["space does not restart from game over"] = function(t)
