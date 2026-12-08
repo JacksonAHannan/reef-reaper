@@ -377,7 +377,7 @@ function love.update(dt)
         updateBank(dt)
         return
     end
-    -- The damage numbers and fish bars age (held still in a pause and a freeze).
+    -- The damage numbers and fish bars age (still in a pause and a freeze).
     DmgFeed.mode = app.settings.damageNumbers or DmgFeed.DEFAULT
     DmgFeed.update(dt)
 
