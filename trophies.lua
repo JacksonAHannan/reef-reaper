@@ -30,7 +30,7 @@ Trophies.DEFS = {
     barb     = { boss = "jelly", n = 3, borrow = "trophy_barb" },        -- venom stacks a dash bite adds
     fringe   = { boss = "jelly", n = 3, borrow = "trophy_fringe" },      -- x your damage, a graze's zap
     mesoglea = { boss = "jelly", n = 0.25, borrow = "trophy_mesoglea" }, -- s more untouchable after a dash
-    polyp    = { boss = "jelly", n = 24, borrow = "trophy_polyp" },      -- health a wave, at most
+    polyp    = { boss = "jelly", n = 0.48, borrow = "trophy_polyp" },    -- of the most health, healed a wave at most (W73: was 24 points; 24 at 50)
     rhopalia = { boss = "jelly", n = 0.20, borrow = "trophy_rhopalia" }, -- damage while flared (three bites, +20%: the owner, 2026-12-07; W60 built four bites, +30%)
     -- The Rift Gulper
     stomach  = { boss = "eel", n = 30, borrow = "trophy_stomach" },      -- % damage at most (3% a shot)
@@ -104,8 +104,8 @@ end
 
 -- Its number as its text shows it ({n} in "trophy.<id>.text"): a share as a
 -- percentage, a count whole, a multiplier or a time as it is (to 0.01).
-Trophies.PERCENT = { rhopalia = true, lure = true, eye = true, line = true }
-Trophies.WHOLE = { barb = true, polyp = true, stomach = true, plate = true, belt = true, arms = true }
+Trophies.PERCENT = { rhopalia = true, lure = true, eye = true, line = true, polyp = true }
+Trophies.WHOLE = { barb = true, stomach = true, plate = true, belt = true, arms = true }
 function Trophies.show(id, n)
     if Trophies.PERCENT[id] then return tostring(math.floor(n * 100 + 0.5)) end
     if Trophies.WHOLE[id] then return tostring(math.floor(n + 0.5)) end

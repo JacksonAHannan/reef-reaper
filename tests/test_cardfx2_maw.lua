@@ -234,7 +234,7 @@ return {
         for _ = 1, 29 do CardFx.onHit(g, a, 1) end
         t.eq(g.hp, 10)
         CardFx.onHit(g, a, 1)
-        t.eq(g.hp, 10 + HEAL, "the 30th heals")
+        t.eq(g.hp, 10 + require("health").of(g, HEAL), "the 30th heals")
         g.hp = 10
         for _ = 1, 30 do CardFx.onHit(g, a, 1) end
         t.eq(g.hp, 10, "once a wave")

@@ -191,19 +191,48 @@ return {
         t.eq(m.hp, 25, "meat is growth, not health")
     end,
 
+    ["a heal is a share of the most health: 20 and 15 at 50, twice that at 100 (W73)"] = function(t)
+        t.eq(Health.HEAL, 0.40); t.eq(Health.SHARD_HEAL, 0.30)
+        local g = H.started(1)
+        t.eq(g.stats.hpMax, 50)
+        t.near(Health.of(g, Health.HEAL), 20, 1e-9, "the standard heal")
+        t.near(Health.of(g, Health.SHARD_HEAL), 15, 1e-9, "a shard")
+        g.stats.hpMax = 100
+        t.near(Health.of(g, Health.HEAL), 40, 1e-9)
+        t.near(Health.of(g, Health.SHARD_HEAL), 30, 1e-9)
+        -- The skip's heal at 100 most health: 40.
+        local d = H.started(1)
+        d.stats.hpMax, d.hp = 100, 10
+        H.toDraft(d, nil, 2)
+        d.stats.hpMax = 100
+        d:draftSkip()
+        t.near(d.hp, 50, 1e-6, "40% of 100")
+        -- The Polyp Bud: 4% of the most a graze, up to 48% a wave.
+        local Trophies, TrophyFx = require("trophies"), require("trophyfx")
+        t.eq(TrophyFx.N.polyp, 0.04); t.eq(Trophies.DEFS.polyp.n, 0.48)
+        t.eq(Trophies.show("polyp", Trophies.DEFS.polyp.n), "48")
+        local p = H.started(1)
+        p.trophies = { polyp = 1 }
+        p.hp = 5
+        TrophyFx.polyp(p)
+        t.near(p.hp, 7, 1e-9, "2 at 50")
+        for _ = 1, 20 do TrophyFx.polyp(p) end
+        t.near(p.hp, 5 + 24, 1e-9, "24 a wave at 50")
+    end,
+
     ["what regrew a layer heals: a shard, the skip's reward, Calm Waters"] = function(t)
         local g = quiet(H.started(1))
         g.hp = 10
         local p = g.player
         g.pickups = { { kind = "shield", cx = p.x + p.w / 2, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
         g:update(DT, {})
-        t.near(g.hp, 10 + Health.SHARD_HEAL, 1e-6, "a chitin shard")
+        t.near(g.hp, 10 + Health.of(g, Health.SHARD_HEAL), 1e-6, "a chitin shard")
         local d = H.started(1)
         d.hp = 10
         H.toDraft(d, nil, 2)                          -- (two levels: the skip leads to the next pick, not the shop's heal)
         t.eq(d:skipReward(), "chitin", "a skip heals below full health")
         d:draftSkip()
-        t.near(d.hp, 10 + Health.HEAL, 1e-6)
+        t.near(d.hp, 10 + Health.of(d, Health.HEAL), 1e-6)
         local w = H.started(1)
         H.toDraft(w, nil, 1)
         t.eq(w:skipReward(), nil, "nothing to heal: no reward")

@@ -207,10 +207,10 @@ return {
         local e = fish(g, 300, 200, 1)
         e.elite = "armoured"
         kill(g, e)
-        t.eq(g.hp, 10 + require("health").HEAL)
+        t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL))
         local e2 = fish(g, 300, 200, 1)
         e2.elite = "armoured"
         kill(g, e2)
-        t.eq(g.hp, 10 + require("health").HEAL, "once a wave")
+        t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL), "once a wave")
     end,
 }

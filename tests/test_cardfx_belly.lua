@@ -284,7 +284,7 @@ return {
             t.eq(g2.spare, 0, "II: none at full")
             g2.hp = 10
             Traits.onEat(g2, 30)
-            t.eq(g2.hp, 10 + require("health").HEAL, "II: heals below full")
+            t.eq(g2.hp, 10 + require("health").of(g2, require("health").HEAL), "II: heals below full")
         end)
     end,
 

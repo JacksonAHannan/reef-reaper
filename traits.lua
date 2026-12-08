@@ -331,7 +331,7 @@ function Traits.onEat(state, n)
                 local x, y = api.playerCenter(state)
                 api.emit(state, "shieldup", x, y, { spare = state.spare })
             else
-                api.heal(state, Health.HEAL)
+                api.heal(state, Health.of(state, Health.HEAL))
             end
         end
     end
@@ -823,7 +823,7 @@ function Traits.onShellLoaded(state)
     if t.shellsLoaded % every == 0 and not t.crownUsed and require("health").wounded(state) then
         t.crownN = (t.crownN or 0) + 1
         t.crownUsed = t.crownN >= times
-        api.heal(state, require("health").HEAL)
+        api.heal(state, require("health").of(state, require("health").HEAL))
     end
 end
 

@@ -133,7 +133,7 @@ end
 function X.regrow(state)
     local Health = require("health")
     if not Health.wounded(state) then return false end
-    return api().heal(state, Health.HEAL) > 0
+    return api().heal(state, Health.of(state, Health.HEAL)) > 0
 end
 
 -- Shove fish o d px away from (x, y) (not the mothership).

@@ -158,7 +158,7 @@ return {
             g3.hp = 10
             g3.chain = 25
             CardFx.crestKill(g3, fish(g3, 300, 200, 1))
-            t.eq(g3.hp, 10 + require("health").HEAL)
+            t.eq(g3.hp, 10 + require("health").of(g3, require("health").HEAL))
         end)
     end,
 

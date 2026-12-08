@@ -86,13 +86,13 @@ return {
         Traits.onEat(g, 39)
         t.eq(g.hp, 10)
         Traits.onEat(g, 1)
-        t.eq(g.hp, 10 + HEAL)
+        t.eq(g.hp, 10 + require("health").of(g, HEAL))
         g.hp = 10
         Traits.onEat(g, 80)
         t.eq(g.hp, 10, "once a wave")
         Traits.onWaveStart(g)
         Traits.onEat(g, 40)
-        t.eq(g.hp, 10 + HEAL)
+        t.eq(g.hp, 10 + require("health").of(g, HEAL))
     end,
 
     ["Barracuda Fang: three bites in one dash give it back"] = function(t)

@@ -32,7 +32,7 @@ TrophyFx.N = {
     barbKill = 3,                                    -- (W65: a fish at 3 stacks around a bite's kill takes this x your damage, a bite's)
     fringeR = 220, fringeGap = 0.5,                  -- Charged Fringe: reach, s between zaps
     glassEvery = 1,                                  -- Clear Mesoglea: s between its windows
-    polyp = 2,                                       -- Polyp Bud: health a graze, parry or slip
+    polyp = 0.04,                                    -- Polyp Bud: of the most health, a graze, parry or slip (W73: was 2 points)
     flareBites = 3, flareWindow = 3, flareTime = 4, flareRegrow = 1 / 0.77,   -- Flaring Rhopalia
     stomachEach = 0.03, stomachTime = 8,             -- Distending Stomach: a shot's damage, s it lasts
     gulletBelow = 0.25, gulletSafe = 1.5,            -- Elastic Gullet: the share of the most health it keeps you over (W70: was 25 points); s untouchable
@@ -396,12 +396,14 @@ function TrophyFx.onSwallow(state)
     TrophyFx.swallow(state)
 end
 
--- The Polyp Bud heals (at most its number a wave or boss fight).
+-- The Polyp Bud heals (at most its number, a share of the most health, a
+-- wave or boss fight).
 function TrophyFx.polyp(state)
     local s = perWave(state)
-    local room = num(state, "polyp") - (s.healed or 0)
-    if room <= 0 then return end
-    local healed = require("health").heal(state, math.min(N.polyp, room))
+    local H = require("health")
+    local room = H.of(state, num(state, "polyp")) - (s.healed or 0)
+    if room <= 1e-9 then return end
+    local healed = H.heal(state, math.min(H.of(state, N.polyp), room))
     s.healed = (s.healed or 0) + healed
     if healed > 0 then
         if state.run then state.run.healed = (state.run.healed or 0) + healed end

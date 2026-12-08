@@ -2471,7 +2471,7 @@ local function eatPickup(state, i)
   local k = table.remove(state.pickups, i)
   if k.kind == "shield" then
     if Health.wounded(state) then
-      Game.heal(state, Health.SHARD_HEAL, k.cx, k.cy)
+      Game.heal(state, Health.of(state, Health.SHARD_HEAL), k.cx, k.cy)
     else
       emit(state, "pickup", k.cx, k.cy, { kind = "shield", meat = gainMeat(state, SPARE_SHARD_MEAT) })
     end
@@ -4213,7 +4213,7 @@ function Game:chooseTide(i)
   if R.mend then
     local x, y = playerCenter(state)
     if Health.wounded(state) then
-      Game.heal(state, Health.HEAL, x, y)
+      Game.heal(state, Health.of(state, Health.HEAL), x, y)
     else
       state.run.bonusPearls = (state.run.bonusPearls or 0) + SKIP_PEARLS
       emit(state, "skippearls", x, y, { pearls = SKIP_PEARLS })
@@ -4667,7 +4667,7 @@ function Game:draftSkip()
   end
   local x, y = playerCenter(state)
   if reward == "chitin" then
-    Game.heal(state, Health.HEAL, x, y)
+    Game.heal(state, Health.of(state, Health.HEAL), x, y)
   end
   continuePicks(state)
   return true

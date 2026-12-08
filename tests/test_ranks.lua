@@ -358,9 +358,9 @@ return {
         for _ = 1, 4 do Traits.onShellLoaded(g) end
         t.eq(g.hp, 10, "not yet")
         Traits.onShellLoaded(g)
-        t.eq(g.hp, 10 + require("health").HEAL, "the 5th heals")
+        t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL), "the 5th heals")
         for _ = 1, 5 do Traits.onShellLoaded(g) end
-        t.eq(g.hp, 10 + require("health").HEAL, "once a wave")
+        t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL), "once a wave")
         local w = run(OF.SHELL4)
         w.hp = w.stats.hpMax
         for _ = 1, 5 do Traits.onShellLoaded(w) end

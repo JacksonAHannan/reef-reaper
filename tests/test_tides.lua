@@ -139,7 +139,7 @@ return {
         local pearls = g.run.bonusPearls or 0     -- the setup's own Calm Waters, at full health
         g.hp = 10
         g:chooseTide(1)
-        t.eq(g.tide, "calm"); t.eq(g.hp, 10 + require("health").HEAL, "healed")
+        t.eq(g.tide, "calm"); t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL), "healed")
         t.eq(g.run.bonusPearls or 0, pearls, "and no Pearls")
         local whole = atTide(1, "dark")
         pearls = whole.run.bonusPearls or 0

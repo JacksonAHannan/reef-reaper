@@ -96,7 +96,7 @@ return {
         g:shopGrow()
         t.eq(g:skipReward(), "chitin")
         g:draftSkip()
-        t.eq(g.hp, 20 + require("health").HEAL, "healed")
+        t.eq(g.hp, 20 + require("health").of(g, require("health").HEAL), "healed")
         t.eq(g.mode, "shop")
     end,
 

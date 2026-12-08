@@ -18,8 +18,11 @@
 --
 -- What scales with the most health and what does not (W70): a threshold or a
 -- cost is a share of it (LOW, CRITICAL, STAND, the Elastic Gullet, the
--- shrine's price, the shop's heal); a hit and a heal are points (DAMAGE,
--- HEAL, SHARD_HEAL, the Polyp Bud, the lifesteal).
+-- shrine's price, the shop's heal); a hit is points (DAMAGE). A heal is a
+-- share of the most too (W73, the owner's pick, 2026-12-08: "Heals scale
+-- with max health"; each share gives at 50 the points it gave before: HEAL,
+-- SHARD_HEAL, the Polyp Bud), but for the lifesteal, a share of the damage
+-- dealt.
 --
 -- Spare layers (state.spare): a whole extra layer over the chitin (Coral
 -- Heart's coral, Leech Barb III's spare) that takes the next hit whole, as a
@@ -29,17 +32,17 @@
 -- cards (the Hide, Spined Hide, Living Reef ...) go off on it, as they went
 -- off on a cracked layer.
 --
--- Healing (Health.heal): what regrew a chitin layer heals HEAL health now
--- (the cards, the skip's reward, Calm Waters, a chitin shard); the shop
--- heals SHOP_HEAL of the most at each visit between waves; meat heals
--- nothing. The Tiger's dash bites heal a share of what they deal
+-- Healing (Health.heal): what regrew a chitin layer heals HEAL of the most
+-- now (the cards, the skip's reward, Calm Waters; Health.of turns it into
+-- points); a chitin shard SHARD_HEAL; the shop heals SHOP_HEAL of the most
+-- at each visit between waves; meat heals nothing. The Tiger's dash bites heal a share of what they deal
 -- (Health.lifesteal).
 
 local Health = {}
 
 Health.LAYER = 10                     -- chitin points one old layer became (the cards' "+N layers", "per layer")
-Health.HEAL = 20                      -- health a "regrow a chitin layer" source heals
-Health.SHARD_HEAL = 15                -- a chitin shard eaten (the mothership's, a boss's)
+Health.HEAL = 0.40                    -- of the most health, a "regrow a chitin layer" source heals (20 at 50; W73: was 20 points)
+Health.SHARD_HEAL = 0.30              -- of the most, a chitin shard eaten heals (the mothership's, a boss's; 15 at 50)
 Health.SHOP_HEAL = 0.30               -- of the most health, healed at each shop between waves
 Health.LOW, Health.CRITICAL = 0.5, 0.25   -- shares of the most health: low (Fevered Hide III), critical (the HUD's warning)
 -- The HUD's critical warning starts no lower than this many points (W70): a
@@ -101,6 +104,8 @@ Health.LIFESTEAL_SOURCES = { bite = true, burst = true }   -- (game.lua credit's
 
 local function stats(state) return state.stats or {} end
 function Health.hpMax(state) return stats(state).hpMax or require("stats").BASE.hpMax end
+-- A share of the most health, in points (a heal: Health.of(state, Health.HEAL)).
+function Health.of(state, share) return (share or 0) * Health.hpMax(state) end
 function Health.chitinMax(state) return stats(state).chitinMax or 0 end
 
 -- A new run's creature: whole.

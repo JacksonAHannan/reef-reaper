@@ -184,7 +184,7 @@ return {
             for _ = 1, 19 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
             t.eq(g.hp, 10)
             CardFx.hideKill(g, fish(g, 300, 200, 1))
-            t.eq(g.hp, 10 + HEAL, "healed")
+            t.eq(g.hp, 10 + require("health").of(g, HEAL), "healed")
             g.hp = 10
             for _ = 1, 20 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
             t.eq(g.hp, 10, "once a wave")
@@ -236,7 +236,7 @@ return {
             wait(g, 19.9)
             t.eq(g.hp, 10, "not yet")
             wait(g, 0.2)
-            t.eq(g.hp, 10 + HEAL, "healed")
+            t.eq(g.hp, 10 + require("health").of(g, HEAL), "healed")
             g.hp = 10
             crack(g)
             wait(g, 21)

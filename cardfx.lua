@@ -1847,7 +1847,7 @@ function CardFx.hideKill(state, a, bite)
         cf.standKills = (cf.standKills or 0) + 1
         if cf.standKills >= CardFx.H.stand.kills then
             cf.standKills, cf.standWave = 0, state.wave
-            api().heal(state, Health.HEAL)
+            api().heal(state, Health.of(state, Health.HEAL))
         end
     end
     if bite and cf.oathUntil and (state.run and state.run.time or 0) <= cf.oathUntil then
@@ -1898,7 +1898,7 @@ function CardFx.hideTick(state, dt)
         if cf.bulwarkT <= 0 then
             cf.bulwarkT = nil
             if require("health").wounded(state) then
-                A.heal(state, require("health").HEAL)
+                A.heal(state, require("health").of(state, require("health").HEAL))
                 if tier(state, "nacre_bulwark") >= 3 then          -- III: the crack cards again
                     require("arsenal").onCrack(state)
                     CardFx.crackCards(state)
@@ -2159,7 +2159,7 @@ function CardFx.crestKill(state, a)
     end
     if tier(state, "endless_hunger") >= 3 and (state.chain or 0) > 0 and state.chain % K.hunger.layerEvery == 0
        and require("health").wounded(state) then
-        A.heal(state, require("health").HEAL)
+        A.heal(state, require("health").of(state, require("health").HEAL))
     end
 end
 
