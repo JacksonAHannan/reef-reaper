@@ -283,7 +283,7 @@ return {
     -- ---------------------------------------------------------------------
     -- The Lantern Queen's
 
-    ["Nematocyst Barb: a dash bite poisons; on one at 3 stacks it bites double (a fish, a part)"] = function(t)
+    ["Nematocyst Barb: a dash bite poisons; on one at 3 stacks it bites 1.6x (a fish, a part)"] = function(t)
         local plain = grown()
         local d0 = dashInto(plain)
         local g = grown({ "barb" })
@@ -295,12 +295,12 @@ return {
         b.venom, b.venomStacks = 5, 3
         H.run(g, 1.2)                                     -- (the dash's charge back)
         local d2 = dashInto(g, b)
-        t.near(d2, 2 * d0, 1e-6, "at 3 stacks: double")
+        t.near(d2, 1.6 * d0, 1e-6, "at 3 stacks: 1.6x")
         local h, _ = atBoss({ "barb" })
         local p = part(h)
         local base = biteOn(h, p)
         t.ok((p.venomStacks or 0) >= 3, "a part is poisoned")
-        t.near(biteOn(h, p), 2 * base, 1e-6, "and bitten double")
+        t.near(biteOn(h, p), 1.6 * base, 1e-6, "and bitten 1.6x")
     end,
 
     ["Charged Fringe: a graze zaps the nearest fish (or part) for 3x your damage, once each 0.5 s"] = function(t)
@@ -359,21 +359,21 @@ return {
         t.eq(h.hp, 52, "a parry at a boss heals")
     end,
 
-    ["Flaring Rhopalia: three dash bites in 3 s flare you: +30% damage, dashes regrow faster"] = function(t)
+    ["Flaring Rhopalia: four dash bites in 3 s flare you: +30% damage, dashes regrow faster"] = function(t)
         local g = grown({ "rhopalia" })
         local a = fish(g, 300, 200)
         local base = Traits.damageMul(g)
-        for _ = 1, 2 do g.player.trophyDash = {}; TrophyFx.bite(g, a) end
-        t.near(Traits.damageMul(g), base, 1e-9, "two: not yet")
+        for _ = 1, 3 do g.player.trophyDash = {}; TrophyFx.bite(g, a) end
+        t.near(Traits.damageMul(g), base, 1e-9, "three: not yet")
         g.player.trophyDash = {}; TrophyFx.bite(g, a)
-        t.near(Traits.damageMul(g), base * 1.3, 1e-9, "three: flared")
+        t.near(Traits.damageMul(g), base * 1.3, 1e-9, "four: flared")
         t.ok(TrophyFx.regrowMul(g) > 1.2)
         H.run(g, 4.1)
         t.near(Traits.damageMul(g), base, 1e-9, "and it ends")
         local h = atBoss({ "rhopalia" })
         local p = part(h)
         local m0 = Traits.damageMul(h)
-        for _ = 1, 3 do h.player.trophyDash = {}; biteOn(h, p) end
+        for _ = 1, 4 do h.player.trophyDash = {}; biteOn(h, p) end
         t.near(Traits.damageMul(h), m0 * 1.3, 1e-9, "dash bites on a part flare it too")
     end,
 

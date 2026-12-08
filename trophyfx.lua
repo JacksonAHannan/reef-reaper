@@ -28,11 +28,11 @@ local function num(state, id) return T().num(state, id) end
 
 -- The fixed numbers (the deepening one is trophies.lua's n).
 TrophyFx.N = {
-    barbAt = 3, barbMul = 2,                         -- Nematocyst Barb: the stacks before the bite; its double
+    barbAt = 3, barbMul = 1.6,                       -- Nematocyst Barb: the stacks before the bite; its x (the proposal's cut, W60's boss step: the Tiger 27% faster than the median at 2x)
     fringeR = 220, fringeGap = 0.5,                  -- Charged Fringe: reach, s between zaps
     glassEvery = 1,                                  -- Clear Mesoglea: s between its windows
     polyp = 2,                                       -- Polyp Bud: health a graze, parry or slip
-    flareBites = 3, flareWindow = 3, flareTime = 4, flareRegrow = 1 / 0.77,   -- Flaring Rhopalia
+    flareBites = 4, flareWindow = 3, flareTime = 4, flareRegrow = 1 / 0.77,   -- Flaring Rhopalia
     stomachEach = 0.03, stomachTime = 8,             -- Distending Stomach: a shot's damage, s it lasts
     gulletBelow = 25, gulletSafe = 1.5,              -- Elastic Gullet: the health it keeps you over; s untouchable
     hingeTime = 1, hingeSwim = 0.6, hingeFar = 1.4,  -- Loose Hinge: s at speed, of top speed, the dash's length (and time)
@@ -234,7 +234,7 @@ function TrophyFx.glassy(state)
 end
 
 -- A dash bite on fish or part a, before its damage: what it multiplies the
--- bite by. Nematocyst Barb doubles on a target already at its stacks, then
+-- bite by. Nematocyst Barb bites harder on a target already at its stacks, then
 -- poisons it; the gullet's and the hinge's bites; the lure hangs on it; the
 -- dash's first bite counts toward the flare and the arms.
 function TrophyFx.bite(state, a)
