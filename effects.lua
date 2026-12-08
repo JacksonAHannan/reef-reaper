@@ -128,6 +128,7 @@ function Effects.draw(list)
             sprites:draw("pool_bits", "speck", math.min(n, 1 + math.floor((1 - p.life / p.max) * n)), p.x, p.y)
         else
             local anim, f, rot, c = look(p, e)
+            p.lookAnim, p.lookF, p.lookRot, p.lookC = anim, f, rot, c   -- (the lights below: this frame's look; W79)
             local alpha = (anim == "mist") and 0.8 or ((anim == "bubble") and 0.85 or 1)
             if c then love.graphics.setColor(c[1], c[2], c[3], alpha) else love.graphics.setColor(1, 1, 1, alpha) end
             love.graphics.draw(e.image, A[anim].quads[f], math.floor(p.x - e.ax * S + 0.5) + e.ax * S,
@@ -141,7 +142,7 @@ function Effects.draw(list)
             for i = 1, #list do
                 local p = list[i]
                 if p.kind ~= "speck" and p.kind ~= "mist" and p.kind ~= "drop" then
-                    local anim, f, rot, c = look(p, e)
+                    local anim, f, rot, c = p.lookAnim, p.lookF, p.lookRot, p.lookC
                     local glow = A[GLOW_ANIM[anim] or ""]
                     if glow then
                         local a = (anim == "spark") and 0.9 or 0.6

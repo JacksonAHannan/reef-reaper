@@ -648,14 +648,15 @@ function fx.cloudLobes(c, art, R, t, calm)
     return fx.cloudLobeList, n, ring
 end
 
--- Painter's order for the lobes: the ring top to bottom, then the core.
-fx.cloudRing = 0
-function fx.cloudBefore(i, j)
-    local list, ring = fx.cloudLobeList, fx.cloudRing
-    local ci, cj = i > ring, j > ring
-    if ci ~= cj then return cj end
-    if list[i].y ~= list[j].y then return list[i].y < list[j].y end
-    return i < j
+-- Painter's order for the lobes: the ring top to bottom, then the core, each
+-- by y and then by place, as one number to sort (lobe i of a cloud whose
+-- first ring lobes make the ring, at whole y art px within +-50000; fewer
+-- than 4096 lobes). A comparator called from table.sort for every pair cost
+-- more than the lobes (W79); key % 4096 is the lobe, as every other term is
+-- a multiple of 4096.
+fx.CLOUD_CORE = 2 ^ 30
+function fx.cloudKey(i, y, ring)
+    return ((i > ring) and fx.CLOUD_CORE or 0) + (y + 50000) * 4096 + i
 end
 
 -- A canvas for a cloud of half-size half (art px), kept per size.
@@ -724,10 +725,10 @@ function fx.drawClouds(state, list, tint)
             end
             local list, n, ring = fx.cloudLobes(c, art, r / S, t, calm)
             local order = fx.cloudOrder
-            for i = 1, n do order[i] = i end
+            for i = 1, n do order[i] = fx.cloudKey(i, list[i].y, ring) end
             for i = n + 1, #order do order[i] = nil end
-            fx.cloudRing = ring
-            table.sort(order, fx.cloudBefore)
+            table.sort(order)
+            for i = 1, n do order[i] = order[i] % 4096 end
             local half = math.ceil(c.r / S) + 8
             local cv = fx.cloudCanvas(half)
             love.graphics.push("all")

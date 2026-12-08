@@ -2138,8 +2138,21 @@ local function drawTelegraphs(state)
                         -- (A volley's line the softer tell_volley, art job 45.)
                         local tile = (a.volley and app.sprites:has("tell_volley", "pulse")) and "tell_volley" or "sniper_telegraph"
                         local frame = app.sprites:frameAt(tile, "pulse", t)
+                        -- (Sprites:draw's turned path written out for the
+                        -- line's 94 tiles: one look-up and one colour; W79.)
+                        local e, S = app.sprites.entities[tile], Sprites.SCALE
+                        local quads = e.anims.pulse.quads
+                        local quad, img, ax, ay = quads[frame] or quads[1], e.image, e.ax, e.ay
+                        local tint = app.sprites.tint
+                        if tint then love.graphics.setColor(tint[1], tint[2], tint[3], alpha)
+                        else love.graphics.setColor(1, 1, 1, alpha) end
                         for d = 30, 1150, 12 do
-                            app.sprites:draw(tile, "pulse", frame, a.cx + ux * d, a.cy + uy * d, false, alpha, rot)
+                            if rot ~= 0 then
+                                love.graphics.draw(img, quad, math.floor(a.cx + ux * d - ax * S + 0.5) + ax * S,
+                                    math.floor(a.cy + uy * d - ay * S + 0.5) + ay * S, rot, S, S, ax, ay)
+                            else
+                                app.sprites:draw(tile, "pulse", frame, a.cx + ux * d, a.cy + uy * d, false, alpha, rot)
+                            end
                         end
                     else
                         love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], alpha)

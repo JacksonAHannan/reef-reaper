@@ -417,8 +417,11 @@ function fx.drawBlood(state)
         return
     end
     -- The pools, then their bits, then every light added on top (each pass
-    -- keeps its draws together).
-    for pass = 1, 3 do
+    -- keeps its draws together). The added lights go sheet by sheet: the
+    -- halos, the glows, the bits' glows (W79: taken pool by pool the three
+    -- sheets took turns, a draw call each; added light shows no order, so
+    -- every pixel is as it was).
+    for pass = 1, 5 do
         if pass == 3 then love.graphics.setBlendMode("add") end
         for _, p in ipairs(pools) do
             local r = p.r or Traits.BLOOD_RADIUS
@@ -426,20 +429,20 @@ function fx.drawBlood(state)
             local age = calm and 1 or ((p.life or p.t) - p.t)
             local kind = p.kind or (p.crush and "crush") or (p.acid and "acid") or "blood"
             local art = fx.POOL_ART[kind]
-            if pass ~= 2 and art then
+            if (pass == 1 or pass == 3 or pass == 4) and art and (pass ~= 3 or kind ~= "blood") then
                 -- Blood is lit from overhead, so it may turn; acid and the
                 -- wake keep their top-left light and only change phase.
                 local rot = (kind == "blood") and math.floor(poolHash(p, 2) * 4) * math.pi / 2 or nil
                 local f = app.sprites:frameAt(art, "pool", t + poolHash(p, 3) * app.sprites:duration(art, "pool"))
                 if pass == 1 then
                     app.sprites:draw(art, "pool", f, p.x, p.y, false, fx.POOL_BODY[kind] * a, rot)
+                elseif pass == 3 then
+                    app.sprites:drawHalo(art, "pool_glow", f, p.x, p.y, false, 0.35 * fx.POOL_LIGHT[kind] * a, rot)
                 else
-                    local la = fx.POOL_LIGHT[kind] * a
-                    if kind ~= "blood" then app.sprites:drawHalo(art, "pool_glow", f, p.x, p.y, false, 0.35 * la, rot) end
-                    app.sprites:draw(art, "pool_glow", f, p.x, p.y, false, la, rot)
+                    app.sprites:draw(art, "pool_glow", f, p.x, p.y, false, fx.POOL_LIGHT[kind] * a, rot)
                 end
             end
-            if pass >= 2 then fx.poolBits(p, kind, r, a, t, age, pass == 3) end
+            if pass == 2 or pass == 5 then fx.poolBits(p, kind, r, a, t, age, pass == 5) end
         end
     end
     love.graphics.setBlendMode("alpha")
