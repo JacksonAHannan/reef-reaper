@@ -26,6 +26,24 @@ local function fresh(n, creature)
     return g
 end
 
+-- A fish of hp at (cx, cy).
+local function fish(g, cx, cy, hp)
+    local a = { type = "drone", hp = hp or 100, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
+    a.x, a.y = cx - a.w / 2, cy - a.h / 2
+    a.maxHp = a.hp
+    g.aliens[#g.aliens + 1] = a
+    return a
+end
+
+-- A dash up through what is there, run to its end: the spent charge's wait
+-- then.
+local function biteUp(g)
+    g:setAimAssist(false)
+    g:update(DT, { moveY = -1, dash = true })
+    H.run(g, Game.DASH_TIME + DT, {})
+    return g.dashRegen[1]
+end
+
 local function dash(g, dir)
     g:update(DT, { moveX = dir or 1, dash = true })
 end
@@ -117,6 +135,63 @@ return {
             local how = string.format("%s: %.0f%% untouchable", c[1], share * 100)
             t.ok(share >= c[2] and share <= c[3], how)
         end
+    end,
+
+    -- The counterweight (W68, the owner's pick, 2026-12-08): every dash bite
+    -- kills a fish, so each kill slows the refill.
+    ["a fish a dash bite kills adds KILL_REGROW of a cooldown to the refill's wait"] = function(t)
+        local K = Game.BITE.KILL_REGROW
+        t.ok(K > 0 and K < 1, "a share of a cooldown: " .. tostring(K))
+        local plain = biteUp(fresh(3))
+        local g = fresh(3)
+        local p = g.player
+        local a = fish(g, p.x + p.w / 2, p.y + p.h / 2 - 60, 5000)
+        local slowed = biteUp(g)
+        t.ok(a.dead, "eaten")
+        t.near(slowed - plain, g.stats.dashCooldown * K, 1e-6, "one kill: KILL_REGROW of a cooldown longer")
+    end,
+
+    ["two kills in one dash: twice that, never past KILL_REGROW_MAX cooldowns"] = function(t)
+        local K, MAX = Game.BITE.KILL_REGROW, Game.BITE.KILL_REGROW_MAX
+        local plain = biteUp(fresh(3))
+        local g = fresh(3)
+        local p = g.player
+        local x, y = p.x + p.w / 2, p.y + p.h / 2
+        local a, b = fish(g, x - 8, y - 60), fish(g, x + 8, y - 60)
+        local slowed = biteUp(g)
+        t.ok(a.dead and b.dead, "both eaten")
+        local cd = g.stats.dashCooldown
+        t.near(slowed - plain, cd * 2 * K, 1e-6, "two kills: twice")
+        g.dashRegen = { cd * MAX - 0.01 }
+        Game.biteRegrow(g)
+        t.near(g.dashRegen[1], cd * MAX, 1e-9, "capped at KILL_REGROW_MAX cooldowns")
+        g.dashRegen = {}
+        Game.biteRegrow(g)
+        t.eq(#g.dashRegen, 0, "nothing regrowing: nothing to slow")
+    end,
+
+    ["a dash that kills nothing, or only wounds a champion, regrows as before"] = function(t)
+        local plain = biteUp(fresh(3))
+        local g = fresh(3)
+        local p = g.player
+        local champ = fish(g, p.x + p.w / 2, p.y + p.h / 2 - 60, 1e6)
+        champ.champion = "test"
+        local after = biteUp(g)
+        t.ok(not champ.dead and champ.hp < 1e6, "bitten, alive")
+        t.near(after, plain, 1e-9, "no slower")
+    end,
+
+    ["a card's dash refund still pays its share off the slower wait (Barracuda Fang)"] = function(t)
+        local g = fresh(3)
+        require("pool").take(g, "barracuda_fang")
+        Game.applyUpgrades(g)
+        g.stats.dashCharges, g.dashCharges, g.dashRegen = 3, 3, {}
+        local p = g.player
+        local x, y = p.x + p.w / 2, p.y + p.h / 2
+        for k = 1, 3 do fish(g, x - 24 + 16 * (k - 1), y - 60) end
+        biteUp(g)
+        t.eq(#g.aliens, 0, "three eaten in one dash: its third bite pays")
+        t.eq(g.dashCharges, 3, "a whole charge back, however slow the wait")
     end,
 
     ["inside the gulper, dashes bite out"] = function(t)

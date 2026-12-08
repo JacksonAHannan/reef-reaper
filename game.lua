@@ -242,7 +242,17 @@ local LEVEL_DEPTH = 0.4                  -- (as the shop's prices: shop.lua Shop
 -- (champions.lua) and a boss part still take DASH_DAMAGE x damage, the
 -- bite's nominal damage (and the riders' "a bite's damage"; the Tiger's
 -- lifesteal counts at most it on a kill: credit).
-local BITE = { JAW_MEAT = 2, DASH_XP = 4, DASH_DAMAGE = 3 }
+-- A fish a dash bite kills slows the dash's refill (W68, the owner's pick,
+-- 2026-12-08: once every bite killed, chained dashes through a school were
+-- untouchable and safe): each kill adds KILL_REGROW of a cooldown to the
+-- spent charges' shared wait (Game.biteRegrow), so a chain of kills buys
+-- its dashes back slower than dashes that kill nothing; the wait never
+-- grows past KILL_REGROW_MAX cooldowns. The cards that give dash back
+-- (Barracuda Fang, Hunter's Lunge, Razor Fins III, Apex Predator III ...)
+-- take their share off the longer wait, so they still pay in full. The
+-- Tiger's snap cone is not a bite and costs nothing.
+local BITE = { JAW_MEAT = 2, DASH_XP = 4, DASH_DAMAGE = 3, KILL_REGROW = 0.25, KILL_REGROW_MAX = 2 }
+Game.BITE = BITE
 local JAW_RING = 1.5                     -- the Jaw marks fish out to this x its bite (game.lua jawDevour)
 Game.JAW_RING = JAW_RING
 local LAST_WAVE = Waves.LAST_DEFINED
@@ -1076,9 +1086,23 @@ end
 -- whole). Returns killAlien's meat worth.
 function Game.biteKill(state, i, nominal, bite, src)
   local a = state.aliens[i]
+  if src ~= "burst" then Game.biteRegrow(state) end  -- (before the kill's cards give dash back: W68)
   credit(state, src or "bite", math.max(0, a.hp), nominal)
   a.hp = 0                                        -- (eaten: none left)
   return killAlien(state, i, bite)
+end
+
+-- A dash bite's kill slows the spent charges' shared refill: BITE.KILL_REGROW
+-- of a cooldown more to wait, at most BITE.KILL_REGROW_MAX cooldowns (W68).
+-- Nothing when no charge is regrowing.
+function Game.biteRegrow(state)
+  local regen = state.dashRegen
+  if not regen or #regen == 0 then return end
+  local cd = state.stats.dashCooldown
+  for k, left in ipairs(regen) do
+    regen[k] = math.max(left, math.min(cd * BITE.KILL_REGROW_MAX, left + cd * BITE.KILL_REGROW))
+  end
+  state.dashCooldown = Game.nextDashRegen(state)
 end
 
 -- The nearest other solid, living enemy within range of a, or nil.

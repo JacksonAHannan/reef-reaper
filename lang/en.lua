@@ -612,7 +612,7 @@ return {
         ["tip.eat.title"] = "EAT TO GROW",
         ["tip.eat.text"] = "Your spit aims itself. Swim over the meat fish drop: it grows you, and it is what you spend in the shop.",
         ["tip.dash.title"] = "DASH",
-        ["tip.dash.text"] = "{dash} dashes. Every dash is untouchable; your dashes come back together a moment after the last.",
+        ["tip.dash.text"] = "{dash} dashes. Every dash is untouchable; your dashes come back together a moment after the last, a little later for each fish they eat.",
         ["tip.levels.title"] = "A LEVEL GROWN",
         ["tip.levels.text"] = "Each level is a stat upgrade: pick one of three. They stack.",
         ["tip.shop.title"] = "THE SHOP",
