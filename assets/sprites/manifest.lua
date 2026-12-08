@@ -3094,20 +3094,6 @@ return {
             },
         },
     },
-    harpoon_shot = {
-        image = "harpoon_shot.png",
-        frameW = 15,
-        frameH = 15,
-        pivot = { 7, 7 },
-        hitbox = { x = 5, y = 5, w = 5, h = 5 },
-        anims = {
-            fly = {
-                row = 0,
-                frames = 4,
-                headings = { "S", "SSW", "SW", "WSW" },
-            },
-        },
-    },
     sniper_telegraph = {
         image = "sniper_telegraph.png",
         frameW = 1,

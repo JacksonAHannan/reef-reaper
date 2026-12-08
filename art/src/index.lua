@@ -107,7 +107,6 @@ return {
     { name = "jaw_tether", tier = 1, group = "projectiles" },
     { name = "enemy_pellet", tier = 1, group = "projectiles" },
     { name = "sniper_bolt", tier = 1, group = "projectiles" },
-    { name = "harpoon_shot", tier = 1, group = "projectiles" },
     { name = "sniper_telegraph", tier = 1, group = "projectiles" },
     -- The beat's tells (beat.lua, swarm.lua; art/QUEUE.md job 45), hand-drawn.
     { name = "tell_volley", tier = 1, group = "projectiles" },
