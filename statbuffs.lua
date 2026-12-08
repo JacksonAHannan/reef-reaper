@@ -81,8 +81,11 @@ StatBuffs.DEFS = {
     -- Lunge: its burst and harpoon went off where the dash ended, so a longer
     -- dash carried them past the fish it was aimed at, 18% fewer a stack in
     -- the lab; the Eel's dash is its weapon, and it has no Quicker Spit).
+    -- (Retired from the picks, 2026-12-08, W72's audit and the owner's pick:
+    -- Stronger Tail gives its +10% dash regrowth and +10% swim; a run's
+    -- stacks of this still count.)
     lunge    = { key = "lunge", art = "death_roll",
-                 only = "harpoon_eel" },
+                 only = "harpoon_eel", retired = true },
     -- Spreading Venom (the owner's pick, 2026-12-03, for Lingering Venom: a
     -- longer poison measured nothing, the fish dead first and a boss's kept
     -- topped up by the stings): game.lua Game.spreadVenom, SPREAD below.

@@ -159,7 +159,8 @@ return {
         end
         -- (Swifter Jaw retired, the owner's pick, 2026-12-03: the Jaw's speed
         -- never held the Moray back, +25% a stack measuring nothing.)
-        local own = { spitfin = { "pierce" }, harpoon_eel = { "burst", "lunge" }, moray = { "wider", "gullet" },
+        -- (Quicker Lunge retired, 2026-12-08, W74: Stronger Tail does what it did and more.)
+        local own = { spitfin = { "pierce" }, harpoon_eel = { "burst" }, moray = { "wider", "gullet" },
             glass_medusa = { "linger", "numb", "quickvenom" }, deepshell = { "nacre", "gulp" }, anglerfish = { "glow" } }
         for c, kinds in pairs(own) do
             local g = game(c)
@@ -193,6 +194,7 @@ return {
         st = Game.statsWithBuff(e, "lunge")
         t.near(st.dashCooldown, e.stats.dashCooldown / 1.1, 1e-9, "Quicker Lunge: dashes regrow 10% sooner")
         t.eq(st.dashDistance, e.stats.dashDistance, "its dash as long as ever")
+        t.ok(not StatBuffs.allowed(e, "lunge", Creatures.DEFS.harpoon_eel.provides, nil, 1), "Quicker Lunge retired (W74)")
         -- (Stronger Tail, 5% to 10%: the owner's pick, 2026-12-03.)
         st = Game.statsWithBuff(e, "tail")
         t.near(st.moveSpeed, e.stats.moveSpeed * 1.1, 1e-9, "Stronger Tail: +10% swim")
@@ -530,5 +532,23 @@ return {
         t.ok(not StatBuffs.allowed(b, "venomous", SPITFIN, false, 1), "and is offered no more")
         Game.applyUpgrades(b)
         t.near(b.stats.poisonMul, 1, 1e-9, "its stats rebuilt at the next pick")
+    end,
+
+    -- (W74: retired from the picks; stacks already taken still load and count.)
+    ["Quicker Lunge: never offered, but a saved run's stacks load and count"] = function(t)
+        local RunSave = require("runsave")
+        local g = Game.new({ seed = 5 })
+        g:setCreature("harpoon_eel")
+        g:keypressed("return")
+        local def = Creatures.DEFS.harpoon_eel
+        local rng = RNG.new(11)
+        for _ = 1, 300 do t.ok(StatBuffs.roll(rng, g, def.provides, def.aura, 1) ~= "lunge", "never offered") end
+        local base = g.stats.dashCooldown
+        g.statBuffs.lunge = 2
+        local snap = assert(RunSave.snapshot(g, "wave", "test"))
+        local b = assert(RunSave.load(snap, Game))
+        t.eq(b.statBuffs.lunge, 2, "the stacks load")
+        Game.applyUpgrades(b)
+        t.near(b.stats.dashCooldown, base / 1.2, 1e-9, "and count: dashes regrow 20% sooner")
     end,
 }
