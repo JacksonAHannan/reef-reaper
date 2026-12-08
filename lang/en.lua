@@ -656,7 +656,7 @@ return {
         ["tip.molt.text"] = "Each boss beaten, you molt: new parts open on your body, and this shop sells cards for them.",
         ["tip.champion.title"] = "A CHAMPION",
         ["tip.champion.text"] = "Spit barely scratches its armour; your dash bites go through. The wave ends when it is eaten.",
-        ["tip.champion.text.harpoon_eel"] = "Its armour blunts the bite your dash ends in. Dash through it: those teeth go through. The wave ends when it is eaten.",
+        ["tip.champion.text.harpoon_eel"] = "Its armour blunts the cone your dash ends in; the dash itself bites through. The wave ends when it is eaten.",
         ["tip.champion.text.moray"] = "Its armour blunts your Jaw; your dash bites go through. The wave ends when it is eaten.",
         ["tip.champion.text.anglerfish"] = "Its armour dims your glow's burn; your dash bites go through. The wave ends when it is eaten.",
         ["tip.coil.title"] = "A COILER",
