@@ -9,6 +9,44 @@ local function manifest()
     return assert(loadstring(S.read("assets/sprites/manifest.lua")))()
 end
 
+-- The game's fx with the sheets as Sprites.load makes them, without their
+-- pictures (as tests/test_form_poses.lua does), each drawScaled recorded as
+-- { name, anim, frame, x, y }; love.graphics stubbed, the clock held at now.
+local function drawn(state, now, draw)
+    local Sprites = require("sprites")
+    local set = setmetatable({ entities = {} }, Sprites)
+    for name, m in pairs(manifest()) do
+        local anims = {}
+        for animName, a in pairs(m.anims or {}) do
+            local quads, durations, total = {}, {}, 0
+            for i = 1, a.frames do quads[i] = i end
+            for i, ms in ipairs(a.durations or {}) do
+                durations[i] = ms / 1000
+                total = total + ms / 1000
+            end
+            anims[animName] = { quads = quads, durations = durations, total = total, loop = a.loop and true or false }
+        end
+        set.entities[name] = { anims = anims, faces = m.faces, meta = m }
+    end
+    local log = {}
+    function set:drawScaled(name, anim, f, x, y)
+        log[#log + 1] = { name = name, anim = anim, frame = f, x = x, y = y }
+    end
+    function set:draw() end
+    assert(loadstring(S.read("main.lua"), "=main.lua"))()
+    local app = require("app")
+    local was = { graphics = love.graphics, getTime = love.timer.getTime, sprites = app.sprites,
+        shaders = app.ui.shaders, dark = app.fx.dark }
+    love.graphics = setmetatable({}, { __index = function() return function() end end })
+    love.timer.getTime = function() return now end
+    app.sprites, app.ui.shaders, app.fx.dark = set, {}, 1
+    local ok, err = pcall(draw, app.fx)
+    love.graphics, love.timer.getTime, app.sprites, app.ui.shaders, app.fx.dark =
+        was.graphics, was.getTime, was.sprites, was.shaders, was.dark
+    assert(ok, err)
+    return log
+end
+
 return {
     ["the allies' light is drawn after the depth light and the Deep Dark, and only when the creature is shown"] = function(t)
         local world = S.read("fx_world.lua")
@@ -56,6 +94,52 @@ return {
         t.eq(companions, 14, "the fourteen companions (art job 43)")
         t.eq(lit, 21, "every ally the pass lights has its glow")
         t.eq(seen, 21, "the seven older allies and the fourteen companions")
+    end,
+
+    -- Art job 47's follow-up (the owner, 2026-12-08): two of a kind no longer
+    -- swim in lockstep, each on its own beat (Clarity.allyPhase, by its place
+    -- in its list), and each one's glow stays on its own body's frame.
+    ["two companions of a kind keep their own beat, each glow on its body's frame"] = function(t)
+        local p = { x = 300, y = 300, w = 20, h = 20 }
+        local state = { player = p, cardfx2 = { gills = {
+            polyps = { list = { { x = 100, y = 100 }, { x = 140, y = 100 } } },
+            eggs = { { x = 100, y = 160 }, { x = 140, y = 160 } },
+            lampreys = { { x = 100, y = 220 }, { x = 140, y = 220 } },
+        } } }
+        local kinds = { ally_polyp = true, ally_egg = true, ally_lamprey = true }
+        local apart = {}
+        -- (A spread of moments through the loops, frame edges included.)
+        for step = 0, 23 do
+            local now = 1000 + step * 0.055
+            local log = drawn(state, now, function(fx)
+                fx.drawExpansion(state)
+                fx.drawAllyLight(state)
+            end)
+            local body, glow = {}, {}
+            for _, d in ipairs(log) do
+                if kinds[d.name] then
+                    local key = d.name .. "@" .. d.x .. "," .. d.y
+                    if d.anim == "idle" then body[key] = d.frame
+                    elseif d.anim == "idle_glow" then glow[key] = d.frame end
+                end
+            end
+            local n = 0
+            for key, f in pairs(body) do
+                n = n + 1
+                t.eq(glow[key], f, key .. " at " .. now .. ": the glow on the body's frame")
+            end
+            t.eq(n, 6, "two polyps, two eggs and two lampreys drawn")
+            for name in pairs(kinds) do
+                local a, b = body[name .. "@100," .. (name == "ally_polyp" and 100 or name == "ally_egg" and 160 or 220)],
+                    body[name .. "@140," .. (name == "ally_polyp" and 100 or name == "ally_egg" and 160 or 220)]
+                if a ~= b then apart[name] = true end
+            end
+        end
+        for name in pairs(kinds) do t.ok(apart[name], name .. ": the two are on different frames") end
+        -- (Deterministic: the same moment draws the same frames.)
+        local once = drawn(state, 1000.3, function(fx) fx.drawExpansion(state) end)
+        local again = drawn(state, 1000.3, function(fx) fx.drawExpansion(state) end)
+        for i, d in ipairs(once) do t.eq(again[i].frame, d.frame, d.name .. ": the same frame each time") end
     end,
 
     ["the risen wear risen_glow in three sizes, and the pass redraws them"] = function(t)
