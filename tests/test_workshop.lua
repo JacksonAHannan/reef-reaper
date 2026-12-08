@@ -108,7 +108,7 @@ return {
         t.near(e.stats.snapWidth, 1.2, 1e-9)
         local a = run("anglerfish", { angler_lure = 1, angler_bait = 2, angler_ring = 1 })
         local a0 = run("anglerfish", {})
-        t.near(a.stats.escaStrike, 1.5, 1e-9, "Quick Esca: the nearest burns again")
+        t.near(a.stats.escaStrike, 1.5, 1e-9, "Biting Esca: the nearest burns again")
         t.near(a.stats.baitSlow, 0.2, 1e-9, "Bright Bait: slower still")
         t.eq(a.stats.lureSpin, a0.stats.lureSpin, "neither is the pulse's rate"); t.eq(a.stats.lureDamage, a0.stats.lureDamage, "nor its burn")
         t.near(a.stats.lureOrbit, a0.stats.lureOrbit * 1.1, 1e-9)
@@ -253,7 +253,7 @@ return {
         end
         for n = 1, 2 do
             local k = started("anglerfish", { angler_lure = n }).stats.escaStrike
-            t.ok(Workshop.text("angler_lure"):find("x" .. tostring(k), 1, true), "Quick Esca, level " .. n)
+            t.ok(Workshop.text("angler_lure"):find("x" .. tostring(k), 1, true), "Biting Esca, level " .. n)
         end
         -- No text names a creature that is gone (the Harpoon Eel is the Tiger since 2026-12-04).
         for _, id in ipairs(Workshop.ALL) do

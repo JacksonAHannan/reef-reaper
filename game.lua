@@ -2645,7 +2645,7 @@ function Game.auraEvery(state)
   return AURA.TICK / math.max(0.25, rate)
 end
 
--- Quick Esca (the Workshop, W76): after a pulse at (x, y), reach r, the
+-- Biting Esca (the Workshop, W76): after a pulse at (x, y), reach r, the
 -- nearest fish it reaches or open boss part, to its near edge, burns again,
 -- for stats.escaStrike times the pulse's burn (a part hotter, AURA). Damage
 -- only: the cards' on-hit effects ran on the pulse's own burn. (On Game, not
@@ -2732,7 +2732,7 @@ local function updateAura(state, dt)
       markPart(state, part, StatBuffs.GLOW_CHANCE, burn, "aura")           -- Venomous, Acidic (half)
     end
   end
-  Game.escaStrike(state, x, y, r, burn, shape, bossUp) -- Quick Esca (the Workshop)
+  Game.escaStrike(state, x, y, r, burn, shape, bossUp) -- Biting Esca (the Workshop)
   CardFx.afterPulse(state, x, y, r, burn)              -- edge arcs, spores, the shove, nettles (cardfx.lua)
   state.auraPulse = (state.auraPulse or 0) + 1                  -- main.lua flashes the glow
   emit(state, "aurapulse", x, y, { radius = r })

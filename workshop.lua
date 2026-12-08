@@ -138,7 +138,7 @@ local SIG = {
     deepshell_shell = { costs = { 20, 40, 70 }, stats = mul("shellDamage", 1.2) },
     -- The Anglerfish's aura (2026-11-30): the ids stay, so bought levels carry over.
     -- (W76, the owner's picks, 2026-12-08: they were the pulse 15% faster and
-    -- the burn 10% harder, the shared Glands' and Teeth's jobs.) Quick Esca:
+    -- the burn 10% harder, the shared Glands' and Teeth's jobs.) Biting Esca:
     -- each pulse burns the nearest fish or boss part again, at 1.5 then 2
     -- times the pulse's burn (game.lua escaStrike). Bright Bait: the fish a
     -- pulse holds swim 10, 20, 30% slower still (cardfx.lua CardFx.bait).

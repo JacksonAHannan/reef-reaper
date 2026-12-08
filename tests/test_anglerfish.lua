@@ -142,8 +142,8 @@ return {
         t.ok((g.run.damage or {}).aura, "credited to the aura")
     end,
 
-    -- W76: Quick Esca (the Workshop).
-    ["Quick Esca: each pulse burns the nearest fish again, x1.5 then x2"] = function(t)
+    -- W76: Biting Esca (the Workshop).
+    ["Biting Esca: each pulse burns the nearest fish again, x1.5 then x2"] = function(t)
         for n, k in pairs({ [0] = 0, [1] = 1.5, [2] = 2 }) do
             local g = withTree({ angler_lure = n })
             local x, y = center(g)
@@ -167,7 +167,7 @@ return {
         t.near(500 - next.hp, Game.auraBurn(g) * 3, 1e-6)
     end,
 
-    ["Quick Esca burns the nearest boss part again, as hot as the pulse burns a part"] = function(t)
+    ["Biting Esca burns the nearest boss part again, as hot as the pulse burns a part"] = function(t)
         local Boss = require("boss")
         local dealt = {}
         for n = 0, 2 do
