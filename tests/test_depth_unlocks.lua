@@ -28,7 +28,96 @@ local function picker(profile)
     return ui, app
 end
 
+-- The run's end as the game has it (ui_summary.lua fx.bankRun, lifted out)
+-- over the picker's profile; ui.syncUnlocks stands in with its depth's line.
+local function banker(ui, app)
+    local src = (S.read("ui_summary.lua"):gsub(string.char(13), ""))
+    local a = assert(src:find("function fx.bankRun()", 1, true), "fx.bankRun")
+    local b = assert(src:find("\nend\n", a, true))
+    local fx = {}
+    ui.discardSavedRun, ui.writeRunLog = function() end, function() end
+    ui.syncUnlocks = function() app.game:setThreat(ui.threatLevel()) end
+    local env = setmetatable({ fx = fx, ui = ui, app = app, Save = Save, Threat = Threat, Creatures = Creatures,
+        Milestones = require("milestones"), Sound = { play = function() end }, love = { filesystem = {} } },
+        { __index = _G })
+    env.Save = setmetatable({ write = function() end }, { __index = Save })
+    local f = assert(loadstring(src:sub(a, b + 4), "=bankRun"))
+    setfenv(f, env)
+    f()
+    return fx
+end
+
+-- A run of creature id at the picker's level, to its end and banked.
+local function finish(ui, app, fx, result)
+    app.game:start(1)
+    local run = app.game.run
+    run.result, run.wavesCleared = result or "won", 12
+    app.game.mode, app.game.wave = (run.result == "won") and "victory" or "gameover", 12
+    fx.bankRun()
+    return run
+end
+
 return {
+    -- (The owner, 2026-12-07: "Newly opened depth".)
+    ["a win that opens a level moves that creature's picker to it, and HUNT AGAIN plays it"] = function(t)
+        local p = Save.defaults()
+        local ui, app = picker(p)
+        local fx = banker(ui, app)
+        ui.chooseCreature("anglerfish")
+        t.eq(ui.threatLevel(), 0)
+        local run = finish(ui, app, fx)
+        t.eq(run.threat, 0, "the run just played keeps its own")
+        t.eq(Save.openLevel(p, "anglerfish"), 1)
+        t.eq(ui.threatLevel(), 1, "the picker moved")
+        app.game:keypressed("return")                       -- HUNT AGAIN
+        t.eq(app.game.mode, "playing"); t.eq(app.game.run.threat, 1, "played at the new depth")
+        -- Only the winner's choice moves: the Anglerfish's, stepped down, stays.
+        app.game.mode = "title"
+        ui.chooseCreature("anglerfish")
+        ui.stepThreat(-1)
+        ui.chooseCreature("spitfin")
+        finish(ui, app, fx)
+        t.eq(ui.threatLevel(), 1, "the Spitfin's moved")
+        app.game.mode = "title"
+        ui.chooseCreature("anglerfish")
+        t.eq(ui.threatLevel(), 0, "the Anglerfish's stayed")
+    end,
+
+    ["a win that opens nothing, or a loss, leaves the picker where it was"] = function(t)
+        local p = Save.defaults()
+        p.creature.anglerfish = { runs = 3, wins = 2, bestWave = 12, threat = 2, prestige = 0 }
+        local ui, app = picker(p)
+        local fx = banker(ui, app)
+        ui.chooseCreature("anglerfish")
+        ui.stepThreat(-1); ui.stepThreat(-1)
+        t.eq(ui.threatLevel(), 1)
+        finish(ui, app, fx)                                  -- (below its deepest open, 3)
+        t.eq(Save.openLevel(p, "anglerfish"), 3)
+        t.eq(ui.threatLevel(), 1); t.eq(app.game.threat, 1)
+        app.game.mode = "title"
+        ui.stepThreat(1); ui.stepThreat(1)
+        finish(ui, app, fx, "dead")
+        t.eq(ui.threatLevel(), 3, "a loss at the deepest")
+        -- At the deepest there is: nothing past it to move to.
+        p.creature.anglerfish.threat = Threat.MAX
+        app.game.mode = "title"
+        for _ = 1, Threat.MAX do ui.stepThreat(1) end
+        finish(ui, app, fx)
+        t.eq(ui.threatLevel(), Threat.MAX); t.eq(app.game.threat, Threat.MAX)
+    end,
+
+    ["DIVE DEEPER after an opening win stays at the depth the run was played at"] = function(t)
+        local ui, app = picker(Save.defaults())
+        local fx = banker(ui, app)
+        ui.chooseCreature("anglerfish")
+        finish(ui, app, fx)
+        t.eq(app.game.threat, 1, "the next run's")
+        t.ok(app.game:diveDeeper())
+        t.eq(app.game.threat, 0, "the dive's prices and levels are the run's")
+        t.eq(app.game.run.threat, 0)
+        t.ok(S.read("ui_title.lua"):find("app.game:setThreat(ui.threatLevel())", 1, true), "syncUnlocks' line")
+    end,
+
     ["a creature's open level is one past its own deepest win, or 0 before one"] = function(t)
         local p = Save.defaults()
         for _, id in ipairs(Creatures.ORDER) do t.eq(Save.openLevel(p, id), 0, id) end

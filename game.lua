@@ -4182,6 +4182,9 @@ end
 function Game:diveDeeper()
   if self.mode ~= "victory" or self.endless then return false end
   self.endless = true
+  -- (The dive is this run's depth still: the picker may have set the next
+  -- run's on the victory screen, ui_title.lua ui.followOpened.)
+  self.threat = self.run.threat or self.threat
   self.run.endlessFrom = self.wave
   continuePicks(self)                    -- the last boss's pick, any banked levels, then wave 13
   return true

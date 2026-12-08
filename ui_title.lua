@@ -172,7 +172,8 @@ end
 -- Threat (threat.lua): the level the next run is played at, chosen on the
 -- creature screen with up/down among the levels the chosen creature has opened
 -- (save.lua Save.openLevel; all of them with the F10 cheat). Each creature's
--- choice is kept for the session, and starts at its deepest.
+-- choice is kept for the session, starts at its deepest, and moves to a level
+-- a win has just opened for it (ui.followOpened).
 function ui.threatOpen()
     if ui.devAllCreatures then return Threat.MAX end
     return Save.openLevel(ui.profile, app.game and app.game.creatureId)
@@ -195,6 +196,16 @@ function ui.stepThreat(dir)
     if app.game then app.game:setThreat(level) end
     if level ~= before then Sound.play("hit", 1.5 - 0.15 * level) end   -- deeper, lower
     return true
+end
+
+-- A win that opened a deeper level for its creature (save.lua Save.record's
+-- beat) moves that creature's choice there (the owner, 2026-12-07: "Newly
+-- opened depth"), so the next run, HUNT AGAIN's too, is played at it. A win
+-- that opened nothing leaves the choice where it was.
+function ui.followOpened(beat)
+    if not (beat and beat.threat) then return end
+    ui.threatChoices = ui.threatChoices or {}
+    ui.threatChoices[beat.creature] = beat.threat
 end
 
 -- Choose the creature for the next run: its depth comes with it, so a level

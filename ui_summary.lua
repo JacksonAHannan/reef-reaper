@@ -136,6 +136,7 @@ function fx.bankRun()
     -- run's end, or a quit part way through it.)
     ui.payout = { earned = earned, beat = beat, unlocked = opened, milestones = reached,
         systems = Milestones.namesOf(Milestones.newlyOpen(app.game.run.closed, Milestones.closed(ui.profile))) }
+    ui.followOpened(beat)                              -- (the picker, before syncUnlocks reads it)
     ui.syncUnlocks()
     pcall(Save.write, love.filesystem, ui.profile)
     ui.syncUnlocks()
