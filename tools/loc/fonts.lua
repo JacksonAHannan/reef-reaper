@@ -7,9 +7,11 @@
 -- entry in assets/sprites/manifest.lua (built from art/src/font_pixel*.lua);
 -- widths come from LOVE's own image rasterizer on the strip, at the game's 3x.
 --
--- Chinese, Japanese, Korean and the six shaped languages: TrueType files, not
--- in the repo yet. They are looked for in assets/fonts/ (or --fonts folder);
--- coverage is the font's own character map (Rasterizer:hasGlyphs).
+-- Chinese, Japanese and Korean: Fusion Pixel (say.lua draws CJK text in it);
+-- the six shaped languages: Noto TrueType files, not in the repo
+-- (tools/shaping/build.ps1 fetches them). All are looked for in assets/fonts/
+-- (or --fonts folder); coverage is the font's own character map
+-- (Rasterizer:hasGlyphs).
 
 local Lang = require("lang")
 local Common = require("tools.loc.common")
@@ -22,9 +24,9 @@ Fonts.SCALE = 3                       -- Sprites.SCALE: the strips are drawn at 
 -- The files and sizes expected: Fusion Pixel 12 px at 2x (the owner's pick,
 -- L5), and the Noto files tools/shaping names (the shaping spike, W19).
 Fonts.TTF = {
-    zh = { "fusion-pixel-12px-proportional-zh_hans.ttf", 24 },
-    ja = { "fusion-pixel-12px-proportional-ja.ttf", 24 },
-    ko = { "fusion-pixel-12px-proportional-ko.ttf", 24 },
+    zh = { "fusion-pixel-12px-proportional-zh_hans.otf.woff", 24, "mono" },
+    ja = { "fusion-pixel-12px-proportional-ja.otf.woff", 24, "mono" },
+    ko = { "fusion-pixel-12px-proportional-ko.otf.woff", 24, "mono" },
     hi = { "NotoSansDevanagari.ttf", 19 },
     te = { "NotoSansTelugu.ttf", 19 },
     bn = { "NotoSansBengali.ttf", 19 },
@@ -94,7 +96,7 @@ end
 
 local function trueType(code, dir)
     local spec = Fonts.TTF[code]
-    local file, size = spec[1], spec[2]
+    local file, size, hinting = spec[1], spec[2], spec[3]
     local rasters = {}
     local function open(name)
         if rasters[name] == nil then
@@ -103,7 +105,7 @@ local function trueType(code, dir)
                 rasters[name] = false
             else
                 require("love.font")
-                rasters[name] = love.font.newTrueTypeRasterizer(love.filesystem.newFileData(bytes, name), size)
+                rasters[name] = love.font.newTrueTypeRasterizer(love.filesystem.newFileData(bytes, name), size, hinting or "normal")
             end
         end
         return rasters[name]

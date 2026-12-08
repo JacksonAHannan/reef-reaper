@@ -360,6 +360,7 @@ function ui.heading(text, x, y, w, c, c2, amp)
     end
     local split = motion and (2 + math.floor(1.5 + 1.5 * math.sin(t * 3.7))) or 3
     local splitBlend = ui.splitBlend()
+    Say.pin(text)
     for pass = 1, 4 do
         local cx = x0
         if pass == 2 or pass == 3 then love.graphics.setBlendMode(splitBlend) end
@@ -386,6 +387,7 @@ function ui.heading(text, x, y, w, c, c2, amp)
         end
         if pass == 2 or pass == 3 then love.graphics.setBlendMode("alpha") end
     end
+    Say.pin()
     if k < 1 then love.graphics.pop() end
 end
 

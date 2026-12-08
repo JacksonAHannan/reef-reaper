@@ -280,3 +280,7 @@ English accented, about 35% longer, in brackets: `[VÉÉNÖÖM …]`.
     system). Steam cannot report six of the languages, so the menu is
     required. A language's own name must be drawable in the fonts the menu
     uses before that language ships (the CJK and shaped scripts' names).
+    (Done for CJK: `say.lua` draws any text with a Han, kana, Hangul or
+    full-width character in Fusion Pixel 12 px, `assets/fonts/`, at 24 px
+    beside the 21 px pixel fonts and 48 px beside the large one; the crash
+    screen still falls back to English.)

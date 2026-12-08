@@ -154,6 +154,7 @@ function ui.rainbowText(text, cx, y, font, alpha, speed)
     local x = math.floor(cx - w / 2)
     local n, k = 0, 0
     for _ in text:gmatch(Lang.UTF8) do n = n + 1 end
+    Say.pin(text)
     for ch in text:gmatch(Lang.UTF8) do               -- (by letter: an accented one is two bytes or more)
         k = k + 1
         local r, g, b = fx.rainbow(k / n * 0.8 + t * (speed or 0.6))
@@ -164,6 +165,7 @@ function ui.rainbowText(text, cx, y, font, alpha, speed)
         Say.print(ch, x, y + dy)
         x = x + Say.width(font, ch)
     end
+    Say.pin()
 end
 
 -- Act on a card or button (the focused one when which is nil).

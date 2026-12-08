@@ -145,6 +145,27 @@ function Get-ShapingSwitchHits($zip, $langs) {
     return $hits
 }
 
+# The CJK fonts say.lua draws with (Say.CJK_FONTS), as paths in the .love.
+# Throws when it reads none, so a say.lua laid out differently can never make
+# the check pass by finding nothing.
+function Get-CjkFonts($zip) {
+    $lua = Read-Entry $zip "say.lua"
+    if ($lua -notmatch '(?ms)^Say\.CJK_FONTS = \{\r?\n(.*?)^\}') { throw "say.lua has no 'Say.CJK_FONTS = {' table, which tools\release\common.ps1 reads" }
+    $paths = @([regex]::Matches($Matches[1], '"(assets/fonts/[^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+    if ($paths.Count -eq 0) { throw "tools\release\common.ps1 read no font from say.lua's Say.CJK_FONTS" }
+    return $paths
+}
+
+# A .love entry's SHA-256, lower case.
+function Get-EntryHash($zip, $name) {
+    $e = $zip.GetEntry($name)
+    if (-not $e) { return $null }
+    $in = $e.Open()
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($sha.ComputeHash($in))).Replace("-", "").ToLower() }
+    finally { $in.Dispose(); $sha.Dispose() }
+}
+
 # The licence files THIRD-PARTY-NOTICES.txt names (licenses\<name>.txt), once each.
 function Get-NoticeLicences($notices) {
     $names = @()

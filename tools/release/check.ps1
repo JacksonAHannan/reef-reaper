@@ -1,10 +1,12 @@
 # Reef Reaper -- checks what Package.cmd built in dist\, and fails (exit 1) on
 # anything wrong:
 #   the .love   the kind's line in build.lua, the version stamped, the
-#               third-party notices without their maintainers' notes;
+#               third-party notices without their maintainers' notes; the CJK
+#               fonts say.lua draws with, each the file recorded in
+#               assets/fonts/SOURCE.txt, their licence and their notice;
 #   the save    the packaged conf.lua, asked for its save folder: a steam
 #               build's own, reef-reaper-steam; every other's, reef-reaper
-#               (tools\release\check\main.lua);
+#               (toolselease\check\main.lua);
 #   the exe     the .love appended whole; its file properties; its icon at
 #               every size, read back through Windows, pixel for pixel;
 #   the folder  and the zip: the licence and notices beside the exe; when the
@@ -66,6 +68,15 @@ try {
     $appId = if ($platform -match "(?m)^Platform\.APP_ID = (\d+)") { [long]$Matches[1] } else { $null }
     Check ($null -ne $appId) "platform.lua names the Steam app ID: $appId"
     $inLove = @($zip.Entries | ForEach-Object { $_.FullName })
+
+    $source = Read-Entry $zip "assets/fonts/SOURCE.txt"
+    foreach ($path in Get-CjkFonts $zip) {
+        $file = $path.Substring($path.LastIndexOf("/") + 1)
+        $want = if ($source -match "(?m)^([0-9a-f]{64})  $([regex]::Escape($file))\r?$") { $Matches[1] } else { "" }
+        Check ($want -ne "" -and (Get-EntryHash $zip $path) -eq $want) "the .love carries $path, as recorded"
+    }
+    Check ($null -ne $zip.GetEntry("assets/fonts/OFL.txt")) "the .love carries the CJK fonts' licence, assets/fonts/OFL.txt"
+    Check ($notices -match "(?m)^2\.1 Fusion Pixel" -and $notices -match "SIL OPEN FONT LICENSE Version 1\.1") "the notices have Fusion Pixel's section and its licence"
 
     $bytes = [IO.File]::ReadAllBytes($exe)
     $game = [IO.File]::ReadAllBytes($love)

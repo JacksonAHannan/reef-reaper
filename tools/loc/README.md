@@ -102,10 +102,10 @@ in the inspect pane).
 | Languages | Files | Characters | Widths |
 |---|---|---|---|
 | en de fr es ru pt id sw | `assets/sprites/font_pixel.png` (caps, 62 characters), `font_pixel_small.png` (mixed case, 88), `font_pixel_large.png` (headings, 62); masters `art/src/font_pixel*.lua` | the `glyphs` string of each entry in `assets/sprites/manifest.lua` | LÖVE's image rasterizer on the strip, at 3x |
-| zh ja ko | `assets/fonts/fusion-pixel-12px-proportional-zh_hans.ttf`, `-ja.ttf`, `-ko.ttf` (not in the repo yet) | the font's character map (`Rasterizer:hasGlyphs`) | the rasterizer at 24 px |
+| zh ja ko | `assets/fonts/fusion-pixel-12px-proportional-zh_hans.otf.woff`, `-ja.otf.woff`, `-ko.otf.woff` (`say.lua` draws with them) | the font's character map (`Rasterizer:hasGlyphs`) | the rasterizer at 24 px |
 | hi te bn ar fa ur | `assets/fonts/NotoSansDevanagari.ttf`, `NotoSansTelugu.ttf`, `NotoSansBengali.ttf`, `NotoNaskhArabic.ttf` (not in the repo yet) | the language's font, else any of the four | not measured: shaped widths need the shaper, so only `max` is checked |
 
-`--fonts <folder>` looks for the TrueType files elsewhere.
+`--fonts <folder>` looks for the font files elsewhere.
 
 The pixel fonts have no accented Latin or Cyrillic letters yet (art job A5),
 so the accented pseudo-language reports them missing and cannot measure those

@@ -1,0 +1,16 @@
+Fusion Pixel 12px proportional, version 2026.11.10 (SIL OFL 1.1)
+
+Source: https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10
+Package: fusion-pixel-font-12px-proportional-otf.woff-v2026.11.10.zip
+SHA-256: ba4239ed627e7f44705a4406dd2f5c44b0705da314258026367d83694311e329
+         (the digest GitHub lists for the release asset; matched on download)
+
+The files below are as they are in that package, unchanged. OFL.txt and
+LICENSES/ are its licence files. WOFF holds the same OpenType font as the
+plain .otf package, compressed (1.1 MB a file for 5.1 MB); LOVE 11.5 reads it.
+
+SHA-256 of the fonts (tests/test_cjkfont.lua and tools/release/check.ps1 read
+these lines):
+2efd6584f17496afae8f3bafd9710aeba0b13fd35cdeda0ea50a9a9b8caa80c4  fusion-pixel-12px-proportional-zh_hans.otf.woff
+6db01b0026b65b325a6b97793a7e6e0f19b0f09648afea2f2177ec07947a909b  fusion-pixel-12px-proportional-ja.otf.woff
+c4e5b652bfdfff99820f5022aaf3c35767604ea880ce482c06960d44870ad5f6  fusion-pixel-12px-proportional-ko.otf.woff

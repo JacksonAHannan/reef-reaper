@@ -4,8 +4,8 @@
 -- folder it would use. It then loads the game as it runs and presses the
 -- developer cheat keys through the game's own key handler, on the title, in a
 -- wave and in a boss fight. In a store release they must change nothing; in a
--- playtest build they must work, which shows that this check sees them. Exit
--- code 1 on any failure.
+-- playtest build they must work, which shows that this check sees them. It
+-- also loads the CJK fonts from the package. Exit code 1 on any failure.
 
 local release = os.getenv("REEF_CHECK_KIND") ~= "playtest"
 
@@ -137,6 +137,12 @@ local function run()
     frames(2)
     love.graphics.print = print0
     check(printed, "the title's footer shows it: " .. tostring(H.ui.buildText))
+
+    local Say = require("say")
+    for code, sample in pairs({ zh = "简体中文", ja = "日本語", ko = "한국어" }) do
+        local ok, font = pcall(Say.newFont, Say.CJK_FONTS[code], 24)
+        check(ok and font:hasGlyphs(sample), "the packaged game loads " .. code .. "'s font")
+    end
 
     if release then releaseKeys("title") end
 

@@ -399,6 +399,7 @@ function fx.drawFeastStream(x, y)
         local tx = Say.width(fonts.hud, text) + 10
         local ty = math.floor((Say.height(fonts.hud) - Say.height(fonts.small)) / 2) + (fonts.pixel and 3 or 0)
         local k = 0
+        Say.pin(tag)
         for ch in tag:gmatch(Lang.UTF8) do            -- (by letter: an accented one is two bytes or more)
             k = k + 1
             local r, g, b = fx.rainbow((motion and t * 2.5 or 0) + k * 0.09 + i * 0.3)
@@ -408,6 +409,7 @@ function fx.drawFeastStream(x, y)
             Say.print(ch, tx, ty)
             tx = tx + Say.width(fonts.small, ch)
         end
+        Say.pin()
         love.graphics.pop()
     end
 end

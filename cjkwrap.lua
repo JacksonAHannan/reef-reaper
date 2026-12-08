@@ -142,7 +142,7 @@ end
 
 -- Stands in for love.graphics.printf for a plain string in the current font:
 -- wraps by these rules and prints line by line (justify prints as left).
-function Wrap.printf(text, x, y, limit, align, r, sx, sy)
+function Wrap.printf(text, x, y, limit, align, r, sx, sy, ox, oy)
     local g = love.graphics
     local font = g.getFont()
     local _, lines = Wrap.getWrap(font, text, limit)
@@ -151,6 +151,7 @@ function Wrap.printf(text, x, y, limit, align, r, sx, sy)
     g.translate(x or 0, y or 0)
     g.rotate(r or 0)
     g.scale(sx or 1, sy or sx or 1)
+    g.translate(-(ox or 0), -(oy or 0))
     for i, line in ipairs(lines) do
         local dx = 0
         if align == "center" then dx = math.floor((limit - font:getWidth(line)) / 2)
