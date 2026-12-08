@@ -596,15 +596,17 @@ function X.globEnded(state, b, x, y)
         local W = state.world
         local sx = math.max(10, math.min(W.w - 10, x))
         local sy = math.max(W.top + 10, math.min(W.bottom - 10, y))
-        -- (Its spore swims back into the water, the way the glob came: a
-        -- ring of one points up, so at the top edge it was out again at
-        -- once, W89.)
+        -- (Its spore swims at the nearest fish (the owner, 2026-12-08), with
+        -- none back into the water, the way the glob came: a ring of one
+        -- points up, so at the top edge it was out again at once, W89.)
         local sp = require("cardfx").spores(state, sx, sy, 1, "seeking_spit")
-        local vx, vy = b.vx or 0, b.vy or 0
+        local o = sp and A.nearestFish(state, sx, sy, 2000)
+        local vx, vy
+        if o then vx, vy = o.cx - sx, o.cy - sy else vx, vy = -(b.vx or 0), -(b.vy or 0) end
         local d = math.sqrt(vx * vx + vy * vy)
         if sp and d > 0 then
             local speed = math.sqrt(sp.vx * sp.vx + sp.vy * sp.vy)
-            sp.vx, sp.vy = -vx / d * speed, -vy / d * speed
+            sp.vx, sp.vy = vx / d * speed, vy / d * speed
         end
     end
 end

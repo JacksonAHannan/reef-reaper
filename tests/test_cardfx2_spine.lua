@@ -153,6 +153,19 @@ return {
         t.eq(#g.bullets, before, "a spore leaving the water hatches nothing")
     end,
 
+    -- (The owner, 2026-12-08: the spore swims at the nearest fish.)
+    ["Seeking Spit III: with a fish in the water, its spore swims at the nearest"] = function(t)
+        local g = with("seeking_spit", 3)
+        local o = fish(g, 600, 400)
+        local b = spit(g, 300, g.world.top - 20, 0, -600)
+        CardFx.globGone(g, b)
+        local sp = g.bullets[#g.bullets]
+        t.ok(sp and sp.spore, "the spore")
+        local dx, dy = o.cx - sp.x - (sp.w or 0) / 2, o.cy - sp.y - (sp.h or 0) / 2
+        t.ok(sp.vx > 0 and sp.vy > 0, "toward the fish, down and right")
+        t.ok(math.abs(math.atan2(sp.vy, sp.vx) - math.atan2(dy, dx)) < 0.15, "at it")
+    end,
+
     ["A spore is not the spit: the Spine's cards pass it by, its source set as it is made (W89)"] = function(t)
         local g = with("seeking_spit", 3)
         Pool.take(g, "venom_streamers")
