@@ -116,7 +116,7 @@ return {
             t.eq(g.hp, 10, c .. ": 4 loads")
             prime(g, false)
             X.loadShell(g, x, y)
-            t.eq(g.hp, 10 + Health.HEAL, c .. ": the 5th heals")
+            t.near(g.hp, 10 + Health.of(g, Health.HEAL), 1e-9, c .. ": the 5th heals")   -- (W73: a share of max health)
         end
         -- The Tiger's Jaw button primes a gorge too: a load.
         local g = started("harpoon_eel")
