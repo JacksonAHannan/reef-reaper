@@ -1666,7 +1666,7 @@ return {
         ["card.thrall.name"] = "Thrall",
         ["card.thrall.text.1"] = "Kills have a 10% chance to rise as your ally and hunt for 8 s (fish).",
         ["card.thrall.text.2"] = "Kills have a 15% chance to rise as your ally and hunt for 8 s (fish).",
-        ["card.thrall.text.3"] = "Kills have a 15% chance to rise as allies for 8 s (fish). A thrall's own kills can rise too.",
+        ["card.thrall.text.3"] = "Kills have a 15% chance to rise and hunt for 8 s (fish). A thrall's own kills can rise too.",
         ["card.undertow.name"] = "Undertow",
         ["card.undertow.text.1"] = "Enemy shots within 70 px turn back as your own, one every 0.6 s.",
         ["card.undertow.text.2"] = "Enemy shots within 85 px turn back as your own, one every 0.45 s.",
