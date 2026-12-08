@@ -866,7 +866,7 @@ return {
         ["creature.deepshell.unlock"] = "WIN A RUN",
 
         -- The Workshop (workshop.lua): the shared eight, then each creature's own.
-        ["workshop.chitin.name"] = "Thick Chitin",
+        ["workshop.chitin.name"] = "Deep Blood",
         ["workshop.chitin.text"] = "Start every run with 10 more max health.",
         -- (Shared items do different things for different creatures: each
         -- creature that differs has its own name and text, ".<creature>".)

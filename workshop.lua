@@ -33,9 +33,11 @@ Workshop.ORDER = { "chitin", "teeth", "glands", "fins", "gut", "instinct", "eye"
 -- for (Spit Glands: the Tiger does not spit).
 Workshop.DEFS = {
     -- Five levels since W70 (the base halved to 50 health, health.lua: the
-    -- whole row climbs back to 100); the first two cost what they did.
+    -- whole row climbs back to 100). Costs about halved, and the row named
+    -- Deep Blood for what it gives (W73, the owner's pick, 2026-12-08); its id
+    -- stays "chitin", so bought levels carry over.
     chitin = {
-        costs = { 40, 90, 120, 150, 180 },
+        costs = { 20, 45, 60, 75, 90 },
         stats = function(n) return { { stat = "hpMax", add = n * 10 } } end,   -- 10 more health a level (the owner's pick, 2026-12-07; W52 gave chitin)
     },
     teeth = {

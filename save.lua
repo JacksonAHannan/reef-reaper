@@ -299,7 +299,7 @@ function Save.payout(run)
         + (run.bosses or 0) * Save.CORES_PER_BOSS
         + math.floor((run.kills or 0) / Save.KILLS_PER_CORE)
         + ((run.result == "won") and Save.CORES_FOR_WIN or 0)
-        + (run.bonusPearls or 0)               -- skips and Calm Waters at full chitin (game.lua)
+        + (run.bonusPearls or 0)               -- Calm Waters with chitin and health full (game.lua)
     return math.floor(base * Threat.coreMul(run.threat) + 0.5)
 end
 

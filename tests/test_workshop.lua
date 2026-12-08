@@ -36,9 +36,9 @@ return {
     -- on one currency.
     ["buying spends Pearls and raises a creature's level, up to the max"] = function(t)
         local p = Save.defaults()
-        p.cores = 100
+        p.cores = 50                                  -- (Deep Blood: 20, then 45)
         t.ok(Workshop.buy(p, "spitfin", "chitin"))
-        t.eq(p.cores, 100 - Workshop.DEFS.chitin.costs[1]); t.eq(p.tree.spitfin.chitin, 1)
+        t.eq(p.cores, 50 - Workshop.DEFS.chitin.costs[1]); t.eq(p.tree.spitfin.chitin, 1)
         t.eq(Workshop.level(Workshop.levels(p, "moray"), "chitin"), 0, "the Moray's tree is its own")
         local ok, why = Workshop.buy(p, "spitfin", "chitin")
         t.ok(not ok); t.eq(why, "cores", "the second level costs more than is left")
@@ -53,11 +53,15 @@ return {
     end,
 
     -- (W70: the base halved to 50 health, the row climbs back to 100.)
-    ["Thick Chitin: five levels of 10 max health take a run from 50 to 100"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: costs about halved; named for the
+    -- health it gives, the id kept.)
+    ["Deep Blood (id chitin): five levels of 10 max health take a run from 50 to 100"] = function(t)
         t.eq(Stats.BASE.hpMax, 50)
         t.eq(Workshop.max("chitin"), 5)
         local costs = Workshop.DEFS.chitin.costs
-        t.eq(costs[1], 40); t.eq(costs[2], 90, "the first two levels cost what they did")
+        t.eq(table.concat(costs, "/"), "20/45/60/75/90", "about half W70's 40/90/120/150/180")
+        t.eq(require("lang").t("workshop.chitin.name"), "Deep Blood")
+        t.ok(require("lang").t("workshop.chitin.text"):find("max health", 1, true))
         for n = 0, 5 do
             local g = Game.new({ seed = 1 })
             g:setWorkshop({ chitin = n })
@@ -124,7 +128,7 @@ return {
         local other = Game.new({ seed = 3, creature = "spitfin" })
         other:setTrees({ moray = { chitin = 2 } })
         other:keypressed("return")
-        t.eq(other.stats.hpMax, B.hpMax, "the Moray's Thick Chitin is not the Spitfin's")
+        t.eq(other.stats.hpMax, B.hpMax, "the Moray's Deep Blood is not the Spitfin's")
     end,
 
     -- The owner (2026-12-06): "some of them have out of date phrasing or
@@ -290,7 +294,7 @@ return {
         local levels = { chitin = 1, teeth = 2, glands = 1, fins = 1, gut = 3 }
         local g = startedWith(levels)
         local B = Stats.BASE
-        t.eq(g.stats.hpMax, B.hpMax + 10, "Thick Chitin: 10 more health a level")
+        t.eq(g.stats.hpMax, B.hpMax + 10, "Deep Blood: 10 more health a level")
         t.eq(g.hp, B.hpMax + 10, "and the run starts at that health")
         t.near(g.stats.damage, B.damage * 1.08 ^ 2, 1e-12)
         t.near(g.stats.fireCooldown, B.fireCooldown / Creatures.FIRE_RATE * 0.94, 1e-12)

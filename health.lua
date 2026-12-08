@@ -5,7 +5,7 @@
 -- The creature has health (state.hp of stats.hpMax, 50 at the start; W70,
 -- the owner, 2026-12-08: "halve the health of creatures at base with that
 -- being upgradeable through parts or meta progression with pearls": the
--- Workshop's Thick Chitin, and the cards of PART_HP's parts) and, over it, its chitin: a
+-- Workshop's Deep Blood, once Thick Chitin, and the cards of PART_HP's parts) and, over it, its chitin: a
 -- shell bar (state.chitin of stats.chitinMax) that soaks a hit first. Broken
 -- chitin stays broken, across waves too (W70: "chitin should stay broken
 -- between levels, with a small charge in meat"): the shop mends it for meat
