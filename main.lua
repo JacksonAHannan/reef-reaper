@@ -57,6 +57,13 @@ local prevMode       -- mode observed by the driver, for accumulator resets
 -- by default, the owner, 2026-12-08). The display's rate is read once a second.
 local FrameTime = require("frametime")
 local frameTime, refreshHz, refreshAt = FrameTime.new(), 0, -1
+-- Each frame drawn between the last two ticks, by the fraction of a tick
+-- left over (interp.lua, W85: at 144 Hz a 120 Hz tick shown whole judders),
+-- when SMOOTH MOTION is on (VIDEO; on by default). drawAlpha: that fraction
+-- as of the last ticks run (1: drawn where the last tick left it).
+local Interp = require("interp")
+local between, drawAlpha = Interp.new(), 1
+local function smoothMotion() return app.settings and app.settings.smoothMotion ~= false end
 
 -- The modules, in the order main.lua defined their parts before the split
 -- (a module's top level runs when it is required).
@@ -295,7 +302,11 @@ function love.update(dt)
     ui.updateTitleSwim(dt)
     ui.updateWin(dt)                                   -- the creature window's openness (every screen's)
     ui.updateMenus(dt)
+    -- (The creature's spine and the fish's lean swim after the places last
+    -- drawn, between the ticks: interp.lua.)
+    local blended = app.game and smoothMotion() and (drawAlpha < 1 or Interp.PIN) and Interp.apply(between, app.game, drawAlpha)
     fx.updateSwim(dt)
+    if blended then Interp.restore(between) end
     fx.updateMotes(dt)
     fx.updateDashBar(dt)
     Effects.update(dt, Effects.ui)
@@ -345,6 +356,7 @@ function love.update(dt)
     -- carried over from the previous mode, so the new mode never inherits it.
     if app.game.mode ~= prevMode then
         acc = 0
+        Interp.reset(between); drawAlpha = 1               -- (nothing drawn between ticks of two modes)
         -- (A run starts from the title, or with HUNT AGAIN after a loss or a win.)
         if app.game.mode == "playing" and (prevMode == "title" or prevMode == "gameover" or prevMode == "victory") then
             if not ui.resuming then ui.discardSavedRun() end          -- (a new run: no older run to continue)
@@ -426,9 +438,14 @@ function love.update(dt)
     end
     input.dash, input.bomb = pending.dash, pending.bomb
     local steps = 0
+    local smooth = smoothMotion()
+    if not smooth and between.n > 0 then Interp.reset(between) end   -- (turned off: nothing kept)
     while acc >= FIXED_DT and steps < MAX_STEPS do
         acc = acc - FIXED_DT
         steps = steps + 1
+        -- (Before the frame's last tick, where everything is: the frame is
+        -- drawn between there and the tick's end, interp.lua.)
+        if smooth and (acc < FIXED_DT or steps == MAX_STEPS) then Interp.capture(between, app.game) end
 
         ui.steerHandoff(input)
         -- Events raised between ticks (a choice on a screen: the tide, the
@@ -454,10 +471,14 @@ function love.update(dt)
         if app.game.mode ~= prevMode then
             acc = 0
             prevMode = app.game.mode
+            Interp.reset(between)
             break
         end
     end
-    fx.feelBigHits()                                  -- (the big hits of these ticks: flash, sparks, a hit-stop)
+    -- (the fraction of a tick left over: how far past the capture to draw;
+    -- a frame of no ticks draws further along the same two)
+    drawAlpha = smooth and math.min(1, acc / FIXED_DT) or 1
+    fx.feelBigHits()                                 -- (the big hits of these ticks: flash, sparks, a hit-stop)
 
     -- Nothing to press Dash or Bomb on outside of play.
     local m = app.game.mode
@@ -482,6 +503,9 @@ end
 
 function love.draw()
     fx.frameNo = (fx.frameNo or 0) + 1
+    -- (Everything that moves drawn between the last two ticks; the run's own
+    -- places back after the frame: interp.lua.)
+    local blended = app.game and smoothMotion() and (drawAlpha < 1 or Interp.PIN) and Interp.apply(between, app.game, drawAlpha)
     if app.background then app.background:render() end
     if app.game then renderWorld(app.game) end
     local scale, offX, offY, scaleY = ui.letterbox()
@@ -526,6 +550,7 @@ function love.draw()
     love.graphics.pop()
     love.graphics.setScissor()
     if ui.splash then ui.drawSplash() end
+    if blended then Interp.restore(between) end
 end
 
 

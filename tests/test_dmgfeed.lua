@@ -297,7 +297,7 @@ return {
         t.eq(Settings.stepDamageNumbers("all", 1), "all"); t.eq(Settings.stepDamageNumbers("off", -1), "off")
         local Lang = require("lang")
         for _, v in ipairs(Settings.DAMAGE_NUMBERS) do t.ok(Lang.has("setting.value." .. v), v .. "'s words") end
-        t.ok(S.read("ui_settings.lua"):find('"motion", "damageNumbers", "fishBars", "smoothFrames", "back"', 1, true), "on the VIDEO tab")
+        t.ok(S.read("ui_settings.lua"):find('"motion", "damageNumbers", "fishBars", "smoothFrames", "smoothMotion", "back"', 1, true), "on the VIDEO tab")
         -- FISH HEALTH BARS (the owner, 2026-12-08): on by default and for an older file; it round-trips.
         t.eq(Settings.defaults().fishBars, true)
         t.eq(Settings.parse("hudScale = 1\n").fishBars, true, "an older file")
