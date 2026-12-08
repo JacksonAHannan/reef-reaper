@@ -3,12 +3,10 @@
 return {
     -- Tier 1 ---------------------------------------------------------------
     { name = "interceptor", tier = 1, group = "ships" },
-    { name = "escort_drone", tier = 1, group = "ships" },
     -- Familiars (phase 2 items): allies that swim with the creature; hand-drawn.
     { name = "remora", tier = 1, group = "ships" },
     { name = "pilot_fish", tier = 1, group = "ships" },
     { name = "bait_fish", tier = 1, group = "ships" },
-    { name = "cleaner_shrimp", tier = 1, group = "ships" },
     -- Phase 5 allies (hand-drawn): hatchlings, lice, the planted anemone, the halo jelly.
     { name = "hatchling", tier = 1, group = "ships" },
     { name = "louse", tier = 1, group = "ships" },
@@ -102,7 +100,6 @@ return {
     { name = "shot_heavy", tier = 1, group = "projectiles" },
     { name = "shot_pierce", tier = 1, group = "projectiles" },
     { name = "shot_spread", tier = 1, group = "projectiles" },
-    { name = "shot_escort", tier = 1, group = "projectiles" },
     { name = "inner_jaw", tier = 1, group = "projectiles" },
     { name = "jaw_tether", tier = 1, group = "projectiles" },
     { name = "enemy_pellet", tier = 1, group = "projectiles" },
@@ -111,7 +108,6 @@ return {
     -- The beat's tells (beat.lua, swarm.lua; art/QUEUE.md job 45), hand-drawn.
     { name = "tell_volley", tier = 1, group = "projectiles" },
     { name = "tell_column", tier = 1, group = "projectiles" },
-    { name = "boss_orb", tier = 1, group = "projectiles" },
 
     { name = "muzzle_flash", tier = 1, group = "effects" },
     { name = "hit_spark", tier = 1, group = "effects" },
@@ -302,10 +298,7 @@ return {
     { name = "anglerfish_adult", tier = 2, group = "ships" },
     { name = "anglerfish_leviathan", tier = 2, group = "ships" },
 
-    { name = "splitter", tier = 2, group = "enemies" },
-    { name = "splitter_mini", tier = 2, group = "enemies" },
 
-    { name = "explosion_large", tier = 2, group = "effects" },
 
 
     -- Tier 3 ---------------------------------------------------------------
@@ -314,7 +307,6 @@ return {
     { name = "font_pixel_large", tier = 3, group = "font", lineup = false },
     { name = "logo", tier = 3, group = "ui", lineup = false },
     { name = "bg_title", tier = 3, group = "ui", lineup = false },
-    { name = "bg_menu", tier = 3, group = "ui", lineup = false },
     -- The window and taskbar icon (art/QUEUE.md job 34, the neon R), loaded by
     -- main.lua; its 16, 48 and 64 px drawings are for the exe's .ico.
     { name = "app_icon", tier = 3, group = "ui", lineup = false },

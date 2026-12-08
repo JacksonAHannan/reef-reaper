@@ -261,21 +261,6 @@ return {
             },
         },
     },
-    escort_drone = {
-        image = "escort_drone.png",
-        frameW = 9,
-        frameH = 9,
-        pivot = { 4, 4 },
-        hitbox = { x = 2, y = 2, w = 5, h = 5 },
-        anims = {
-            idle = {
-                row = 0,
-                frames = 2,
-                durations = { 320, 180 },
-                loop = true,
-            },
-        },
-    },
     remora = {
         image = "remora.png",
         frameW = 11,
@@ -337,28 +322,6 @@ return {
                 row = 1,
                 frames = 3,
                 durations = { 120, 120, 120 },
-                loop = true,
-            },
-        },
-        faces = "up",
-    },
-    cleaner_shrimp = {
-        image = "cleaner_shrimp.png",
-        frameW = 11,
-        frameH = 13,
-        pivot = { 5, 7 },
-        hitbox = { x = 3, y = 3, w = 5, h = 9 },
-        anims = {
-            idle = {
-                row = 0,
-                frames = 3,
-                durations = { 160, 160, 160 },
-                loop = true,
-            },
-            idle_glow = {
-                row = 1,
-                frames = 3,
-                durations = { 160, 160, 160 },
                 loop = true,
             },
         },
@@ -3027,16 +2990,6 @@ return {
             fly = { row = 0, frames = 1 },
         },
     },
-    shot_escort = {
-        image = "shot_escort.png",
-        frameW = 1,
-        frameH = 5,
-        pivot = { 0, 1 },
-        hitbox = { x = 0, y = 0, w = 1, h = 4 },
-        anims = {
-            fly = { row = 0, frames = 1 },
-        },
-    },
     inner_jaw = {
         image = "inner_jaw.png",
         frameW = 15,
@@ -3136,21 +3089,6 @@ return {
             },
         },
         nineSlice = { bottom = 3, left = 0, right = 0, top = 3 },
-    },
-    boss_orb = {
-        image = "boss_orb.png",
-        frameW = 7,
-        frameH = 7,
-        pivot = { 3, 3 },
-        hitbox = { x = 1, y = 1, w = 5, h = 5 },
-        anims = {
-            fly = {
-                row = 0,
-                frames = 3,
-                durations = { 100, 80, 120 },
-                loop = true,
-            },
-        },
     },
     muzzle_flash = {
         image = "muzzle_flash.png",
@@ -13211,53 +13149,6 @@ return {
             },
         },
     },
-    splitter = {
-        image = "splitter.png",
-        frameW = 15,
-        frameH = 15,
-        pivot = { 7, 7 },
-        hitbox = { x = 1, y = 3, w = 13, h = 9 },
-        anims = {
-            flight = {
-                row = 1,
-                frames = 4,
-                headings = { "S", "SSW", "SW", "WSW" },
-            },
-            idle = {
-                row = 0,
-                frames = 2,
-                durations = { 420, 260 },
-                loop = true,
-            },
-        },
-    },
-    splitter_mini = {
-        image = "splitter_mini.png",
-        frameW = 9,
-        frameH = 9,
-        pivot = { 4, 4 },
-        hitbox = { x = 1, y = 1, w = 7, h = 7 },
-        anims = {
-            flight = {
-                row = 0,
-                frames = 4,
-                headings = { "S", "SSW", "SW", "WSW" },
-            },
-        },
-    },
-    explosion_large = {
-        image = "explosion_large.png",
-        frameW = 32,
-        frameH = 32,
-        pivot = { 15, 15 },
-        anims = {
-            burst = {
-                row = 0,
-                frames = 8,
-                durations = { 40, 50, 60, 70, 90, 110, 130, 160 },
-            },
-        },
-    },
     font_pixel = {
         image = "font_pixel.png",
         frameW = 739,
@@ -13329,15 +13220,6 @@ return {
                 durations = { 900, 700, 800 },
                 loop = true,
             },
-        },
-    },
-    bg_menu = {
-        image = "bg_menu.png",
-        frameW = 427,
-        frameH = 240,
-        pivot = { 0, 0 },
-        anims = {
-            still = { row = 0, frames = 1 },
         },
     },
     app_icon = {

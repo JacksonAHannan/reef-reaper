@@ -45,18 +45,15 @@ local items = {
     { "sniper_telegraph", "pulse", 1, 160, 52, topleft = true },
     { "sniper_telegraph", "pulse", 1, 160, 56, topleft = true },
     { "sniper_telegraph", "pulse", 1, 160, 60, topleft = true },
-    { "boss_orb", "fly", 2, 36, 170 },
 
-    -- Player side: shots, muzzle, escort, deflector
+    -- Player side: shots, muzzle, deflector
     { "shot_basic", "fly", 1, 160, 170 }, { "shot_basic", "fly", 1, 160, 150 },
     { "shot_heavy", "fly", 1, 166, 126 },
     { "shot_spread", "fly", 1, 150, 160 }, { "shot_spread", "fly", 1, 170, 160 },
     { "shot_pierce", "fly", 1, 154, 112 },
-    { "shot_escort", "fly", 1, 183, 180 },
     { "muzzle_flash", "flash", 1, 160, 194 },
     { "deflector", "pulse", 1, 160, 207 },
     { "interceptor", "idle", 1, 160, 207 },
-    { "escort_drone", "idle", 1, 183, 196 },
     { "hurt_burst", "burst", 3, 60, 214 },
     { "interceptor", "bank_left", 2, 60, 214 },
     { "interceptor", "flame", 1, 60, 214 },
