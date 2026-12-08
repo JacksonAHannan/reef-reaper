@@ -113,6 +113,18 @@ return {
         t.near(strong.hp, 40, 1e-6)
     end,
 
+    -- (W74: an armoured elite too; since W65 a dash bite kills one.)
+    ["it finishes an armoured elite it leaves under a quarter of its health"] = function(t)
+        local g = started()
+        local ex, ey = dashEnd(g)
+        local d = snapDamage(g)
+        local armoured = fishAt(g, ex, ey - 90, 100)
+        armoured.elite, armoured.taken = "armoured", 0.5
+        armoured.hp = d * 0.5 + 10                         -- (half damage taken: 10 of 100 left)
+        dashUp(g)
+        t.ok(armoured.dead, "finished")
+    end,
+
     ["a gorging snap: a half-circle, longer and harder"] = function(t)
         local g = started()
         g.bombCharges = 1

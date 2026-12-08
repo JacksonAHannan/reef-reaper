@@ -3172,9 +3172,9 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
       if not a.dead then
         if state.sting then stingFish(state, a) end
       end
-      -- It finishes a fish it leaves under a quarter of its health (not an
-      -- armoured one, which a dash never kills).
-      if not a.dead and a.maxHp and a.hp < SNAP.execute * a.maxHp and a.elite ~= "armoured" then
+      -- It finishes a fish it leaves under a quarter of its health, an
+      -- armoured elite too (2026-12-08, W74: since W65 a dash bite kills one).
+      if not a.dead and a.maxHp and a.hp < SNAP.execute * a.maxHp then
         for i = #aliens, 1, -1 do
           if aliens[i] == a then killAlien(state, i); break end
         end
