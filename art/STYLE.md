@@ -26,6 +26,7 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   reef), `icons_items` (every card's icon), `icons_evolutions`, the
   familiars `remora`, `pilot_fish`, `bait_fish` and `cleaner_shrimp`, the
   phase-5 allies `hatchling`, `louse`, `anemone_sprout` and `halo_jelly`,
+  the 14 companions `ally_<kind>` (art/QUEUE.md jobs 43 and 47),
   the risen fish's halo `risen_glow`,
   the first effects batch: `cloud_venom`, `cloud_ink`, `pool_blood`,
   `pool_acid`, `pool_wake` and `pool_bits`; and the second: `aura_rim`,
@@ -443,6 +444,18 @@ swarm's glows are inner patterns in blue, violet and magenta, so the outline
 alone says "yours". The glow must be drawn again over the dark for it to show
 (the fish's glow is, fx.drawEnemyGlow; the allies' is not yet: job 35's code
 note).
+
+**The companions** (`ally_<kind>`, art/QUEUE.md jobs 43 and 47; the 14 cards'
+companions, sizes in job 43): `idle` loops 4 frames (a swim beat, pulse,
+wobble or spine flex), `puff` (Puffer) and `squirt` (Sea Hare) 2 each, all
+looping, since the code picks every frame by the clock. Every pose has a glow
+frame for frame, `<anim>_glow` (`idle_glow`, `puff_glow`, `squirt_glow`), as
+above, a little brighter (more mint_light and amber_light); fx.drawAllyLight
+draws the glow of the pose shown, faded with the body. **Mint over haze or
+mint_mid reads cyan:** added glow saturates, so mint_mid or mint lit over a
+haze or mint_mid pixel comes out near #8BFFF1, the enemies' side of the
+wheel. Over those pixels use mint or mint_light (they clip to white), or leave
+them dark (the Fruiting Body lights only its ivory side).
 
 **The risen** (`risen_glow`, the Thrall keystone): a risen fish is any kind
 of fish in its own art lit mint, so it gets an overlay instead, drawn

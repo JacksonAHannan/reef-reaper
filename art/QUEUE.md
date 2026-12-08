@@ -215,7 +215,7 @@ with the music. Bosses go further.
    icons `icons_items` frames 322-336; every `borrow =` is now
    `"trophy_<id>"`. Previews: research/art7-trophies/.
 
-47. [ ] **The companions' idles animated and lit** (2026-12-08, the owner's
+47. [x] **The companions' idles animated and lit** (2026-12-08, the owner's
    picks on ART6's questions: "idles animated before 1.0" and the companion
    glow "stronger now"). The 14 `ally_<kind>` sheets of job 43 each have a
    one-frame `idle` (two for the Firefly Squid), and only the Firefly Squid
@@ -230,6 +230,17 @@ with the music. Bosses go further.
      Dark. fx_arsenal.lua fx.drawAllyLight draws it additively at 0.9 when
      the water is dim; tests/test_ally_light.lua then asks a glow of all 14.
    - Same palette (mint, ivory, haze, amber); no computed pixels.
+   - Done (2026-12-08, ART8): all 14 `idle`s loop 4 frames (167 ms), `puff`
+     and `squirt` 2 each, all looping (the code picks frames by the clock,
+     so a one-shot would sit on its last frame); every pose has its glow
+     frame for frame, `puff_glow` and `squirt_glow` included. Code:
+     fx.drawAllyLight draws `<anim>_glow` on that anim's frame (it drew the
+     idle glow on the puffed body) and fades it with the ally (the Egg
+     Clutch's regrowing egg). tests/test_ally_light.lua asks a glow of all
+     21 allies, 3+ looping idle frames of the 14, and every `*_glow` with its
+     body's frame count. A Deep Dark preview caught the Fruiting Body's glow
+     going cyan (mint over haze, STYLE.md "The companions"); fixed.
+     Previews: research/art8-allies/.
 
 40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
    ART5; the owner: its tentacles "aren't attached to its bell"). The
