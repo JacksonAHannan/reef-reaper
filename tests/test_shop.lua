@@ -492,4 +492,20 @@ return {
         t.ok(plain > 40, "enough of them: " .. plain)
         t.ok(not Pool.isPlain("fever_sight"), "a common that needs another card")
     end,
+    -- The pity rule counts shops (the owner's pick, 2026-12-08: it counted
+    -- level-pick drafts only, which no longer open).
+    ["a shop's opening deal counts toward the pity rule; a rare or better clears it"] = function(t)
+        local g = inShop()
+        g.pityCount = 0
+        Shop.open(g)
+        local rare = false
+        for _, id in ipairs(g.shop.offers) do if Pool.rarity(id) ~= "common" then rare = true end end
+        t.eq(g.pityCount, rare and 0 or 1, "one shop counted")
+        g.pityCount = Pool.PITY_AFTER
+        Shop.open(g)
+        rare = false
+        for _, id in ipairs(g.shop.offers) do if Pool.rarity(id) ~= "common" then rare = true end end
+        t.ok(rare, "after PITY_AFTER shops with none, the deal has a rare or better")
+        t.eq(g.pityCount, 0, "and the count clears")
+    end,
 }

@@ -184,6 +184,14 @@ function Shop.open(state)
     state.shop.healed = B.heal and B.heal(state, H.hpMax(state) * H.SHOP_HEAL) or 0
     Shop.deal(state)
     state.shop.newParts = nil
+    -- The pity count (Pool.PITY_AFTER; the owner's pick, 2026-12-08: it only
+    -- rose on level-pick drafts, which no longer open): a shop whose opening
+    -- deal has no rare or better counts one, any rare or better clears it.
+    local rare = false
+    for _, id in ipairs(state.shop.offers) do
+        if Pool.rarity(id) ~= "common" then rare = true end
+    end
+    state.pityCount = rare and 0 or ((state.pityCount or 0) + 1)
     state.shop.tides = require("tides").offer(state.draftRng)   -- the next wave's water: how you leave
     -- (before a themed wave: each water's theme, once routes are open)
     state.shop.routes = has(state, "routes") and require("waves").routes(state.run, state.wave + 1) or nil

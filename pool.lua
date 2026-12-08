@@ -37,8 +37,8 @@ Pool.EMPTY_BIAS = 1.5                 -- a card for an open, empty body part, in
 -- Build card, draws from the families the run has grown, by count; card 2,
 -- the Native card, leans NATIVE_LEAN to the creature's two native families;
 -- the rest are Wild, from any family (Gut, the neutral growth cards, is one
--- more family there). After PITY_AFTER level picks with no rare or better,
--- the first Wild card is rare or better.
+-- more family there). After PITY_AFTER shops (their opening deals: shop.lua
+-- Shop.open) with no rare or better, the first Wild card is rare or better.
 Pool.ROLES = { "build", "native", "wild", "wild" }
 Pool.PITY_AFTER = 3
 -- The molt's shop (the owner, 2026-12-08: "a wider variety of parts than just

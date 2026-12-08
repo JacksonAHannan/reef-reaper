@@ -4442,6 +4442,7 @@ function Game:start(seed)
   state.trophies, state.trophyPicks, state.trophyFrom, state.trophyThisBoss = nil, nil, nil, nil
   TrophyFx.reset(state)
   state.keystoneSpoils, state.spoilsFrom, state.lastMolt = nil, nil, nil
+  state.pityCount = nil                                         -- (the pity rule counts a run's shops: shop.lua)
   state.cardfx, state.cardfx2, state.fusions = nil, nil, nil     -- the cards' clocks and counters
   state.aimX, state.aimY, state.bossShots = nil, nil, nil
   state.mineTimer, state.hookTimer = nil, nil                    -- (the swarm's: a new run's first come on time)
