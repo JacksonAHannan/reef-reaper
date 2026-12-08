@@ -63,8 +63,12 @@ chases you between strings of quick attacks, wears
 armor your dash bites shred, which stays broken until its next big move or
 phase, lies open after each string, and
 has one big channelled move that three dash bites break. Beat the last and you can dive deeper, into endless waves, and
-each drops a rare pick, which can hold a **keystone**: a rare item that changes
-one rule of the game, such as enemy shots turning back as your own.
+each boss leaves a **trophy**: take one of three of its own, a strong passive
+that stays all run and needs no place on your body (the Lantern Queen's barbs and
+glowing fringe, the Rift Gulper's stomach and jaw, the Dread Squid's eye and
+arms; the last boss's when you dive deeper). Then it drops a rare pick, which can
+hold a **keystone**: a rare item that changes one rule of the game, such as
+enemy shots turning back as your own.
 Made with [LÖVE](https://love2d.org/) 11.5.
 
 **This is an early playtest build.** Expect rough edges, and please report
@@ -101,12 +105,13 @@ The build isn't signed, so Windows may say "Windows protected your PC". Click
 | Main menu: Continue (a saved run), Play (over a saved run it asks first: START OVER?), Options, Quit, Collection | Arrows, then Enter (or click) | D-pad, A |
 | Choose a creature (after Play), then hunt | Left / Right, then Enter, or click a creature and click it again (Esc: back to the menu) | D-pad, then A or Start (B: back) |
 | Pick a stat upgrade (each level) | Arrows or 1-3, then Enter, or click (R spends one of the run's pick rerolls; Skip heals 20 health) | D-pad, A (X spends a pick reroll) |
+| A boss's trophy: take one of the three it offers (no skip, no reroll), each inspectable | Arrows or 1-3, then Enter, or click | D-pad, A |
 | A boss's spoils (in the shop's layout): take one of its cards free (a keystone after the first two bosses, or rare and epic cards when none can be offered), or upgrade a grown card free instead | As in the shop; Take Nothing or Go On leaves | As in the shop |
 | The shop (after every wave): move cards onto your body, into the tray or onto SELL; upgrade; reroll; leave by choosing the next wave's tide | Drag a card with the mouse, or Enter to pick up the one in focus, the arrows to carry it, Enter to put it down (Esc puts it back); U upgrades a grown card; X or a right-click sells; R rerolls the shop for meat; B banishes; a click (or Enter) on a tide leaves | D-pad; A picks up and puts down, B puts it back, X upgrades |
 | Inspect: what a card, stat upgrade or family rank does | Hover with the mouse, or I on a pick or in the shop for the one in focus | Y on a pick or in the shop |
 | Pause menu: Resume, Your Body, Options, Main Menu, Quit, in play, a pick or the shop. A run is saved at the start of every wave and boss fight, so Main Menu, Quit, closing the window or a crash keep it: Continue on the title starts that wave again (only wave 1, before any save, asks first). A saved run this version can't read is never deleted: it is renamed `run-unreadable-<date>-<time>.sav` in the save folder, and the title says so | P or Esc | Start |
 | Remapping: every play key (KEYBOARD: move, dash, Jaw, pause, Your Body, mute; a key another action has swaps the two) and what each pad button does in play (CONTROLLER: A, B, X, Y, LB, RB, LT, RT) | Settings, KEYBOARD | Settings, CONTROLLER |
-| Your body mid-run: every part and its card, your stat upgrades and family ranks, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
+| Your body mid-run: every part and its card, your stat upgrades, family ranks and trophies, each inspectable (the run pauses) | I | Y, or Your Body in the pause menu |
 | Run summary: Hunt Again / Main Menu | Enter or R / Esc (or click a button) | A or Start / B or Back |
 | Settings, in tabs: GAME (the language: those the build has, each in its own name, changed at once and kept; dash aim assist, first-time tips, credits, erase progress, asked twice, from the title only), VIDEO (fullscreen, HUD size, motion amount), AUDIO (the song on every screen, music and effects volume), KEYBOARD (every play key), CONTROLLER (each button's action in play, rumble), ACCESSIBILITY (reduced motion, flashes (a note about flashing lights shows once, on the first launch), how hard enemy shots stand out, family colours: standard or colour-blind, game speed; three readability aids, on by default: a creature marker, your effects faded near you, health and chitin bars at your creature) | O, or Options in a menu; Q/E or Tab change the tab (then the arrows, or click) | View; LB/RB change the tab |
 | Collection (every creature, item and evolution; the fish book: every fish met and how to beat it; records: your lifetime totals, each creature's record and your recent runs, and a page of every achievement; Left / Right changes the page) | Collection on the main menu; Tab switches group; the wheel scrolls; V views a card variant; Esc or a right-click closes | RB / LB switch group; Y views a card variant |
@@ -308,11 +313,11 @@ builds here doesn't carry over to it.
   played with cheats on. With the F1 cheats
   on, a PACE line shows the wave's numbers as it plays.
   `playtest/choices-v1.csv` beside them records the choices: every offer in a
-  shop, boss spoils, keystone pick, stat pick, graft, tide and descent stop,
+  shop, boss spoils, keystone pick, stat pick, trophy, tide and descent stop,
   with whether it was taken, banished or passed over, and the upgrades,
   sales, rerolls and fusions (its columns: the head of `pacelog.lua`; join it
   to `runs-v1.csv` by date, build, seed, creature and threat). `PaceReport.cmd`
-  reads it too and adds a Choices section: per card, keystone, graft, tide and
+  reads it too and adds a Choices section: per card, keystone, trophy, tide and
   descent stop, the times offered, taken, banished and passed over and its take
   rate, with the sample size and fewer than 10 offers marked; runs whose row in
   `runs-v1.csv` says `cheats` (the F1 cheats were on in it), or has none, are

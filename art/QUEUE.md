@@ -174,12 +174,41 @@ with the music. Bosses go further.
      at alpha 0.85 and drops after Swarm.COLUMNS.WARN.
      tests/test_assets.lua requires both. Previews: research/art6-tells/.
 
-46. [ ] **Trophy art** (2026-12-07, readiness A12; **blocked until W60
-   merges**, research/boss-trophies.md): 15 trophy icons and 15 card
-   pictures, the stand-ins borrowing cards today; retires the 18 graft
-   plates and the graft overlays (job 13). The contract (names, sizes and
-   where the code reads them: the trophies' `art` lines in cards.lua) is
-   written once W60's code is in.
+46. [ ] **The boss trophies' art** (2026-12-07, readiness A12, W60; unblocked: W60 merged; trophies.lua, the
+   owner's picks on research/boss-trophies.md: after every boss three of its
+   trophies are offered and one is taken; they replace the grafts, job 13).
+   Fifteen trophies, five a boss. Each def in `Trophies.DEFS` borrows a
+   card's icon and picture (`borrow =`) until its own exist; trophies are
+   not drawn on the creature (no overlays, no stages). Two things each:
+   1. its **icon** in `icons_items`, named `trophy_<id>` (the body screen's
+      TROPHIES row and the HUD's cue row draw it at 40 px and 20 px, so it
+      reads small);
+   2. its **card picture**, a plate on a new `card_hd_34` (and `_35`), framed
+      `trophy_<id>`: the boss's own part, cut free and glowing, on the
+      boss's water. The pick draws it in the keystone frame.
+   When a trophy's icon and picture are done, set its `borrow =` to
+   `"trophy_<id>"` (trophies.lua; the only code edit; `cardArt` falls back
+   to the name). Its deepened copy (II) shares them.
+   | Boss | Trophy (`<id>`) | What to draw | Borrows now |
+   |---|---|---|---|
+   | Lantern Queen | Nematocyst Barb (`barb`) | a coiled stinging thread, venom-green tip | stinging_cells |
+   | Lantern Queen | Charged Fringe (`fringe`) | the bell's fringe, crackling tips | static_wake |
+   | Lantern Queen | Clear Mesoglea (`mesoglea`) | a glassy, near-clear lump of bell | phantom_fins |
+   | Lantern Queen | Polyp Bud (`polyp`) | a polyp on a stalk, budding a tiny medusa | coral_heart |
+   | Lantern Queen | Flaring Rhopalia (`rhopalia`) | a light organ, amber, flaring | lantern_bulb |
+   | Rift Gulper | Distending Stomach (`stomach`) | a stretched pouch, shots glowing inside | gulping_hide |
+   | Rift Gulper | Elastic Gullet (`gullet`) | the throat ring, stretched wide | gastric_jaw |
+   | Rift Gulper | Loose Hinge (`hinge`) | the two jaw bones, unhinged | thrashing_jaw |
+   | Rift Gulper | Caudal Lure (`lure`) | the tail's pink lure | lure_gut |
+   | Rift Gulper | Cranial Plate (`plate`) | the skull plate, dark with lit lines | nacre_bulwark |
+   | Dread Squid | Deep Eye (`eye`) | the giant eye, its pupil fixed | predators_eye |
+   | Dread Squid | Photophore Belt (`belt`) | a band of photophores, some lit | photophore_spit |
+   | Dread Squid | Lateral Line (`line`) | a line of sensing pores along flank skin | calm_eye |
+   | Dread Squid | Embracing Arms (`arms`) | eight arms curling in round a point | leech_tendrils |
+   | Dread Squid | Jet Funnel (`jet`) | the siphon, a burst of water out | escape_reflex |
+   The grafts' plates and icons (job 13) stay in the sheets and the `.pxo`
+   masters, unused by the game since W60; a trophy may reuse a plate's
+   drawing of the same boss part where it fits.
 
 40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
    ART5; the owner: its tentacles "aren't attached to its bell"). The
@@ -1466,7 +1495,9 @@ with the music. Bosses go further.
      Next: the code wires them; then the owner's review. The job is ticked
      when the owner has seen them in play.
 
-13. [ ] **The grafts' art** (grafts.lua, 2026-12-02: after the first boss its
+13. [ ] **The grafts' art** (retired with the grafts, W60, 2026-12-07: the
+   boss trophies, job 41, take their place; the plates already drawn stay
+   in the sheets, unused). (grafts.lua, 2026-12-02: after the first boss its
    body breaks into parts offered as cards; each creature has three paths, a
    tentacle, a lantern and a bell, and after the second boss the path grows
    one of two ways). Each def's `art =` borrows a picture until its own
