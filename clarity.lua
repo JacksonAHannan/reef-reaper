@@ -20,8 +20,8 @@
 -- The marker's core is a drawn sprite (creature_core; art job 38), placed by
 -- the functions at the end of this file, with the code-drawn rectangles kept
 -- as the fallback; the marker's rim is drawn from the rig's mesh. The bars
--- are drawn rectangles until they have art of their own (art/QUEUE.md; the
--- chitin_pips sprite was the pips').
+-- are the creature_bars sprite (art job 42), rectangles as the fallback (the
+-- chitin_pips sprite was the pips', kept in the build until it is retired).
 
 local Clarity = {}
 

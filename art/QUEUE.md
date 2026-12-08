@@ -49,7 +49,7 @@ with the music. Bosses go further.
      the mark or letters only (the master's two mark layers hide); back up
      `research/steam-capsules/` (one copy).
 
-42. [ ] **Health and chitin bars of their own, a health icon, the bars at
+42. [x] **Health and chitin bars of their own, a health icon, the bars at
    the creature** (2026-12-07, readiness A8, W52). Today the HUD's health
    bar borrows `fill_meat` (the growth bar's flesh), the chitin bar
    `fill_jaw` tinted mint (ui_hud.lua), there is no health icon, and the
@@ -76,6 +76,15 @@ with the music. Bosses go further.
    - `chitin_pips` is retired but **left in place**: tests/test_assets.lua
      still requires its anims; a code change drops it from the test and
      art/src/index.lua.
+   - Done (2026-12-07, ART6): `fill_health` ember lit pink over
+     ember_dark, `fill_chitin` mint lit pale over mint_dark; the `health`
+     heart in ember with a coral_mid rim (frame 10); `creature_bars` as
+     above (the troughs panel and rule; the health fill ember over
+     coral_mid). The backing is drawn one art pixel (k) out, not `rim`, so
+     it matches the art's 1 px rim; the hit flash still draws the code's
+     ivory rectangles, and the rectangles stand in without the sheet.
+     `darkEdges` on `fill_health` and `frame` (drawn inside a frame / a
+     VOID backing). Previews: research/art6-health/.
 
 43. [ ] **The companions' sprites** (2026-12-07, readiness A11, W56; the
    owner's readability complaint). About 14 companions are drawn in shapes

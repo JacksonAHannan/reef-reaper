@@ -38,6 +38,7 @@ local REQUIRED = {
     -- The creature's readability sprites (art job 38; fx_world.lua).
     creature_core    = { "core" },
     chitin_pips      = { "full", "empty", "crack", "empty_low" },
+    creature_bars    = { "frame", "health", "chitin", "chitin_spare" },
     -- Phase 3: glob looks, draft cards, upgrade icons.
     shot_heavy       = { "fly" },
     shot_pierce      = { "fly" },
@@ -48,7 +49,7 @@ local REQUIRED = {
     ui_panel         = { "panel" },
     ui_button        = { "normal", "focus", "disabled" },
     ui_focus         = { "point" },
-    ui_bar           = { "frame", "fill_meat", "fill_jaw" },
+    ui_bar           = { "frame", "fill_meat", "fill_jaw", "fill_health", "fill_chitin" },
     ui_pips          = { "empty", "filled", "next" },
     logo             = { "drip" },
     font_pixel       = { "strip" },

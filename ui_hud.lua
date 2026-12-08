@@ -180,8 +180,8 @@ local function drawHUD(state)
     local core = 22 + Say.width(fonts.hud, scoreText) + 26 + 30 + Say.width(fonts.hud, lvWidest) + 10 + 72 + 10
         + Say.width(fonts.small, "+00") + 24 + 22 + 24 * maxCharges + 14 + 48 + 18
     local CH_BAR, HP_BAR = 40, 72
-    local full = core + labelW + 24 * jawMax + 26 + CH_BAR + 6 + HP_BAR + hpW + 14 * spare
-    local compactW = core + 24 + countW + 26 + hpW
+    local full = core + labelW + 24 * jawMax + 26 + CH_BAR + 6 + 26 + HP_BAR + hpW + 14 * spare
+    local compactW = core + 24 + countW + 26 + 26 + hpW
     local want = app.settings.hudScale
     local compact = full * want > VIEW_W
     local S = math.min(want, VIEW_W / (compact and compactW or full))
@@ -311,18 +311,19 @@ local function drawHUD(state)
     Say.print(hpText, x + 3, sy)
     if compact then
         x = x - 26
+        drawHudIcon(hudIconName("health", "life"), x + 12, midY, 1)
+        x = x - 26
         drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, chitin > 0 and 1 or 0.4)
     else
-        -- The health (the meat bar's flesh) and, left of it, the chitin (the
-        -- Jaw's bone, tinted mint); drawn with the HUD's own bar until they
-        -- have fills of their own (art/QUEUE.md).
+        -- The health (its ember fill, the heart left of it) and, left of
+        -- that, the chitin (its mint fill).
         x = x - HP_BAR
-        ui.bar(hp / math.max(1, hpMax), x, midY, HP_BAR, "fill_meat", fx.hpFlash)
+        ui.bar(hp / math.max(1, hpMax), x, midY, HP_BAR, "fill_health", fx.hpFlash)
+        x = x - 26
+        drawHudIcon(hudIconName("health", "life"), x + 12, midY, 1)
         x = x - 6 - CH_BAR
         if chitinMax > 0 then
-            app.sprites.tint = { MINT[1], MINT[2], MINT[3] }
-            ui.bar(chitin / chitinMax, x, midY, CH_BAR, "fill_jaw")
-            app.sprites.tint = nil
+            ui.bar(chitin / chitinMax, x, midY, CH_BAR, "fill_chitin")
         end
         x = x - 26
         drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 12, midY, chitin > 0 and 1 or 0.4)

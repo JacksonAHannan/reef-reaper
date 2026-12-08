@@ -5233,7 +5233,7 @@ return {
         anims = {
             icons = {
                 row = 0,
-                frames = 10,
+                frames = 11,
                 names = {
                     "life",
                     "scrap",
@@ -5245,6 +5245,7 @@ return {
                     "meat",
                     "chitin",
                     "jaw",
+                    "health",
                 },
             },
         },
@@ -5350,6 +5351,8 @@ return {
         frameW = 12,
         frameH = 7,
         anims = {
+            fill_chitin = { row = 4, frames = 1 },
+            fill_health = { row = 3, frames = 1 },
             fill_jaw = { row = 2, frames = 1 },
             fill_meat = { row = 1, frames = 1 },
             frame = { row = 0, frames = 1 },
@@ -5412,6 +5415,18 @@ return {
             empty = { row = 1, frames = 1 },
             empty_low = { row = 3, frames = 1 },
             full = { row = 0, frames = 1 },
+        },
+    },
+    creature_bars = {
+        image = "creature_bars.png",
+        frameW = 16,
+        frameH = 6,
+        pivot = { 0, 0 },
+        anims = {
+            chitin = { row = 2, frames = 1 },
+            chitin_spare = { row = 3, frames = 1 },
+            frame = { row = 0, frames = 1 },
+            health = { row = 1, frames = 1 },
         },
     },
     achievement_icons = {

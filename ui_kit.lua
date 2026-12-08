@@ -419,8 +419,9 @@ function ui.button(look, x, y, w, h, alpha)
     love.graphics.rectangle("line", x + 1, y + 1, w - 2, h - 2, 8, 8)
 end
 
--- A bar centred on cy: the bone tube, then the fill (kind "fill_meat" or
--- "fill_jaw") clipped to fill (0..1). flash (0..1) brightens the fill.
+-- A bar centred on cy: the bone tube, then the fill (kind "fill_meat",
+-- "fill_jaw", "fill_health" or "fill_chitin") clipped to fill (0..1). flash
+-- (0..1) brightens the fill.
 function ui.bar(fill, x, cy, w, kind, flash)
     fill = math.max(0, math.min(1, fill))
     if not ui.has("ui_bar", "frame") then

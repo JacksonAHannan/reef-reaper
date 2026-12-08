@@ -1026,8 +1026,20 @@ end
 -- rest (Clarity.REST_A) and drawn under enemy shots, so it hides none; lit
 -- after a hit or a heal, the bars flashing with the hit (steady with reduced
 -- flashes or motion); lit at low health, the health bar pulsing, and at
--- critical health its empty part in coral. Drawn rectangles: the bars have
--- no art yet (art/QUEUE.md).
+-- critical health its empty part in coral. The art is creature_bars (its
+-- `frame` whole, each fill clipped to its share, an art pixel k world units);
+-- rectangles stand in when the sheet is missing.
+local function barFill(anim, left, top, k, x, y, fw, h, alpha)
+    if fw <= 0 then return end
+    local sx, sy, sw, sh = love.graphics.getScissor()
+    local x1, y1 = love.graphics.transformPoint(x, y)
+    local x2, y2 = love.graphics.transformPoint(x + fw, y + h)
+    love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
+        math.max(0, math.floor(x2 - x1 + 0.5)), math.max(0, math.floor(y2 - y1 + 0.5)))
+    app.sprites:drawTopLeftAt("creature_bars", anim, 1, left, top, k, alpha)
+    love.graphics.setScissor(sx, sy, sw, sh)
+end
+
 function fx.drawChitinPips(state)
     local p = state.player
     local hpMax = state.stats and state.stats.hpMax or 0
@@ -1050,26 +1062,44 @@ function fx.drawChitinPips(state)
     local x, hy, chy, w, hh, chh = Clarity.barPlace(k, cx, bottom)
     local flash = Clarity.flashOn(P, t, fx.flickerK())
     local ha = (low >= 1) and beat or a
+    local art = app.sprites and app.sprites:has("creature_bars", "frame")
+    local left, top = x - k, chy - k              -- (the sheet's 1 px rim)
     -- The backing, under both bars.
-    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
-    love.graphics.rectangle("fill", x - rim, chy - rim, w + 2 * rim, hy + hh - chy + 2 * rim)
-    -- Health: coral, its empty part faint (coral at critical health).
-    local hw = math.floor(w * math.max(0, math.min(1, hp / hpMax)) + 0.5)
-    if low >= 2 then
-        love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 * beat)
+    if art then
+        app.sprites:drawTopLeftAt("creature_bars", "frame", 1, left, top, k, 0.7 * a)
     else
-        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.12 * a)
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.7 * a)
+        love.graphics.rectangle("fill", x - rim, chy - rim, w + 2 * rim, hy + hh - chy + 2 * rim)
     end
-    love.graphics.rectangle("fill", x + hw, hy, w - hw, hh)
-    local c = flash and IVORY or GORE.blood
-    love.graphics.setColor(c[1], c[2], c[3], flash and 1 or ha)
-    love.graphics.rectangle("fill", x, hy, hw, hh)
+    -- Health: ember, its empty part the trough (faint without the art; coral
+    -- at critical health).
+    local hw = math.floor(w * math.max(0, math.min(1, hp / hpMax)) + 0.5)
+    if low >= 2 or not art then
+        if low >= 2 then
+            love.graphics.setColor(CORAL[1], CORAL[2], CORAL[3], 0.35 * beat)
+        else
+            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.12 * a)
+        end
+        love.graphics.rectangle("fill", x + hw, hy, w - hw, hh)
+    end
+    if art and not flash then
+        barFill("health", left, top, k, x, hy, hw, hh, ha)
+    else
+        local c = flash and IVORY or GORE.blood
+        love.graphics.setColor(c[1], c[2], c[3], flash and 1 or ha)
+        love.graphics.rectangle("fill", x, hy, hw, hh)
+    end
     -- Chitin: ivory over it (a spare layer: the whole bar mint).
     if chMax > 0 then
         local cw = math.floor(w * math.max(0, math.min(1, chitin / chMax)) + 0.5)
-        local cc = ((state.spare or 0) > 0) and MINT or IVORY
-        love.graphics.setColor(cc[1], cc[2], cc[3], flash and 1 or a)
-        love.graphics.rectangle("fill", x, chy, cw, chh)
+        local spareOn = (state.spare or 0) > 0
+        if art and not flash then
+            barFill(spareOn and "chitin_spare" or "chitin", left, top, k, x, chy, cw, chh, a)
+        else
+            local cc = spareOn and MINT or IVORY
+            love.graphics.setColor(cc[1], cc[2], cc[3], flash and 1 or a)
+            love.graphics.rectangle("fill", x, chy, cw, chh)
+        end
     end
 end
 

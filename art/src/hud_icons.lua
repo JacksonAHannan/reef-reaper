@@ -9,7 +9,7 @@ return {
     anims = {
         { name = "icons", particles = "deflector ring is dotted", names = {
             "life", "scrap", "core", "combo", "dash_ready", "deflector_charge", "reroll",
-            "meat", "chitin", "jaw",
+            "meat", "chitin", "jaw", "health",
         }, frames = {
             { -- life: the Spitfin in miniature (dark larva, glowing toothy maw, violet eyes)
                 ".7.7.7..",
@@ -110,6 +110,16 @@ return {
                 ".tssssr.",
                 "..tsgr..",
                 "...sr...",
+            },
+            { -- health: a heart in ember, lit pink at its top left
+                ".rr.rr..",
+                "rTSrSSr.",
+                "rSSSSSr.",
+                ".rSSRr..",
+                "..rRr...",
+                "...r....",
+                "........",
+                "........",
             },
         } },
     },

@@ -4,6 +4,8 @@
 --              trough with coral_deep corners
 --   fill_meat  the growth bar's raw flesh (coral, coral_mid, coral_dark)
 --   fill_jaw   the Jaw charge as bone (ivory, haze, steel)
+--   fill_health  your health: ember lit pink on top, ember_dark beneath
+--   fill_chitin  your chitin layers: mint lit pale on top, mint_dark beneath
 -- Draw `frame` at the full width, then a fill over it at the filled width
 -- (at least 8 art px, so both of its rounded caps fit). The fill's caps sit
 -- inside the trough.
@@ -41,6 +43,28 @@ return {
                 ".6666666666.",
                 "..56666665..",
                 "...555555...",
+                "............",
+            },
+        } },
+        { name = "fill_health", darkEdges = "drawn inside the bar frame", frames = {
+            {
+                "............",
+                "...TTTTTT...",
+                "..TSSSSSST..",
+                ".TSSSSSSSSS.",
+                "..SRRRRRRS..",
+                "...RRRRRR...",
+                "............",
+            },
+        } },
+        { name = "fill_chitin", frames = {
+            {
+                "............",
+                "...eeeeee...",
+                "..edddddde..",
+                ".eddddddddd.",
+                "..cbbbbbbc..",
+                "...bbbbbb...",
                 "............",
             },
         } },
