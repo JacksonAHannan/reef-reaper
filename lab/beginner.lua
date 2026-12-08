@@ -291,6 +291,16 @@ end
 -- The dash's clock: it only rises when a dash begins.
 local function dashClock(g) return g.player.dashTimer or 0 end
 
+-- LAB_PERKS=harpoon_tip[,...]: perks a new profile lacks, added to set (to
+-- measure one: W74's Explosive Bite). The set, or nil when it stays empty.
+function B.withPerks(set)
+    local extra = os.getenv("LAB_PERKS")
+    if not extra then return set end
+    set = set or {}
+    for id in extra:gmatch("[^,%s]+") do set[id] = true end
+    return set
+end
+
 -- A new profile's run at Threat 0 (gating and an empty Workshop).
 local function newRun(creature, seed, threat)
     local Game, Save, Milestones, Creatures = require("game"), require("save"), require("milestones"), require("creatures")
@@ -299,7 +309,7 @@ local function newRun(creature, seed, threat)
     g:setTrees({}, {})
     g:setUnlocked(Creatures.unlocked(profile))
     g:setLockedItems(Milestones.locked(profile))
-    g:setPerks(Milestones.perks(profile))
+    g:setPerks(B.withPerks(Milestones.perks(profile)))
     g:setGates(Milestones.closed(profile))
     g:setThreat(threat or 0)
     g:setCreature(creature or Creatures.DEFAULT)

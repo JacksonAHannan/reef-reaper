@@ -320,6 +320,12 @@ local function playRun(creature, seed, threat, mortal, opts)
     local g = Game.new({ seed = seed })
     g:setThreat(threat or 0)
     g:setCreature(creature)
+    local perks = os.getenv("LAB_PERKS")                 -- (LAB_PERKS=harpoon_tip: a perk to measure, W74)
+    if perks then
+        local set = {}
+        for id in perks:gmatch("[^,%s]+") do set[id] = true end
+        g:setPerks(set)
+    end
     g:keypressed("return")
     local rng = RNG.new(seed * 7919 + 17)
     local r = { creature = creature, seed = seed, threat = threat or 0, picks = 0, bossPicks = 0, upgrades = 0,
