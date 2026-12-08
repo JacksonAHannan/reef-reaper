@@ -1,7 +1,8 @@
 -- ally_seed_pod: an ally, a companion of the creature (cardfx2.lua).
 -- The Seed Pod: an amber seed with a mint sprout (the code scales it as it
--- swells). idle (4 frames) sways the sprout; idle_glow rims the pod amber
--- and lights the sprout mint.
+-- swells). idle (4 frames) sways the sprout; idle_glow rims the pod amber,
+-- fills it faintly amber_dark (so in the Deep Dark it reads by its colour,
+-- job 47's follow-up) and lights the sprout mint.
 -- Allies read apart from the enemies: the player's own mint, ivory and amber
 -- light, never the enemies' blue and magenta. Facing up (meta.faces).
 -- Frame 7x7, pivot (3,3).
@@ -56,37 +57,37 @@ return {
             {
                 "...e...",
                 "..xex..",
-                ".x...x.",
-                "x.x...v",
-                "x.....v",
-                ".v...v.",
+                ".xuuux.",
+                "xuxuuuv",
+                "xuuuuuv",
+                ".vuuuv.",
                 "..vvv..",
             },
             {
                 "..e....",
                 "..xex..",
-                ".x...x.",
-                "x.x...v",
-                "x.....v",
-                ".v...v.",
+                ".xuuux.",
+                "xuxuuuv",
+                "xuuuuuv",
+                ".vuuuv.",
                 "..vvv..",
             },
             {
                 "...e...",
                 "..xex..",
-                ".x...x.",
-                "x.x...v",
-                "x.....v",
-                ".v...v.",
+                ".xuuux.",
+                "xuxuuuv",
+                "xuuuuuv",
+                ".vuuuv.",
                 "..vvv..",
             },
             {
                 "....e..",
                 "..xex..",
-                ".x...x.",
-                "x.x...v",
-                "x.....v",
-                ".v...v.",
+                ".xuuux.",
+                "xuxuuuv",
+                "xuuuuuv",
+                ".vuuuv.",
                 "..vvv..",
             },
         } },
