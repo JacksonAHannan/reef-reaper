@@ -64,10 +64,10 @@ Shop.VARIANT_PRICE = 1.25
 Shop.SELL = 0.5
 Shop.REROLL, Shop.STEP = 14, 9      -- (by depth too)
 -- Mending broken chitin (W70, the owner: "a small charge in meat"): this much
--- for each Health.LAYER (10 points) missing, by depth as the cards are. The
--- whole 20 of a run's start costs what a first reroll does, about a third of
--- a common card.
-Shop.MEND = 7
+-- for each Health.LAYER (10 points) missing, by depth as the cards are. 50
+-- (W73, the owner's pick, 2026-12-08: "50 meat per 10 broken chitin"; W70
+-- built 7, a first reroll for the whole 20 of a run's start).
+Shop.MEND = 50
 Shop.SPOILS = 3                     -- a boss's spoils: cards (the Third Eye's one more)
 
 -- From game.lua (Shop.bind).

@@ -462,8 +462,8 @@ return {
         local cost, broken = Shop.mendCost(g)
         t.eq(broken, 20)
         t.eq(cost, math.floor(Shop.MEND * 2 * factor + 0.5), "two layers")
-        t.ok(cost < Shop.price(g, "pearl_spit", 1) / 2, "small beside a common card: " .. cost)
-        t.eq(cost, math.floor(Shop.REROLL * factor + 0.5), "a whole start's bar: a first reroll's price")
+        t.eq(Shop.MEND, 50, "50 meat a layer (W73, the owner's pick)")
+        t.eq(cost, math.floor(100 * factor + 0.5), "a whole start's bar: 100, by depth")
         g.chitin = 10
         local half = Shop.mendCost(g)
         t.eq(half, math.floor(Shop.MEND * factor + 0.5), "half as much broken")
