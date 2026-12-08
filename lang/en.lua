@@ -2516,7 +2516,7 @@ return {
         ["setting.smooth_frames.label"] = "SMOOTH FRAME PACING",
         ["setting.smooth_frames.help"] = "Evens out uneven frames by averaging the last few frames' times. A sudden slow frame is spread over the next few.",
         ["setting.smooth_motion.label"] = "SMOOTH MOTION",
-        ["setting.smooth_motion.help"] = "Draws everything that moves between the game's steps, so motion stays smooth at any refresh rate. Off shows each step as it lands, a hair sooner.",
+        ["setting.smooth_motion.help"] = "Draws what moves between the game's steps, so motion stays smooth on any screen.",
         ["setting.music.label"] = "MUSIC",
         ["setting.effects_volume.label"] = "EFFECTS VOLUME",
         ["setting.effects_volume.help"] = "How loud every sound effect plays.",
