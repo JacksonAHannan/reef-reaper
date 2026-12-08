@@ -2002,11 +2002,13 @@ end
 -- ---------------------------------------------------------------------------
 -- Distance covered u (0..1) of the way through a dash of length dist. Speed
 -- falls from v0 to DASH_EXIT_SPEED as v(u) = vEnd + (v0 - vEnd) * (1 - u)^2,
--- with v0 chosen so the whole dash covers exactly dist in DASH_TIME.
-local function dashProgress(dist, u)
-  local vEnd = math.min(DASH_EXIT_SPEED, dist / DASH_TIME)
-  local v0 = 3 * (dist / DASH_TIME - vEnd) + vEnd
-  return DASH_TIME * (vEnd * u + (v0 - vEnd) * (1 - (1 - u) ^ 3) / 3)
+-- with v0 chosen so the whole dash covers exactly dist in its time (len:
+-- DASH_TIME, longer for the Loose Hinge's: trophyfx.lua).
+local function dashProgress(dist, u, len)
+  len = len or DASH_TIME
+  local vEnd = math.min(DASH_EXIT_SPEED, dist / len)
+  local v0 = 3 * (dist / len - vEnd) + vEnd
+  return len * (vEnd * u + (v0 - vEnd) * (1 - (1 - u) ^ 3) / 3)
 end
 
 -- Aim assist (the user, 2026-11-29: "more precision with the dash
@@ -2133,7 +2135,7 @@ local function startDash(state, input)
   p.dashDirX, p.dashDirY = dx, dy
   p.dashAimX, p.dashAimY = dx, dy              -- the Eel's snap goes this way, rebound or not
   p.dashDist = state.stats.dashDistance
-  p.dashTimer = DASH_TIME
+  p.dashTimer, p.dashLen = DASH_TIME, DASH_TIME  -- (dashLen: this dash's whole time)
   p.dashSafe = DASH_TIME + state.stats.dashGrace
   p.dashGhosts = 1
   p.recover = 0
@@ -2365,16 +2367,17 @@ local function movePlayer(state, dt, input)
   local x0, y0 = p.x, p.y
   local mx, my = normalize(input.moveX or 0, input.moveY or 0)
   if p.dashTimer > 0 then
-    local u0 = 1 - p.dashTimer / DASH_TIME
+    local len = p.dashLen or DASH_TIME
+    local u0 = 1 - p.dashTimer / len
     p.dashTimer = math.max(0, p.dashTimer - dt)
-    local u1 = 1 - p.dashTimer / DASH_TIME
-    local step = dashProgress(p.dashDist, u1) - dashProgress(p.dashDist, u0)
+    local u1 = 1 - p.dashTimer / len
+    local step = dashProgress(p.dashDist, u1, len) - dashProgress(p.dashDist, u0, len)
     p.x = p.x + p.dashDirX * step
     p.y = p.y + p.dashDirY * step
     p.bank = clamp(p.dashDirX, -1, 1)
     -- Afterimages mark the halfway point (by distance, so the three sit
     -- evenly along the path despite the ease-out) and the end of the dash.
-    local covered = dashProgress(p.dashDist, u1) / p.dashDist
+    local covered = dashProgress(p.dashDist, u1, len) / p.dashDist
     if (covered >= 0.5 and p.dashGhosts < 2) or (u1 >= 1 and p.dashGhosts < 3) then
       p.dashGhosts = p.dashGhosts + 1
       local x, y = playerCenter(state)
@@ -2766,6 +2769,7 @@ local function dashBite(state)
     dx, dy = normalize(dx, dy + 0.6)
     p.dashDirX, p.dashDirY = dx, dy
     p.dashDist, p.dashTimer, p.dashGhosts, p.rebound = BOSS.REBOUND, DASH_TIME, 1, true
+    p.dashLen = DASH_TIME
     -- The bounce out is untouchable REBOUND_SAFE s from the bite, in place of
     -- what was left of the dash's, not on top of it (the owner, 2026-12-02).
     p.dashSafe = math.max(p.dashSafe, BOSS.REBOUND_SAFE)
@@ -3284,7 +3288,7 @@ local function stepWorld(state, dt, input)
   if input.dash then state.dashBuffer = DASH_BUFFER end
   if state.dashBuffer > 0 then
     local running = p.dashTimer > 0
-    if state.dashCharges >= 1 and (not running or DASH_TIME - p.dashTimer >= DASH_CHAIN - 1e-9) then
+    if state.dashCharges >= 1 and (not running or (p.dashLen or DASH_TIME) - p.dashTimer >= DASH_CHAIN - 1e-9) then
       state.dashBuffer = 0
       if running then
         if state.dashBurst and not p.rebound and not p.snapped then

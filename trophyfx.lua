@@ -35,7 +35,7 @@ TrophyFx.N = {
     flareBites = 3, flareWindow = 3, flareTime = 4, flareRegrow = 1 / 0.77,   -- Flaring Rhopalia
     stomachEach = 0.03, stomachTime = 8,             -- Distending Stomach: a shot's damage, s it lasts
     gulletBelow = 25, gulletSafe = 1.5,              -- Elastic Gullet: the health it keeps you over; s untouchable
-    hingeTime = 1, hingeSwim = 0.6, hingeFar = 1.4,  -- Loose Hinge: s at speed, of top speed, the dash's length
+    hingeTime = 1, hingeSwim = 0.6, hingeFar = 1.4,  -- Loose Hinge: s at speed, of top speed, the dash's length (and time)
     lureTime = 4,                                    -- Caudal Lure: s
     plateDelay = 2, plateSwim = 0.35, plateRate = 2, -- Cranial Plate: s before the regrowth; at this share of top speed, x
     eyeEvery = 6,                                    -- Deep Eye: s between fixes
@@ -206,8 +206,14 @@ function TrophyFx.onDash(state)
     end
     if has(state, "hinge") then
         if s.hingeReady then
+            -- 40% further at the same speed, so 40% longer (and untouchable
+            -- that much longer, as a dash is): the proposal's G3.
+            local DASH = require("game").DASH_TIME
             s.hingeReady = false
             p.dashDist = p.dashDist * N.hingeFar
+            p.dashTimer = p.dashTimer * N.hingeFar
+            p.dashLen = (p.dashLen or DASH) * N.hingeFar
+            p.dashSafe = p.dashSafe + (N.hingeFar - 1) * DASH
             p.trophyDash.hinge = true
             proc(state, "hinge")
         end

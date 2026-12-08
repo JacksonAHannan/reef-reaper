@@ -433,6 +433,21 @@ return {
         local d1 = dashInto(g)
         t.near(d1, 3 * d0, 1e-6, "x3")
         t.ok(not g.trophyfx.hingeReady, "spent")
+        -- Further at the same speed: 40% longer in time too, and so untouchable.
+        local q = grown({ "hinge" })
+        H.run(q, 1.1, { moveX = 1 })
+        local x0, y0 = center(q)
+        q:update(DT, { moveY = -1, dash = true })
+        t.near(q.player.dashLen, 1.4 * Game.DASH_TIME, 1e-9, "its time x1.4")
+        t.ok(q.player.dashSafe >= 1.4 * Game.DASH_TIME - 1e-9, "untouchable through it")
+        for _ = 1, 120 do if q.player.dashTimer <= 0 then break end; q:update(DT, {}) end
+        local x1, y1 = center(q)
+        local plainQ = grown()
+        local a0, b0 = center(plainQ)
+        plainQ:update(DT, { moveY = -1, dash = true })
+        for _ = 1, 120 do if plainQ.player.dashTimer <= 0 then break end; plainQ:update(DT, {}) end
+        local a1, b1 = center(plainQ)
+        t.near((y0 - y1) / (b0 - b1), 1.4, 0.05, "40% further")
         local h = atBoss({ "hinge" })
         h.player.trophyDash = { hinge = true }
         local p = part(h)
