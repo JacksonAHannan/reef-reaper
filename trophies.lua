@@ -23,34 +23,34 @@ Trophies.OFFER = 3                     -- dealt a pick
 Trophies.DEEP = 1.5                    -- a deepened copy's number
 
 -- Each trophy: its boss, its numbers (n: the one a deepened copy multiplies
--- by DEEP; the rest fixed) and the card whose icon and picture it borrows
--- until its own are drawn (art/QUEUE.md).
+-- by DEEP; the rest fixed) and the art it draws: its own icon and picture,
+-- `trophy_<id>` (art/QUEUE.md job 46).
 Trophies.DEFS = {
     -- The Lantern Queen
-    barb     = { boss = "jelly", n = 3, borrow = "stinging_cells" },     -- venom stacks a dash bite adds
-    fringe   = { boss = "jelly", n = 3, borrow = "static_wake" },        -- x your damage, a graze's zap
-    mesoglea = { boss = "jelly", n = 0.25, borrow = "phantom_fins" },    -- s more untouchable after a dash
-    polyp    = { boss = "jelly", n = 24, borrow = "coral_heart" },       -- health a wave, at most
-    rhopalia = { boss = "jelly", n = 0.20, borrow = "lantern_bulb" },    -- damage while flared (three bites, +20%: the owner, 2026-12-07; W60 built four bites, +30%)
+    barb     = { boss = "jelly", n = 3, borrow = "trophy_barb" },        -- venom stacks a dash bite adds
+    fringe   = { boss = "jelly", n = 3, borrow = "trophy_fringe" },      -- x your damage, a graze's zap
+    mesoglea = { boss = "jelly", n = 0.25, borrow = "trophy_mesoglea" }, -- s more untouchable after a dash
+    polyp    = { boss = "jelly", n = 24, borrow = "trophy_polyp" },      -- health a wave, at most
+    rhopalia = { boss = "jelly", n = 0.20, borrow = "trophy_rhopalia" }, -- damage while flared (three bites, +20%: the owner, 2026-12-07; W60 built four bites, +30%)
     -- The Rift Gulper
-    stomach  = { boss = "eel", n = 30, borrow = "gulping_hide" },        -- % damage at most (3% a shot)
-    gullet   = { boss = "eel", n = 5, borrow = "gastric_jaw" },          -- x the next dash bite
-    hinge    = { boss = "eel", n = 3, borrow = "thrashing_jaw" },        -- x the primed dash's bite
-    lure     = { boss = "eel", n = 0.35, borrow = "lure_gut" },          -- more from your attacks
-    plate    = { boss = "eel", n = 10, borrow = "nacre_bulwark" },       -- chitin
+    stomach  = { boss = "eel", n = 30, borrow = "trophy_stomach" },      -- % damage at most (3% a shot)
+    gullet   = { boss = "eel", n = 5, borrow = "trophy_gullet" },        -- x the next dash bite
+    hinge    = { boss = "eel", n = 3, borrow = "trophy_hinge" },         -- x the primed dash's bite
+    lure     = { boss = "eel", n = 0.35, borrow = "trophy_lure" },       -- more from your attacks
+    plate    = { boss = "eel", n = 10, borrow = "trophy_plate" },        -- chitin
     -- The Dread Squid
-    eye      = { boss = "squid", n = 0.50, borrow = "predators_eye" },   -- more on the fixed target
-    belt     = { boss = "squid", n = 10, borrow = "photophore_spit" },   -- photophores at most
-    line     = { boss = "squid", n = 0.20, borrow = "calm_eye" },        -- longer tells
-    arms     = { boss = "squid", n = 160, borrow = "leech_tendrils" },   -- px the arms reach
-    jet      = { boss = "squid", n = 10, borrow = "escape_reflex" },     -- s between jets (deepened: x1/1.5)
+    eye      = { boss = "squid", n = 0.50, borrow = "trophy_eye" },      -- more on the fixed target
+    belt     = { boss = "squid", n = 10, borrow = "trophy_belt" },       -- photophores at most
+    line     = { boss = "squid", n = 0.20, borrow = "trophy_line" },     -- longer tells
+    arms     = { boss = "squid", n = 160, borrow = "trophy_arms" },      -- px the arms reach
+    jet      = { boss = "squid", n = 10, borrow = "trophy_jet" },        -- s between jets (deepened: x1/1.5)
 }
 -- (The jet's number is a wait: a deepened one comes 1.5x as often.)
 Trophies.SHORTER = { jet = true }
 
 -- The defs as cards (pool.lua Pool.def falls back here, for the pick
 -- screen, the inspect and the icons): "trophy:<id>", and a deepened copy
--- "trophy:<id>:deep". art: the borrowed card's own art (it may borrow too).
+-- "trophy:<id>:deep". art: `borrow`, through a card's own art if it names a card.
 Trophies.CARDS = {}
 local function cardArt(card)
     local d = require("cards").DEFS[card]

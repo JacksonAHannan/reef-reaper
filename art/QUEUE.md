@@ -174,7 +174,7 @@ with the music. Bosses go further.
      at alpha 0.85 and drops after Swarm.COLUMNS.WARN.
      tests/test_assets.lua requires both. Previews: research/art6-tells/.
 
-46. [ ] **The boss trophies' art** (2026-12-07, readiness A12, W60; unblocked: W60 merged; trophies.lua, the
+46. [x] **The boss trophies' art** (2026-12-07, readiness A12, W60; unblocked: W60 merged; trophies.lua, the
    owner's picks on research/boss-trophies.md: after every boss three of its
    trophies are offered and one is taken; they replace the grafts, job 13).
    Fifteen trophies, five a boss. Each def in `Trophies.DEFS` borrows a
@@ -209,6 +209,11 @@ with the music. Bosses go further.
    The grafts' plates and icons (job 13) stay in the sheets and the `.pxo`
    masters, unused by the game since W60; a trophy may reuse a plate's
    drawing of the same boss part where it fits.
+   Done (2026-12-07, ART7): pictures on `card_hd_34` (the Queen's five on
+   Shallows water, the Gulper's five on Twilight) and `card_hd_35` (the
+   Squid's five on Abyss water; master frames 5-9 are water only, unused),
+   icons `icons_items` frames 322-336; every `borrow =` is now
+   `"trophy_<id>"`. Previews: research/art7-trophies/.
 
 40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
    ART5; the owner: its tentacles "aren't attached to its bell"). The
