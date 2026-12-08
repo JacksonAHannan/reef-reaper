@@ -90,6 +90,7 @@ SH.CX, SH.CY = 239 + SH.OX, 262                           -- the creature's plac
 SH.OFFER_Y, SH.OFFER_W, SH.OFFER_H, SH.TAG_H = 72, 124, 156, 24
 SH.GRID_X, SH.GRID_GAP, SH.ROW_PITCH = SH.PANEL_X + 18, 14, 194   -- the offers' grid: three to a row
 SH.STATS_X, SH.STATS_Y = 130 + SH.OX, 480                 -- the stats: under the HEART slot, 7 rows at most
+SH.STATS_CELLS = 14                                       -- (two columns of 7: the rest are counted in the last)
 SH.FAM_Y, SH.FAM_H = 650, 30                              -- the family badges: one row along the bottom
 SH.PANE_X = SH.GRID_X + 3 * SH.OFFER_W + 2 * SH.GRID_GAP + 26
 SH.PANE_Y, SH.PANE_W, SH.PANE_H = 72, SH.VR - SH.PANE_X, 250
@@ -375,6 +376,7 @@ function SH.shownStats(state)
     end
     local all = SH.stats(state)
     local shown, rest = Inspect.statRows(all, c.rows)
+    shown, rest = Inspect.capStats(shown, rest, SH.STATS_CELLS)
     return all, shown, rest
 end
 
@@ -1036,6 +1038,21 @@ function SH.stats(state, view)
         if chance > 0 then add("poison", pct(math.floor(100 * chance + 0.5))) end
     end
     if (buffs.acidic or 0) > 0 then add("corrode", pct(math.floor(100 * SB.ACID_CHANCE * buffs.acidic + 0.5))) end   -- (a hit's chance)
+    -- (W81's picks: a hit's chance, a kill's, and Pearling's seconds a shell)
+    local function chanceRow(id, kind, each, most)
+        local n = math.min(buffs[kind] or 0, most or math.huge)
+        if n > 0 then add(id, pct(math.floor(100 * each * n + 0.5))) end
+    end
+    chanceRow("paralyse", "crackling", SB.CRACKLE_CHANCE, SB.CRACKLE_CAP)
+    chanceRow("spores", "sporeladen", SB.SPORE_CHANCE)
+    chanceRow("ink", "inky", SB.INK_CHANCE)
+    chanceRow("bleed", "bloodletting", SB.BLEED_CHANCE)
+    local pearls = math.min(buffs.pearling or 0, SB.PEARL_CAP)
+    if pearls > 0 then
+        local id = (state.creatureId == "harpoon_eel" and "gorge_every")
+            or (state.creatureId == "anglerfish" and "wide_every") or "shell_every"
+        add(id, secs(SB.PEARL_EVERY / pearls))
+    end
     return L
 end
 
@@ -2087,6 +2104,16 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     if statsEl then
         local _, shown, rest = SH.shownStats(state)
         L, more = shown, #rest
+    else
+        -- (The stat pick and YOUR BODY show every line, as far as they fit
+        -- above the family badges; what the card in focus changes stays.)
+        local keep = {}
+        for _, row in ipairs(L) do
+            if after[row[1]] and after[row[1]] ~= row[2] then keep[row[3]] = true end
+        end
+        local rest
+        L, rest = Inspect.capStats(L, {}, SH.STATS_CELLS, keep)
+        more = #rest
     end
     love.graphics.setFont(fonts.small)
     local fh = Say.height(fonts.small) + 2
@@ -2132,14 +2159,14 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
             end)
         end
     end
+    local focused = statsEl ~= nil and u.focus == "stats"
+    if more > 0 then
+        local k = #L + 1
+        local col = (k > half) and 1 or 0
+        love.graphics.setColor(tint(MINT, (focused and 1 or 0.65) * fade))
+        Say.print(Lang.t("shop.more_stats", { n = more }), bx0 + col * (colW + 16), sy0 + (k - 1 - col * half) * fh)
+    end
     if statsEl then
-        local focused = u.focus == "stats"
-        if more > 0 then
-            local k = #L + 1
-            local col = (k > half) and 1 or 0
-            love.graphics.setColor(tint(MINT, (focused and 1 or 0.65) * fade))
-            Say.print(Lang.t("shop.more_stats", { n = more }), bx0 + col * (colW + 16), sy0 + (k - 1 - col * half) * fh)
-        end
         if focused then
             love.graphics.setColor(MINT[1], MINT[2], MINT[3], fade)
             love.graphics.setLineWidth(2)

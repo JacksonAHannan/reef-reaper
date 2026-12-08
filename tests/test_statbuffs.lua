@@ -42,6 +42,41 @@ local function fish(g, cx, cy, hp)
     return a
 end
 
+-- W81's picks: each family's, and a card of that family.
+local NEW = {
+    { kind = "crackling", family = "LIGHT", card = "shock_reflex" },
+    { kind = "sporeladen", family = "SPORE", card = "spore_puff" },
+    { kind = "inky", family = "INK", card = "ink_gland" },
+    { kind = "bloodletting", family = "BLOOD", card = "serrated_teeth" },
+    { kind = "pearling", family = "SHELL", card = "pearl_heart" },
+}
+
+-- Fish hit n times, each a new one, and how many came away with mark.
+local function share(g, n, mark, chance)
+    local hit = 0
+    for _ = 1, n do
+        g.aliens = {}
+        local a = fish(g, 300, 200)
+        StatBuffs.onHit(g, a, Game.poison, chance)
+        if a[mark] then hit = hit + 1 end
+    end
+    return hit / n
+end
+
+local function spores(g)
+    local n = 0
+    for _, b in ipairs(g.bullets) do if b.spore then n = n + 1 end end
+    return n
+end
+
+-- Seconds of Pearling's clock until ready() holds (nil: not within 100 s).
+local function pearlAfter(g, ready)
+    for tick = 1, 400 do
+        StatBuffs.tick(g, 0.25)
+        if ready() then return tick * 0.25 end
+    end
+end
+
 return {
     ["every level is a pick of stat buffs; a boss pick is cards"] = function(t)
         local g = levelPick()
@@ -705,5 +740,288 @@ return {
         t.eq(b.statBuffs.lunge, 2, "the stacks load")
         Game.applyUpgrades(b)
         t.near(b.stats.dashCooldown, base / 1.2, 1e-9, "and count: dashes regrow 20% sooner")
+    end,
+
+    -- W81, the owner's picks (2026-12-08): five more families' picks.
+    ["W81's picks: each offered only with its family's card grown; Crackling never to the Medusa"] = function(t)
+        local rng = RNG.new(9)
+        for _, c in ipairs(Creatures.ORDER) do
+            local def = Creatures.DEFS[c]
+            for _, N in ipairs(NEW) do
+                local g = run(c)
+                t.eq(require("cards").DEFS[N.card].family, N.family, N.card)
+                t.ok(not offered(g, N.kind), c .. ": no " .. N.family .. " card, no " .. N.kind)
+                for _ = 1, 200 do t.ok(StatBuffs.roll(rng, g, def.provides, def.aura, 1) ~= N.kind, c .. ": never rolled " .. N.kind) end
+                Pool.take(g, "caustic_spit")
+                t.ok(not offered(g, N.kind), c .. ": another family's card, no " .. N.kind)
+                Pool.take(g, N.card)
+                local want = not (c == "glass_medusa" and N.kind == "crackling")
+                t.eq(offered(g, N.kind), want, c .. ": " .. N.kind .. " with " .. N.card)
+                if not want then
+                    t.ok(not StatBuffs.allowed(g, N.kind, def.provides, def.aura, 1, true), "nor to fill a short pick")
+                    t.ok(offered(g, "numb"), "she has Numbing Sting")
+                end
+            end
+        end
+        -- The caps: Crackling 5, Pearling 3; the others none.
+        local g = run("spitfin")
+        for _, N in ipairs(NEW) do Pool.take(g, N.card) end
+        for _, N in ipairs(NEW) do g.statBuffs[N.kind] = 20 end
+        for _, N in ipairs(NEW) do
+            t.eq(offered(g, N.kind), not (N.kind == "crackling" or N.kind == "pearling"), N.kind .. " at 20")
+        end
+        g.statBuffs = { crackling = 4, pearling = 2 }
+        t.ok(offered(g, "crackling") and offered(g, "pearling"), "one more of each")
+        g.statBuffs = { crackling = 5, pearling = 3 }
+        t.ok(not offered(g, "crackling") and not offered(g, "pearling"), "and no more")
+    end,
+
+    ["Crackling: 5% a stack of hits paralyse 0.5 s, 5 at most, fish only"] = function(t)
+        local g = H.started(1, "spitfin")
+        g.statBuffs = { crackling = 1 }
+        local one = share(g, 4000, "para")
+        t.ok(one > 0.035 and one < 0.065, "about 5%: " .. one)
+        g.statBuffs = { crackling = 5 }
+        local five = share(g, 4000, "para")
+        t.ok(five > 0.22 and five < 0.28, "about 25%: " .. five)
+        g.statBuffs = { crackling = 20 }
+        local more = share(g, 4000, "para")
+        t.ok(more > 0.22 and more < 0.28, "no more than 5 stacks' worth: " .. more)
+        local half = share(g, 4000, "para", StatBuffs.GLOW_CHANCE)
+        t.ok(half > 0.10 and half < 0.15, "half by the glow: " .. half)
+        g.rng = { random = function() return 0 end }
+        local a, part = fish(g, 300, 200), fish(g, 400, 200)
+        part.boss = true
+        StatBuffs.onHit(g, a, Game.poison)
+        StatBuffs.onHit(g, part, Game.poison)
+        t.near(a.para, 0.5, 1e-9, "half a second")
+        t.eq(part.para, nil, "never a boss's part")
+    end,
+
+    ["Inky: 20% a stack of hits ink 1.5 s, fish only"] = function(t)
+        local g = H.started(1, "spitfin")
+        g.statBuffs = { inky = 1 }
+        local one = share(g, 3000, "inkT")
+        t.ok(one > 0.17 and one < 0.23, "about 20%: " .. one)
+        local half = share(g, 3000, "inkT", StatBuffs.GLOW_CHANCE)
+        t.ok(half > 0.08 and half < 0.12, "half by the glow: " .. half)
+        g.statBuffs = { inky = 5 }
+        local a, part = fish(g, 300, 200), fish(g, 400, 200)
+        part.boss = true
+        Traits.onHit(g, a)
+        Traits.onHit(g, part)
+        t.near(a.inkT, 1.5, 1e-9, "five stacks: sure, 1.5 s")
+        t.eq(part.inkT, nil, "never a boss's part")
+    end,
+
+    ["Bloodletting: 20% a stack of hits add a bleed stack, and never weaken a card's bleed"] = function(t)
+        local g = H.started(1, "spitfin")
+        g.statBuffs = { bloodletting = 1 }
+        local one = share(g, 3000, "bleed")
+        t.ok(one > 0.17 and one < 0.23, "about 20%: " .. one)
+        g.statBuffs = { bloodletting = 5 }
+        local a = fish(g, 300, 200)
+        Traits.onHit(g, a)
+        local each = require("cardfx2").BLEED_DPS * g.stats.damage
+        t.eq(a.bleedStacks, 1, "a stack")
+        t.near(a.bleedDps, each, 1e-9, "the family's bleed")
+        t.eq(a.bleedSrc, "bloodletting")
+        for _ = 1, 4 do Traits.onHit(g, a) end
+        t.eq(a.bleedStacks, require("arsenal").T.rending_teeth.stacks, "to the bleed's cap")
+        -- A stronger, longer bleed there keeps its strength, time and credit.
+        local b = fish(g, 400, 200)
+        b.bleed, b.bleedStacks, b.bleedDps, b.bleedSrc = 9, 1, 3 * each, "rending_teeth"
+        Traits.onHit(g, b)
+        t.eq(b.bleedStacks, 2, "a stack more")
+        t.near(b.bleedDps, 6 * each, 1e-9, "at its own strength")
+        t.eq(b.bleed, 9, "its time")
+        t.eq(b.bleedSrc, "rending_teeth", "its credit")
+        -- It sticks to a boss's part.
+        local part = fish(g, 500, 200)
+        part.boss = true
+        Traits.onHit(g, part)
+        t.eq(part.bleedStacks, 1, "a part bleeds")
+    end,
+
+    ["W81's hit chances roll on hits alone: no poison, bleed or burn tick"] = function(t)
+        local g = H.started(1, "spitfin")
+        H.calm(g)
+        g.aliens, g.bullets, g.slots = {}, {}, {}
+        g.fireCooldown, g.player.invulnerable = math.huge, 99
+        g.statBuffs = { crackling = 5, inky = 5, bloodletting = 5 }
+        g.rng = { random = function() return 0 end }
+        local a = fish(g, g.player.x + g.player.w / 2, g.player.y - 300, 1000)
+        a.venom, a.venomStacks, a.venomDps = 99, 2, 1
+        for _ = 1, 120 do g:update(DT, {}) end
+        t.ok(a.hp < 1000, "poison ticked")
+        t.ok(not a.inkT and not a.bleed and (a.para or 0) <= 0, "and rolled nothing")
+        Traits.onHit(g, a)
+        t.ok(a.inkT and a.bleed and a.para, "a hit rolls all three")
+    end,
+
+    ["Spore-Laden: 10% a stack of kills release a spore; a spore's kill releases none"] = function(t)
+        local g = H.started(1, "spitfin")
+        g.statBuffs = { sporeladen = 1 }
+        local n = 0
+        for _ = 1, 3000 do
+            g.bullets = {}
+            StatBuffs.onKill(g, { cx = 300, cy = 200 })
+            n = n + spores(g)
+        end
+        t.ok(n > 240 and n < 360, "about 10%: " .. n .. " of 3000")
+        g.statBuffs = { sporeladen = 10 }                      -- (sure)
+        g.aliens, g.bullets = {}, {}
+        fish(g, 300, 200, 1)
+        Game.killAlienForTest(g, 1)
+        t.eq(spores(g), 1, "a kill releases one")
+        t.eq(g.bullets[#g.bullets].src, "spore_laden", "credited to it")
+        g.bullets = {}
+        fish(g, 300, 200, 1)
+        g.hitGlob = { spore = true }
+        Game.killAlienForTest(g, #g.aliens)
+        g.hitGlob = nil
+        t.eq(spores(g), 0, "a spore's kill: none")
+        -- In play: a spore of its own kills a fish and no other follows.
+        H.calm(g)
+        g.aliens, g.bullets, g.slots = {}, {}, {}
+        g.fireCooldown, g.player.invulnerable = math.huge, 99
+        local a = fish(g, 300, 200, 0.1)
+        fish(g, 900, 600, 1000)                                -- (the wave goes on)
+        require("cardfx").spores(g, a.cx, a.cy, 1, "spore_laden")
+        local glob = g.bullets[#g.bullets]
+        glob.x, glob.y, glob.vx, glob.vy = a.cx - glob.w / 2, a.cy - glob.h / 2, 0, 0
+        g:update(DT, {})
+        t.ok(a.dead or a.hp <= 0, "the spore killed it")
+        t.eq(spores(g), 0, "and released none")
+        -- It counts as brood for the offers.
+        local CardFx = require("cardfx")
+        local plain = H.started(1)
+        t.ok(not CardFx.canCause(plain, "brood", {}) and not CardFx.canCause(plain, "paralyse", {}), "neither")
+        plain.statBuffs = { sporeladen = 1, crackling = 1 }
+        t.ok(CardFx.canCause(plain, "brood", {}) and CardFx.canCause(plain, "paralyse", {}), "both")
+    end,
+
+    ["Pearling: a shell every 45 s, each stack as often again, 3 at most"] = function(t)
+        for _, case in ipairs({ { 1, 45 }, { 2, 22.5 }, { 3, 15 }, { 9, 15 } }) do
+            local g = H.started(1, "spitfin")
+            g.statBuffs = { pearling = case[1] }
+            t.near(pearlAfter(g, function() return g.shellCharges > 0 end), case[2], 0.26, case[1] .. " stacks")
+        end
+        local g = H.started(1, "spitfin")
+        g.statBuffs = { pearling = 3 }
+        for _ = 1, 400 do StatBuffs.tick(g, 0.25) end          -- (100 s: six loads, room for three)
+        t.eq(g.shellCharges, g.stats.shellMax or Game.SHELL_MAX, "no more than the shells hold")
+        -- In play it ticks with the cards' clocks, and a new run starts it afresh.
+        local p = H.started(1, "spitfin")
+        H.calm(p)
+        p.aliens, p.slots, p.fireCooldown, p.player.invulnerable = {}, {}, math.huge, 99
+        fish(p, 900, 100, 1000)
+        p.statBuffs, p.pearlingT = { pearling = 1 }, 44.9
+        H.run(p, 0.5, {})
+        t.eq(p.shellCharges, 1, "loaded in play")
+        p.mode = "gameover"
+        p:keypressed("return")
+        t.eq(p.pearlingT, nil, "a new run's clock")
+    end,
+
+    ["Pearling on the Tiger primes a gorge, on the Anglerfish a wide pulse"] = function(t)
+        for _, case in ipairs({ { "harpoon_eel", "gorgeReady", "Prime a gorge" }, { "anglerfish", "widePulse", "Widen your next pulse" } }) do
+            local c, field = case[1], case[2]
+            local g = H.started(1, c)
+            g.statBuffs = { pearling = 1 }
+            t.ok(not g[field], c .. ": not primed")
+            t.near(pearlAfter(g, function() return g[field] end), 45, 0.26, c .. ": primed at 45 s")
+            t.eq(g.shellCharges, 0, c .. ": no stored shell")
+            t.eq(require("cardfx2").shellsLoaded(g), 1, c .. ": one loaded, as W74 counts it")
+            local S = StatBuffs.def("pearling", g)
+            t.ok(StatBuffs.text(S):find(case[3], 1, true), c .. ": " .. StatBuffs.text(S))
+            t.eq(S.family, "SHELL")
+            t.eq(S.cap, 3)
+            Pool.take(g, "pearl_heart")
+            t.ok(offered(g, "pearling"), c .. ": offered")
+        end
+    end,
+
+    ["W81's picks show their stats row on the pick card and the panel"] = function(t)
+        local Source = love.filesystem.load("source.lua")()
+        assert(loadstring(Source.read("main.lua"), "=main.lua"))()
+        local app = require("app")
+        local want = { crackling = { "PARALYSE", "5%" }, sporeladen = { "SPORES", "10%" }, inky = { "INK", "20%" },
+            bloodletting = { "BLEED", "20%" }, pearling = { "SHELL EVERY", "45.0S" } }
+        local was = app.SH.ui.preview
+        for _, N in ipairs(NEW) do
+            local g = H.started(1, "spitfin")
+            app.SH.ui.preview = nil
+            local ch = app.ui.statPreview(g, N.kind).changes
+            t.eq(#ch, 1, N.kind .. ": one row changes")
+            t.eq(ch[1][1], want[N.kind][1])
+            t.eq(ch[1][2], "-")
+            t.eq(ch[1][3], want[N.kind][2])
+        end
+        for c, label in pairs({ harpoon_eel = "GORGE EVERY", anglerfish = "WIDE EVERY" }) do
+            local g = H.started(1, c)
+            app.SH.ui.preview = nil
+            t.eq(app.ui.statPreview(g, "pearling").changes[1][1], label)
+        end
+        app.SH.ui.preview = was
+    end,
+
+    -- (Two columns of seven, above the family badges: more lines are counted
+    -- in the last cell, and the focused card's stay.)
+    ["the creature window's stat lines never pass their fourteen cells"] = function(t)
+        local Inspect = require("inspect")
+        local rows = {}
+        for k, id in ipairs({ "damage", "spit", "pierce", "shells", "shell_size", "swallow", "swim", "dash", "health",
+            "chitin", "meat", "reach", "poison", "corrode", "paralyse", "spores", "ink", "bleed", "shell_every" }) do
+            rows[k] = { id:upper(), "1", id }
+        end
+        local shown, rest = Inspect.capStats(rows, {}, 14, { meat = true })
+        t.eq(#shown, 13, "thirteen and the count")
+        t.eq(#rest, #rows - 13)
+        local has = {}
+        for _, r in ipairs(shown) do has[r[3]] = true end
+        t.ok(has.meat, "the focused card's line stays")
+        for _, id in ipairs({ "damage", "spit", "shells", "swallow", "dash", "chitin" }) do t.ok(has[id], "core: " .. id) end
+        local few = { rows[1], rows[2] }
+        local s2, r2 = Inspect.capStats(few, { rows[3] }, 14)
+        t.eq(s2, few, "few lines: as they were")
+        t.eq(#r2, 1)
+    end,
+
+    ["a saved run with W81's stacks loads, and they count"] = function(t)
+        local RunSave = require("runsave")
+        local g = H.started(3, "spitfin")
+        g.statBuffs = { crackling = 5, sporeladen = 10, inky = 5, bloodletting = 5, pearling = 3 }
+        g.pearlingT = 30
+        Game.applyUpgrades(g)
+        local text = assert(RunSave.snapshot(g, "wave", "w81"))
+        local b, kind = RunSave.load(text, Game)
+        t.ok(b, "loaded")
+        Game.resumeCheckpoint(b, kind)
+        for k, n in pairs(g.statBuffs) do t.eq(b.statBuffs[k], n, k) end
+        t.eq(b.pearlingT, 30, "Pearling's clock kept")
+        t.near(pearlAfter(b, function() return b.shellCharges > 0 end), 5, 0.26, "and running")
+        local a = fish(b, 300, 200)
+        Traits.onHit(b, a)
+        t.ok(a.inkT and a.bleed, "the hits' chances count")
+        b.aliens, b.bullets = {}, {}
+        fish(b, 300, 200, 1)
+        Game.killAlienForTest(b, 1)
+        t.eq(spores(b), 1, "and the kills'")
+    end,
+
+    -- (W81: Acid Jet and Shock Coil took the Medusa's own Venomous with her
+    -- spit, though her sting still poisons.)
+    ["the Medusa keeps Venomous with Acid Jet or Shock Coil"] = function(t)
+        for _, id in ipairs({ "acid_jet", "shock_coil" }) do
+            local g = run("glass_medusa")
+            Pool.take(g, id)
+            Game.applyUpgrades(g)
+            local def = Creatures.DEFS.glass_medusa
+            t.eq(Traits.provides(g, def.provides, def.dashBurst).glob, nil, id .. " is the spit now")
+            t.ok(offered(g, "venomous"), id .. ": Venomous still offered")
+            t.eq(StatBuffs.def("venomous", g), StatBuffs.STINGER, "and it is her own")
+            t.ok(g.sting, id .. ": her sting still poisons")
+        end
     end,
 }

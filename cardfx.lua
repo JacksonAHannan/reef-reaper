@@ -530,6 +530,7 @@ end
 function CardFx.tick(state, dt)
     require("cardfx2").tick(state, dt)                         -- the expansion's
     require("trophyfx").tick(state, dt)                        -- the boss trophies (their clocks)
+    require("statbuffs").tick(state, dt)                       -- Pearling
     CardFx.finsTick(state, dt)
     CardFx.gillsTick(state, dt)
     CardFx.eyesTick(state, dt)
@@ -699,6 +700,7 @@ end
 function CardFx.onKill(state, a, bite)
     require("fuse").onKill(state, a, bite)                      -- the fusions
     require("trophyfx").onKill(state, a)                        -- the boss trophies (the Photophore Belt)
+    require("statbuffs").onKill(state, a)                       -- Spore-Laden
     -- Mindrot III: a turned fish that dies bursts into 2 spores.
     if tier(state, "mindrot") >= 3 and a.frenzy then CardFx.spores(state, a.cx, a.cy, 2, "mindrot") end
     -- Seeded (Spore 4): a turned fish that dies bursts into 3 spores.
@@ -1232,13 +1234,14 @@ end
 local CAUSE_WORDS = { poison = { "poison" }, paralyse = { "paralys" }, corrode = { "corrod", "acid" },
     brood = { "spore", "hatchling", "little fish", "lice" } }
 local PROVIDES_KEY = { poison = "venom", paralyse = "freeze" }
-local CAUSE_BUFF = { poison = "venomous", corrode = "acidic" }       -- (stat buffs that mark: statbuffs.lua onHit)
+local CAUSE_BUFF = { poison = "venomous", corrode = "acidic",        -- (stat buffs that cause it: statbuffs.lua)
+    paralyse = "crackling", brood = "sporeladen" }
 function CardFx.canCause(state, what, provides)
     if not what then return true end
     local key = PROVIDES_KEY[what]
     if key and provides and provides[key] then return true end
     local buff = CAUSE_BUFF[what]
-    if buff and ((state.statBuffs or {})[buff] or 0) > 0 then return true end   -- (Venomous, Acidic)
+    if buff and ((state.statBuffs or {})[buff] or 0) > 0 then return true end   -- (Venomous, Acidic, Crackling, Spore-Laden)
     if what == "poison" and require("statbuffs").poisonChance(state) > 0 then return true end   -- (the common Venom cards' chance)
     for id, n in pairs(state.items or {}) do
         local d = Cards.live(id) and Cards.DEFS[id]

@@ -31,6 +31,21 @@
 --             (Acid's mark, marks.lua), as Venomous poisons. (The owner's
 --             pick, 2026-12-02; it was its own flat 15% a stack for 3 s,
 --             called corrode but not the mark, so Acid's rules missed it.)
+-- Five more families' picks (the owner, 2026-12-08, W81), each by its
+-- family's own mark and rule code (StatBuffs.onHit, onKill, tick):
+--   Crackling     LIGHT. 5% of hits paralyse 0.5 s, 5 stacks at most; not the
+--                 Medusa's, who has Numbing Sting. Fish only (marks.lua).
+--   Spore-Laden   SPORE. 10% of kills release a spore; a spore's kill (any
+--                 spore's hit that kills) releases none.
+--   Inky          INK. 20% of hits ink 1.5 s. Fish only (marks.lua).
+--   Bloodletting  BLOOD. 20% of hits add a bleed stack (cardfx2.lua X.bleed;
+--                 a boss part's too), never weakening a card's bleed.
+--   Pearling      SHELL. A shell loads every 45 s (cardfx2.lua X.loadShell:
+--                 the Tiger's gorge, the Anglerfish's wide pulse), each stack
+--                 as often again, 3 at most; lost when none has room, as
+--                 Pearl Cannon's is.
+-- The hit chances roll where Venomous and Acidic do, and nowhere else (no
+-- poison or bleed tick, no pool, no splash), at half by the glow.
 -- (The nine pure-number cards folded into these; the buffs keep their art.)
 -- Retired (the owner, 2026-12-02): Extra Dash ("Instead of having dashes as
 -- a stat upgrade, lets have each fin part give +1 dash": traits.lua, a dash
@@ -55,8 +70,14 @@ local StatBuffs = {}
 
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
 StatBuffs.ACID_CHANCE = 0.2             -- Acidic: a stack's chance to corrode a stack
+StatBuffs.CRACKLE_CHANCE, StatBuffs.CRACKLE_TIME, StatBuffs.CRACKLE_CAP = 0.05, 0.5, 5   -- Crackling, a stack
+StatBuffs.SPORE_CHANCE = 0.1            -- Spore-Laden: a stack's chance a kill releases a spore
+StatBuffs.INK_CHANCE, StatBuffs.INK_TIME = 0.2, 1.5   -- Inky, a stack
+StatBuffs.BLEED_CHANCE = 0.2            -- Bloodletting: a stack's chance a hit adds a bleed stack
+StatBuffs.PEARL_EVERY, StatBuffs.PEARL_CAP = 45, 3    -- Pearling: s a shell, at one stack
 StatBuffs.ORDER = { "sharper", "quicker", "swifter", "wider", "gullet", "pierce", "burst", "lunge", "linger", "numb", "nacre", "gulp",
-    "tail", "shell", "hungrier", "keener", "glow", "venomous", "quickvenom", "acidic" }
+    "tail", "shell", "hungrier", "keener", "glow", "venomous", "quickvenom", "acidic",
+    "crackling", "sporeladen", "inky", "bloodletting", "pearling" }
 -- (swifter: Swifter Spit is retired from the picks, its stacks still
 -- counting; the Moray's Swifter Jaw is offered: the owner's pick, 2026-12-02)
 StatBuffs.JAW_WIDER = 0.10              -- Wider Jaw: the bite's radius, a stack
@@ -66,7 +87,7 @@ StatBuffs.SPREAD = { chance = 0.20, r = 130 }   -- Spreading Venom: a stack's ch
 -- key: its words in lang/en.lua, "statbuff.<key>.*" (StatBuffs.name, short
 -- and text); the art (an item whose icon it borrows), who may have it
 -- (needs: a Traits.provides key; aura: the Anglerfish; family: only with a
--- card of that family grown).
+-- card of that family grown; notFor: a creature never offered it).
 StatBuffs.DEFS = {
     sharper  = { key = "sharper", art = "heavy_rounds" },
     quicker  = { key = "quicker", art = "rapid_fire", needs = "glob" },
@@ -126,6 +147,22 @@ StatBuffs.DEFS = {
                  art = "venom_glands", family = "VENOM" },
     acidic   = { key = "acidic",
                  art = "caustic_burst", family = "ACID" },
+    crackling = { key = "crackling", art = "shock_reflex", family = "LIGHT",
+                 cap = StatBuffs.CRACKLE_CAP, notFor = "glass_medusa" },
+    sporeladen = { key = "sporeladen", art = "spore_puff", family = "SPORE" },
+    inky     = { key = "inky", art = "ink_gland", family = "INK" },
+    bloodletting = { key = "bloodletting", art = "serrated_teeth", family = "BLOOD" },
+    pearling = { key = "pearling", art = "pearl_heart", family = "SHELL",
+                 cap = StatBuffs.PEARL_CAP },
+}
+
+-- Pearling for the creatures that prime their shell (cardfx2.lua
+-- X.primesShell): its words are the gorge's and the wide pulse's.
+StatBuffs.PRIMES = {
+    harpoon_eel = { key = "pearling_gorge", art = "pearl_heart", family = "SHELL",
+                    cap = StatBuffs.PEARL_CAP },
+    anglerfish = { key = "pearling_pulse", art = "pearl_heart", family = "SHELL",
+                    cap = StatBuffs.PEARL_CAP },
 }
 
 -- Sharper for the Medusa (its damage is its sting and poison: a stack's
@@ -139,8 +176,10 @@ StatBuffs.GLOW_CHANCE = 0.5             -- Venomous by the glow: its chance x th
 
 -- The Glass Medusa's Venomous (its stings poison every fish already).
 StatBuffs.VENOM_DMG = 0.2               -- a stack: +20% poison damage (a step of 10%, the owner's rule)
+-- (No attack is asked of it: her sting poisons whatever her shot, so Acid
+-- Jet and Shock Coil keep it, W81.)
 StatBuffs.STINGER = { key = "venomous_sting",
-    art = "venom_glands", needs = "glob" }
+    art = "venom_glands" }
 
 -- Whether the run's creature poisons with its own hits (creatures.lua
 -- provides.venom: the Glass Medusa).
@@ -175,20 +214,22 @@ local function jawWeapon(state)
     return (c and c.jawWeapon) and true or false
 end
 
--- kind's definition for this run: the Medusa's Venomous is its own, and the
--- Moray's spit buffs are its Jaw's.
 -- A buff's words (S: StatBuffs.def's): its name, its line in capitals, and
 -- what it does.
 function StatBuffs.name(S) return Lang.t("statbuff." .. S.key .. ".name") end
 function StatBuffs.short(S) return Lang.t("statbuff." .. S.key .. ".short") end
 function StatBuffs.text(S) return Lang.t("statbuff." .. S.key .. ".text") end
 
+-- kind's definition for this run: the Medusa's Venomous is its own, the
+-- Moray's spit buffs are its Jaw's, and Pearling is a gorge's or a pulse's
+-- where the shell is primed.
 function StatBuffs.def(kind, state)
     if kind == "venomous" and stinger(state) then return StatBuffs.STINGER end
     if StatBuffs.JAW[kind] and jawWeapon(state) then return StatBuffs.JAW[kind] end
     if kind == "sharper" and stinger(state) then return StatBuffs.STING_SHARPER end
     if kind == "sharper" and glower(state) then return StatBuffs.GLOW_SHARPER end
     if StatBuffs.GLOW[kind] and glower(state) then return StatBuffs.GLOW[kind] end
+    if kind == "pearling" and state and StatBuffs.PRIMES[state.creatureId] then return StatBuffs.PRIMES[state.creatureId] end
     return StatBuffs.DEFS[kind]
 end
 
@@ -213,6 +254,7 @@ function StatBuffs.allowed(state, kind, provides, aura, sector, anyFamily)
     if require("game").deadPick(state, kind) then return false end      -- (Longer Bite at the Tiger's reach cap)
     if d.needs and not (provides and provides[d.needs]) then return false end
     if d.only and not (state and state.creatureId == d.only) then return false end
+    if d.notFor and state and state.creatureId == d.notFor then return false end
     if d.cap and count(state, kind) >= d.cap then return false end
     if d.aura and not aura then return false end
     if d.jaw and not jawWeapon(state) then return false end            -- (the Moray's own)
@@ -302,8 +344,23 @@ function StatBuffs.poisonChance(state, stats, buffs)
     return StatBuffs.VENOM_CHANCE * v + ((stats or state.stats or {}).poisonChance or 0)
 end
 
+-- Bloodletting's stack on a: the family's bleed (cardfx2.lua X.bleed), but a
+-- stronger or longer bleed already there keeps its strength, its time and its
+-- credit (Rending Teeth II is 0.6 a stack, a plain bleed 0.4).
+local function letBlood(state, a)
+    local n, dps, src, left = a.bleedStacks, a.bleedDps, a.bleedSrc, a.bleed
+    require("cardfx2").bleed(state, a, "bloodletting")
+    if not (left and n and n > 0 and dps) then return end
+    local each = dps / n
+    if each >= a.bleedDps / a.bleedStacks - 1e-9 then
+        a.bleedDps, a.bleedSrc = each * a.bleedStacks, src
+    end
+    a.bleed = math.max(a.bleed, left)
+end
+
 -- A hit of yours on fish a (traits.lua onHit), or on a boss part (game.lua
--- markPart): Venomous and the Venom cards' chance to poison, Acidic.
+-- markPart): Venomous and the Venom cards' chance to poison, Acidic,
+-- Crackling, Inky, Bloodletting. (Paralysis and ink never roll on a part.)
 -- (chance: its chance times this; the glow's is half)
 function StatBuffs.onHit(state, a, poison, chance)
     local p = StatBuffs.poisonChance(state)
@@ -311,6 +368,41 @@ function StatBuffs.onHit(state, a, poison, chance)
     local c = count(state, "acidic")
     if c > 0 and not a.dead and state.rng:random() < StatBuffs.ACID_CHANCE * c * (chance or 1) then
         require("marks").corrode(state, a, 1)
+    end
+    local function rolls(kind, each, most)
+        local n = math.min(count(state, kind), most or math.huge)
+        return n > 0 and not a.dead and state.rng:random() < each * n * (chance or 1)
+    end
+    if not a.boss and rolls("crackling", StatBuffs.CRACKLE_CHANCE, StatBuffs.CRACKLE_CAP) then
+        require("marks").paralyse(state, a, StatBuffs.CRACKLE_TIME)
+    end
+    if not a.boss and rolls("inky", StatBuffs.INK_CHANCE) then
+        require("marks").ink(state, a, StatBuffs.INK_TIME)
+    end
+    if rolls("bloodletting", StatBuffs.BLEED_CHANCE) then letBlood(state, a) end
+end
+
+-- A kill of yours on fish a, or a boss's kill's worth at a part (cardfx.lua
+-- onKill): Spore-Laden. A spore's own kill releases none (game.lua sets
+-- state.hitGlob to the glob while it hits).
+function StatBuffs.onKill(state, a)
+    local n = count(state, "sporeladen")
+    if n <= 0 or (state.hitGlob and state.hitGlob.spore) then return end
+    if state.rng:random() < StatBuffs.SPORE_CHANCE * n then
+        require("cardfx").spores(state, a.cx, a.cy, 1, "spore_laden")
+    end
+end
+
+-- Each tick (cardfx.lua tick: in play and the clear, as Pearl Cannon's):
+-- Pearling's clock, state.pearlingT, which carries over from wave to wave.
+function StatBuffs.tick(state, dt)
+    local n = math.min(count(state, "pearling"), StatBuffs.PEARL_CAP)
+    local p = state.player
+    if n <= 0 or not p then return end
+    state.pearlingT = (state.pearlingT or 0) + dt * n
+    if state.pearlingT >= StatBuffs.PEARL_EVERY - 1e-6 then
+        state.pearlingT = math.max(0, state.pearlingT - StatBuffs.PEARL_EVERY)
+        require("cardfx2").loadShell(state, p.x + p.w / 2, p.y + p.h / 2)
     end
 end
 

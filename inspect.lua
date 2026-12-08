@@ -602,6 +602,30 @@ function Inspect.statRows(rows, bare)
     return shown, rest
 end
 
+-- rows cut to what the creature window holds: cells in all, one of them
+-- saying how many are left out (rest, to which the cut are added). The lines
+-- that matter least go first, from the end: those that are not CORE_STATS,
+-- then those that are; keep (by id) stay.
+function Inspect.capStats(rows, rest, cells, keep)
+    if #rows + ((#rest > 0) and 1 or 0) <= cells then return rows, rest end
+    local over, cut = #rows - (cells - 1), {}
+    for _, core in ipairs({ false, true }) do
+        for k = #rows, 1, -1 do
+            local id = rows[k][3]
+            if over > 0 and not cut[k] and not (keep and keep[id]) and (Inspect.CORE_STATS[id] or false) == core then
+                cut[k], over = true, over - 1
+            end
+        end
+    end
+    local shown, left = {}, {}
+    for k, r in ipairs(rows) do
+        local list = cut[k] and left or shown
+        list[#list + 1] = r
+    end
+    for _, r in ipairs(rest) do left[#left + 1] = r end
+    return shown, left
+end
+
 -- Every stat row of creature name, for the stats' inspect.
 function Inspect.allStats(rows, name)
     local lines = {}
