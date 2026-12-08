@@ -702,11 +702,12 @@ end
 
 -- The Tiger's Dissolving Spit (W74): the share of its health under which
 -- the bite's cone finishes fish a (base: SNAP.execute), half on a fish at 5
--- (3+) corrode stacks; and whether the acid is why.
+-- (3+) corrode stacks (fish: a champion keeps the quarter); and whether
+-- the acid is why.
 function X.snapExecute(state, a, base)
     local n = tier(state, "dissolving_spit")
     local D = X.MAW.dissolve
-    if n > 0 and isFish(a) and (a.corrodeStacks or 0) >= D.at[n] and (a.corrodeT or 0) > 0 and D.finish > base then
+    if n > 0 and isFish(a) and not a.champion and (a.corrodeStacks or 0) >= D.at[n] and (a.corrodeT or 0) > 0 and D.finish > base then
         return D.finish, true
     end
     return base, false

@@ -276,6 +276,8 @@ return {
         dashUp(g)
         t.ok(corroded.dead, "3 stacks at II: finished under half")
         t.ok(not clean.dead, "no acid: a quarter, as ever")
+        local champ = { type = "drone", champion = "tyrant", hp = 40, maxHp = 100, corrodeStacks = 5, corrodeT = 3 }
+        t.eq(require("cardfx2").snapExecute(g, champ, SNAP.execute), SNAP.execute, "a champion keeps the quarter")
         local g3 = started("harpoon_eel", { "dissolving_spit" }, { dissolving_spit = 3 })
         ex, ey = dashEnd(g3)
         local c = fishAt(g3, ex, ey - 90, 100)
