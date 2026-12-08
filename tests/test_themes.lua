@@ -613,6 +613,13 @@ return {
         end
     end,
 
+    -- (The owner, 2026-12-08: "Remove the Ghost Net": no depth's waves are it.)
+    ["the Ghost Net is in no depth's pool"] = function(t)
+        for s = 1, 3 do
+            for _, id in ipairs(Waves.pool(s)) do t.ok(id ~= "ghostnet", "depth " .. s) end
+        end
+    end,
+
     -- Ghost Net (2026-12-05, the owner: "Do 5 next"; attackers.lua Attackers.NET).
     ["Ghost Net: it sinks through the water and catches fish, a few, that ride in it"] = function(t)
         local N = require("attackers").NET

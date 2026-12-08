@@ -370,8 +370,10 @@ function Waves.themeName(id) return Lang.t("theme." .. id .. ".name") end
 function Waves.themeBlurb(id) return Lang.t("theme." .. id .. ".blurb") end
 function Waves.biomeName(id) return Lang.t("biome." .. id .. ".name") end
 function Waves.biomeBlurb(id) return Lang.t("biome." .. id .. ".blurb") end
+-- (Ghost Net left out: the owner, 2026-12-08, "Remove the Ghost Net"; its
+-- THEMES entry and attackers.lua's net stay, dormant, for its tests.)
 Waves.THEME_ORDER = { "ring", "bloom", "pack", "minefield", "spawning", "lanterns", "rise", "conga", "shieldwall", "convoy",
-    "vents", "whalefall", "sardines", "seeps", "ghostnet", "lines", "columns" }
+    "vents", "whalefall", "sardines", "seeps", "lines", "columns" }
 
 -- The themes a depth's waves can be.
 function Waves.pool(sector)
