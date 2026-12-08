@@ -1727,7 +1727,7 @@ function CardFx.poisonTime(state, base)
     return math.max(base, CardFx.H.fevered.time[n]) + more
 end
 
--- Blood Oath: a crack keeps your kill chain (game.lua hurtPlayer).
+-- Blood Oath: a crack (any hit, W73) keeps your kill chain (game.lua hurtPlayer).
 function CardFx.keepsChain(state) return tier(state, "blood_oath") > 0 end
 
 -- Every crack card, at once (a crack; Nacre Bulwark III's regrowth sets

@@ -2478,7 +2478,7 @@ return {
         ["trophy.arms.name"] = "Embracing Arms",
         ["trophy.arms.text"] = "Every 8th dash that bites closes eight arms: every fish within {n} px, and one boss part, is bitten too.",
         ["trophy.jet.name"] = "Jet Funnel",
-        ["trophy.jet.text"] = "When a hit breaks your chitin, you jet: a dash back and 1 s untouchable. Once every {n} s.",
+        ["trophy.jet.text"] = "When a hit leaves you with no chitin, you jet: a dash back and 1 s untouchable. Once every {n} s.",
 
         -- The settings panel (ui_settings.lua): the rows the starter set lacked, values, the footer.
         ["setting.erase.label"] = "ERASE PROGRESS",

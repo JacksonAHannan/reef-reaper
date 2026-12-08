@@ -296,7 +296,7 @@ function Arsenal.onJawStrike(state, x, y, r)
     end
 end
 
--- A chitin layer cracked: Spined Hide's ring, next tick (a crack comes
+-- You cracked (any hit, W73): Spined Hide's ring, next tick (a crack comes
 -- mid-way through the loop over the shots).
 function Arsenal.onCrack(state)
     local n = tier(state, "spined_hide")

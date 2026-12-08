@@ -832,8 +832,8 @@ function Traits.bossBiteMul(state)
     return Traits.rank(state, "BLOOD", 6) and require("crestfx").num(state, "BLOOD", 6, "apexBoss", Traits.APEX_BOSS) or 1
 end
 
--- The chitin cracked (a hit it took any of: health.lua): Living Reef stuns
--- the fish around you.
+-- You cracked (any hit that lands, W73: game.lua hurtPlayer): Living Reef
+-- stuns the fish around you.
 function Traits.onCrack(state)
     Arsenal.onCrack(state)                               -- Spined Hide
     require("cardfx").onCrack(state)                     -- the Hide cards, Pilot Fish III (cardfx.lua)

@@ -654,7 +654,7 @@ return {
         t.ok(p.hp < php, "a part in reach is bitten")
     end,
 
-    ["Jet Funnel: a hit that breaks your chitin: a whole dash back and 1 s untouchable, once every 10 s"] = function(t)
+    ["Jet Funnel: a hit that leaves no chitin: a whole dash back and 1 s untouchable, once every 10 s"] = function(t)
         for _, c in ipairs({ "spitfin", "harpoon_eel" }) do
             local g = grown({ "jet" }, c)
             g.chitin = 5
@@ -667,6 +667,19 @@ return {
             g.chitin = 5
             H.shootPlayer(g); g:update(DT, {})
             t.eq(g.trophyfx.procs.jet, 1, "not again within 10 s")
+            -- (W73: a crack is any hit.) With the chitin gone, a hit on the
+            -- health jets too, once the wait is over; one hit, one jet.
+            g.player.invulnerable = 0
+            g.chitin = 0
+            g.trophyfx.clock = g.trophyfx.clock + 11
+            H.shootPlayer(g); g:update(DT, {})
+            t.eq(g.trophyfx.procs.jet, 2, c .. ": no chitin left: it still jets")
+            -- A hit the chitin soaks whole leaves some: no jet.
+            g.player.invulnerable = 0
+            g.chitin = 20
+            g.trophyfx.clock = g.trophyfx.clock + 11
+            H.shootPlayer(g); g:update(DT, {})
+            t.eq(g.trophyfx.procs.jet, 2, "chitin left: no jet")
         end
     end,
 

@@ -469,7 +469,9 @@ function TrophyFx.hurt(state, soaked, hurt, chitin0, spare)
     if has(state, "belt") and (soaked + hurt) > 0 and (s.lit or 0) > 0 then
         s.lit = s.lit - math.ceil(s.lit / 2)
     end
-    if has(state, "jet") and not spare and (chitin0 or 0) > 0 and (state.chitin or 0) <= 1e-9
+    -- (The Jet Funnel: a hit that leaves no chitin, the last broken or none
+    -- left; W73: a crack is any hit, so it keeps firing once the chitin is gone.)
+    if has(state, "jet") and not spare and (soaked + hurt) > 0 and (state.chitin or 0) <= 1e-9
        and now(state) - (s.jetAt or -1e9) >= num(state, "jet") - 1e-9 and (state.hp or 0) > 0 then
         s.jetAt = now(state)
         local p = state.player

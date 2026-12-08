@@ -28,9 +28,10 @@
 -- Heart's coral, Leech Barb III's spare) that takes the next hit whole, as a
 -- chitin layer did before this rework.
 --
--- A crack: a hit the chitin (or a spare layer) takes some of. The crack
--- cards (the Hide, Spined Hide, Living Reef ...) go off on it, as they went
--- off on a cracked layer.
+-- A crack: any hit that lands, on a spare layer, the chitin or the health
+-- (W73; until then a hit the chitin took some of, which the chitin that no
+-- longer regrows made rare). The crack cards (the Hide, Spined Hide, Living
+-- Reef ...) go off on it, once a hit.
 --
 -- Healing (Health.heal): what regrew a chitin layer heals HEAL of the most
 -- now (the cards, the skip's reward, Calm Waters; Health.of turns it into

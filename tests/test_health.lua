@@ -65,6 +65,53 @@ return {
         t.near(L.taken.chitin, 20, 1e-6); t.near(L.taken.health, 25, 1e-6, "the run's log: the damage taken")
     end,
 
+    -- (W73, the owner's pick, 2026-12-08: "A crack is any hit that lands, on
+    -- chitin or health".)
+    ["a crack is any hit that lands, once a hit, whatever took it"] = function(t)
+        local Traits = require("traits")
+        local real = Traits.onCrack
+        local n = 0
+        Traits.onCrack = function(state) n = n + 1; return real(state) end
+        local ok, err = pcall(function()
+            local g = quiet(H.started(1))
+            shot(g)                                   -- on the chitin: 15 of 20
+            t.eq(n, 1, "a hit on the chitin")
+            shot(g)                                   -- the last 5, and 10 off the health
+            t.eq(n, 2, "the last chitin broken and spilling into the health: one crack, not two")
+            t.near(g.chitin, 0, 1e-6); t.near(g.hp, 40, 1e-6)
+            shot(g)                                   -- no chitin left: the health alone
+            t.eq(n, 3, "a hit on the health alone is a crack")
+            g.spare = 1
+            shot(g)
+            t.eq(n, 4, "a spare layer's")
+        end)
+        Traits.onCrack = real
+        if not ok then error(err, 0) end
+        -- With a real crack card: Spined Hide queues its ring once for the
+        -- hit that breaks the last chitin and hurts (thrown the next tick).
+        local Arsenal = require("arsenal")
+        local g = quiet(H.started(1))
+        require("pool").take(g, "spined_hide"); Game.applyUpgrades(g)
+        g.chitin = 5
+        shot(g)
+        t.eq(g.chitin, 0); t.ok(g.hp < g.stats.hpMax, "it hurt")
+        t.eq(g.run.hits.counts["chitin+health"], 1)
+        t.eq(g.arsenal.ring, Arsenal.T.spined_hide.n[1], "one ring of spines, not two")
+    end,
+
+    ["Blood Oath keeps the chain on a hit with no chitin left (W73)"] = function(t)
+        local g = quiet(H.started(1))
+        require("pool").take(g, "blood_oath"); Game.applyUpgrades(g)
+        g.chitin = 0
+        g.chain, g.chainTimer = 7, 2
+        shot(g)
+        t.eq(g.chain, 7, "a crack on the health keeps the chain")
+        local h = quiet(H.started(1))
+        h.chitin, h.chain, h.chainTimer = 0, 7, 2
+        shot(h)
+        t.eq(h.chain, 0, "without the card, a hit ends it")
+    end,
+
     -- (W70, the owner, 2026-12-08: "chitin should stay broken between levels".)
     ["broken chitin stays broken, in a wave and between waves; health never regrows"] = function(t)
         local g = quiet(H.started(1))

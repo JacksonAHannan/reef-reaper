@@ -1604,10 +1604,13 @@ end
 
 -- A hit on the creature (W52, health.lua): its source's damage
 -- (Health.damageFor), soaked first by a spare layer (whole) or the chitin,
--- the rest off the health. A hit the chitin takes any of is a crack: the
--- crack cards go off (Traits.onCrack) and the shots around are wiped
--- further (Ink Sac, Gulping Hide III); any hit wipes the shots close by and
--- leaves the creature untouchable a while (Health.iframes). At 0 health the
+-- the rest off the health. Every hit that lands is a crack, on the chitin or
+-- the health (W73, the owner's pick, 2026-12-08: "A crack is any hit that
+-- lands"; it was a hit the chitin took any of, and the chitin no longer
+-- regrows): the crack cards go off once (Traits.onCrack), a hit that breaks
+-- the last chitin and spills into the health too, and the shots around are
+-- wiped further (Ink Sac, Gulping Hide III); it leaves the creature
+-- untouchable a while (Health.iframes). At 0 health the
 -- Jaw or the Gorge may rescue it; else the hit is fatal.
 local function hurtPlayer(state, cause)
   if state.devGod then logHit(state, "dev god mode", cause); return end   -- the dev cheat (dev.lua)
@@ -1620,7 +1623,7 @@ local function hurtPlayer(state, cause)
   state.lastHit = cause
   local p = state.player
   local x, y = playerCenter(state)
-  if not (CardFx.keepsChain(state) and not Health.bare(state)) then   -- Blood Oath: a hit on the chitin keeps the chain
+  if not CardFx.keepsChain(state) then          -- Blood Oath: a crack (any hit) keeps the chain
     state.chain, state.chainTimer = 0, 0
   end
   if Traits.meatShield(state) then logHit(state, "Meat Shield", cause); return end   -- Meat Shield: purse meat takes the hit
@@ -1631,7 +1634,8 @@ local function hurtPlayer(state, cause)
   TrophyFx.hurt(state, soaked, hurt, chitin0, spare)   -- the Photophore Belt, the Jet Funnel
   if hurt > 0 and state.boss then state.boss.cracked = true end   -- (health lost: not a flawless fight)
   p.invulnerable = math.max(p.invulnerable, Health.iframes(state, amount))
-  if soaked > 0 then
+  local cracked = soaked + hurt > 0                 -- (a hit that lands: one crack, whatever took it)
+  if cracked then
     -- Ink Sac, Gulping Hide III: twice as far; how many (Gulping Hide: cardfx2.lua).
     state.crackWiped = clearEnemyBullets(state, x, y, SHIELD_CLEAR_RADIUS * CardFx.crackReach(state))
   else
@@ -1641,10 +1645,10 @@ local function hurtPlayer(state, cause)
   if state.hp > 0 then
     logHit(state, (hurt <= 0) and "cracked chitin" or ((soaked > 0) and "chitin+health" or "health"), cause, soaked, hurt)
     emit(state, "shieldbreak", x, y, { chitin = state.chitin, hp = state.hp, damage = amount, hurt = hurt, spare = spare })
-    if soaked > 0 then Traits.onCrack(state) end          -- Living Reef, the crack cards
+    if cracked then Traits.onCrack(state) end         -- Living Reef, the crack cards
   elseif state.bombCharges >= 1 then
     logHit(state, "a rescue (the Jaw or Gorge)", cause, soaked, hurt)
-    if soaked > 0 then Traits.onCrack(state) end
+    if cracked then Traits.onCrack(state) end
     state.mode = "rescue"
     state.rescueTimer = RESCUE_WINDOW
     emit(state, "rescue", x, y)
