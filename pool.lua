@@ -121,8 +121,14 @@ function Pool.held(state, id)
     return (state.items and state.items[id]) and true or false
 end
 
--- Take an item into the run, at tier I.
+-- Take an item into the run, at tier I. grownAt: the order cards were grown
+-- in (fuse.lua: of two pairs ready at once, the partner grown first fuses).
 function Pool.take(state, id)
+    if not Pool.held(state, id) then
+        state.grownN = (state.grownN or 0) + 1
+        state.grownAt = state.grownAt or {}
+        state.grownAt[id] = state.grownN
+    end
     apply(state, id, 1)
 end
 
@@ -131,6 +137,7 @@ function Pool.remove(state, id)
     if state.tiers then state.tiers[id] = nil end
     if state.items then state.items[id] = nil end
     if state.variants then state.variants[id] = nil end
+    if state.grownAt then state.grownAt[id] = nil end
 end
 
 -- Raise a held item one tier. False when it is not held or already III.

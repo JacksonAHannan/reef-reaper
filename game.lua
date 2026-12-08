@@ -4215,6 +4215,7 @@ function Game:start(seed)
   state.draftRng = RNG.new(state.runSeed * 31 + 7)
   state.upgrades, state.items, state.passed, state.bossPickDue = {}, {}, {}, false
   state.tiers = {}
+  state.grownAt, state.grownN = {}, 0            -- (the order cards were grown: pool.lua Pool.take)
   state.stats = nil
   applyUpgrades(state)
   state.threatRules = require("threat").rules(state.threat)

@@ -98,7 +98,7 @@ function Fuse.ready(state)
             for i = 1, #list - 1 do
                 for j = i + 1, #list do
                     local d = Fuse.duoOfCards(list[i], list[j])
-                    if d then out[#out + 1] = { slot = slot, a = list[i], b = list[j], duo = d } end
+                    if d then out[#out + 1] = { slot = slot, a = list[i], b = list[j], duo = d, order = #out + 1 } end
                 end
             end
         end
@@ -111,13 +111,34 @@ Fuse.TIER = 3
 
 local function tierOf(state, id) return require("cards").tier(state.items, id) end
 
+-- When card id was grown (pool.lua Pool.take); a card from before the
+-- record (an older saved run) counts as grown before any that has one.
+local function grownAt(state, id) return (state.grownAt and state.grownAt[id]) or 0 end
+
 -- A part's pair whose two cards are both at Fuse.TIER fuses, one a part
 -- (game.lua applyUpgrades runs this after any card changes, so the first
--- pair there is the one that fuses; two that get there at once go by card
--- id). Returns the fusions made.
+-- pair there is the one that fuses). Two that get there at once (the card
+-- they share reached III last): the one whose other card was grown first
+-- (the owner's pick, 2026-12-07), then by card id. Returns the fusions made.
 function Fuse.check(state)
     local made = {}
-    for _, f in ipairs(Fuse.ready(state)) do
+    local pairs_ = Fuse.ready(state)
+    -- A pair's cards' turns, earlier first: two pairs sharing a card differ
+    -- in the other, so comparing (earlier, later) puts the pair whose other
+    -- card was grown first ahead, whichever of them the shared card is.
+    local function turns(f)
+        local ta, tb = grownAt(state, f.a), grownAt(state, f.b)
+        return math.min(ta, tb), math.max(ta, tb)
+    end
+    table.sort(pairs_, function(x, y)
+        if x.slot ~= y.slot then return x.order < y.order end
+        local x1, x2 = turns(x)
+        local y1, y2 = turns(y)
+        if x1 ~= y1 then return x1 < y1 end
+        if x2 ~= y2 then return x2 < y2 end
+        return x.order < y.order
+    end)
+    for _, f in ipairs(pairs_) do
         if not (state.fusions and state.fusions[f.slot])
             and tierOf(state, f.a) >= Fuse.TIER and tierOf(state, f.b) >= Fuse.TIER then
             state.fusions = state.fusions or {}

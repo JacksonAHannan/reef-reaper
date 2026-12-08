@@ -157,10 +157,36 @@ return {
         end
         g.events = {}
         Game.applyUpgrades(g)
-        t.ok(Fuse.has(g, "pearl_lance") and not Fuse.has(g, "caustic_rot"), "by card id")
+        t.ok(Fuse.has(g, "pearl_lance") and not Fuse.has(g, "caustic_rot"), "Nacre Throat was grown first")
         local n = 0
         for _, e in ipairs(g.events) do if e.kind == "fusion" then n = n + 1 end end
         t.eq(n, 1)
+    end,
+
+    -- (The owner, 2026-12-07: of two pairs ready at once, the partner grown
+    -- first fuses, not the one first by card id.)
+    ["two pairs ready at once: the partner grown first fuses"] = function(t)
+        local g = grown({ "caustic_spit", "venom_glands", "nacre_throat" })
+        for _, id in ipairs({ "nacre_throat", "venom_glands", "caustic_spit" }) do
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "caustic_rot") and not Fuse.has(g, "pearl_lance"), "Venom Glands was grown first")
+        -- The shared card grown last: the other two still decide.
+        g = grown({ "venom_glands", "nacre_throat", "caustic_spit" })
+        for _, id in ipairs({ "nacre_throat", "venom_glands", "caustic_spit" }) do
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "caustic_rot") and not Fuse.has(g, "pearl_lance"), "Venom Glands before Nacre Throat")
+        -- A card let go and grown again counts from its new turn.
+        g = grown({ "venom_glands", "nacre_throat", "caustic_spit" })
+        Pool.remove(g, "venom_glands"); Pool.take(g, "venom_glands")
+        for _, id in ipairs({ "nacre_throat", "venom_glands", "caustic_spit" }) do
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "pearl_lance") and not Fuse.has(g, "caustic_rot"), "Nacre Throat now the earlier")
     end,
 
     ["an offer with two partners is marked to the one nearer III: the one it fuses with"] = function(t)
