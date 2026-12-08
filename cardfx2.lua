@@ -1325,7 +1325,10 @@ X.GILLS = {
     eggs      = { n = { 3, 3, 4 }, r = 55, period = 3, size = 10, regrow = { 5, 4, 4 } },
     halo      = { r = { 90, 120, 120 }, ink = 0.3 },
     hare      = { lag = 0.35, every = { 5, 4, 4 }, r = 100, ink = 2, life = { 2, 2, 3 } },   -- r: its cloud's width
-    lampreys  = { n = { 2, 3, 3 }, reach = 140, time = 3, dps = 0.3, rest = 1 },
+    -- (dps 0.3 -> 0.5, W68, the owner, 2026-12-08: the weakest common Gills
+    -- after W65's Cookiecutter, 0.17-0.38 hp a second against the Firefly's
+    -- 0.39-0.47.)
+    lampreys  = { n = { 2, 3, 3 }, reach = 140, time = 3, dps = 0.5, rest = 1 },
     -- (W65, the owner, 2026-12-07: "1/10th of a fish's health occasionally
     -- just isn't a lot of value": a tenth of its health, at least half your
     -- damage, became hit x your damage, on a boss part too. 2x: the rare's

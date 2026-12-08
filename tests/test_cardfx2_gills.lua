@@ -167,6 +167,18 @@ return {
         t.ok(a.bleed, "III: bleeding")
     end,
 
+    -- (W68: 0.3x -> 0.5x your damage a second.)
+    ["Lampreys: a latched lamprey drains 0.5x your damage a second"] = function(t)
+        local g = with("lampreys", 1)
+        local x, y = at(g)
+        local a = fish(g, x + 60, y, 500)
+        local want = g.stats.damage * require("traits").damageMul(g) * 0.5 * require("traits").hitMul(g, a)
+        X.tick(g, DT)                                   -- (it latches on)
+        repeatFor(1, function(dt) X.tick(g, dt) end)
+        t.near(500 - a.hp, want, 1e-6, "half your damage over a second")
+        t.ok(not a.bleed, "I: no bleed")
+    end,
+
     -- (W65: it bit a tenth of a fish's health; now 2x your damage, a boss
     -- part too.)
     ["Cookiecutter: bites the nearest fish for 2x your damage every 2 s; III bleeds"] = function(t)
