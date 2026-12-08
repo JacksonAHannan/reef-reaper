@@ -260,9 +260,10 @@ function fx.risenSize(name)
 end
 
 -- Thrall (keystone): each risen fish is its own kind, drawn as a mint ghost
--- of itself, facing its prey, fading as its time runs out, with a halo of
--- soul-light over it (`risen_glow`) so any kind reads as risen. Drawn again
--- over the dark (fx.drawAllyLight).
+-- of itself, facing its prey, fading as its time runs out (whole while it
+-- trails you between waves, its time stopped), with a halo of soul-light over
+-- it (`risen_glow`) so any kind reads as risen. Drawn again over the dark
+-- (fx.drawAllyLight).
 function fx.drawThralls(state)
     local S = state.keystone
     if not (S and app.sprites and #S.thralls > 0) then return end
@@ -271,8 +272,7 @@ function fx.drawThralls(state)
     local tex = fx.glowTex()
     love.graphics.setBlendMode("add")
     for _, h in ipairs(S.thralls) do
-        local fade = math.min(1, h.life / 1.0)
-        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.35 * fade)
+        love.graphics.setColor(MINT[1], MINT[2], MINT[3], 0.35 * Clarity.thrallFade(h))
         love.graphics.draw(tex, h.x, h.y, 0, 64 / 32, 64 / 32, 16, 16)
     end
     app.sprites.tint = MINT
@@ -288,7 +288,7 @@ function fx.drawThralls(state)
         end
         if anim then
             app.sprites:draw(name, anim, app.sprites:frameAt(name, anim, now()), h.x, h.y, false,
-                0.9 * math.min(1, h.life / 1.0), h.heading or 0)
+                0.9 * Clarity.thrallFade(h), h.heading or 0)
         end
     end
     app.sprites.tint = nil
@@ -297,7 +297,7 @@ function fx.drawThralls(state)
         for _, h in ipairs(S.thralls) do
             local size = fx.risenSize(fx.formArt({ type = h.type, form = h.form }))
             app.sprites:draw("risen_glow", size, app.sprites:frameAt("risen_glow", size, ft), h.x, h.y, false,
-                0.9 * math.min(1, h.life / 1.0), 0)
+                0.9 * Clarity.thrallFade(h), 0)
         end
     end
     love.graphics.setBlendMode("alpha")

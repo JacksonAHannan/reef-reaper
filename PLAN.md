@@ -747,7 +747,7 @@ Each creature has one core mechanic that the shared upgrades build on. Pools are
   - **Keystones** (`keystones.lua`): four rare items, each changing one rule of the game.
     - Undertow: enemy shots that come close turn back as your own.
     - Living Jaw: the Jaw strikes the thickest school on its own, free.
-    - Thrall: kills may rise as mint allies that hunt for 8 s (never past their wave: W67).
+    - Thrall: kills may rise as mint allies that hunt for 8 s. Between waves they trail you, their time stopped, and shoot off as the next wave starts (W80; W67 had ended them with their wave).
     - Meat Shield: a hit eats growth instead of cracking the chitin.
     - They come only in a boss's spoils, a run holds one, and each is opened by a milestone. Tiers I-III like every item; the amber keystone card frame.
   - **Evolutions**, the three left from the design, on partners that exist now:

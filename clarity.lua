@@ -214,6 +214,9 @@ function Clarity.fruitK(fr) return 1 + 0.6 * math.max(0, 1 - (fr.t or 0) / 2) en
 -- neighbours never share a frame of a 4-frame idle.
 Clarity.ALLY_PHASE = 0.29
 function Clarity.allyPhase(i) return ((i or 1) - 1) * Clarity.ALLY_PHASE end
+-- A risen fish's strength: it fades through its last second of hunting, and
+-- is whole while it trails you between waves (its time stopped: W80).
+function Clarity.thrallFade(h) return h.follow and 1 or math.min(1, (h.life or 1) / 1.0) end
 function Clarity.allies(state, out)
     out = out or {}
     local f = state.familiars
@@ -237,7 +240,7 @@ function Clarity.allies(state, out)
     end
     local K = state.keystone
     for _, h in ipairs(K and K.thralls or {}) do
-        add(out, "thrall", h.x, h.y, { thrall = h, heading = h.heading or 0, alpha = 0.9 * math.min(1, (h.life or 1) / 1.0) })
+        add(out, "thrall", h.x, h.y, { thrall = h, heading = h.heading or 0, alpha = 0.9 * Clarity.thrallFade(h) })
     end
     local cf = state.cardfx
     if cf then

@@ -353,13 +353,19 @@ function Traits.onWaveStart(state)
     t.crownN = 0
     require("trophyfx").waveMend(state)                  -- (the Cranial Plate)
     Arsenal.onWaveStart(state)
+    Keystones.launch(state)                              -- (the thralls shoot off: W80)
 end
 
--- The wave is over (game.lua, each tick of the clear; W67): nothing rises.
+-- A boss fight begins: the thralls shoot off too.
+function Traits.onBossStart(state) Keystones.launch(state) end
+
+-- The wave is over (game.lua, each tick of the clear; W67): nothing rises,
+-- and the thralls fall in behind you (W80).
 function Traits.onClear(state) Keystones.onClear(state) end
 
--- The clear's end: the wave's pools, queued strikes, the arsenal's things,
--- the thralls and the shot types' beam and rings go before the picks.
+-- The clear's end: the wave's pools, queued strikes, the arsenal's things and
+-- the shot types' beam and rings go before the picks; the thralls take their
+-- places behind you.
 function Traits.settle(state)
     local t = state.trait
     if t then t.pools, t.echoes, t.ruptures = {}, {}, {} end

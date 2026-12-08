@@ -43,7 +43,30 @@ local function fight(kind, items)
     return g
 end
 
-local function thrall(x, y) return { x = x, y = y, type = "drone", form = 1, life = 8, cool = 0 } end
+local function thrall(x, y, life) return { x = x, y = y, type = "drone", form = 1, life = life or 8, cool = 0 } end
+
+-- A cleared wave with three thralls up (rising order: their lives 7, 5, 0.4,
+-- less the one playing tick before the wave ends).
+local function trailing()
+    return cleared("spitfin", { "thrall" }, function(s)
+        s.keystone = { thralls = { thrall(200, 200, 7), thrall(900, 250, 5), thrall(500, 150, 0.4) }, rise = {}, undertowT = 0 }
+    end)
+end
+
+local function middle(p) return p.x + p.w / 2, p.y + p.h / 2 end
+local function from(h, x, y) return math.sqrt((h.x - x) ^ 2 + (h.y - y) ^ 2) end
+
+-- From the picks on to the next wave.
+local function dive(g)
+    for _ = 1, 40 do
+        if g.mode == "draft" then g:draftPick(1)
+        elseif g.mode == "shop" then g:shopLeave()
+        elseif g.mode == "descent" then g:chooseDescent(1)
+        elseif g.mode == "tide" then g:chooseTide(1)
+        else break end
+    end
+    return g
+end
 
 -- fn with Thrall raising every kill.
 local function everyKillRises(fn)
@@ -61,22 +84,129 @@ return {
     -- and other projectiles persisting frozen after a level has been
     -- cleared"). The clear is 2 s: what outlived it stood still behind the
     -- picks; a thrall with no fish to hunt stood still at once.
-    ["thralls leave with the wave, moving as they go, and none rise after it"] = function(t)
-        local g = cleared("spitfin", { "thrall" }, function(s)
-            s.keystone = { thralls = { thrall(200, 200) }, rise = {}, undertowT = 0 }
-        end)
+    -- BETWEEN WAVES (W80; the owner, 2026-12-08: "Thralls should fall in
+    -- behind the player's creature and mimic its movements until the next
+    -- wave, when it should shoot off to attack").
+    ["thralls fall in behind you at the clear, swim where you swim, and keep their time"] = function(t)
+        local g = trailing()
         t.eq(g.mode, "waveclear")
         g.keystone.rise = { { x = 500, y = 300, type = "drone", form = 1 } }   -- (the last kill's, queued)
-        local h = g.keystone.thralls[1]
-        local y0 = h.y
-        H.run(g, 0.3, {})
-        t.eq(#g.keystone.thralls, 1, "the kill still waiting to rise does not")
+        local T = require("keystones").T.thrall
+        local list, p = g.keystone.thralls, g.player
+        H.run(g, 1.0, { moveX = -1 })
+        t.eq(#list, 3, "the kill still waiting to rise does not")
+        t.eq(#g.keystone.thralls, 3)
         t.eq(#g.keystone.rise, 0)
-        t.ok(h.y < y0 - 5, "it swims off, not standing")
-        t.ok(h.life <= require("keystones").T.thrall.leave, "and fades")
+        local px, py = middle(p)
+        for i, h in ipairs(list) do
+            local place = T.follow.lead + T.follow.gap * (i - 1)
+            t.near(from(h, px, py), place, 4, "in its place, in the order they rose")
+            t.ok(h.x > px, "behind you, swimming left")
+            t.near(h.heading, -math.pi / 2, 0.05, "heading as you do")
+        end
+        local x0 = list[1].x
+        H.run(g, 0.2, { moveY = -1 })
+        t.eq(g.mode, "waveclear")
+        t.ok(list[1].x < x0 - 1 or list[1].y < py - 1, "not frozen: it follows your turn")
+        H.run(g, 0.4, {})
+        t.near(list[1].heading, 0, 0.05, "at rest they face up, as you settle")
+        t.eq(g.mode, "waveclear")
+        t.near(list[1].life, 7 - DT, 1e-9, "its time stopped"); t.near(list[2].life, 5 - DT, 1e-9)
+        t.near(list[3].life, 0.4 - DT, 1e-9)
+    end,
+
+    ["behind the picks they wait in their places, still"] = function(t)
+        local g = trailing()
         toPicks(g)
-        t.ok(g.mode ~= "waveclear", "the picks")
-        t.eq(#g.keystone.thralls, 0, "gone before them")
+        t.ok(g.mode == "shop" or g.mode == "draft", "the picks: " .. g.mode)
+        local list = g.keystone.thralls
+        t.eq(#list, 3, "all there")
+        local px, py = middle(g.player)
+        local T = require("keystones").T.thrall
+        for i, h in ipairs(list) do
+            t.ok(from(h, px, py) <= T.follow.lead + T.follow.gap * (i - 1) + 4, "behind you")
+            t.ok(h.x > 0 and h.x < g.world.w and h.y > 0 and h.y < g.world.h, "on the screen")
+        end
+        local x, y = list[2].x, list[2].y
+        H.run(g, 0.5, { moveX = 1 })
+        t.eq(list[2].x, x); t.eq(list[2].y, y); t.near(list[2].life, 5 - DT, 1e-9)
+    end,
+
+    -- The whole trail of 12, from your usual place near the sea floor.
+    ["a full trail stays on the screen"] = function(t)
+        local T = require("keystones").T.thrall
+        local g = cleared("spitfin", { "thrall" }, function(s)
+            local up = {}
+            for i = 1, T.max do up[i] = thrall(100 + 40 * i, 200) end
+            s.keystone = { thralls = up, rise = {}, undertowT = 0 }
+            s.player.x, s.player.y = s.world.left, s.world.zoneBottom - s.player.h
+        end)
+        toPicks(g)
+        t.eq(#g.keystone.thralls, T.max)
+        for _, h in ipairs(g.keystone.thralls) do
+            t.ok(h.x >= 0 and h.x <= g.world.w and h.y >= 0 and h.y <= g.world.h - 10, "on the screen")
+        end
+        for i = 2, T.max do
+            local a, b = g.keystone.thralls[i - 1], g.keystone.thralls[i]
+            t.ok(from(b, a.x, a.y) > T.follow.gap * 0.6, "spaced")
+        end
+    end,
+
+    ["the next wave: they shoot off to attack, their time running again"] = function(t)
+        local g = trailing()
+        toPicks(g)
+        dive(g)
+        t.eq(g.mode, "playing")
+        local list = g.keystone.thralls
+        local first = list[1]
+        local x0, y0 = first.x, first.y
+        g.player.invulnerable = 99
+        local T = require("keystones").T.thrall
+        H.run(g, 0.25, {})
+        t.ok(from(first, x0, y0) > T.speed * 0.25 + 20, "a dash, faster than the hunt")
+        t.near(first.life, 7 - 0.25, 0.05, "its time runs again")
+        t.eq(first.follow, nil)
+        H.run(g, 0.3, {})
+        t.eq(#g.keystone.thralls, 2, "one with 0.4 s left is gone")
+        H.run(g, T.dash.time, {})
+        t.eq(first.dash, nil, "then it hunts as before")
+        t.ok(((g.run.damage or {}).thrall or 0) > 0, "and bites")
+    end,
+
+    ["a boss fight sends them off too"] = function(t)
+        local g = trailing()
+        toPicks(g)
+        local first = g.keystone.thralls[1]
+        local x0, y0 = first.x, first.y
+        Game.startBoss(g, "jelly")
+        g.player.invulnerable = 99
+        t.eq(first.follow, nil)
+        t.ok(first.dash, "shooting off")
+        H.run(g, 0.2, {})
+        t.ok(first.y < y0 - 60, "up at the boss")
+        t.ok(from(first, x0, y0) > 100)
+    end,
+
+    -- The run saved mid-way keeps them (the checkpoint at a wave's start, so
+    -- a run left in the shop comes back to that wave with the trail it had).
+    ["a saved run brings its thralls back"] = function(t)
+        local RunSave = require("runsave")
+        local g = trailing()
+        toPicks(g)
+        local saved
+        local was = Game.onCheckpoint
+        Game.onCheckpoint = function(state, kind) saved = RunSave.snapshot(state, kind, "dev") end
+        local ok, err = pcall(dive, g)
+        Game.onCheckpoint = was
+        if not ok then error(err, 0) end
+        t.ok(saved, "saved at the wave's start")
+        local back, kind = RunSave.load(saved, Game)
+        t.eq(#back.keystone.thralls, 3)
+        Game.resumeCheckpoint(back, kind)
+        t.eq(back.mode, "playing")
+        t.eq(#back.keystone.thralls, 3)
+        t.near(back.keystone.thralls[1].life, 7 - DT, 1e-9, "its time as it was")
+        t.ok(back.keystone.thralls[1].dash, "they shoot off again")
     end,
 
     ["a thrall with nothing to hunt swims to you, not standing in the water"] = function(t)
@@ -138,9 +268,10 @@ return {
             t.ok(f.dead, "and let go of by what held them")
             t.eq(H.count(g, "alien"), 0, "no enemy shot left")
             t.eq(#g.keystone.rise, 0, "nothing rises")
-            t.eq(#g.keystone.thralls, 1, "only the thrall already up, leaving")
+            t.eq(#g.keystone.thralls, 1, "only the thrall already up")
             toPicks(g)
-            t.eq(#g.keystone.thralls, 0)
+            t.eq(#g.keystone.thralls, 1, "waiting behind you")
+            t.ok(g.keystone.thralls[1].follow)
         end)
     end,
 
@@ -176,7 +307,7 @@ return {
         toPicks(g)
         t.ok(g.mode == "shop" or g.mode == "draft", "the picks: " .. g.mode)
         t.eq(#g.bullets, 0, "your shots")
-        t.eq(#g.keystone.thralls, 0, "thralls")
+        t.ok(#g.keystone.thralls == 1 and g.keystone.thralls[1].follow, "the thrall waits behind you (W80)")
         t.eq(#g.trait.pools, 0, "pools")
         t.eq(#g.trait.echoes, 0, "queued strikes")
         for _, k in ipairs({ "anemones", "mines", "quills", "decoys", "maelstroms", "vents", "lice" }) do

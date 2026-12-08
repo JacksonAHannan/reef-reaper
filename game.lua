@@ -1459,7 +1459,7 @@ end
 function Game.holdClear(state)
   Game.dismissFish(state)
   clearEnemyBullets(state)
-  Traits.onClear(state)                             -- the thralls leave; nothing more rises
+  Traits.onClear(state)                             -- the thralls fall in behind you; nothing more rises
   local T = state.trophyfx                          -- (their marks, and an embrace not yet closed)
   if T then T.eye, T.lure, T.embrace = nil, nil, nil end
 end
@@ -1753,6 +1753,7 @@ local function startBoss(state, force)
   state.dashBuffer = 0
   state.mode = "playing"
   TrophyFx.waveMend(state)                         -- (the Cranial Plate, as the fight begins)
+  Traits.onBossStart(state)                        -- (the thralls shoot off)
   -- What the boss sees and does (made once per fight).
   -- Its shots may carry a pattern (pat: they curve, brake and re-aim, weave
   -- or burst; Boss.moveShot); a heavy orb (pat.big) is twice the size. At

@@ -7,11 +7,13 @@
 --
 --   Undertow     enemy shots that come close turn back as your own shots
 --   Living Jaw   the Jaw strikes the thickest school on its own, free
---   Thrall       kills sometimes rise as allies that hunt for you
+--   Thrall       kills sometimes rise as allies that hunt for you, and trail
+--                you between waves
 --   Meat Shield  a hit eats growth instead of cracking your chitin
 
 local Cards = require("cards")
 local Boss = require("boss")
+local Swim = require("swim")
 
 local Keystones = {}
 
@@ -20,7 +22,13 @@ Keystones.T = {
     undertow    = { r = { 70, 85, 85 }, every = { 0.6, 0.45, 0.45 }, mul = 1.5 },
     living_jaw  = { every = { 12, 9, 9 }, school = 90 },
     thrall      = { chance = { 0.10, 0.15, 0.15 }, life = 8, speed = 220, dmg = 1, rebite = 0.4, max = 12,
-                    leave = 1.4 },   -- s a thrall has left once the wave is over (W67; the clear is 2 s)
+                    -- Between waves (W80): lead, gap: px along your path to the first and between two; speed:
+                    -- px/s forming up, or rush x the distance to its place when that is more (all in within about
+                    -- half a second); step: px between the path's points; turn: rad/s.
+                    follow = { lead = 36, gap = 24, speed = 700, rush = 3, step = 4, turn = 14 },
+                    -- The next wave: they shoot off at speed until their first bite, time s at most (a wave's
+                    -- fish can be bitten from about 0.7 s in).
+                    dash = { time = 1.2, speed = 720 } },
     meat_shield = { cost = { 15, 10, 10 }, invuln = 1.0, clear = 120 }   -- purse meat (the owner, answer 8), before the fish scale (shieldCost)
 }
 local T = Keystones.T
@@ -133,6 +141,129 @@ function Keystones.onKill(state, a)
     S.rise[#S.rise + 1] = { x = a.cx, y = a.cy, type = a.type, form = a.form or 1 }
 end
 
+-- Swim h up to step px toward (x, y), facing the way it goes. Returns the
+-- distance there was to go.
+local function swimTo(h, x, y, step)
+    local dx, dy = x - h.x, y - h.y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d > 1 and step > 0 then
+        step = math.min(d, step)
+        h.x, h.y = h.x + dx / d * step, h.y + dy / d * step
+        h.heading = math.atan2(dy, dx) + math.pi / 2
+    end
+    return d
+end
+
+-- h bites fish target, d px off, if it is in reach and h is ready.
+local function bite(state, h, target, d, damage)
+    if h.cool > 0 or d > math.max(target.w, target.h) / 2 + 8 then return end
+    h.cool = T.thrall.rebite
+    state.thrallKill = true
+    local prevSrc = state.dmgSrc
+    state.dmgSrc = "thrall"                 -- (its bites were credited to "other")
+    api.damageFish(state, target, damage)
+    state.dmgSrc = prevSrc
+    state.thrallKill = nil
+end
+
+-- BETWEEN WAVES (W80; the owner, 2026-12-08: "Thralls should fall in behind
+-- the player's creature and mimic its movements until the next wave"). They
+-- trail you along the path you swim (S.trail, newest point first), the first
+-- risen nearest, their hunting time stopped.
+
+-- The trail's length with every place filled.
+local function trailLength()
+    local F = T.thrall.follow
+    return F.lead + F.gap * (T.thrall.max - 1)
+end
+
+-- The path they begin on: straight down from you, then, the sea floor being
+-- close under your usual place, along it toward the wider side.
+local function seedTrail(state)
+    local px, py = api.playerCenter(state)
+    local W, need = state.world, trailLength()
+    local floor = math.max(py, W.h - 20)
+    local down = math.min(need, floor - py)
+    local trail = { { x = px, y = py + down } }
+    if down < need then
+        local side = (px < W.w / 2) and 1 or -1
+        trail[2] = { x = px + side * (need - down), y = py + down }
+    end
+    return trail
+end
+
+-- The point dist px back along the path from (x, y), and the way the path
+-- runs there, toward you.
+local function along(trail, x, y, dist)
+    local dx, dy = 0, -1
+    for _, c in ipairs(trail) do
+        local sx, sy = c.x - x, c.y - y
+        local seg = math.sqrt(sx * sx + sy * sy)
+        if seg > 0 then
+            dx, dy = -sx / seg, -sy / seg
+            if seg >= dist then return x - dx * dist, y - dy * dist, dx, dy end
+            dist = dist - seg
+        end
+        x, y = c.x, c.y
+    end
+    return x, y, dx, dy
+end
+
+-- One tick behind you (dt 0 with snap: put them in their places at once, for
+-- the screens that tick nothing).
+local function follow(state, dt, snap)
+    local S, F = state.keystone, T.thrall.follow
+    if #S.thralls == 0 then return end
+    local px, py = api.playerCenter(state)
+    S.trail = S.trail or seedTrail(state)
+    -- You at rest turn to face up (as your own body does), and so do they.
+    local moved = S.lastX and math.sqrt((px - S.lastX) ^ 2 + (py - S.lastY) ^ 2) or 0
+    S.restT = (dt > 0 and moved / dt > 30) and 0 or (S.restT or 0) + dt
+    S.lastX, S.lastY = px, py
+    local head = S.trail[1]
+    if not head or (px - head.x) ^ 2 + (py - head.y) ^ 2 >= F.step * F.step then
+        table.insert(S.trail, 1, { x = px, y = py })
+        local left, x, y = trailLength(), px, py
+        for i = 1, #S.trail do                       -- (drop what lies past the last place)
+            local c = S.trail[i]
+            left = left - math.sqrt((c.x - x) ^ 2 + (c.y - y) ^ 2)
+            x, y = c.x, c.y
+            if left <= 0 then
+                for j = #S.trail, i + 1, -1 do S.trail[j] = nil end
+                break
+            end
+        end
+    end
+    for i, h in ipairs(S.thralls) do
+        local x, y, dx, dy = along(S.trail, px, py, F.lead + F.gap * (i - 1))
+        local want = (S.restT > 0.35) and 0 or math.atan2(dy, dx) + math.pi / 2
+        if snap then
+            h.x, h.y, h.heading = x, y, want
+        else
+            local was = h.heading or 0
+            local step = math.max(F.speed, F.rush * math.sqrt((x - h.x) ^ 2 + (y - h.y) ^ 2)) * dt
+            if swimTo(h, x, y, step) <= step then            -- (in its place)
+                h.heading = Swim.wrap(Swim.turnToward(was, want, F.turn * dt))
+            end
+        end
+    end
+end
+
+-- Where a thrall shooting off heads when no fish is in the water yet: the
+-- nearest still arriving, else the boss, else up.
+local function dashAim(state, h)
+    local best, bestD = nil, math.huge
+    for _, a in ipairs(state.aliens) do
+        if a.cx and not a.dead then
+            local d = (a.cx - h.x) ^ 2 + (a.cy - h.y) ^ 2
+            if d < bestD then best, bestD = a, d end
+        end
+    end
+    if best then return best.cx, best.cy end
+    if state.boss then return state.boss.cx, state.boss.cy end
+    return h.x, state.world.top
+end
+
 local function thralls(state, dt)
     local S = state.keystone
     if not S then return end
@@ -143,14 +274,22 @@ local function thralls(state, dt)
         end
     end
     S.rise = {}
+    if S.following then return follow(state, dt) end
     local damage = T.thrall.dmg * state.stats.damage * api.damageMul(state)
     for i = #S.thralls, 1, -1 do
         local h = S.thralls[i]
         h.life, h.cool = h.life - dt, h.cool - dt
         if h.life <= 0 then
             table.remove(S.thralls, i)
-        elseif h.leaving then                       -- (the wave over: up and away, fading)
-            h.y, h.heading = h.y - T.thrall.speed * 0.4 * dt, 0
+        elseif h.dash then                          -- (shooting off as the wave starts)
+            h.dash = h.dash - dt
+            if h.dash <= 0 then h.dash = nil end
+            local target = api.nearestFish(state, h.x, h.y, 2000)
+            local x, y
+            if target then x, y = target.cx, target.cy else x, y = dashAim(state, h) end
+            local d = swimTo(h, x, math.max(state.world.top, y), T.thrall.dash.speed * dt)
+            if target then bite(state, h, target, d, damage) end
+            if h.cool > 0 then h.dash = nil end             -- (it has bitten: now it hunts)
         else
             local target = api.nearestFish(state, h.x, h.y, 900)
             if not target then
@@ -159,46 +298,43 @@ local function thralls(state, dt)
                 local px, py = api.playerCenter(state)
                 local dx, dy = px - h.x, py - 30 - h.y
                 local d = math.sqrt(dx * dx + dy * dy)
-                if d > 30 then
-                    local step = math.min(d - 30, T.thrall.speed * 0.5 * dt)
-                    h.x, h.y = h.x + dx / d * step, h.y + dy / d * step
-                    h.heading = math.atan2(dy, dx) + math.pi / 2
-                end
+                if d > 30 then swimTo(h, px, py - 30, math.min(d - 30, T.thrall.speed * 0.5 * dt)) end
             else
-                local dx, dy = target.cx - h.x, target.cy - h.y
-                local d = math.sqrt(dx * dx + dy * dy)
-                if d > 1 then
-                    local step = math.min(d, T.thrall.speed * dt)
-                    h.x, h.y = h.x + dx / d * step, h.y + dy / d * step
-                    h.heading = math.atan2(dy, dx) + math.pi / 2
-                end
-                if h.cool <= 0 and d <= math.max(target.w, target.h) / 2 + 8 then
-                    h.cool = T.thrall.rebite
-                    state.thrallKill = true
-                    local prevSrc = state.dmgSrc
-                    state.dmgSrc = "thrall"                 -- (its bites were credited to "other")
-                    api.damageFish(state, target, damage)
-                    state.dmgSrc = prevSrc
-                    state.thrallKill = nil
-                end
+                local d = swimTo(h, target.cx, target.cy, T.thrall.speed * dt)
+                bite(state, h, target, d, damage)
             end
         end
     end
 end
 
--- Thralls end with their wave (W67). Each tick of the clear (game.lua): no
--- kill rises after it, and those up swim off, gone in T.thrall.leave s.
+-- The wave is over (game.lua, each tick of the clear): no kill rises after it
+-- (W67), and those up fall in behind you (W80).
 function Keystones.onClear(state)
     local S = state.keystone
     if not S then return end
     S.rise = {}
-    for _, h in ipairs(S.thralls) do h.life, h.leaving = math.min(h.life, T.thrall.leave), true end
+    if not S.following then
+        S.following, S.trail, S.restT, S.lastX, S.lastY = true, nil, nil, nil, nil
+        for _, h in ipairs(S.thralls) do h.follow, h.dash = true, nil end
+    end
 end
 
--- The clear's end: none is left behind the picks.
+-- The clear's end: the screens after it move nothing, so they wait in place.
 function Keystones.settle(state)
     local S = state.keystone
-    if S then S.thralls, S.rise = {}, {} end
+    if not S then return end
+    Keystones.onClear(state)
+    follow(state, 0, true)
+end
+
+-- A wave or a boss fight begins: they shoot off to attack, their time running
+-- again. (None without the keystone, if it was given up between waves.)
+function Keystones.launch(state)
+    local S = state.keystone
+    if not (S and S.following) then return end
+    S.following, S.trail, S.restT, S.lastX, S.lastY = nil, nil, nil, nil, nil
+    if tier(state, "thrall") <= 0 then S.thralls = {} end
+    for _, h in ipairs(S.thralls) do h.follow, h.dash, h.cool = nil, T.thrall.dash.time, 0 end
 end
 
 -- The purse meat a hit takes with Meat Shield at tier n in wave: its cost,
