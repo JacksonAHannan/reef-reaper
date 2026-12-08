@@ -175,7 +175,7 @@ return {
         ["menu.modify"] = { note = "Opens the chosen creature's Workshop.", max = 20 },
         ["confirm.start_over"] = { note = "On PLAY when a run is saved: pressed again, the saved run is lost.", max = 22 },
         ["confirm.quit_run_kept"] = { note = "On QUIT GAME when the run is saved and will carry on.", max = 24 },
-        ["title.tagline"] = { note = "Under the logo on the title.", max = 70 },
+        ["title.tagline"] = { note = "Unused: the title no longer draws it (2026-12-08). The game's one-line pitch, kept for store text.", max = 70 },
         ["title.stats"] = { note = "The title's top-right corner: the player's totals.", max = 60,
             sample = { pearls = 12345, wave = 30, runs = 999, wins = 99 } },
         ["pause.info"] = { note = "Under PAUSED. {creature}: the creature's name.", max = 60,

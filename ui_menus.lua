@@ -14,12 +14,10 @@ local Creatures = require("creatures")
 local Threat = require("threat")
 local Util = require("util")
 local Kit = require("ui_kit")
-local Player = require("fx_player")
 local VIEW_W, VOID, IVORY, MINT, AMBER, tint = app.VIEW_W, app.VOID, app.IVORY, app.MINT, app.AMBER, app.tint
 local now, fx, ui, fonts = app.now, app.fx, app.ui, app.fonts
 local hex = Util.hex
 local drawDim = Kit.drawDim
-local drawPlayer = Player.drawPlayer
 
 -- Menus (the user's request, 2026-11-29: a proper start screen and pause
 -- screen with settings to select from, the start screen with big stylized
@@ -236,10 +234,26 @@ ui.MENU_KEYS = { left = true, right = true, up = true, down = true, a = true, d 
     ["return"] = true, kpenter = true, space = true, escape = true, backspace = true, p = true }
 
 -- The main menu ---------------------------------------------------------------
+-- The logo over open water, where the unlocked creatures swim (titleschool.lua),
+-- over the buttons. (No line under the logo: the owner, 2026-12-08. The logo
+-- sits lower and the buttons a little higher than when it had one.)
+ui.MENU_TOP, ui.MENU_ROW_Y = 62, 598
+ui.WATER_X = 170                                 -- the open water's sides: clear of the reef walls
 function ui.drawMainMenu(state)
     if not ui.drawTitleReef(1) then drawDim(0.68) end
-    local top = 40
-    if ui.has("logo", "drip") then
+    local top, rowY = ui.MENU_TOP, ui.MENU_ROW_Y
+    local logo = ui.has("logo", "drip")
+    local logoH = logo and math.floor(app.sprites.entities.logo.h * Sprites.SCALE * ui.LOGO_MENU)
+        or Say.height(fonts.big)
+    -- The water: under the logo (its bob and lean allowed for) and over the
+    -- buttons (their lights too). Drawn first, so even a creature on its way
+    -- back out of its well passes behind the logo.
+    local water = ui.titleWater or {}
+    ui.titleWater = water
+    water.x0, water.x1 = ui.WATER_X, VIEW_W - ui.WATER_X
+    water.y0, water.y1 = top + logoH - 4, rowY - 56
+    if app.sprites then ui.drawSchool(state) end
+    if logo then
         local e = app.sprites.entities.logo
         local lw, lh = e.w * Sprites.SCALE, e.h * Sprites.SCALE
         local motion = not app.settings.reducedMotion
@@ -253,36 +267,16 @@ function ui.drawMainMenu(state)
         ui.layer("logo", lx, ly, lw, lh, ui.drawLogo, lx, ly, nil,
             motion and 0.03 * math.sin(t * 0.9) or 0, motion and (S + 0.02 * math.sin(t * 1.3)) or S,
             motion and 3 * math.sin(t * 1.7) or 0, 0.5)
-        top = top + math.floor(lh * S)
     else
         love.graphics.setFont(fonts.big)
         love.graphics.setColor(tint(MINT, 1))
         Say.printf("REEF REAPER", 0, top, VIEW_W, "center")
-        top = top + Say.height(fonts.big)
     end
     love.graphics.setFont(fonts.small)
-    ui.shadowPrintf(Lang.t("title.tagline"), 0, top + 6, VIEW_W, "center", IVORY, 0.8)
     local prof = ui.profile
     if prof and prof.runs > 0 then
         ui.shadowPrintf(Lang.t("title.stats", { pearls = prof.cores, wave = prof.best.wave, runs = prof.runs, wins = prof.wins }),
             0, 10, VIEW_W - 16, "right", AMBER, 0.8)
-    end
-
-    -- The chosen creature swims the open water between the logo and buttons.
-    local rowY = 606
-    local waterTop, waterBottom = top + 40, rowY - 70
-    ui.titleRegion = { x = VIEW_W / 2, y = (waterTop + waterBottom) / 2, hw = 300,
-        hh = math.max(10, (waterBottom - waterTop) / 2 - 30) }
-    local locked = state.unlocked and not state.unlocked[state.creatureId]
-    if app.sprites then
-        if locked then
-            local art = app.playerArt(state)
-            app.sprites.tint = ui.LOCKED_TINT
-            app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", now()), ui.titleRegion.x, ui.titleRegion.y, false, 0.85)
-            app.sprites.tint = nil
-        else
-            drawPlayer(state)
-        end
     end
 
     -- The buttons in a row, sized to their labels; the first (PLAY, or
@@ -389,8 +383,8 @@ function ui.checkSavedRun()
 end
 
 -- That notice, or the profile's (ui.refundNotice, ui_settings.lua; the run's
--- first when both), on the title under the tagline, clear of the creature
--- (above y).
+-- first when both), on the title under the logo, its foot at y, over the
+-- creatures in the water.
 function ui.drawSaveNotice(y)
     local notice = ui.saveNotice or ui.refundNotice
     if not notice then return end

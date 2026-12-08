@@ -1,4 +1,4 @@
--- Reef Reaper -- the title: the chosen creature swimming its window, the
+-- Reef Reaper -- the title: the school of unlocked creatures swimming it, the
 -- unlocks, aspects and the Threat pick, the creature screen's panel and
 -- roster, the difficulty badges, the title reef and logo, and the studio's
 -- splash. Split from main.lua (2026-12-05); its functions fill app.ui.
@@ -17,6 +17,7 @@ local Util = require("util")
 local Kit = require("ui_kit")
 local Lang = require("lang")
 local Player = require("fx_player")
+local School = require("titleschool")
 local VIEW_W, VIEW_H, BG, VOID, IVORY, MINT = app.VIEW_W, app.VIEW_H, app.BG, app.VOID, app.IVORY, app.MINT
 local CORAL, AMBER, RULE, VIOLET, tint, now = app.CORAL, app.AMBER, app.RULE, app.VIOLET, app.tint, app.now
 local fx, ui, fonts, prompts = app.fx, app.ui, app.fonts, app.prompts
@@ -25,41 +26,91 @@ local drawDim, drawPanel = Kit.drawDim, Kit.drawPanel
 local drawPlayer = Player.drawPlayer
 
 ui.LOCKED_TINT = { 0.22, 0.25, 0.4 }             -- a locked creature: a dim slate silhouette
-ui.SWIM_FLY = 0.55                               -- s: the start screen's creature to its well
 
--- The title's swimmer: the chosen creature wanders its window in the title
--- panel, eased toward random points with now and then a dart. It drives the
--- game's real player (Game:placePlayer), whose swim rig follows as in play,
--- so when a run starts the same creature, bent the same way, is yours.
--- ui.titleRegion (the window, in screen pixels) is set by drawTitle.
+-- The title's school (titleschool.lua; the owner, 2026-12-08): every creature
+-- the profile has unlocked swims the main menu's open water, swims into its
+-- roster well when the creature screen opens, and out again on the way back.
+-- The chosen one is the game's real player (Game:placePlayer), whose swim rig
+-- follows as in play, so when a run starts the same creature, bent the same
+-- way, is yours; the rest are drawn on rigs of their own. Nothing waits on a
+-- swim: the keys, pad and mouse work all through it.
+-- ui.titleWater (set by ui.drawMainMenu) and ui.rosterRects (ui.drawRoster)
+-- say where they may be.
+ui.titleRigs = {}                                -- [creature] = its swim rig
+
+-- A creature's own rig (fx.rigFor keeps one, the player's: fx.rig).
+function ui.titleRig(id, art, x, y)
+    local rig = ui.titleRigs[id]
+    if rig and rig.art == art then return rig end
+    local players = fx.rig
+    fx.rig = nil
+    rig = fx.rigFor(art, x, y)
+    fx.rig = players
+    ui.titleRigs[id] = rig
+    return rig
+end
+
+-- How far a creature's art reaches from its middle, whichever way it faces.
+function ui.swimReach(art)
+    local e = app.sprites and app.sprites.entities[art]
+    return e and math.max(e.ay, e.h - e.ay) * Sprites.SCALE or 60
+end
+
 function ui.updateTitleSwim(dt)
-    local r = ui.titleRegion
-    if not (r and app.game and app.game.mode == "title" and app.game.player and app.game.player.w) then return end
-    local s = ui.swim
-    if not s then
-        s = { x = r.x, y = r.y, vx = 0, vy = 0, retarget = 0 }
-        ui.swim = s
-    end
-    local locked = app.game.unlocked and not app.game.unlocked[app.game.creatureId]
-    local f = ui.swimFly
-    if f and not r.roster then ui.swimFly, f = nil, nil end           -- (back to the start screen first)
-    if f then                                                         -- (to its well: ui.drawRoster)
-        local k = math.min(1, (now() - f.t0) / ui.SWIM_FLY)
-        local e = k * k * (3 - 2 * k)
-        s.x, s.y = f.x0 + (r.x - f.x0) * e, f.y0 + (r.y - f.y0) * e
-        s.vx, s.vy = 0, 0
-        if k >= 1 then ui.swimFly = nil end
-        app.game:placePlayer(s.x, s.y)
+    local g = app.game
+    if not (g and g.mode == "title" and g.player and g.player.w) then
+        ui.school = nil
         return
     end
-    if app.settings.reducedMotion or locked then
-        s.x, s.y, s.vx, s.vy = r.x, r.y, 0, 0           -- still menus, or a locked silhouette: it holds
+    if dt <= 0 then return end
+    local sc = ui.school or School.new(love.math.random)
+    ui.school = sc
+    School.sync(sc, Creatures.ORDER, g.unlocked)
+    local list = sc.list
+    for i = 1, #list do
+        local m = list[i]
+        if not m.art then
+            m.art = app.playerArt({ creatureId = m.id })
+            m.r = ui.swimReach(m.art)
+        end
+    end
+    local still = app.settings.reducedMotion
+    School.update(sc, dt, (ui.menu == "main") and "main" or "select", ui.titleWater, ui.rosterRects, g.creatureId, still)
+    for i = 1, #list do
+        local m = list[i]
+        if m.id ~= g.creatureId and m.at ~= "home" and m.at ~= "new" and app.sprites then
+            local rig = ui.titleRig(m.id, m.art, m.x, m.y)
+            if rig then
+                if m.at == "settle" then rig.idle = 1 end     -- (upright at once)
+                fx.stepRig(rig, nil, m.x, m.y, dt)
+                rig.gain = rig.gain * (1 - m.flat)           -- (its wave dies as it comes to rest)
+            end
+        end
+    end
+    local me = sc.by[g.creatureId]
+    if not me then                                            -- (locked: a silhouette in its well, nowhere else)
+        ui.swim = nil
+        return
+    end
+    if me.at == "new" then return end
+    local s = ui.swim
+    if not s then
+        s = { x = me.x, y = me.y, vx = 0, vy = 0, retarget = 0 }
+        ui.swim = s
+    end
+    if app.sprites then fx.rig = ui.titleRig(me.id, me.art, me.x, me.y) or fx.rig end
+    local home = me.at == "home"
+    if not home or still or s.id ~= me.id or not s.home then
+        -- Swimming with the school, or just come to (or chosen in) its well.
+        s.x, s.y, s.vx, s.vy, s.retarget = me.x, me.y, 0, 0, 0
+        s.id, s.home, s.dart = me.id, home, nil
     else
-        local rnd = love.math.random
+        -- In its well: a small wander, eased toward random points.
+        local rnd, hw, hh = love.math.random, 8, 5
         s.retarget = s.retarget - dt
         if s.retarget <= 0 then
-            s.tx = r.x + (rnd() * 2 - 1) * r.hw
-            s.ty = r.y + (rnd() * 2 - 1) * r.hh
+            s.tx = me.x + (rnd() * 2 - 1) * hw
+            s.ty = me.y + (rnd() * 2 - 1) * hh
             s.retarget = 1.1 + rnd() * 1.9
             s.dart = (rnd() < 0.22) and 0.22 or nil      -- now and then a dash-quick dart
         end
@@ -67,8 +118,6 @@ function ui.updateTitleSwim(dt)
             s.dart = s.dart - dt
             if s.dart <= 0 then s.dart = nil end
         end
-        local outside = math.abs(s.x - r.x) > r.hw + 1 or math.abs(s.y - r.y) > r.hh + 1
-        if outside then s.tx, s.ty, s.dart = r.x, r.y, 0.1 end   -- the window moved: swim to it
         local dx, dy = s.tx - s.x, s.ty - s.y
         local d = math.sqrt(dx * dx + dy * dy)
         if d > 1 then
@@ -78,13 +127,58 @@ function ui.updateTitleSwim(dt)
         local cap = s.dart and 380 or math.min(115, d * 2.2 + 25)
         local sp = math.sqrt(s.vx * s.vx + s.vy * s.vy)
         if sp > cap then s.vx, s.vy = s.vx / sp * cap, s.vy / sp * cap end
-        s.x, s.y = s.x + s.vx * dt, s.y + s.vy * dt
-        if not outside then
-            s.x = math.max(r.x - r.hw, math.min(r.x + r.hw, s.x))
-            s.y = math.max(r.y - r.hh, math.min(r.y + r.hh, s.y))
+        s.x = math.max(me.x - hw, math.min(me.x + hw, s.x + s.vx * dt))
+        s.y = math.max(me.y - hh, math.min(me.y + hh, s.y + s.vy * dt))
+    end
+    g:placePlayer(s.x, s.y)
+end
+
+-- One of the school, at the size and light it has now (m.well: 0 in the open
+-- water, 1 as a well draws a creature that is not chosen).
+function ui.drawSwimmer(state, m)
+    local k = 1 - (1 - School.WELL_SCALE) * m.well
+    love.graphics.push()
+    love.graphics.translate(m.x, m.y)
+    love.graphics.scale(k, k)
+    love.graphics.translate(-m.x, -m.y)
+    local rig = ui.titleRigs[m.id]
+    if m.id == state.creatureId then
+        drawPlayer(state)
+    elseif rig and app.sprites then
+        local anim = app.sprites.entities[rig.art].anims.idle
+        local frame = (m.flat > 0.5) and 1 or app.sprites:frameAt(rig.art, "idle", now())
+        fx.fillRigMesh(rig, rig.mesh, "idle", frame, false)
+        love.graphics.setColor(1, 1, 1, 1 - 0.3 * m.well)
+        love.graphics.draw(rig.mesh)
+        local light = 1 - m.well                       -- (a well's creature carries no glow)
+        if anim.glow and rig.glowMesh and light > 0.01 then
+            love.graphics.setBlendMode("add")
+            if rig.haloMesh then
+                fx.fillRigMesh(rig, rig.haloMesh, anim.glow, frame, false)
+                love.graphics.setColor(1, 1, 1, 0.5 * light)
+                love.graphics.draw(rig.haloMesh)
+            end
+            fx.fillRigMesh(rig, rig.glowMesh, anim.glow, frame, false)
+            love.graphics.setColor(1, 1, 1, 0.95 * light)
+            love.graphics.draw(rig.glowMesh)
+            love.graphics.setBlendMode("alpha")
         end
     end
-    app.game:placePlayer(s.x, s.y)
+    love.graphics.pop()
+end
+
+-- The school, the chosen one on top; swimming: only those not in their wells.
+function ui.drawSchool(state, swimming)
+    local sc = ui.school
+    if not sc then return end
+    local mine
+    for i = 1, #sc.list do
+        local m = sc.list[i]
+        if m.at ~= "new" and not (swimming and m.at == "home") then
+            if m.id == state.creatureId then mine = m else ui.drawSwimmer(state, m) end
+        end
+    end
+    if mine then ui.drawSwimmer(state, mine) end
 end
 
 -- A run began from the title. The title slides away around the creature
@@ -96,7 +190,14 @@ ui.TITLE_OUT = 0.65
 
 function ui.titleToRun()
     local s = ui.swim
-    ui.swim = nil
+    -- Still swimming (a run started mid-swim, or CONTINUE from the main menu):
+    -- from where that creature is, on its own rig.
+    local me = ui.school and ui.school.by[app.game.creatureId]
+    if me and me.at ~= "new" and me.at ~= "home" then
+        s = me
+        fx.rig = ui.titleRigs[me.id] or fx.rig
+    end
+    ui.swim, ui.school = nil, nil
     if app.settings.reducedMotion or not s then return end
     local p = app.game.player
     local hx, hy = p.x + p.w / 2, p.y + p.h / 2
@@ -546,15 +647,16 @@ local function drawTitle(state, out)
         love.graphics.setColor(tint(CORAL, 0.95))
         Say.printf(warn, x + 24, ctaY + ctaH + 8, inner, "center")
     end
-    -- On its way from the start screen to its well (ui.drawRoster): over the panel.
-    if ui.swimFly and (out or 0) == 0 and app.sprites then drawPlayer(state) end
+    -- The ones still on their way to their wells (ui.drawRoster): over the panel.
+    if out == 0 and app.sprites then ui.drawSchool(state, true) end
 end
 
 -- The roster on the creature screen: one well per creature, in
 -- Creatures.ORDER. The chosen one is lit and alive (the real player swims in
 -- its well at full size, clipped to it); the rest hold their idle pose at
 -- two thirds (2x, so every pixel stays whole), a locked one as a slate
--- silhouette. Arrows at the ends; a click on a well chooses it (ui.rosterAt).
+-- silhouette. A creature still swimming here leaves its well empty
+-- (drawTitle draws it over the panel). Arrows at the ends; a click on a well chooses it (ui.rosterAt).
 -- Returns the y under the row.
 ui.ROSTER_H = 116
 function ui.drawRoster(state, x, y, w, out)
@@ -579,41 +681,23 @@ function ui.drawRoster(state, x, y, w, out)
             love.graphics.rectangle("fill", sx, y, slotW, h)
         end
         local art = app.playerArt({ creatureId = id })
+        local m = ui.school and ui.school.by[id]
+        local away = out == 0 and m ~= nil and m.at ~= "home" and m.at ~= "new"
         if app.sprites and chosen and out == 0 then
-            -- The real player swims a small window in the well. A newly
-            -- chosen well takes it at once (no swim over from the last one).
-            local prev = ui.titleRegion
-            ui.titleRegion = { x = cx, y = cy, hw = 8, hh = 5, roster = id }
-            if not (prev and prev.roster == id) then
-                -- From the start screen it swims over to its well (the owner,
-                -- 2026-12-03: the creature in view between every screen;
-                -- ui.updateTitleSwim); a creature newly chosen here is
-                -- simply in its own well.
-                if prev and not prev.roster and ui.swim and not isLocked and not app.settings.reducedMotion then
-                    ui.swimFly = { x0 = ui.swim.x, y0 = ui.swim.y, t0 = now() }
-                else
-                    ui.swimFly = nil
-                    if ui.swim then ui.swim.x, ui.swim.y, ui.swim.vx, ui.swim.vy, ui.swim.retarget = cx, cy, 0, 0, 0 end
-                    state:placePlayer(cx, cy)
-                    fx.rig = nil                             -- its spine regrows here, not trailing in
-                end
-            end
             local px, py, pw, ph = love.graphics.getScissor()
             local x1, y1 = love.graphics.transformPoint(sx + 4, y + 4)
             local x2, y2 = love.graphics.transformPoint(sx + slotW - 4, y + h - 4)
             love.graphics.intersectScissor(math.floor(x1), math.floor(y1),
                 math.max(0, math.floor(x2 - x1)), math.max(0, math.floor(y2 - y1)))
-            if ui.swimFly then
-                -- (on its way here: drawTitle draws it, over the panel)
-            elseif isLocked then
+            if isLocked then
                 app.sprites.tint = ui.LOCKED_TINT                -- a silhouette until it is earned
                 app.sprites:draw(art, "idle", app.sprites:frameAt(art, "idle", now()), cx, cy, false, 0.85)
                 app.sprites.tint = nil
-            else
-                drawPlayer(state)
+            elseif not away then
+                drawPlayer(state)                               -- the real player swims a small window
             end
             love.graphics.setScissor(px, py, pw, ph)
-        elseif app.sprites and not chosen then
+        elseif app.sprites and not chosen and not away then
             love.graphics.push()
             love.graphics.translate(math.floor(cx), math.floor(cy))
             love.graphics.scale(2 / 3, 2 / 3)
