@@ -1931,7 +1931,7 @@ CardFx.P = {
     hatchery = { every = 7.5, n = { 2, 3, 3 }, split = 2 },
     storm    = { every = { 2, 1.5, 1.5 }, n = 8, again = 3 },
     maelstrom = { every = { 5, 5, 5 }, life = { 3, 4, 4 }, grind = 1, ink = 1 },   -- grind: 1.0 over its life
-    beat     = { every = { 3, 2.5, 2.5 }, window = 1, mul = 3, burst = 3 },   -- (burst: a kill's, x your damage: W65)
+    beat     = { every = { 3, 2.5, 2.5 }, window = 0.75, mul = 3, burst = 3 },   -- (burst: a kill's, x your damage: W65; window 1 -> 0.75 s, the owner, 2026-12-08)
     reef     = { every = { 5, 4, 4 }, shells = 6 },
     coral    = { every = { 10, 8, 8 }, spines = 8 },
 }
@@ -1948,7 +1948,7 @@ local function every(state, key, period, dt)
     return false
 end
 
--- Pounding Heart: a dash bite in the beat's second hits three times as hard
+-- Pounding Heart: a dash bite in the beat's window (P.beat.window) hits three times as hard
 -- (game.lua dashBite, fish and boss parts).
 function CardFx.beatMul(state)
     local cf = state.cardfx
