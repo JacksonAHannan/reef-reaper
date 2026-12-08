@@ -6,7 +6,7 @@
 #               assets/fonts/SOURCE.txt, their licence and their notice;
 #   the save    the packaged conf.lua, asked for its save folder: a steam
 #               build's own, reef-reaper-steam; every other's, reef-reaper
-#               (toolselease\check\main.lua);
+#               (tools\release\check\main.lua);
 #   the exe     the .love appended whole; its file properties; its icon at
 #               every size, read back through Windows, pixel for pixel;
 #   the folder  and the zip: the licence and notices beside the exe; when the
