@@ -40,6 +40,7 @@ local function perPx(state)
 end
 
 local function drawBars(state, v)
+    if app.settings and app.settings.fishBars == false then return end   -- (FISH HEALTH BARS off)
     local champ = (not state.boss and state.mode == "playing") and state.championAt or nil   -- (its HUD bar shows)
     local h, up = fx.BAR_H * v, fx.BAR_UP * v
     for a in pairs(DmgFeed.barAt) do

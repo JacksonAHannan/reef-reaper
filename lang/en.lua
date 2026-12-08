@@ -2511,6 +2511,8 @@ return {
         ["setting.motion.help"] = "How much the screen shakes and the cards spring and sway.",
         ["setting.damage_numbers.label"] = "DAMAGE NUMBERS",
         ["setting.damage_numbers.help"] = "Numbers over the fish you hit, bigger and brighter for a bigger hit: none, the big hits only, or every hit.",
+        ["setting.fish_bars.label"] = "FISH HEALTH BARS",
+        ["setting.fish_bars.help"] = "A thin health bar over the tougher fish you hit: elites, elders, heavies and champions.",
         ["setting.music.label"] = "MUSIC",
         ["setting.effects_volume.label"] = "EFFECTS VOLUME",
         ["setting.effects_volume.help"] = "How loud every sound effect plays.",
