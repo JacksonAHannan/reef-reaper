@@ -153,9 +153,6 @@ return {
     { name = "meat_chunks", tier = 1, group = "pickups" },
     { name = "chitin_shard", tier = 1, group = "pickups" },
 
-    { name = "icons_upgrades", tier = 1, group = "ui" },
-    { name = "icons_keystones", tier = 1, group = "ui" },
-    { name = "icons_evolutions", tier = 1, group = "ui" },
     { name = "icons_items", tier = 1, group = "ui" },
     { name = "card_art", tier = 1, group = "ui" },
     { name = "card_hd_01", tier = 1, group = "ui" },
@@ -310,8 +307,6 @@ return {
 
     { name = "explosion_large", tier = 2, group = "effects" },
 
-    { name = "icons_workshop", tier = 2, group = "ui" },
-    { name = "icons_hangar", tier = 2, group = "ui" },
 
     -- Tier 3 ---------------------------------------------------------------
     { name = "font_pixel", tier = 3, group = "font", lineup = false },
