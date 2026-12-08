@@ -287,6 +287,22 @@ return {
         t.eq(Marks.turn(g, arm), false, "never turned")
     end,
 
+    -- W65: the Cookiecutter's bite, a share of a fish's health before, is 2x
+    -- your damage, and reaches a part.
+    ["Cookiecutter bites a boss part for 2x your damage"] = function(t)
+        local g, b = atBloom()
+        grow(g, "cookiecutter", 1)
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 30
+        local hp = arm.hp
+        local X = require("cardfx2")
+        for _ = 1, math.ceil(2.05 / DT) do X.tick(g, DT) end
+        t.ok(arm.hp < hp or (g.run.damage and (g.run.damage.cookiecutter or 0) > 0), "a part bitten")
+        t.ok((g.run.damage and g.run.damage.cookiecutter or 0) > 0, "by the cookiecutter")
+    end,
+
     -- Every card at III through a boss fight's hits, bites and breaks: no error.
     ["every card grown at III survives a boss's hits, dash bites, broken parts and kills"] = function(t)
         for _, creature in ipairs({ "spitfin", "harpoon_eel", "anglerfish" }) do

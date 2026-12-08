@@ -167,12 +167,24 @@ return {
         t.ok(a.bleed, "III: bleeding")
     end,
 
-    ["Cookiecutter: bites a tenth of a fish's health"] = function(t)
+    -- (W65: it bit a tenth of a fish's health; now 2x your damage, a boss
+    -- part too.)
+    ["Cookiecutter: bites the nearest fish for 2x your damage every 2 s; III bleeds"] = function(t)
         local g = with("cookiecutter", 1)
         local x, y = at(g)
         local a = fish(g, x, y - 60, 200)
+        local want = g.stats.damage * require("traits").damageMul(g) * 2 * require("traits").hitMul(g, a)
         repeatFor(2.02, function(dt) X.tick(g, dt) end)
-        t.ok(a.hp <= 180 + 1e-6 and a.hp > 150, "a tenth gone")
+        t.near(200 - a.hp, want, 1e-6, "2x your damage, whatever the fish's health")
+        local big = fish(g, x, y - 60, 5000)
+        a.cx = 9999
+        repeatFor(2.02, function(dt) X.tick(g, dt) end)
+        t.near(5000 - big.hp, want, 1e-6, "on a big fish the same: not a tenth")
+        g = with("cookiecutter", 3)
+        x, y = at(g)
+        a = fish(g, x, y - 60, 200)
+        repeatFor(1.52, function(dt) X.tick(g, dt) end)
+        t.ok(a.hp < 200 and a.bleed, "III: every 1.5 s, and it bleeds")
     end,
 
     ["Pearl Orbit: swallows shots it touches; every 4 a shell"] = function(t)

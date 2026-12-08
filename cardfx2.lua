@@ -1326,7 +1326,11 @@ X.GILLS = {
     halo      = { r = { 90, 120, 120 }, ink = 0.3 },
     hare      = { lag = 0.35, every = { 5, 4, 4 }, r = 100, ink = 2, life = { 2, 2, 3 } },   -- r: its cloud's width
     lampreys  = { n = { 2, 3, 3 }, reach = 140, time = 3, dps = 0.3, rest = 1 },
-    cookie    = { r = 48, period = 2.6, every = { 2, 1.5, 1.5 }, reach = 120, bite = 0.1, min = 0.5 },
+    -- (W65, the owner, 2026-12-07: "1/10th of a fish's health occasionally
+    -- just isn't a lot of value": a tenth of its health, at least half your
+    -- damage, became hit x your damage, on a boss part too. 2x: the rare's
+    -- step over the common Firefly Squid's 1x at the same rhythm.)
+    cookie    = { r = 48, period = 2.6, every = { 2, 1.5, 1.5 }, reach = 120, hit = 2 },
     pearls    = { n = { 1, 2, 2 }, r = 45, period = 1.8, size = 12, every = { 4, 4, 3 } },
     turtle    = { saves = { 1, 2, 2 }, r = 150, push = 60, safe = 0.6 },
 }
@@ -1618,7 +1622,7 @@ function X.gillsTick(state, dt)
     else
         g.lampreys = nil
     end
-    -- Cookiecutter: bites a chunk out of the nearest fish.
+    -- Cookiecutter: bites a chunk out of the nearest fish or boss part.
     n = tier(state, "cookiecutter")
     if n > 0 then
         local x, y = orbitAt(px, py, G.cookie.r, G.cookie.period, 1, 1, clock, 3.0)
@@ -1626,11 +1630,10 @@ function X.gillsTick(state, dt)
         c.x, c.y = x, y
         c.t = c.t - dt
         if c.t <= 0 then
-            local a = nearestWhere(state, x, y, G.cookie.reach, function(o) return isFish(o) end)
+            local a = require("trophyfx").nearest(state, x, y, G.cookie.reach)   -- (a fish, or a part as the cards' target)
             if a then
                 c.t = G.cookie.every[n]
-                local chunk = math.max((a.maxHp or a.hp) * G.cookie.bite, state.stats.damage * G.cookie.min)
-                as(state, "cookiecutter", function() A.damageFish(state, a, chunk) end)
+                strike(state, a, "cookiecutter", G.cookie.hit)
                 A.emit(state, "bite", a.cx, a.cy, { type = a.type })
                 if n >= 3 and not a.dead then X.bleed(state, a, "cookiecutter") end
             else
