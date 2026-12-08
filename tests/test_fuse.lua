@@ -303,6 +303,16 @@ return {
         t.ok((a.corrodeStacks or 0) >= 2, "two seconds: two stacks")
     end,
 
+    -- (W69: the Fins' +1 dash a card, as the Maw's count: test_maws.lua.)
+    ["fusing two Fins cards takes no dash away"] = function(t)
+        local ids = { "ink_gland", "razor_fins" }
+        local before = grown(ids).stats.dashCharges
+        local g = fused(ids)
+        t.ok(Fuse.has(g, "razor_wake"), "fused")
+        t.eq(g.stats.dashCharges, before)
+        t.eq(before, grown({}).stats.dashCharges + 2, "a dash for each of the two")
+    end,
+
     ["Razor Wake: the dash's wake wounds the fish crossing it"] = function(t)
         local g = fused({ "ink_gland", "razor_fins" })            -- (Fins: Ink, Blood)
         t.ok(Fuse.has(g, "razor_wake"))

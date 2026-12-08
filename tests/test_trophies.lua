@@ -319,6 +319,23 @@ return {
         t.near(biteOn(h, p), 1.6 * base, 1e-6, "and bitten 1.6x")
     end,
 
+    -- (W69, the owner, 2026-12-08: the text read as if a bite on a fish
+    -- needed the 1.6x.)
+    ["Nematocyst Barb: a fish near a kill under 3 stacks takes no damage; its text keeps the 1.6x to bosses and champions"] = function(t)
+        local g = grown({ "barb" })
+        local x, y = center(g)
+        local near = fish(g, x + 100, y - 60)
+        near.venom, near.venomStacks = 5, 2
+        dashInto(g, fish(g, 0, 0))
+        t.eq((g.run.damage and g.run.damage.trophy) or 0, 0, "2 stacks: no hit")
+        t.ok(near.venomStacks >= 5, "only the stacks")
+        for _, card in ipairs({ "trophy:barb", "trophy:barb:deep" }) do
+            local text = Pool.text(card)
+            t.ok(text:find("A boss or champion at 3: 1.6x bites", 1, true), text)
+            t.ok(text:find("fish already at 3 take 3x", 1, true), text)
+        end
+    end,
+
     ["Charged Fringe: a graze zaps the nearest fish (or part) for 3x your damage, once each 0.5 s"] = function(t)
         local g = grown({ "fringe" })
         local x, y = center(g)
@@ -391,6 +408,22 @@ return {
         local m0 = Traits.damageMul(h)
         for _ = 1, 3 do h.player.trophyDash = {}; biteOn(h, p) end
         t.near(Traits.damageMul(h), m0 * 1.2, 1e-9, "dash bites on a part flare it too")
+    end,
+
+    -- (W69: a bite kills any fish outright, so the flare counts kills.)
+    ["Flaring Rhopalia: real dashes whose bites kill count, one a dash"] = function(t)
+        local g = grown({ "rhopalia" })
+        local x, y = center(g)
+        local one = { fish(g, x, y - 60), fish(g, x - 20, y - 60), fish(g, x + 20, y - 60) }
+        dashInto(g, one[1])
+        for i, a in ipairs(one) do t.ok(a.dead, "eaten " .. i) end
+        t.eq(#TrophyFx.state(g).bites, 1, "three fish, one dash: counted once")
+        for k = 2, 3 do
+            g.player.x, g.player.y = x - g.player.w / 2, y - g.player.h / 2
+            local _, a = dashInto(g)
+            t.ok(a.dead, "eaten on dash " .. k)
+        end
+        t.ok((TrophyFx.state(g).flareT or 0) > 0, "three dashes that killed: flared")
     end,
 
     -- ---------------------------------------------------------------------

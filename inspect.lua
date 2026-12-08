@@ -213,7 +213,7 @@ function Inspect.partRule(state, slot, variant, out)
     local more = Lang.t(c.aura and "inspect.maw_more.glow" or c.jawWeapon and "inspect.maw_more.jaw"
         or c.dashBurst and "inspect.maw_more.bite" or "inspect.maw_more.glob")
     if out then return Lang.t("inspect.maw_rule.swap", { more = more }) end
-    local counted = Body.grown(state, "MAW") - require("fuse").places(state, "MAW")
+    local counted = Body.grown(state, "MAW")             -- (a fused pair: both, as Body.maws)
     return Lang.t((counted >= 1) and "inspect.maw_rule.counted" or "inspect.maw_rule", { more = more })
 end
 

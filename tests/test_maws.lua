@@ -2,8 +2,10 @@
 -- part adds a glob source (ie two maws = old double shot, three maws = old
 -- fan shot). Adjust for the non-glob based creatures to suit them (moray
 -- shoots two jaws at a time, harpoon eel shoots double harpoons, angler gets
--- bigger aoe)"; their picks: each Maw card counts, a fused pair one, at
--- least one; every glob full damage; the glow +20% reach a Maw).
+-- bigger aoe)"; their picks: each Maw card counts, at least one; every glob
+-- full damage; the glow +20% reach a Maw). A fused pair counts as both
+-- (W69, the owner, 2026-12-08: "Fusion for a maw takes away one of the
+-- globs"; their pick of 2026-12-04 had it count one).
 local Game = require("game")
 local Body = require("body")
 local Pool = require("pool")
@@ -82,21 +84,45 @@ return {
         t.near(Game.auraReach(abyssal(2, "anglerfish")), Game.auraReach(maws(2, "anglerfish")), 1e-6, "the glow")
     end,
 
-    ["a fused pair counts one, an Abyssal card among them or not"] = function(t)
-        for _, v in ipairs({ false, "negative" }) do
-            local g = H.started(1)
-            g.variants = { caustic_spit = v or nil }
-            Pool.take(g, "venom_glands"); Pool.take(g, "caustic_spit")
+    ["fusing two Maw cards takes no glob, Jaw, bite or glow away, an Abyssal card among them or not"] = function(t)
+        local function fuse(g)
             for _, id in ipairs({ "venom_glands", "caustic_spit" }) do
                 while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
             end
             Game.applyUpgrades(g)
             t.ok(require("fuse").has(g, "caustic_rot"), "fused")
-            t.eq(Body.maws(g), 1, tostring(v) .. ": one")
-            Pool.take(g, "numbing_spit")
-            Game.applyUpgrades(g)
-            t.eq(Body.maws(g), 2, tostring(v) .. ": and another")
+            return g
         end
+        for n = 2, 4 do
+            t.eq(Body.maws(fuse(maws(n))), n, n .. " Maw cards, two of them fused")
+            t.eq(#volley(fuse(maws(n))), n, n .. " globs")
+            t.eq(fuse(maws(n, "moray")).jawMaws, n, n .. " Jaws")
+            t.eq(fuse(maws(n, "harpoon_eel")).snapMaws, n, n .. " bites a dash")
+            local before = Game.auraReach(maws(n, "anglerfish"))
+            t.near(Game.auraReach(fuse(maws(n, "anglerfish"))), before, 1e-6, n .. ": the glow")
+        end
+        -- The place the fusion frees takes a card that adds one more.
+        local g = fuse(maws(2))
+        Pool.take(g, "numbing_spit")
+        Game.applyUpgrades(g)
+        t.eq(Body.maws(g), 3, "and another")
+        g = maws(2)
+        g.variants = { caustic_spit = "negative" }
+        t.eq(Body.maws(fuse(g)), 2, "an Abyssal half counts too")
+    end,
+
+    ["the Maw's rule line and the glow cap count a fused pair as two"] = function(t)
+        local Inspect = require("inspect")
+        local g = maws(2, "anglerfish")
+        for _, id in ipairs({ "venom_glands", "caustic_spit" }) do
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        Game.applyUpgrades(g)
+        t.ok(require("fuse").has(g, "caustic_rot"), "fused")
+        t.eq(select(2, Game.glowParts(g)), 1, "one Maw past the first")
+        t.ok(Game.glowGrows(g, "numbing_spit"), "the freed place widens it")
+        t.eq(Inspect.partRule(g, "MAW"), require("lang").t("inspect.maw_rule.counted",
+            { more = require("lang").t("inspect.maw_more.glow") }))
     end,
 
     ["a glob a Maw: one, the double, the 3-way fan, the double and a pair"] = function(t)

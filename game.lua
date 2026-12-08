@@ -3069,7 +3069,7 @@ function Game.glowGrows(state, id, variant)
   local Body = require("body")
   local slot = Body.slot(id)
   if slot ~= "MAW" or Pool.held(state, id) then return false end
-  if Body.grown(state, slot) - require("fuse").places(state, slot) < 1 then return false end   -- (the first Maw)
+  if Body.grown(state, slot) < 1 then return false end   -- (the first Maw)
   return variant == "negative" or Body.replaces(state, id, variant) == nil
 end
 -- Whether offering id now could take the run past the cap (not offered:
