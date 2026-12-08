@@ -5,6 +5,7 @@ rem says what it measures and its switches). Close the game and other heavy
 rem work first; compare builds alternately, more than once.
 rem   Bench.cmd                       every scene
 rem   Bench.cmd label swarm_built     one labelled run of one scene
+rem   Bench.cmd label late_           the late scenes (W79), a bot's deep runs
 setlocal
 cd /d "%~dp0"
 set RT=runtime\love-11.5-win64
@@ -21,5 +22,7 @@ del "%B%\game.tar"
 move /y "%B%\main.lua" "%B%\gamemain.lua" >nul || exit /b 1
 del "%B%\conf.lua"
 copy /y tools\bench\*.lua "%B%\" >nul || exit /b 1
+rem (the late scenes' player: the balance bot; tools\bench\main.lua)
+git show HEAD:bot/main.lua > "%B%\botmain.lua" || exit /b 1
 "%RT%\lovec.exe" "%B%" %*
 exit /b %errorlevel%

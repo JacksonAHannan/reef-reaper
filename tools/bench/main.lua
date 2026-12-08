@@ -20,6 +20,24 @@
 --                      or all (W78; the game's default otherwise)
 --   BENCH_MATCH=a,b    with BENCH_SLOWT or BENCH_ALLOC: every function whose
 --                      name matches one of the Lua patterns, not just the top
+--   BENCH_REBUILD=1    the late scenes' runs played again (below)
+--   BENCH_PACE=1       pacing as played: vsync on and each frame's real time
+--                      passed to the game (the dt main.lua's fixed step
+--                      sees); prints the frame intervals and how many sim
+--                      ticks each shown frame advanced (2 a frame at 60 Hz
+--                      is smooth; 1 and 3 are judder, 0 a repeated picture)
+--   BENCH_DRAWS=1      love.graphics' draws a frame by the line that asked
+--                      (the first caller outside sprites.lua; slow: counts only)
+-- The late scenes (late_*, W79): the balance bot (bot/main.lua, copied here
+-- as botmain.lua) plays a seeded run with the build bot's picks, invulnerable,
+-- into endless and down to a deep wave at Midnight or Abyssal Threat; the
+-- wave's checkpoint is kept in this save folder (late/<scene>.sav, so later
+-- runs and other builds start from the same run: BENCH_REBUILD=1 plays it
+-- again) and the wave is timed while the bot plays on. After each scene:
+-- the lists' peak and mean lengths (fish, shots, particles, pools, marks),
+-- the untimed collections' time, and a check line (the wave, kills, score,
+-- meat and fish at the end) that must match between builds whose sim is
+-- meant to be the same.
 -- Single runs vary with what else the PC runs (0.4 ms with the lab's four
 -- processes): compare builds alternately, more than once.
 io.stdout:setvbuf("no")
@@ -69,10 +87,23 @@ local function run()
   love.audio.setVolume(0)
   local Game = require("game")
   local origUpdate, simT, simKB = Game.update, 0, 0
+  local PACE, ticks = os.getenv("BENCH_PACE"), 0
+  if PACE then love.window.setVSync(1) end
+  -- A late scene's run is played by the bot (botmain.lua): its input every
+  -- few ticks, invulnerable, as bot/main.lua's playRun plays it.
+  local lateBot, lateTick, lateInput = nil, 0, {}
   Game.update = function(self, dt, input)
+    if lateBot and self == Hd.game() then
+      self.player.invulnerable = 999
+      if lateTick % lateBot.DECIDE_EVERY == 0 or self.mode == "rescue" then lateInput = lateBot.decide(self, self.creatureId, true) end
+      lateTick = lateTick + 1
+      input = lateInput
+    end
+    ticks = ticks + 1
     local k0 = collectgarbage("count")
     local s0 = love.timer.getTime(); origUpdate(self, dt, input); simT = simT + love.timer.getTime() - s0
     simKB = simKB + collectgarbage("count") - k0
+    if lateBot then lateInput.dash, lateInput.bomb = false, false end
   end
   print(string.format("[%s] load %.0f ms; texture memory %.1f MB", label, loadMs, love.graphics.getStats().texturememory / 1048576))
 
@@ -138,6 +169,136 @@ local function run()
         local g = newRun("spitfin", LADDER.spitfin, { VENOM = 6, LIGHT = 6 }); toWave(g, 6)
         require("shop").open(g); g.mode = "shop"; g.purse = 300; return g end, "shop" },
   }
+
+  -- The late scenes (W79): Threat 4 is Midnight I, 6 Abyssal I (threat.lua);
+  -- past wave 12 the run is in endless (a boss every fourth wave, a
+  -- champion in the third of each four).
+  local RunSave = require("runsave")
+  local botlib
+  local function botLib()
+    if botlib then return botlib end
+    local keep = love.load
+    local src = assert(love.filesystem.read("botmain.lua"), "Bench.cmd puts bot/main.lua here as botmain.lua")
+    botlib = assert(loadstring(src, "=botmain.lua"))()
+    love.load = keep                                -- (the bot's own entry point, unused)
+    botlib.init()
+    return botlib
+  end
+  local function lateScene(L)
+    return function()
+      local file = "late/" .. L[1] .. ".sav"
+      local text = not os.getenv("BENCH_REBUILD") and love.filesystem.read(file)
+      if text and not RunSave.load(text, Game) then text = nil end   -- (a save this build can't read: played again)
+      if not text then
+        local bot, got = botLib(), nil
+        local hook = Game.onCheckpoint
+        Game.onCheckpoint = function(state, kind)
+          if not got and state.wave >= L.wave and (not L.kind or kind == L.kind) then got = assert(RunSave.snapshot(state, kind, "bench")) end
+        end
+        -- (a run the bot can't finish, stuck on a fish or a boss: the next seed)
+        local t1, r, seed = love.timer.getTime(), nil, L.seed
+        for try = 0, 4 do
+          seed = L.seed + try
+          local ok
+          ok, r = pcall(bot.playRun, L.creature, seed, L.threat, false,
+            { build = true, dive = true, stop = function() return got ~= nil end })
+          assert(ok, r)
+          if got then break end
+          print(string.format("  (%s: seed %d's run ended before wave %d: %s at wave %d)", L[1], seed, L.wave, tostring(r.result), r.wave or -1))
+        end
+        Game.onCheckpoint = hook
+        assert(got, L[1] .. ": no seed reached the wave")
+        love.filesystem.createDirectory("late")
+        assert(love.filesystem.write(file, got))
+        print(string.format("  (%s: the bot played seed %d to wave %d in %.0f s of game time, %.0f s here; %d picks)",
+          L[1], seed, L.wave, r.time, love.timer.getTime() - t1, r.picks))
+        text = got
+      end
+      local st, kind = RunSave.load(text, Game)
+      assert(st, kind)
+      app.game = st
+      st:setAimAssist(true)
+      Game.resumeCheckpoint(st, kind)
+      lateBot, lateTick, lateInput = botLib(), 0, {}
+      return st
+    end
+  end
+  local LATE = {
+    { "late_spitfin", "wave 15 (a champion's), the Spitfin, Abyssal I", creature = "spitfin", threat = 6, wave = 15, seed = 4 },
+    { "late_tiger", "wave 14, the Tiger, Midnight I", creature = "harpoon_eel", threat = 4, wave = 14, seed = 5 },
+    { "late_medusa", "wave 18, the Medusa, Abyssal I", creature = "glass_medusa", threat = 6, wave = 18, seed = 7 },
+    { "late_angler", "wave 19 (a champion's), the Anglerfish, Midnight I", creature = "anglerfish", threat = 4, wave = 19, seed = 11 },
+    { "late_deepshell", "wave 17, the Deepshell, Abyssal I", creature = "deepshell", threat = 6, wave = 17, seed = 13 },
+    { "late_boss", "wave 16's boss, the Spitfin, Abyssal I", creature = "spitfin", threat = 6, wave = 16, seed = 4, kind = "boss" },
+  }
+  for _, L in ipairs(LATE) do
+    SCENES[#SCENES + 1] = { L[1], L[2], lateScene(L), "late" }
+  end
+  -- A late scene's screens between waves, settled as the bot does (its
+  -- first offer, the shop left, the first tide, on into endless).
+  local function settle(g)
+    for _ = 1, 50 do
+      local m = g.mode
+      if m == "draft" then
+        if not (#(g.draft.offers or {}) > 0 and g:draftPick(1)) then g:draftSkip() end
+      elseif m == "shop" then g.shopLeaveNext = nil; g:shopLeave()
+      elseif m == "tide" then g:chooseTide(1)
+      elseif m == "descent" then g:chooseDescent(1)
+      elseif m == "victory" then if not g:diveDeeper() then return end
+      elseif m == "paused" then g:keypressed("p")
+      else return end
+      g = Hd.game()
+    end
+  end
+  -- The lists' lengths a frame (untimed): the run's arrays (and its cards'
+  -- clocks' one level down), the effects' and the presentation's.
+  local function countLists(into, prefix, t, depth)
+    for k, v in pairs(t) do
+      if type(k) == "string" and type(v) == "table" then
+        local n = #v
+        if n > 0 then
+          local key = prefix .. k
+          local c = into[key]
+          if not c then c = { peak = 0, sum = 0 }; into[key] = c end
+          if n > c.peak then c.peak = n end
+          c.sum = c.sum + n
+        end
+        if depth > 0 and getmetatable(v) == nil then countLists(into, prefix .. k .. ".", v, depth - 1) end
+      end
+    end
+  end
+
+  -- BENCH_DRAWS=1: every love.graphics draw counted by the game's line that
+  -- asked for it (sprites.lua's helpers looked through).
+  local drawsBy, drawFrames = nil, 0
+  if os.getenv("BENCH_DRAWS") then
+    -- (and the draw calls each line's call flushed: a state change or a
+    -- draw that can't join the batch before it ends that batch, "flush" rows)
+    drawsBy = {}
+    local getinfo, getStats, st = debug.getinfo, love.graphics.getStats, {}
+    local function where()
+      local lvl, info = 3, getinfo(3, "Sl")
+      while info and (info.short_src:find("sprites.lua", 1, true) or info.short_src:find("ui_kit.lua", 1, true)) do
+        lvl = lvl + 1; info = getinfo(lvl, "Sl")
+      end
+      return info and (info.short_src .. ":" .. info.currentline) or "?"
+    end
+    local DRAWS = { draw = true, rectangle = true, circle = true, line = true, polygon = true, ellipse = true, arc = true,
+      points = true, print = true, printf = true }
+    for _, fn in ipairs({ "draw", "rectangle", "circle", "line", "polygon", "ellipse", "arc", "points", "print", "printf",
+        "setBlendMode", "setShader", "setCanvas", "setScissor", "intersectScissor", "setLineWidth", "pop", "setStencilTest", "stencil" }) do
+      local orig = love.graphics[fn]
+      love.graphics[fn] = function(...)
+        local at = where()
+        if DRAWS[fn] then drawsBy[fn .. " " .. at] = (drawsBy[fn .. " " .. at] or 0) + 1 end
+        local dc0 = getStats(st).drawcalls
+        local a, b, c, d = orig(...)
+        local n = getStats(st).drawcalls - dc0
+        if n > 0 then drawsBy["flush " .. fn .. " " .. at] = (drawsBy["flush " .. fn .. " " .. at] or 0) + n end
+        return a, b, c, d
+      end
+    end
+  end
 
   local prof, byFn, byLine, total
   if os.getenv("BENCH_PROFILE") then
@@ -231,13 +392,18 @@ local function run()
     gDraw, gUpdate = top.draw, top.update
   end
   for _, S in ipairs(SCENES) do
-    if not only or only:find(S[1], 1, true) then
+    if not only or only:find(S[1], 1, true) or S[1]:find(only, 1, true) == 1 then   -- (a list of scenes, or a prefix: late_)
+      lateBot = nil
       local g = S[3]()
       local rows, restarts, peakA, peakB = {}, 0, 0, 0
+      local lists, gcMs, gcN, gcMax = {}, 0, 0, 0
+      local paceT, paceTicks, paceGaps = nil, {}, {}
       local GC = os.getenv("BENCH_GC")             -- (on: the collector runs as in play, its time in the frames)
       collectgarbage("collect"); if not GC then collectgarbage("stop") end
-      if prof then
-        prof.start("li1", function(th, samples)
+      -- (sampled inside each frame's update and draw only: left running
+      -- through present and the collections it hung the late scenes)
+      local function profOn()
+        prof.start(os.getenv("BENCH_PROFILE_MODE") or "li1", function(th, samples)
           local f = prof.dumpstack(th, "pF", 1); local l = prof.dumpstack(th, "pl", 1)
           byFn[f] = (byFn[f] or 0) + samples; byLine[l] = (byLine[l] or 0) + samples; total = total + samples
         end)
@@ -248,14 +414,25 @@ local function run()
         if S[4] == "playing" and g.mode ~= "playing" then g = S[3](); restarts = restarts + 1 end
         if S[4] == "boss" and not g.boss then g = S[3](); restarts = restarts + 1 end
         if S[5] then S[5](g, f) end
+        if S[4] == "late" then settle(g); g = Hd.game() end
         love.event.pump()
         local kb0 = collectgarbage("count")
         simT, simKB = 0, 0
+        if prof and f > WARMUP then profOn() end
         local a = love.timer.getTime()
-        gUpdate(1 / 60)
+        local dt = 1 / 60
+        if PACE then dt = paceT and (a - paceT) or 1 / 60; paceT = a end   -- (main.lua clamps it)
+        ticks = 0
+        gUpdate(dt)
+        if PACE and f > WARMUP then
+          paceTicks[ticks] = (paceTicks[ticks] or 0) + 1
+          local ms = math.floor(dt * 1000 + 0.5)
+          paceGaps[ms] = (paceGaps[ms] or 0) + 1
+        end
         local b = love.timer.getTime()
         love.graphics.origin(); love.graphics.clear(0, 0, 0, 1)
         gDraw()
+        if prof and f > WARMUP then prof.stop() end
         local st = love.graphics.getStats()
         local c = love.timer.getTime()
         love.graphics.present()
@@ -283,9 +460,20 @@ local function run()
         end
         if #g.aliens > peakA then peakA = #g.aliens end
         if #g.bullets > peakB then peakB = #g.bullets end
-        if f % 30 == 0 and not GC then collectgarbage("collect"); collectgarbage("stop") end
+        if drawsBy and f == WARMUP then for k in pairs(drawsBy) do drawsBy[k] = 0 end end
+        if f > WARMUP then
+          drawFrames = drawFrames + 1
+          countLists(lists, "state.", g, 1)
+          countLists(lists, "Effects.", Effects, 0)
+          countLists(lists, "fx.", Hd.fx, 0)
+        end
+        if f % 30 == 0 and not GC then
+          local c0 = love.timer.getTime()
+          collectgarbage("collect"); collectgarbage("stop")
+          local ms = (love.timer.getTime() - c0) * 1000
+          if f > WARMUP then gcMs, gcN, gcMax = gcMs + ms, gcN + 1, math.max(gcMax, ms) end
+        end
       end
-      if prof then prof.stop() end
       collectgarbage("restart")
       local function stat(key, scale)
         local v = {}
@@ -307,6 +495,30 @@ local function run()
       print(string.format("    garbage KB/frame  mean %6.1f  p99 %6.1f  max %6.1f", m, p99, mx))
       m, _, p99, mx = stat("simkb", 1)
       print(string.format("      of which sim    mean %6.1f  p99 %6.1f  max %6.1f", m, p99, mx))
+      if PACE then
+        local parts = {}
+        for k = 0, 30 do if paceTicks[k] then parts[#parts + 1] = string.format("%d ticks %d", k, paceTicks[k]) end end
+        print("    pace: frames by sim ticks advanced: " .. table.concat(parts, ", "))
+        parts = {}
+        for k = 0, 200 do if paceGaps[k] then parts[#parts + 1] = string.format("%dms:%d", k, paceGaps[k]) end end
+        print("    pace: frame intervals: " .. table.concat(parts, " "))
+      end
+      if gcN > 0 then
+        print(string.format("    full collect (30 frames' garbage, untimed)  mean %.2f ms  max %.2f ms", gcMs / gcN, gcMax))
+      end
+      local names = {}
+      for k in pairs(lists) do names[#names + 1] = k end
+      table.sort(names, function(x, y) return lists[x].peak > lists[y].peak end)
+      local parts = {}
+      for i = 1, math.min(16, #names) do
+        local c = lists[names[i]]
+        parts[#parts + 1] = string.format("%s %d/%.0f", names[i], c.peak, c.sum / #rows)
+      end
+      print("    lists (peak/mean): " .. table.concat(parts, ", "))
+      g = Hd.game()
+      print(string.format("    check: wave %d %s, kills %d, score %d, meat %d, level %d, fish %d, shots %d",
+        g.wave or 0, tostring(g.mode), (g.run and g.run.kills) or 0, math.floor(g.score or 0), math.floor(g.meat or 0),
+        g.level or 0, #(g.aliens or {}), #(g.bullets or {})))
     end
   end
   local match = os.getenv("BENCH_MATCH")
@@ -319,11 +531,14 @@ local function run()
     local ids = {}
     for id = 1, #allocName do if shown(id) then ids[#ids + 1] = id end end
     local function per(sum, id, n) return sum[id] / math.max(1, n) * 1000 end
-    table.sort(ids, function(x, y)
-      return per(slowSum, x, slowFrames) - per(fastSum, x, fastFrames) > per(slowSum, y, slowFrames) - per(fastSum, y, fastFrames)
-    end)
+    -- (no slow frames, BENCH_SLOWT=1000: each function's own time a frame, most first)
+    local function key(id)
+      if slowFrames == 0 then return per(fastSum, id, fastFrames) end
+      return per(slowSum, id, slowFrames) - per(fastSum, id, fastFrames)
+    end
+    table.sort(ids, function(x, y) return key(x) > key(y) end)
     print(string.format("own time a frame, ms: %d slow frames (> %g ms) against %d others; by how much more in the slow", slowFrames, slowT, fastFrames))
-    for i = 1, match and #ids or math.min(30, #ids) do
+    for i = 1, match and #ids or math.min(60, #ids) do
       local id = ids[i]
       print(string.format("  slow %7.3f  others %7.3f  (+%6.3f)  %s", per(slowSum, id, slowFrames), per(fastSum, id, fastFrames),
         per(slowSum, id, slowFrames) - per(fastSum, id, fastFrames), allocName[id]))
@@ -341,6 +556,13 @@ local function run()
       local id = ids[i]
       print(string.format("  %7.2f KB  %8.1f calls  %s", allocSelf[id] / frames, allocCalls[id] / frames, allocName[id]))
     end
+  end
+  if drawsBy then
+    local arr, tot = {}, 0
+    for k, v in pairs(drawsBy) do arr[#arr + 1] = { k, v }; tot = tot + v end
+    table.sort(arr, function(x, y) return x[2] > y[2] end)
+    print(string.format("draws a frame by the line that asked, and the draw calls each flushed (%.0f a frame in all)", tot / math.max(1, drawFrames)))
+    for i = 1, math.min(60, #arr) do print(string.format("  %8.1f  %s", arr[i][2] / math.max(1, drawFrames), arr[i][1])) end
   end
   if prof then
     local function top(t, n, title)

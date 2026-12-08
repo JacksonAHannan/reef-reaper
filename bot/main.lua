@@ -333,7 +333,10 @@ local function playRun(creature, seed, threat, mortal, opts)
     local t, tick, input = 0, 0, {}
     while t < MAX_GAME_TIME do
         local m = g.mode
-        if m == "victory" or m == "gameover" then break end
+        -- opts.dive: on past a win into endless (Game:diveDeeper); opts.stop:
+        -- the caller has what it came for (the frame benchmark's late scenes).
+        if m == "victory" and opts.dive and g:diveDeeper() then m = g.mode end
+        if m == "victory" or m == "gameover" or (opts.stop and opts.stop(g)) then break end
         if m == "draft" then
             local d = g.draft
             local kind = d.kind
@@ -802,3 +805,14 @@ function love.load(args)
     end
     love.event.quit(mode(args))
 end
+
+-- As a library (tools/bench loads this file as botmain.lua for its late
+-- scenes, a whole run played up to a deep wave, then played on while timed):
+-- init requires the game's modules as love.load does, from package.path.
+return {
+    init = function()
+        Game, Creatures, RNG, Pool, Boss = require("game"), require("creatures"), require("rng"), require("pool"), require("boss")
+        Cards = require("cards")
+    end,
+    decide = decide, playRun = playRun, DECIDE_EVERY = DECIDE_EVERY,
+}
