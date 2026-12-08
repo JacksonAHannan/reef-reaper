@@ -72,9 +72,10 @@ local function places(SH, g, slot, focus)
     return out
 end
 
--- Every place of a part lies in its box under its name, and none over another.
+-- Every place of a part lies in its row's box (its slot, or wider for a long
+-- row: W75) under its name, and none over another.
 local function apart(t, SH, slot, list)
-    local x, y, w, h = SH.slotRect(slot)
+    local x, y, w, h = SH.partRect(require("app").game, slot, #list)
     for i, e in ipairs(list) do
         t.ok(e.x >= x - 1e-6 and e.x + e.w <= x + w + 1e-6, e.key .. " inside its part")
         if e.kind == "body" then
@@ -82,6 +83,20 @@ local function apart(t, SH, slot, list)
         end
         if i > 1 then t.ok(e.x >= list[i - 1].x + list[i - 1].w - 1e-6, e.key .. " clear of " .. list[i - 1].key) end
     end
+end
+
+-- Every part with a normal card and as many Abyssal ones as make `places`
+-- places with its one free one (or all its cards, if it has fewer).
+local function crowded(places_)
+    local cards = {}
+    for _, slot in ipairs(Body.ORDER) do
+        for k, id in ipairs(others(slot, places_ - 1)) do cards[#cards + 1] = { id, 3, k > 1 } end
+    end
+    return cards
+end
+
+local function overlap(a, b)
+    return a.x < b.x + b.w - 1e-6 and b.x < a.x + a.w - 1e-6 and a.y < b.y + b.h - 1e-6 and b.y < a.y + a.h - 1e-6
 end
 
 local function keys(list)
@@ -163,7 +178,67 @@ return {
                 local fan = places(SH, g, "MAW", e.key)
                 t.eq(SH.find(fan, e.key).side, "front", e.key)
                 apart(t, SH, "MAW", fan)
+                -- (Its edges were 10.4 px; W75.)
+                for _, o in ipairs(fan) do
+                    if o.side ~= "front" then t.ok(o.w >= 17, o.key .. " an edge " .. o.w .. " px wide") end
+                end
             end
+        end)
+    end,
+
+    ["a crowded part's row is wider, and every edge keeps a readable width"] = function(t)
+        for n = 3, 9 do
+            inShop(crowded(n), nil, function(SH, g)
+                for _, slot in ipairs(Body.ORDER) do
+                    local list = places(SH, g, slot)
+                    if #list >= 3 then
+                        local _, _, pw = SH.slotRect(slot)
+                        local _, _, w = SH.partRect(g, slot)
+                        if #list < SH.FAN_WIDE then t.eq(w, pw, slot .. ": a short row keeps its part's width")
+                        else t.ok(w > pw, slot .. ": " .. #list .. " places, widened") end
+                        local least = (#list <= 6) and 16 or SH.FAN_STRIP_MIN
+                        for _, focus in ipairs(list) do
+                            local fan = places(SH, g, slot, focus.key)
+                            apart(t, SH, slot, fan)
+                            for _, e in ipairs(fan) do
+                                if e.side == "front" then t.ok(e.w >= 44, slot .. ": the front card " .. e.w)
+                                else t.ok(e.w >= least - 1e-6, slot .. " of " .. #list .. ": an edge " .. e.w) end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end,
+
+    ["widened rows reach over no other part, nor the stats, the creature or the offers"] = function(t)
+        inShop(crowded(9), nil, function(SH, g)
+            local all = {}
+            for _, e in ipairs(SH.layout(g)) do
+                if e.kind == "body" or e.kind == "slot" then all[#all + 1] = e end
+            end
+            local stats = SH.statsPlace(g)
+            local half = 189 / 2                                 -- (the widest creature in the window, px)
+            for i, a in ipairs(all) do
+                t.ok(not overlap(a, stats), a.key .. " clear of the stats")
+                t.ok(a.x >= 0 and (a.x + a.w <= SH.CX - half or a.x >= SH.CX + half), a.key .. " clear of the creature")
+                t.ok(a.x + a.w <= SH.offerX(1, 7), a.key .. " clear of the offers")
+                for j = i + 1, #all do t.ok(not overlap(a, all[j]), a.key .. " over " .. all[j].key) end
+            end
+            for _, slot in ipairs(Body.ORDER) do
+                local x, y, w, h = SH.partRect(g, slot)
+                for _, e in ipairs(places(SH, g, slot)) do
+                    t.ok(e.x >= x - 1e-6 and e.x + e.w <= x + w + 1e-6, e.key .. " within where a dropped card lands")
+                end
+            end
+        end)
+    end,
+
+    ["an edge too thin for III shows its marks, not a squashed numeral"] = function(t)
+        inShop({}, nil, function(SH)
+            local III = 36                                       -- (its width in the game's small font)
+            t.ok(SH.stripNumeral(26, III), "a three-place fan's edges keep their numerals")
+            for _, w in ipairs({ 10.4, 13, 17.3, 18, 23 }) do t.ok(not SH.stripNumeral(w, III), w .. " px: marks") end
         end)
     end,
 

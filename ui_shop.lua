@@ -164,6 +164,17 @@ end
 -- badge in the name strip), though it takes no place: the free places are
 -- body.lua's. x, w: where it takes a press (never overlapping); dx, dw:
 -- where it is drawn; z: the drawing order.
+-- A crowded fan stays readable (W75, the owner 2026-12-08: a six-card Maw's
+-- edges were 10 px): a row of SH.FAN_WIDE places or more takes more width
+-- than its part (SH.partRect), out toward the screen's edge first, then in
+-- toward the creature; and an edge too thin for the tier's numeral shows the
+-- family's gem and the tier as pips instead (SH.drawStripMarks).
+SH.FAN_WIDE = 5                                           -- places: a row this long is widened ...
+SH.FAN_STRIP = 18                                         -- ... to give each edge this, px, while there is room
+SH.FAN_STRIP_MIN = 12                                     -- px: past that, the front card narrows to keep it
+SH.FAN_L = { 8, 148 }                                     -- as far as a left part's row may reach (the creature: 164 on)
+SH.FAN_R = { SH.PANEL_X - 138, SH.PANEL_X + 2 }           -- and a right one's (the creature to 354; the offers from 516)
+SH.STRIP_SQUEEZE = 0.6                                    -- of its width: the least a numeral is squeezed to
 SH.SHUFFLE = 0.30                                         -- s: a fanned part's shuffle (SH.drawBody)
 SH.SHUFFLE_SWAP = 0.45                                    -- of it: when the stack takes its new order
 SH.SHUFFLE_RISE = 0.55                                    -- of a card's height: how far the new front is pulled up
@@ -180,23 +191,56 @@ function SH.partItems(state, slot, list)
     return items
 end
 
+-- A part's row: its cards, its free places (two a part; Twin Maws more; a
+-- fused pair one; an Abyssal card none), and how many places it shows (the
+-- free ones as one). An empty part shows its slot: none.
+function SH.partRow(state, slot, list)
+    local items = SH.partItems(state, slot, list)
+    if #items == 0 then return items, 0, 0 end
+    local free = 0
+    if SH.Body.isOpen(state, slot) then
+        free = math.max(0, SH.Body.capacity(state, slot) - #SH.Body.occupants(state, slot))
+    end
+    return items, free, #items + ((free > 0) and 1 or 0)
+end
+
+-- The box a part's row takes: its slot's, or wider for a long one (n: its
+-- places, else counted). x, y, w, h.
+function SH.partRect(state, slot, n)
+    local x, y, w, h, side = SH.slotRect(slot)
+    n = n or select(3, SH.partRow(state, slot, SH.partCards(state)[slot] or {}))
+    if n < SH.FAN_WIDE then return x, y, w, h end
+    local span = (side < 0) and SH.FAN_L or SH.FAN_R
+    local lo, hi = span[1], span[2]
+    -- (A part level with the stats stops short of them: the HIDE.)
+    if side < 0 and y + h > SH.STATS_Y - 6 then hi = math.min(hi, SH.STATS_X - 10) end
+    local want = math.max(w, math.min(hi - lo, w / 2 + (n - 1) * SH.FAN_STRIP))
+    if side < 0 then return math.max(lo, x + w - want), y, want, h end
+    return math.min(x, hi - want), y, want, h
+end
+
+-- A fanned row's front card and each edge's width, in a row w wide of n
+-- places, its part half of pw.
+function SH.fanWidths(w, pw, n)
+    local cw = pw / 2
+    local s = (w - cw) / (n - 1)
+    if s < SH.FAN_STRIP_MIN then
+        cw = math.max(2 * SH.FAN_STRIP_MIN, w - (n - 1) * SH.FAN_STRIP_MIN)
+        s = (w - cw) / (n - 1)
+    end
+    return cw, s
+end
+
 function SH.bodyLayout(state, E, focus)
     local parts = SH.partCards(state)
     for _, slot in ipairs(SH.Body.ORDER) do
         local x, y, w, h = SH.slotRect(slot)
         if x then
-            local items = SH.partItems(state, slot, parts[slot] or {})
+            local items, free, n = SH.partRow(state, slot, parts[slot] or {})
             local top = SH.NAME_STRIP
             if #items == 0 then
                 E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x, y = y, w = w, h = h }
             else
-                -- Its free places (two a part; Twin Maws more; a fused pair
-                -- one; an Abyssal card none).
-                local free = 0
-                if SH.Body.isOpen(state, slot) then
-                    free = math.max(0, SH.Body.capacity(state, slot) - #SH.Body.occupants(state, slot))
-                end
-                local n = #items + ((free > 0) and 1 or 0)
                 local cy, ch = y + top, h - top
                 local function add(it, ex, ew, dx, dw, z, side)
                     if it.back then                         -- (first: its band, below the front card, takes a press there)
@@ -215,14 +259,14 @@ function SH.bodyLayout(state, E, focus)
                             w = cw, h = ch, free = true }
                     end
                 else
-                    local cw = w / 2
-                    local s = (w - cw) / (n - 1)
+                    local rx, _, rw = SH.partRect(state, slot, n)
+                    local cw, s = SH.fanWidths(rw, w, n)
                     local front = #items
                     for k, it in ipairs(items) do
                         if focus and (focus == "card:" .. it.id or (it.back and focus == "card:" .. it.back)) then front = k end
                     end
                     if free > 0 and focus == "slot:" .. slot then front = n end
-                    local xk = x
+                    local xk = rx
                     for k = 1, n do
                         local side = (k < front) and "left" or ((k > front) and "right" or "front")
                         local wk = (side == "front") and cw or s
@@ -825,7 +869,7 @@ function ui.shopMouseReleased(mx, my, button)
     -- Where it lands: a part's slot (anywhere on it), a tray space, SELL.
     local dk
     for _, slot in ipairs(SH.Body.ORDER) do
-        local x, y, w, h = SH.slotRect(slot)
+        local x, y, w, h = SH.partRect(app.game, slot)
         if x and vx >= x and vx <= x + w and vy >= y and vy <= y + h then dk = "slot:" .. slot end
     end
     if not dk then
@@ -1685,6 +1729,38 @@ function ui.drawLock(cx, cy, color, alpha)
     love.graphics.rectangle("fill", cx - 3, cy + 3, 6, 6)        -- the keyhole
 end
 
+-- Whether an edge w wide takes the tiers' numerals: the widest (III, widest
+-- px) squeezed no further than SH.STRIP_SQUEEZE.
+function SH.stripNumeral(w, widest) return w - 4 >= SH.STRIP_SQUEEZE * widest end
+
+-- The marks on an edge too thin for a numeral (el: its place): its family's
+-- gem at the top (two for a bridge or a fused pair), its tier at the foot as
+-- one, two or three amber bars.
+function SH.drawStripMarks(state, el, alpha)
+    local cx = el.x + el.w / 2
+    local fams = el.fused and require("fuse").DUOS[el.fused.duo].fams
+        or ui.cardFamilies(el.id, state.variants and state.variants[el.id])
+    local nf = math.min(2, #fams)
+    local gw = math.min(el.w - 2, ui.GEM + 4)
+    if nf > 0 then
+        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.88 * alpha)
+        love.graphics.rectangle("fill", math.floor(cx - gw / 2), el.y + 9, gw, nf * (ui.GEM + 3) + 1, 2, 2)
+        for k = 1, nf do
+            ui.drawGems(fams[k], 1, math.floor(cx - ui.GEM / 2), el.y + 11 + ui.GEM / 2 + (k - 1) * (ui.GEM + 3), alpha)
+        end
+    end
+    local tier = el.fused and 3 or math.max(1, math.min(3, Pool.tier(state, el.id)))
+    local bw, bh, gap = math.floor(math.min(10, el.w - 4)), 4, 3
+    local foot = el.y + el.h - 7
+    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.88 * alpha)
+    love.graphics.rectangle("fill", math.floor(cx - bw / 2) - 2, foot - tier * (bh + gap) + gap - 2,
+        bw + 4, tier * (bh + gap) - gap + 4, 2, 2)
+    love.graphics.setColor(tint(AMBER, alpha))
+    for k = 1, tier do
+        love.graphics.rectangle("fill", math.floor(cx - bw / 2), foot - k * (bh + gap) + gap, bw, bh)
+    end
+end
+
 -- The body's side (the shop's left; the stat pick's too, the owner
 -- 2026-12-01: "redo the stat selection screen to be more similar to the
 -- shop"): the creature, its parts and their cards, its stats and families.
@@ -1778,8 +1854,8 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         if el.kind == "body" then named[el.slot] = true end
     end
     for _, slot in ipairs(SH.Body.ORDER) do
-        local x, y, w = SH.slotRect(slot)
-        if x and named[slot] then
+        if named[slot] then
+            local x, y, w = SH.partRect(state, slot)
             love.graphics.setColor(tint(IVORY, 0.6 * fade))
             Say.printf(SH.Body.name(slot):upper(), x, y + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, w, "center")
         end
@@ -1885,18 +1961,24 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         end
     end
     -- A fanned card's edge: its tier along the foot of its strip (the left
-    -- edges hide it, and a narrow right edge clips it).
+    -- edges hide it, and a narrow right edge clips it). One too thin for the
+    -- widest numeral shows its marks instead, every tier alike.
+    local widest = Say.width(fonts.small, ROMAN[3])
     for _, o in ipairs(order) do
         local el = o.el
         if (el.side == "left" or el.side == "right") and fade > 0 and not (h and h.key == el.key) then
-            local fh = Say.height(fonts.small)
-            local label = ROMAN[Pool.tier(state, el.id)] or ""
-            local lw = Say.width(fonts.small, label)
-            local kx = math.min(1, (el.w - 4) / math.max(1, lw))
-            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85 * fade)
-            love.graphics.rectangle("fill", el.x + 2, el.y + el.h - fh - 6, el.w - 4, fh + 2, 2, 2)
-            love.graphics.setColor(tint(AMBER, fade))
-            Say.print(label, math.floor(el.x + el.w / 2 - lw * kx / 2), el.y + el.h - fh - 5, 0, kx, 1)
+            if not SH.stripNumeral(el.w, widest) then
+                SH.drawStripMarks(state, el, fade)
+            else
+                local fh = Say.height(fonts.small)
+                local label = ROMAN[Pool.tier(state, el.id)] or ""
+                local lw = Say.width(fonts.small, label)
+                local kx = math.min(1, (el.w - 4) / math.max(1, lw))
+                love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.85 * fade)
+                love.graphics.rectangle("fill", el.x + 2, el.y + el.h - fh - 6, el.w - 4, fh + 2, 2, 2)
+                love.graphics.setColor(tint(AMBER, fade))
+                Say.print(label, math.floor(el.x + el.w / 2 - lw * kx / 2), el.y + el.h - fh - 5, 0, kx, 1)
+            end
         end
     end
     for _, el in ipairs(E) do
@@ -1957,7 +2039,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 end
                 local lw = Say.width(fonts.small, label)
                 if named then
-                    local bx0, by0, bw = SH.slotRect(L.slot)
+                    local bx0, by0, bw = SH.partRect(state, L.slot)
                     local span = bw - 4
                     local x0 = bx0 + 2
                     local kx = math.min(1, (span - 8) / math.max(1, lw))
@@ -2621,7 +2703,7 @@ function ui.drawShop(state)
     if T then
         for _, slot in ipairs(SH.Body.ORDER) do
             if T["slot:" .. slot] then
-                local x, y, w, hh = SH.slotRect(slot)
+                local x, y, w, hh = SH.partRect(state, slot)
                 ui.lumenRim(x + w / 2, y + hh / 2, w, hh, 0.5 + 0.3 * ui.wave(4))
             end
         end
