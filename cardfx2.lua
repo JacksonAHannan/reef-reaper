@@ -392,7 +392,9 @@ X.SPINE = {
     darts     = { every = 2, n = { 2, 3, 3 }, reach = 400, stacks = 2, spreadR = 40, dmg = 0.3, speed = 0.8 },
     lance     = { speed = 1.3, stacks = { 1, 2, 2 } },
     bursting  = { r = 40, time = { 1.5, 2.5, 2.5 }, dps = 0.5 },
-    wake      = { r = { 30, 50, 50 }, dmg = 0.3, para = 0.3 },
+    -- (dashR: the Tiger's dash's, W65: within 30 px a fish is bitten, and a
+    -- bite now kills it, so its wake reaches past the bite: was r.)
+    wake      = { r = { 30, 50, 50 }, dashR = { 50, 70, 70 }, dmg = 0.3, para = 0.3 },
     bulbs     = { every = 3, r = { 60, 90, 90 }, para = 0.5, hit = 0.5 },
     seeking   = { turn = { 2.5, 4.5, 4.5 } },
     budding   = { n = { 2, 3, 3 }, dmg = 0.4, spread = 0.45 },
@@ -832,7 +834,7 @@ function X.spineTick(state, dt)
                 s.wakeHit = s.wakeHit or {}
                 local dmg = state.stats.damage * require("game").SNAP.damage * P.wake.dmg
                 local list = {}
-                near(state, px, py, P.wake.r[wn], function(o) if not s.wakeHit[o] then s.wakeHit[o] = true; list[#list + 1] = o end end)
+                near(state, px, py, P.wake.dashR[wn], function(o) if not s.wakeHit[o] then s.wakeHit[o] = true; list[#list + 1] = o end end)
                 for _, o in ipairs(list) do
                     if not o.dead then
                         as(state, "static_wake", function() A.damageFish(state, o, dmg) end)
@@ -1183,32 +1185,51 @@ function X.dashEnd(state, fx, fy, x, y)
 end
 
 -- Your dash bit fish a (cardfx.lua dashBit: before the bite's damage).
-function X.dashBit(state, a)
+-- kills: the bite kills a outright (W65): the marks land on the fish
+-- around it instead (cardfx.lua CardFx.biteTargets), its extra bites too.
+function X.dashBit(state, a, kills)
     local F, A, s = X.FINS, api(), S(state)
     s.dashBites = (s.dashBites or 0) + 1
-    -- Melting Fins: corrode; III: a bite on a fish at 5 stacks hits twice.
+    local CF = require("cardfx")
+    local targets = CF.biteTargets(state, a, kills)
+    local function bite3(o, id)                              -- (a bite's damage: 3x yours)
+        as(state, id, function() A.damageFish(state, o, state.stats.damage * 3 * A.damageMul(state)) end)
+    end
+    -- Melting Fins: corrode; III: a bite on a fish at 5 stacks hits twice
+    -- (around a kill: a fish there at 5 stacks takes a bite's damage).
     local n = tier(state, "melting_fins")
     if n > 0 then
-        local full = (a.corrodeStacks or 0) >= F.melting.at and (a.corrodeT or 0) > 0
-        Marks.corrode(state, a, F.melting.stacks[n])
-        if n >= 3 and full then
-            as(state, "melting_fins", function() A.damageFish(state, a, state.stats.damage * 3 * A.damageMul(state)) end)
+        for _, o in ipairs(targets) do
+            if not o.dead then
+                local full = (o.corrodeStacks or 0) >= F.melting.at and (o.corrodeT or 0) > 0
+                Marks.corrode(state, o, F.melting.stacks[n])
+                if n >= 3 and full then bite3(o, "melting_fins") end
+            end
         end
     end
-    -- Tearing Fins: bleed; III: a bite on a bleeding fish bites twice.
+    -- Tearing Fins: bleed; III: a bite on a bleeding fish bites twice
+    -- (around a kill: a fish there already bleeding takes a bite's damage).
     n = tier(state, "tearing_fins")
-    if n > 0 and not a.dead then
-        local was = a.bleed
-        for _ = 1, F.tearing.stacks[n] do X.bleed(state, a, "tearing_fins") end
-        if n >= 3 and was and not a.dead then
-            as(state, "tearing_fins", function() A.damageFish(state, a, state.stats.damage * 3 * A.damageMul(state)) end)
+    if n > 0 then
+        for _, o in ipairs(targets) do
+            if not o.dead then
+                local was = o.bleed
+                for _ = 1, F.tearing.stacks[n] do X.bleed(state, o, "tearing_fins") end
+                if n >= 3 and was and not o.dead then bite3(o, "tearing_fins") end
+            end
         end
     end
-    -- Spawning Run: the fish is infected; III turns the 3rd fish a dash bites.
+    -- Spawning Run: the fish is infected (a kill bursts it into spores
+    -- there and then); III turns the 3rd fish a dash bites (one it kills:
+    -- the fish nearest it).
     n = tier(state, "spawning_run")
     if n > 0 and not a.dead then
         a.infected = F.spawning.spores[n]
-        if n >= 3 and s.dashBites == F.spawning.turnAt and a.type ~= "mothership" and not a.boss then Marks.turn(state, a) end
+        if n >= 3 and s.dashBites == F.spawning.turnAt then
+            local o = a
+            if kills then o = A.nearestFish(state, a.cx, a.cy, CF.SPREAD, { [a] = true }) end
+            if o and o.type ~= "mothership" and not o.boss then Marks.turn(state, o) end
+        end
     end
     -- Hunter's Lunge: a bite on a wounded fish gives back dash, once a dash.
     n = tier(state, "hunters_lunge")
@@ -1226,9 +1247,9 @@ function X.dashBit(state, a)
             X.loadShell(state, a.cx, a.cy)
         end
     end
-    X.hideBit(state, a)                                     -- Vengeful Hide (the Hide)
-    X.heartBit(state, a)                                    -- Killing Beat (the Heart)
-    X.crestBit(state, a)                                    -- Apex Predator (the Crest)
+    X.hideBit(state, a, kills)                              -- Vengeful Hide (the Hide)
+    X.heartBit(state, a, kills)                             -- Killing Beat (the Heart)
+    X.crestBit(state, a, kills)                             -- Apex Predator (the Crest)
 end
 
 -- A fish died (X.onKill): Spawning Run's infected fish burst into spores.
@@ -2184,7 +2205,7 @@ X.HIDE = {
     smoke     = { ink = { 2, 3, 3 } },
     escape    = { dashes = { 1, 2, 2 }, step = 22, life = 2 },
     rage      = { bonus = 0.3, time = { 5, 8, 8 } },
-    vengeful  = { bites = { 3, 5, 5 }, more = 2 },
+    vengeful  = { bites = { 3, 5, 5 }, more = 2, burst = 1 },   -- (burst: a kill's, x a bite: W65)
     shed      = { shells = { 2, 3, 3 }, safe = 0.5 },
     gulping   = { every = { 3, 2, 2 } },
 }
@@ -2312,16 +2333,25 @@ function X.hideHit(state, a, dmg)
     end
 end
 
--- Your dash bit fish a (from X.dashBit): Vengeful Hide's bites.
-function X.hideBit(state, a)
+-- Your dash bit fish a (from X.dashBit): Vengeful Hide's bites. One that
+-- kills (W65) bursts: every fish within the spread takes a bite's damage
+-- (burst x yours), III's bleed with it.
+function X.hideBit(state, a, kills)
     local s = state.cardfx2
     if not (s and (s.vengeful or 0) > 0) or a.dead then return end
     local n = tier(state, "vengeful_hide")
     if n == 0 then return end
     s.vengeful = s.vengeful - 1
     local A = api()
-    as(state, "vengeful_hide", function() A.damageFish(state, a, state.stats.damage * 3 * A.damageMul(state) * X.HIDE.vengeful.more) end)
-    if n >= 3 and not a.dead then X.bleed(state, a, "vengeful_hide") end
+    local V = X.HIDE.vengeful
+    local dmg = state.stats.damage * 3 * A.damageMul(state) * (kills and V.burst or V.more)
+    for _, o in ipairs(require("cardfx").biteTargets(state, a, kills)) do
+        if not o.dead then
+            as(state, "vengeful_hide", function() A.damageFish(state, o, dmg) end)
+            if n >= 3 and not o.dead then X.bleed(state, o, "vengeful_hide") end
+        end
+    end
+    if kills then A.emit(state, "arsenalburst", a.cx, a.cy, { radius = require("cardfx").SPREAD, burst = "scent" }) end
 end
 
 -- A fish died (from X.onKill): Blood Rage III's chain.
@@ -2554,12 +2584,38 @@ function X.heartTick(state, dt)
     end
 end
 
--- Your dash bit fish a (from X.dashBit): Killing Beat's ready bite.
-function X.heartBit(state, a)
+-- Finish every fish of list below share of its health (an execute: the
+-- Heart's and the Crest's around a bite's kill, W65), for card id; how
+-- many died.
+local function finishBelow(state, list, share, id)
+    local A, n = api(), 0
+    for _, o in ipairs(list) do
+        if not o.dead and isFish(o) and o.maxHp and o.hp < o.maxHp * share then
+            as(state, id, function() A.damageFish(state, o, o.hp * 100 + 1) end)
+            if o.dead then n = n + 1 end
+        end
+    end
+    return n
+end
+
+-- Your dash bit fish a (from X.dashBit): Killing Beat's ready bite. One that
+-- kills (W65) finishes every fish below half its health within the spread
+-- instead (fish).
+function X.heartBit(state, a, kills)
     local s = state.cardfx2
     if not (s and s.killReady) or a.dead or not isFish(a) then return end
     local n = tier(state, "killing_beat")
-    if n == 0 or not (a.maxHp and a.hp < a.maxHp * X.HEART.killing_beat.below) then return end
+    if n == 0 then return end
+    local below = X.HEART.killing_beat.below
+    if kills then
+        s.killReady = false
+        local done = finishBelow(state, require("cardfx").biteTargets(state, a, true), below, "killing_beat")
+        if n >= 3 then state.chain = (state.chain or 0) + X.HEART.killing_beat.chain end
+        local A = api()
+        A.emit(state, "arsenalburst", a.cx, a.cy, { radius = require("cardfx").SPREAD, burst = "scent" })
+        return done
+    end
+    if not (a.maxHp and a.hp < a.maxHp * below) then return end
     s.killReady = false
     local A = api()
     as(state, "killing_beat", function() A.damageFish(state, a, a.hp * 100 + 1) end)
@@ -2654,10 +2710,17 @@ function X.crestHit(state, a, dmg)
     end
 end
 
--- Your dash bit fish a (from X.dashBit): Apex Predator.
-function X.crestBit(state, a)
+-- Your dash bit fish a (from X.dashBit): Apex Predator. A bite that kills
+-- (W65) finishes every fish below the share within the spread instead
+-- (fish); III gives back a third of a dash when it finishes any.
+function X.crestBit(state, a, kills)
     local n = tier(state, "apex_predator")
     if n == 0 or a.dead or not isFish(a) or not a.maxHp then return end
+    if kills then
+        local done = finishBelow(state, require("cardfx").biteTargets(state, a, true), X.CREST.apex.below[n], "apex_predator")
+        if n >= 3 and done > 0 then require("cardfx").refundDash(state, X.CREST.apex.back, a.cx, a.cy) end
+        return
+    end
     if a.hp < a.maxHp * X.CREST.apex.below[n] then
         local A = api()
         as(state, "apex_predator", function() A.damageFish(state, a, a.hp * 100 + 1) end)

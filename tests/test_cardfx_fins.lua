@@ -49,12 +49,25 @@ local function fins(fn) fn() end   -- (every part is on the new cards)
 return {
     ["Barbed Fins: a dash bite poisons 3 (5 from II); III's leaps to the 2 nearest; the Eel's burst too"] = function(t)
         fins(function()
+            -- (W65: the bite kills any fish, so its poison bursts onto the
+            -- fish within CardFx.SPREAD of the kill.)
             local g = with("barbed_fins", 1)
             local px, py = center(g)
             local a = fish(g, px, py - 60, 500)
+            local near = fish(g, px + 100, py - 60, 500)
+            local far = fish(g, px + 300, py - 60, 500)
             dashUp(g)
-            t.eq(a.venomStacks, 3, "the dash bit it")
+            t.ok(a.dead, "the dash bit it: a kill")
+            t.eq(near.venomStacks, 3, "its poison burst onto the fish within 120 px")
+            t.eq(far.venomStacks, nil, "not farther")
             g = with("barbed_fins", 3)
+            local k, k1, k2, k3, k4 = fish(g, 300, 400, 500), fish(g, 380, 400, 500), fish(g, 500, 400, 500), fish(g, 560, 400, 500), fish(g, 620, 400, 500)
+            CardFx.dashBit(g, k, true)
+            t.eq(k1.venomStacks, 5, "III: a kill's spread")
+            t.eq(k2.venomStacks, 5, "and leapt on, past it")
+            t.eq(k3.venomStacks, 5, "to the second")
+            t.eq(k4.venomStacks, nil, "two only")
+            g.aliens = {}
             local b, c, d, e = fish(g, 300, 200, 500), fish(g, 340, 200, 500), fish(g, 380, 200, 500), fish(g, 700, 200, 500)
             CardFx.dashBit(g, b)
             t.eq(b.venomStacks, 5)
@@ -265,7 +278,7 @@ return {
                 local p = g.player
                 local a = fish(g, p.x + p.w + 30 + 16.5, p.y - 40, 500)
                 dashUp(g)
-                return a.hp < 500
+                return a.dead or a.hp < 500
             end
             t.ok(cut("razor_fins"), "30 px off the path: cut")
             t.ok(not cut(nil), "without it: missed")

@@ -252,6 +252,26 @@ end
 -- A dash bite killed a fish.
 function Traits.onBite(state, a)
     local t = tr(state)
+    -- Apex Jaws (Blood rank 6; W65: every dash bite kills, so its "kills a
+    -- wounded fish outright" became): the kill finishes the nearest wounded
+    -- fish within the spread (cardfx.lua CardFx.SPREAD), a plain kill.
+    do                                                 -- (Traits.executes asks for the rank)
+        local R = require("cardfx").SPREAD
+        local best, bd = nil, R * R
+        for _, o in ipairs(state.aliens) do
+            if o ~= a and not o.dead and api.isSolid(o) and not o.champion and Traits.executes(state, o) then
+                local d = (o.cx - a.cx) ^ 2 + (o.cy - a.cy) ^ 2
+                if d <= bd then best, bd = o, d end
+            end
+        end
+        if best then                                   -- (credited to the bite)
+            local prevPlain = state.plain
+            state.plain = true
+            api.damageFish(state, best, best.hp * 100 + 1)
+            state.plain = prevPlain
+            api.emit(state, "arc", a.cx, a.cy, { tx = best.cx, ty = best.cy })
+        end
+    end
     if has(state, "heart_of_the_eaten") then t.heart = Traits.HEART_CHARGES[tier(state, "heart_of_the_eaten")] end
     t.dashBites = t.dashBites + 1
     if has(state, "barracuda_fang") and t.dashBites == Traits.BARRACUDA_BITES[tier(state, "barracuda_fang")] then
@@ -723,7 +743,8 @@ function Traits.venomCap(state)
     return v + require("cardfx").venomCap(state)
 end
 
--- Apex Jaws (Blood rank 6): a dash bite kills fish a outright when wounded.
+-- Apex Jaws (Blood rank 6): fish a is wounded enough to finish (W65: the
+-- nearest such to a dash bite's kill: Traits.onBite).
 function Traits.executes(state, a)
     return Traits.rank(state, "BLOOD", 6) and a.maxHp ~= nil and a.hp < a.maxHp * Traits.WOUNDED
 end

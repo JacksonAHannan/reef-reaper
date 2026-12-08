@@ -146,7 +146,14 @@ local DASH_COOLDOWN_FLOOR = 0.35  -- no stack of upgrades regrows a dash faster 
 local SNAP = { reach = 1.9, half = math.rad(35), gorgeHalf = math.rad(90),
   damage = Creatures.DEFS.spitfin.volley, execute = 0.25,
   maxReach = 2, maxHalf = math.rad(60), gorgeMaxHalf = math.rad(90),
-  mawGap = 0.12, close = 24, gorgeArea = 2.2, areaAt = 0.5 }
+  mawGap = 0.12, close = 24, gorgeArea = 2.2, areaAt = 0.5,
+  -- W65: the fish the Tiger's dash touches are bitten, and die outright as
+  -- every creature's do; its snap (the cone of jaws, the gorge, their
+  -- echoes) is its attack and keeps its damage (the owner, 2026-12-07: "the
+  -- tiger only has to worry about the jaws being overpowered"). true: the
+  -- cone kills every fish in it outright, a champion aside (an owner's
+  -- question).
+  biteKills = false }
 local BURST_DAMAGE = SNAP.damage
 local GORGE_RADIUS, GORGE_DAMAGE = 1.6, 3
 local SHIELD_CLEAR_RADIUS = 180   -- enemy shots this close vanish when a shield breaks
@@ -228,10 +235,13 @@ local LEVEL_DEPTH = 0.4                  -- (as the shop's prices: shop.lua Shop
 -- Bites. A fish the Jaw devours drops JAW_MEAT times its meat. A dash bite
 -- eats the fish whole (the user's call, 2026-11-28: a bigger reward for the
 -- risk): nothing drops, and DASH_XP times its meat goes straight to growth.
--- A dash bite hurts DASH_DAMAGE x damage, once a fish per dash (the user,
--- 2026-11-29: chained dashes were too strong when every bite killed
--- outright): it still kills a young school fish in one, not an elder or a
--- heavy. An Armoured elite is still killed outright (elites.lua).
+-- A dash bite kills any fish outright, once a fish per dash (W65, the owner,
+-- 2026-12-07: "make the dash kills a one hit ko no matter the creature";
+-- it reverses 2026-11-29's three times your damage, which spared elders and
+-- heavies): every kind, form, elite and summon (Game.biteKills). A champion
+-- (champions.lua) and a boss part still take DASH_DAMAGE x damage, the
+-- bite's nominal damage (and the riders' "a bite's damage"; the Tiger's
+-- lifesteal counts at most it on a kill: credit).
 local BITE = { JAW_MEAT = 2, DASH_XP = 4, DASH_DAMAGE = 3 }
 local JAW_RING = 1.5                     -- the Jaw marks fish out to this x its bite (game.lua jawDevour)
 Game.JAW_RING = JAW_RING
@@ -986,7 +996,9 @@ end
 -- "burst", "jaw", "lures"), "poison" or "frenzy". Without one, the item
 -- whose effect is running (state.dmgSrc, set by withSrc and the item
 -- modules), else "other".
-local function credit(state, src, dealt)
+-- stealCap: a dash bite's kill (W65) counts at most its nominal damage
+-- toward the Tiger's lifesteal, however much health the fish had left.
+local function credit(state, src, dealt, stealCap)
   if not (dealt and dealt > 0 and state.run) then return end
   PaceLog.dealt(state, dealt)                     -- (the wave's damage dealt: pacelog.lua)
   local d = state.run.damage
@@ -995,7 +1007,7 @@ local function credit(state, src, dealt)
   d[src] = (d[src] or 0) + dealt
   -- The Tiger's lifesteal (W52, the owner's pick, 2026-12-07): its dash
   -- bites heal a share of what they deal, on a fish or a boss's part.
-  local steal = Health.lifestealFor(state, src, dealt)
+  local steal = Health.lifestealFor(state, src, stealCap and math.min(dealt, stealCap) or dealt)
   if steal > 0 and state.hp and state.hp > 0 then
     local healed = Health.heal(state, steal)          -- (no burst of sparkles a bite: the HUD's bar shows it)
     state.run.healed = (state.run.healed or 0) + healed
@@ -1050,6 +1062,23 @@ end
 -- can find the list shorter than it was.)
 local function isSolid(a)
   return a ~= nil and not NOT_SOLID[a.state]
+end
+
+-- Whether a dash bite kills fish a outright (W65: every fish but a
+-- champion; a boss part is never in the swarm).
+function Game.biteKills(a)
+  return a ~= nil and not a.champion and not a.bossPart
+end
+
+-- A dash bite kills fish i outright (W65): its health left is the bite's
+-- (the damage screen's "bite"), at most nominal of it toward the Tiger's
+-- lifesteal; then killAlien (bite: "dash" for the dash's own bite, eaten
+-- whole). Returns killAlien's meat worth.
+function Game.biteKill(state, i, nominal, bite, src)
+  local a = state.aliens[i]
+  credit(state, src or "bite", math.max(0, a.hp), nominal)
+  a.hp = 0                                        -- (eaten: none left)
+  return killAlien(state, i, bite)
 end
 
 -- The nearest other solid, living enemy within range of a, or nil.
@@ -2154,7 +2183,9 @@ local function startDash(state, input)
       a.state, a.dazeT = "flung", L.DAZE
       a.vx, a.vy = math.cos(a.latchA or 0) * L.FLING, math.sin(a.latchA or 0) * L.FLING
       emit(state, "unlatch", a.cx, a.cy)
-      damageAlien(state, i, state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state))
+      local bite = state.stats.damage * BITE.DASH_DAMAGE * Traits.damageMul(state)
+      if Game.biteKills(a) then Game.biteKill(state, i, bite * Traits.hitMul(state, a))   -- (shaken off, bitten: W65)
+      else damageAlien(state, i, bite, "bite") end
     end
   end
   emit(state, "dash", x, y, { dirX = dx, dirY = dy })
@@ -2720,26 +2751,41 @@ local function dashBite(state)
   local snapNow = #victims > 0 and state.dashBurst and not p.snapped and not p.rebound
   for _, v in ipairs(victims) do
     p.bitten[v] = true
+    -- (A fish the riders' spread killed first is not bitten: W65.)
+    if not v.dead then
     -- Every fish the dash touches loads a shell, killed or only wounded
     -- (the Deepshell, Pearl Gullet; the owner, 2026-11-30).
     if state.absorbs then addShell(state, v.cx, v.cy) end
-    local tbite = TrophyFx.bite(state, v)           -- the trophies' (before the riders' venom: trophyfx.lua)
-    CardFx.dashBit(state, v)                        -- Barbed Fins (cardfx.lua)
+    -- The bite kills it outright (W65) but a champion. The riders that mark
+    -- the bitten fish mark the fish around a kill instead (kills: cardfx.lua
+    -- CardFx.biteTargets).
+    local kills = Game.biteKills(v)
+    local tbite = TrophyFx.bite(state, v, kills)    -- the trophies' (before the riders' venom: trophyfx.lua)
+    CardFx.dashBit(state, v, kills)                 -- Barbed Fins (cardfx.lua)
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
       local vbite = bite * (v.biteMul or 1) * tbite  -- (a champion: bites go through its armour)
-      if aliens[i] == v and v.elite ~= "armoured" and (v.champion or not Traits.executes(state, v))
-         and v.hp - vbite * (v.taken or 1) * Traits.hitMul(state, v) > 1e-9 then
+      if aliens[i] == v and not kills and v.hp - vbite * (v.taken or 1) * Traits.hitMul(state, v) > 1e-9 then
         damageAlien(state, i, vbite)                -- a wound, not a kill
         break
       elseif aliens[i] == v then
-        local worth = killAlien(state, i, "dash")
+        local worth
+        if kills then
+          local x, y = v.cx, v.cy
+          worth = Game.biteKill(state, i, vbite * Traits.hitMul(state, v), "dash")
+          CardFx.beatBurst(state, v, x, y)          -- Pounding Heart: a kill in the beat bursts (W65)
+        else
+          local hp0 = math.max(0, v.hp)             -- (a champion's last bite)
+          credit(state, "bite", hp0)
+          worth = killAlien(state, i, "dash")
+        end
         local meat = gainMeat(state, worth * BITE.DASH_XP)      -- eaten whole
         emit(state, "bite", v.cx, v.cy, { type = v.type, meat = meat })
         Traits.onEat(state, meat)
         Traits.onBite(state, v)
         break
       end
+    end
     end
   end
   if snapNow then
@@ -2750,7 +2796,8 @@ local function dashBite(state)
   end
   if p.rebound then return end                     -- bouncing off: no second bite
   local part, cx, cy, parried = biteBoss(state, box.x, box.y, box.w, box.h,
-    state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state) * Traits.bossBiteMul(state) * CardFx.beatMul(state), "dash")
+    state.stats.damage * BOSS.BITE_DAMAGE * Traits.damageMul(state) * Traits.bossBiteMul(state) * CardFx.beatMul(state)
+    * require("fuse").biteMul(state), "dash")       -- (Ironjaw on a part too: W65, a fish's bite kills anyway)
   if part then
     -- The Deepshell's dash bite on a boss loads a shell, as one on a fish
     -- does (the owner's pick, 2026-12-03: a boss that fires few shots left
@@ -3083,7 +3130,11 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
   for _, a in ipairs(inside) do
     if not a.dead then
       for i = #aliens, 1, -1 do
-        if aliens[i] == a then damageAlien(state, i, damage); break end
+        if aliens[i] == a then
+          if SNAP.biteKills and Game.biteKills(a) then Game.biteKill(state, i, damage * Traits.hitMul(state, a), nil, "burst")
+          else damageAlien(state, i, damage) end
+          break
+        end
       end
       local prevPlain = state.plain
       state.plain = true                         -- (the hit's effects: secondary)

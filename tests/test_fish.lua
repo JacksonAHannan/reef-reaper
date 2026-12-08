@@ -422,7 +422,7 @@ return {
         local g = themed(5, nil, 0)
         local p = g.player
         local a = Swarm.newEnemy(g, "latcher", nil)
-        a.hp, a.maxHp = 50, 50                       -- (tough enough to see it flung, not eaten)
+        a.hp, a.maxHp = 50, 50                       -- (tough: W65's bite kills it all the same)
         a.state, a.dazeT, a.vx, a.vy = "flung", 99, 0, 0   -- (held still beside the creature)
         g.aliens = { a }
         a.cx, a.cy = p.x + p.w / 2, p.y + p.h / 2 - 2
@@ -435,11 +435,11 @@ return {
         g.events = {}
         g:update(DT, { moveX = 1, dash = true })
         t.eq(a.state, "flung", "shaken off")
-        t.ok(a.hp < 50, "bitten")
+        t.ok(a.dead, "bitten: a dash bite kills it outright (W65)")
+        t.near(g.run.damage.bite, 50, 1e-9, "its health is the bite's")
         t.ok(H.hasEvent(g, "unlatch"))
         g.player.invulnerable = 999
         step(g, 1)
-        t.ok(a.state == "returning" or a.state == "formation" or a.state == "flung" or a.state == "crawling" or a.gone, "away: " .. a.state)
         t.eq(g.latchSlow, nil, "no longer slowed")
     end,
 

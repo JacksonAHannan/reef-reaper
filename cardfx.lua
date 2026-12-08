@@ -804,12 +804,29 @@ local function eachWithin(state, x, y, r, fn)
     end
 end
 
+-- The spread (W65, the owner, 2026-12-07: a dash bite kills any fish
+-- outright, so "bite cards that mark the bitten fish spread onto fish near
+-- the kill"): a rider that marked the bitten fish (poison, corrode, bleed,
+-- a lure, a turn, a bite's extra hit) marks every fish within SPREAD px of
+-- the kill instead. A champion or a boss part lives through the bite and
+-- takes the mark itself.
+CardFx.SPREAD = 120
+-- The fish a bite's mark lands on: a, when it lives through the bite (kills
+-- false); else every solid, living fish within r (SPREAD) of it, a aside.
+function CardFx.biteTargets(state, a, kills, r)
+    if not kills then return { a } end
+    local out = {}
+    near(state, a, r or CardFx.SPREAD, function(o) out[#out + 1] = o end)
+    return out
+end
+
 -- Barbed Fins: a fish your dash bites (or the Eel's dash bursts) gains
--- poison; III's leaps to the 2 fish nearest it.
+-- poison; III's leaps to the 2 fish nearest it. kills: the bite kills a
+-- outright (game.lua dashBite, W65): the marks spread (CardFx.biteTargets).
 local barbedBit
-function CardFx.dashBit(state, a)
-    require("cardfx2").dashBit(state, a)                        -- the expansion's Fins
-    barbedBit(state, a)
+function CardFx.dashBit(state, a, kills)
+    require("cardfx2").dashBit(state, a, kills)                 -- the expansion's Fins
+    barbedBit(state, a, kills)
 end
 
 -- Your dash bit boss part a (game.lua biteBoss; the Eel's burst on a part:
@@ -823,13 +840,16 @@ function CardFx.partBit(state, a)
     if not a.dead then barbedBit(state, a) end
 end
 
-barbedBit = function(state, a)
+barbedBit = function(state, a, kills)
     local n = tier(state, "barbed_fins")
     if n == 0 then return end
     local F = CardFx.F.barbed
-    Marks.poison(state, a, F.stacks[n])
-    if n >= 3 then
-        local skip = { [a] = true }
+    local skip = { [a] = true }
+    for _, o in ipairs(CardFx.biteTargets(state, a, kills)) do
+        Marks.poison(state, o, F.stacks[n])
+        skip[o] = true
+    end
+    if n >= 3 then                                            -- (and on, past a kill's spread)
         for _ = 1, F.leap do
             local o = api().nearestFish(state, a.cx, a.cy, F.leapR, skip)
             if not o then break end
@@ -1897,7 +1917,7 @@ CardFx.P = {
     hatchery = { every = 15, n = { 2, 3, 3 }, split = 2 },
     storm    = { every = { 4, 3, 3 }, n = 8, again = 3 },
     maelstrom = { every = { 10, 10, 10 }, life = { 3, 4, 4 }, grind = 1, ink = 1 },   -- grind: 1.0 over its life
-    beat     = { every = { 6, 5, 5 }, window = 1, mul = 3 },
+    beat     = { every = { 6, 5, 5 }, window = 1, mul = 3, burst = 3 },   -- (burst: a kill's, x your damage: W65)
     reef     = { every = { 10, 8, 8 }, shells = 6 },
     coral    = { every = { 20, 16, 16 }, spines = 8 },
 }
@@ -1920,6 +1940,23 @@ function CardFx.beatMul(state)
     local cf = state.cardfx
     if tier(state, "pounding_heart") == 0 or not (cf and cf.beatUntil) then return 1 end
     return (state.run and state.run.time or 0) <= cf.beatUntil and CardFx.P.beat.mul or 1
+end
+-- A dash bite killed a fish at (x, y) in the beat (W65: game.lua dashBite):
+-- the triple bite a fish no longer needs bursts, hitting every fish within
+-- CardFx.SPREAD px for a bite's damage (P.beat.burst x your damage).
+function CardFx.beatBurst(state, a, x, y)
+    if CardFx.beatMul(state) == 1 then return end
+    local A = api()
+    local dmg = state.stats.damage * CardFx.P.beat.burst * A.damageMul(state)
+    local list = {}
+    near(state, { cx = x, cy = y }, CardFx.SPREAD, function(o) if o ~= a then list[#list + 1] = o end end)
+    local prev = state.plain
+    state.plain = true                                         -- (the burst's kills set off nothing more)
+    as(state, "pounding_heart", function()
+        for _, o in ipairs(list) do A.damageFish(state, o, dmg) end
+    end)
+    state.plain = prev
+    A.emit(state, "arsenalburst", x, y, { radius = CardFx.SPREAD, burst = "scent" })
 end
 -- A dash bite landed in the beat: III gives the dash back (once a beat).
 function CardFx.beatBit(state, x, y)

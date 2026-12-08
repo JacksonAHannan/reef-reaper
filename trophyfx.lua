@@ -29,6 +29,7 @@ local function num(state, id) return T().num(state, id) end
 -- The fixed numbers (the deepening one is trophies.lua's n).
 TrophyFx.N = {
     barbAt = 3, barbMul = 1.6,                       -- Nematocyst Barb: the stacks before the bite; its x (the proposal's cut, W60's boss step: the Tiger 27% faster than the median at 2x)
+    barbKill = 3,                                    -- (W65: a fish at 3 stacks around a bite's kill takes this x your damage, a bite's)
     fringeR = 220, fringeGap = 0.5,                  -- Charged Fringe: reach, s between zaps
     glassEvery = 1,                                  -- Clear Mesoglea: s between its windows
     polyp = 2,                                       -- Polyp Bud: health a graze, parry or slip
@@ -41,7 +42,7 @@ TrophyFx.N = {
     eyeEvery = 6,                                    -- Deep Eye: s between fixes
     beltEach = 0.04,                                 -- Photophore Belt: damage a lit one
     linePay = 2,                                     -- Lateral Line: a graze's pay
-    armsEvery = 8,                                   -- Embracing Arms: dash bites
+    armsEvery = 8, armsKill = true,                  -- Embracing Arms: dash bites; its fish die outright (W65; false: a bite's damage)
     jetSafe = 1,                                     -- Jet Funnel: s untouchable
 }
 local N = TrophyFx.N
@@ -237,29 +238,52 @@ end
 -- bite by. Nematocyst Barb bites harder on a target already at its stacks, then
 -- poisons it; the gullet's and the hinge's bites; the lure hangs on it; the
 -- dash's first bite counts toward the flare and the arms.
-function TrophyFx.bite(state, a)
+-- kills: the bite kills fish a outright (W65; game.lua dashBite): the
+-- barb's venom and the lure go to the fish around it (cardfx.lua
+-- CardFx.biteTargets), and the gullet's bite waits for one that does not
+-- kill (a champion or a boss part).
+function TrophyFx.bite(state, a, kills)
     if not (state.trophies and a and next(state.trophies)) then return 1 end
     local p, s = state.player, S(state)
     local d = p and p.trophyDash
     if p and not d then d = {}; p.trophyDash = d end
     local m = 1
     if has(state, "barb") then
-        if (a.venom or 0) > 0 and (a.venomStacks or 0) >= N.barbAt then
-            m = m * N.barbMul
-            proc(state, "barb")
-            cue(state, "barb", a.cx, a.cy)
+        local stacks = math.floor(num(state, "barb") + 0.5)
+        if kills then
+            -- Around a kill: a fish already at 3 stacks takes a bite's damage
+            -- (barbKill x yours), then every one there gains the stacks.
+            local hit = false
+            for _, o in ipairs(require("cardfx").biteTargets(state, a, true)) do
+                if (o.venom or 0) > 0 and (o.venomStacks or 0) >= N.barbAt then
+                    strike(state, o, damage(state) * N.barbKill)
+                    hit = true
+                end
+                if not o.dead then require("marks").poison(state, o, stacks) end
+            end
+            if hit then proc(state, "barb"); cue(state, "barb", a.cx, a.cy) end
+        else
+            if (a.venom or 0) > 0 and (a.venomStacks or 0) >= N.barbAt then
+                m = m * N.barbMul
+                proc(state, "barb")
+                cue(state, "barb", a.cx, a.cy)
+            end
+            require("marks").poison(state, a, stacks)
         end
-        require("marks").poison(state, a, math.floor(num(state, "barb") + 0.5))
     end
-    if has(state, "gullet") and (s.gulletReady or (d and d.gullet)) then
+    if has(state, "gullet") and not kills and (s.gulletReady or (d and d.gullet)) then
         if d then d.gullet = true end
         s.gulletReady = false
         m = m * num(state, "gullet")
     end
     if d and d.hinge and has(state, "hinge") then m = m * num(state, "hinge") end
     if has(state, "lure") then
-        s.lure = { target = a, t = N.lureTime }
-        proc(state, "lure")
+        local o = a
+        if kills then o = api().nearestFish(state, a.cx, a.cy, require("cardfx").SPREAD, { [a] = true }) end
+        if o then
+            s.lure = { target = o, t = N.lureTime }
+            proc(state, "lure")
+        end
     end
     if d and not d.counted then
         d.counted = true
@@ -306,7 +330,11 @@ function TrophyFx.embrace(state, e)
             list[#list + 1] = o
         end
     end
-    for _, o in ipairs(list) do strike(state, o, fishBite) end
+    -- (W65: a bite kills any fish outright; the arms' too, a champion aside.)
+    for _, o in ipairs(list) do
+        if N.armsKill and Game.biteKills(o) then strike(state, o, o.hp * 100 + 1)
+        else strike(state, o, fishBite) end
+    end
     local b = state.boss
     if b and (b.entering or 0) <= 0 then
         local Boss = require("boss")

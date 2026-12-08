@@ -195,26 +195,37 @@ return {
     end,
 
     ["the Tiger's dash bite heals a share of what it deals to a fish; no other creature's"] = function(t)
-        local function run(creature)
+        -- (W65: the bite kills any fish outright; its kill counts the fish's
+        -- health left, at most the bite's nominal damage: game.lua credit.)
+        local function run(creature, hp, champion)
             local g = quiet(H.started(4, creature))
             g.player.invulnerable = 99
             g.hp = 50
             local p = g.player
             local x, y = p.x + p.w / 2, p.y + p.h / 2
-            local a = { type = "drone", hp = 1000, maxHp = 1000, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
-                cx = x, cy = y - 100, form = 1 }
+            local a = { type = "drone", hp = hp, maxHp = hp, w = 33, h = 30, state = "cruise", vx = 0, vy = 0,
+                cx = x, cy = y - 100, form = 1, champion = champion }
             a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
             g.aliens[#g.aliens + 1] = a
             g:update(DT, { moveY = -1, dash = true })
             for _ = 1, math.ceil(Game.DASH_TIME / DT) + 4 do g:update(DT, {}) end
-            return g, a.maxHp - a.hp
+            return g, a
         end
-        local g, dealt = run("harpoon_eel")
-        t.ok(dealt > 0, "bitten")
-        local want = Health.LIFESTEAL * Health.LIFESTEAL_UNIT * dealt / g.stats.damage
-        t.near(g.hp, 50 + want, 1e-6, "10% of what it dealt, in its own damage")
+        local g, a = run("harpoon_eel", 1000)
+        t.ok(a.dead, "a fish of 1000 health: eaten in one bite")
+        local nominal = Game.BITE_DAMAGE * g.stats.damage * Traits.damageMul(g)
+        local want = Health.LIFESTEAL * Health.LIFESTEAL_UNIT * nominal / g.stats.damage
+        t.near(g.hp, 50 + want, 1e-6, "5% of the bite's nominal damage, in its own damage: not of 1000")
         t.near(g.run.stolen, want, 1e-6)
-        local s = run("moray")
+        t.near(g.run.damage.bite, 1000, 1e-6, "the damage screen counts its whole health")
+        local small = run("harpoon_eel", 1)
+        t.near(small.hp, 50 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * 1 / small.stats.damage, 1e-6,
+            "a fish with less left than the bite: its health")
+        local c, ca = run("harpoon_eel", 1000, "tyrant")
+        local dealt = ca.maxHp - ca.hp
+        t.ok(not ca.dead and dealt > 0, "a champion: wounded")
+        t.near(c.hp, 50 + Health.LIFESTEAL * Health.LIFESTEAL_UNIT * dealt / c.stats.damage, 1e-6, "what the wound dealt")
+        local s = run("moray", 1000)
         t.eq(s.hp, 50, "the Moray's bite heals nothing")
         t.eq(Health.lifestealFor(g, "spit", 10), 0, "nor the Tiger's other sources")
     end,

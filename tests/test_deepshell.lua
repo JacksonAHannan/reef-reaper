@@ -62,7 +62,9 @@ return {
 
     -- The owner (2026-11-30): "a charge for dash-kills in addition to dashing
     -- through the projectiles"; their pick: every fish the dash touches.
-    ["a dash bite that only wounds stores a charge too, one a fish a dash"] = function(t)
+    -- (W65: a bite kills any fish but a champion; one only wounded, a
+    -- champion, stores one too.)
+    ["a dash bite stores a charge, killed or only wounded, one a fish a dash"] = function(t)
         local g = started()
         local p = g.player
         local function fish(dx)
@@ -73,9 +75,11 @@ return {
             return a
         end
         local a, b = fish(-12), fish(12)
+        a.champion = "tyrant"
         dash(g)
         H.run(g, 0.1, { moveY = -1 })
-        t.ok(not a.dead and a.hp < 1000 and b.hp < 1000, "both wounded")
+        t.ok(not a.dead and a.hp < 1000, "the champion wounded")
+        t.ok(b.dead, "the fish eaten")
         t.eq(g.shellCharges, 2, "a charge each, once")
     end,
 

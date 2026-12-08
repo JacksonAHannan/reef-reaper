@@ -283,19 +283,35 @@ return {
     -- ---------------------------------------------------------------------
     -- The Lantern Queen's
 
-    ["Nematocyst Barb: a dash bite poisons; on one at 3 stacks it bites 1.6x (a fish, a part)"] = function(t)
-        local plain = grown()
-        local d0 = dashInto(plain)
+    -- (W65: a dash bite kills any fish, so on a fish the barb's stacks
+    -- spread to the fish within 120 px of the kill, and one there already at
+    -- 3 stacks takes a bite's damage; a champion and a part keep the 1.6x.)
+    ["Nematocyst Barb: a dash bite poisons; on one at 3 stacks it bites 1.6x (a champion, a part); a kill spreads it"] = function(t)
         local g = grown({ "barb" })
+        local x, y = center(g)
         local a = fish(g, 0, 0)
-        local d1 = dashInto(g, a)
-        t.near(d1, d0, 1e-6, "a fresh fish: a plain bite")
-        t.ok((a.venomStacks or 0) >= 3, "and 3 stacks on it")
-        local b = fish(g, 0, 0)
+        local fresh, primed, far = fish(g, x + 100, y - 60), fish(g, x - 100, y - 60), fish(g, x + 400, y - 60)
+        primed.venom, primed.venomStacks = 5, 3
+        dashInto(g, a)
+        t.ok(a.dead, "a fish: eaten")
+        t.ok((fresh.venomStacks or 0) >= 3, "its 3 stacks spread to a fish within 120 px")
+        t.near(g.run.damage.trophy, g.stats.damage * Traits.damageMul(g) * TrophyFx.N.barbKill, 1e-6,
+            "one there already at 3 stacks: a bite's damage")
+        t.ok((primed.venomStacks or 0) >= 3, "and the stacks too")
+        t.eq(far.venomStacks, nil, "not farther")
+        local plain = grown()
+        local d0 = dashInto(plain, fish(plain, 0, 0))
+        local c = grown({ "barb" })
+        local b = fish(c, 0, 0)
+        b.champion = "tyrant"
+        local d1 = dashInto(c, b)
+        t.near(d1, Game.BITE_DAMAGE * c.stats.damage * Traits.damageMul(c), 1e-6, "a fresh champion: a plain bite")
+        t.ok((b.venomStacks or 0) >= 3, "and 3 stacks on it")
         b.venom, b.venomStacks = 5, 3
-        H.run(g, 1.2)                                     -- (the dash's charge back)
-        local d2 = dashInto(g, b)
-        t.near(d2, 1.6 * d0, 1e-6, "at 3 stacks: 1.6x")
+        H.run(c, 1.2)                                     -- (the dash's charge back)
+        local d2 = dashInto(c, b)
+        t.near(d2, 1.6 * d1, 1e-6, "at 3 stacks: 1.6x")
+        t.near(d0, 5000, 1e-6, "(a plain fish: its whole health, eaten)")
         local h, _ = atBoss({ "barb" })
         local p = part(h)
         local base = biteOn(h, p)
@@ -402,7 +418,9 @@ return {
 
     ["Elastic Gullet: once a wave, a hit that would leave you under 25 misses; the next dash bite x5"] = function(t)
         local plain = grown()
-        local d0 = dashInto(plain)
+        local c0 = fish(plain, 0, 0)
+        c0.champion = "tyrant"
+        local d0 = dashInto(plain, c0)
         local g = grown({ "gullet" })
         g.hp, g.chitin = 30, 0
         H.shootPlayer(g); g:update(DT, {})
@@ -411,8 +429,15 @@ return {
         g.player.invulnerable = 0
         H.shootPlayer(g); g:update(DT, {})
         t.ok(g.hp < 30, "once a wave")
-        local d1 = dashInto(g)
-        t.near(d1, 5 * d0, 1e-6, "the next dash bite: x5")
+        local eaten = fish(g, 0, 0)
+        dashInto(g, eaten)
+        t.ok(eaten.dead, "a fish: eaten, as any bite (W65)")
+        H.run(g, 1.2)                                     -- (the dash's charge back)
+        g.player.trophyDash = nil
+        local champ = fish(g, 0, 0)
+        champ.champion = "tyrant"
+        local d1 = dashInto(g, champ)
+        t.near(d1, 5 * d0, 1e-6, "kept for the next bite that does not kill: a champion's, x5")
         local h = atBoss({ "gullet" })
         h.hp, h.chitin = 20, 0
         h.player.invulnerable = 0
@@ -424,13 +449,18 @@ return {
     end,
 
     ["Loose Hinge: a second at top speed primes the next dash: 40% further, its bite x3"] = function(t)
+        local function champ(g)
+            local c = fish(g, 0, 0)
+            c.champion = "tyrant"                         -- (W65: a fish is eaten whatever the bite)
+            return c
+        end
         local plain = grown()
-        local d0 = dashInto(plain)
+        local d0 = dashInto(plain, champ(plain))
         local g = grown({ "hinge" })
         H.run(g, 1.1, { moveX = 1 })
         H.run(g, 1.1, { moveX = -1 })
         t.ok(g.trophyfx.hingeReady, "primed")
-        local d1 = dashInto(g)
+        local d1 = dashInto(g, champ(g))
         t.near(d1, 3 * d0, 1e-6, "x3")
         t.ok(not g.trophyfx.hingeReady, "spent")
         -- Further at the same speed: 40% longer in time too, and so untouchable.
@@ -468,6 +498,10 @@ return {
         t.near(shotOn(g, other, "spit"), 10, 1e-6, "another fish: no")
         H.run(g, 4.1)
         t.near(shotOn(g, a, "spit"), 10, 1e-6, "4 s, then gone")
+        local k, near2 = fish(g, 300, 400), fish(g, 400, 400)
+        g.player.trophyDash = {}
+        TrophyFx.bite(g, k, true)
+        t.near(shotOn(g, near2, "spit"), 13.5, 1e-6, "a bite that kills (W65): the fish nearest it, within 120 px")
         local h = atBoss({ "lure" })
         local p = part(h)
         local base = shotOn(h, p, "spit")
@@ -562,6 +596,7 @@ return {
         g.player.trophyDash = {}; TrophyFx.bite(g, a)
         g:update(DT, {})
         t.ok(near.hp < near.maxHp, "the eighth: the arms close")
+        t.ok(near.dead, "a fish in them eaten outright (W65)")
         t.eq(far.hp, far.maxHp, "out of reach")
         local h = atBoss({ "arms" })
         h.mode = "playing"

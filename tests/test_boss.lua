@@ -456,6 +456,23 @@ return {
         t.ok(g.bombCharges + g.bombCharge > 0.3, "a guard grows a good part of a charge")
     end,
 
+    -- (W65: a fish's bite kills it whatever Ironjaw adds, so its harder
+    -- bite reaches a boss part too.)
+    ["Ironjaw makes a dash bite on a boss part harder too"] = function(t)
+        local g = atBoss(4)
+        local b = arrived(g)
+        g.fireCooldown = math.huge
+        g.duos, g.chitin, g.spare = { ironjaw = true }, 20, 0
+        local arm = b.parts.arm_l
+        local x, y, w, h = Boss.box(b, arm)
+        local p = g.player
+        p.invulnerable = 0
+        p.x, p.y = x + w / 2 - p.w / 2, y + h + 4
+        g:update(DT, { moveY = -1, dash = true })
+        H.run(g, 0.06, {})
+        t.near(arm.max - arm.hp, g.stats.damage * Game.BOSS.BITE_DAMAGE * require("fuse").biteMul(g), 1e-6, "x1.2 at 20 chitin")
+    end,
+
     ["a dash bite on a boss rebounds the creature out of reach, untouchable"] = function(t)
         local g = atBoss(4)
         local b = arrived(g)

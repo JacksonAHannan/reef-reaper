@@ -1,7 +1,9 @@
 -- Sturdier fish and the dash bite (the user, 2026-11-29: "We need enemies to
 -- just be overall more durable... most enemies are 1 hp. We also might've
--- made chain dashing too strong"). A bite wounds rather than kills: it takes
--- BITE x damage, once a fish per dash.
+-- made chain dashing too strong"). A bite wounded rather than killed: BITE x
+-- damage, once a fish per dash. W65 (the owner, 2026-12-07: "make the dash
+-- kills a one hit ko no matter the creature"): a bite kills any fish
+-- outright again; a champion still takes BITE x damage, once a dash.
 local Game = require("game")
 local Elites = require("elites")
 local H = love.filesystem.load("helpers.lua")()
@@ -71,12 +73,50 @@ return {
         t.eq(g.run.bites, 1)
     end,
 
-    ["a dash bite wounds a sturdy fish, once a dash"] = function(t)
+    ["a dash bite kills a sturdy fish outright (W65)"] = function(t)
         local g = quiet()
         local a = ahead(g, 20)
         dashRight(g)
+        t.ok(not H.contains(g.aliens, a), "eaten")
+        t.eq(g.run.bites, 1, "a bite kill")
+        t.near(g.run.damage.bite, 20, 1e-9, "its health is the bite's")
+    end,
+
+    ["a dash bite kills every kind of fish outright, an elder, and each elite affix (W65)"] = function(t)
+        local Swarm = require("swarm")
+        local kinds = {}
+        for kind in pairs(Game.ENEMY_TYPES) do kinds[#kinds + 1] = kind end
+        table.sort(kinds)
+        for _, kind in ipairs(kinds) do
+            local g = quiet()
+            local a = Swarm.newEnemy(g, kind, nil)
+            local p = g.player
+            a.form, a.hp, a.maxHp, a.state, a.vx, a.vy = 3, 900, 900, "cruise", 0, 0
+            a.cx, a.cy = p.x + p.w / 2 + 70, p.y + p.h / 2
+            a.x, a.y = a.cx - a.w / 2, a.cy - a.h / 2
+            g.aliens = { a }
+            dashRight(g)
+            t.ok(a.dead, kind .. ": an elder of 900 health, eaten in one bite")
+        end
+        for _, affix in ipairs(Elites.ORDER) do
+            local g = quiet()
+            local a = ahead(g, 900, "plated")
+            a.form = 3
+            Elites.apply(a, affix)
+            dashRight(g)
+            t.ok(a.dead, "a heavy " .. affix .. " elite: eaten")
+        end
+    end,
+
+    ["a dash bite wounds a champion, once a dash; its bite damage stays (W65)"] = function(t)
+        local Champions = require("champions")
+        local g = quiet()
+        local a = ahead(g, 20)
+        a.champion, a.taken, a.biteMul = "tyrant", Champions.TAKEN, Champions.BITE
+        dashRight(g)
         t.ok(H.contains(g.aliens, a), "it lives")
-        t.near(a.hp, 20 - Game.BITE_DAMAGE * g.stats.damage, 1e-9, "one bite, however long the dash touched it")
+        t.near(a.hp, 20 - Game.BITE_DAMAGE * g.stats.damage * Champions.BITE * Champions.TAKEN, 1e-9,
+            "one bite, however long the dash touched it")
         t.eq(g.run.bites, 0, "a wound is not a bite kill")
     end,
 

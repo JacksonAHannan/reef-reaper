@@ -95,7 +95,7 @@ return {
         end
         t.eq(snaps, 1, "one snap a dash")
         t.ok(e and e.y > y - g.stats.dashDistance + 20, "where it reached the fish, short of the dash's end")
-        t.ok(first.maxHp - first.hp >= snapDamage(g), "the fish it reached: snapped (and bitten)")
+        t.ok(first.dead, "the fish it reached: bitten, a kill (W65)")
         t.ok(behind.hp < behind.maxHp, "the one beyond: in the cone")
     end,
 
@@ -318,11 +318,13 @@ return {
     ["Venom Streamers trails the dash; Static Wake zaps the fish it passes"] = function(t)
         local g = started(nil, { "venom_streamers", "static_wake" })
         local x, y = centre(g)
-        local passed = fishAt(g, x + 25, y - 100)          -- (beside its path)
+        local passed = fishAt(g, x + 40, y - 100)          -- (beside its path: past the bite's 30 px, W65)
+        g:setAimAssist(false)                             -- (straight up: the assist would bite it)
         dashUp(g)
         local trails = g.cardfx2 and g.cardfx2.trails or {}
         t.ok(#trails > 0, "a venom trail")
         t.ok(passed.hp < passed.maxHp, "zapped")
+        t.ok(not passed.dead and (g.run.damage.static_wake or 0) > 0, "by the wake, not bitten")
     end,
 
     -- The owner's caps and damage (2026-12-05: "Jaw size needs to be capped.
