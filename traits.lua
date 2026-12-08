@@ -413,6 +413,12 @@ function Traits.tick(state, dt)
     -- blood or bone pool slow (game.lua updateEnemy); like venom, the HP goes
     -- now and the deaths resolve after the enemy loop.
     if #t.pools > 0 then
+        -- (Many pools: each looks only at the fish whose centres lie in the
+        -- cells round it, in the list's order, as the scan of every fish did:
+        -- Traits.poolFish; W79, 324 pools over 160 fish in a late wave.)
+        local aliens = state.aliens
+        local bucketed = #t.pools >= Traits.POOL_BUCKET_MIN and #aliens >= Traits.POOL_BUCKET_MIN
+        if bucketed then Traits.bucketFish(aliens) end
         for i = #t.pools, 1, -1 do
             local pool = t.pools[i]
             local r2 = (pool.r or Traits.BLOOD_RADIUS) ^ 2
@@ -421,7 +427,11 @@ function Traits.tick(state, dt)
                 table.remove(t.pools, i)
             else
                 if pool.swallow then api.clearShots(state, pool.x, pool.y, pool.r) end   -- Bone Crusher III
-                for _, a in ipairs(state.aliens) do
+                local near, n = aliens, math.huge         -- (unbucketed: the whole list, as ipairs walks it)
+                if bucketed then near, n = Traits.poolFish(aliens, pool.x, pool.y, pool.r or Traits.BLOOD_RADIUS) end
+                for k = 1, n do
+                    local a = near[k]
+                    if a == nil then break end
                     if api.isSolid(a) and not a.dead then
                         local dx, dy = a.cx - pool.x, a.cy - pool.y
                         if dx * dx + dy * dy <= r2 then
@@ -824,6 +834,62 @@ function Traits.onHit(state, a)
         dps = Traits.ACID_POOL_DPS, acid = true, kind = "acid", src = "rank:ACID",
         r = Traits.ACID_POOL_RADIUS }
     Traits.seaPool(state, t.pools[#t.pools])
+end
+
+-- The pools' fish (W79): with many pools, the fish are put in cells of
+-- POOL_CELL px by their centres once a tick, and a pool of radius r at (x, y)
+-- takes the fish of the cells its square covers, in the order of the fish
+-- list. Every fish within r of the centre is in them (a pool's own test, the
+-- distance from the fish's centre, still decides), so each pool hurts the
+-- same fish in the same order as a scan of the whole list.
+Traits.POOL_CELL = 64
+Traits.POOL_BUCKET_MIN = 8               -- pools and fish both at least this many: bucketed
+local bucket = { cells = {}, counts = {}, used = {}, nUsed = 0 }
+local nearList = {}
+
+local function cellOf(v) return math.floor(v / Traits.POOL_CELL) end
+
+-- Every fish of the list by the cell its centre is in (scratch reused).
+function Traits.bucketFish(aliens)
+    local cells, counts, used = bucket.cells, bucket.counts, bucket.used
+    for k = 1, bucket.nUsed do counts[used[k]] = 0 end
+    local nUsed = 0
+    for i = 1, #aliens do
+        local a = aliens[i]
+        local key = cellOf(a.cy or 0) * 65536 + cellOf(a.cx or 0)
+        local c = counts[key] or 0
+        if c == 0 then
+            nUsed = nUsed + 1
+            used[nUsed] = key
+            if not cells[key] then cells[key] = {} end
+        end
+        c = c + 1
+        counts[key] = c
+        cells[key][c] = i
+    end
+    bucket.nUsed = nUsed
+end
+
+-- The fish (as a list, and how many) of the cells round (x, y) out to r,
+-- in the fish list's order. Valid until the next call.
+function Traits.poolFish(aliens, x, y, r)
+    local cells, counts = bucket.cells, bucket.counts
+    local n = 0
+    local c0, c1, r0, r1 = cellOf(x - r), cellOf(x + r), cellOf(y - r), cellOf(y + r)
+    for row = r0, r1 do
+        for col = c0, c1 do
+            local key = row * 65536 + col
+            local c = counts[key]
+            if c and c > 0 then
+                local list = cells[key]
+                for m = 1, c do n = n + 1; nearList[n] = list[m] end
+            end
+        end
+    end
+    for m = n + 1, #nearList do nearList[m] = nil end
+    table.sort(nearList)
+    for m = 1, n do nearList[m] = aliens[nearList[m]] end
+    return nearList, n
 end
 
 -- Corrosive Sea (Acid 6; the owner's pick, 2026-12-01): an acid pool lasts
