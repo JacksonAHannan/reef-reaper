@@ -361,7 +361,7 @@ return {
         t.near(crits / 4000, 0.1, 0.02)
     end,
 
-    ["Rending Teeth: a hit leaves a bleed, three deep at most"] = function(t)
+    ["Rending Teeth: a hit leaves a bleed, eight deep at most (poison's cap, W86)"] = function(t)
         local g = run({ "rending_teeth" })
         local a = fish(g, 0, -120, 50)
         g.fireCooldown = 0
@@ -370,8 +370,9 @@ return {
             if a.bleed then break end
         end
         t.ok(a.bleed, "bleeding")
-        for _ = 1, 5 do Arsenal.onHit(g, a) end
-        t.eq(a.bleedStacks, 3)
+        for _ = 1, 12 do Arsenal.onHit(g, a) end
+        t.eq(a.bleedStacks, Arsenal.BLEED_STACKS)
+        t.eq(Arsenal.BLEED_STACKS, 8)
         g.fireCooldown = math.huge
         g.bullets = {}
         local hp = a.hp

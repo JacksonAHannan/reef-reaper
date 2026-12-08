@@ -2071,7 +2071,8 @@ local function updateBoss(state, dt)
       end
     end
     -- Bleed on its parts, as on a fish (arsenal.lua's tick; the owner's
-    -- pick, 2026-12-07: bleed sticks to a boss part, Arsenal.bleed's 3 stacks).
+    -- pick, 2026-12-07: bleed sticks to a boss part; Arsenal.BLEED_PART_STACKS
+    -- at most, as its venom's, W86).
     if part.bleed then
       part.bleed = part.bleed - dt
       if part.dead or part.bleed <= 0 then

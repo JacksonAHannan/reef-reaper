@@ -41,8 +41,9 @@ Arsenal.T = {
     carrion_lice = { n = { 2, 3, 3 }, speed = 220, dmg = 1, max = 12, life = 4 },   -- R3: was 1.5
     death_bloom = { r = { 110, 130, 130 }, dmg = { 1, 1, 1 } },   -- area cap (damage-scaling R2): was 5, 6, 8   -- r 100-140, dmg 3 before the balance pass
     -- (The new card, live with the Maw: II bleeds 50% harder, III keeps II's
-    -- bleed and adds to the chain instead: cardfx.lua.)
-    rending_teeth = { dps = { 0.4, 0.6, 0.6 }, time = 4, stacks = 3 },
+    -- bleed and adds to the chain instead: cardfx.lua. time: every bleed's
+    -- least, s; its stacks: Arsenal.BLEED_STACKS.)
+    rending_teeth = { dps = { 0.4, 0.6, 0.6 }, time = 4 },
     shock_reflex = { mul = { 1.2, 1.4, 1.4 } },
     predators_eye = { chance = { 0.1, 0.15, 0.15 }, mul = 3 },
     wounded_prey = { mul = { 1.2, 1.4, 1.4 }, below = 0.75 },   -- below half health before the balance pass
@@ -211,9 +212,7 @@ end
 function Arsenal.onHit(state, a)
     local n = tier(state, "rending_teeth")
     if n <= 0 or a.dead then return end
-    a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
-    a.bleed, a.bleedSrc = T.rending_teeth.time, "rending_teeth"
-    a.bleedDps = a.bleedStacks * T.rending_teeth.dps[n] * dmg(state) * Cards.power(state, "rending_teeth")
+    Arsenal.bleed(state, a, T.rending_teeth.dps[n] * Cards.power(state, "rending_teeth"), "rending_teeth")
 end
 
 -- Events ------------------------------------------------------------------------
@@ -328,13 +327,35 @@ function Arsenal.settle(state)
     S.shrapnel, S.lice, S.links, S.anemones, S.ring, S.cloak, S.dashFrom = {}, {}, {}, {}, 0, nil, nil
 end
 
--- Open (or deepen) a bleed on fish a, dpsEach x your damage a stack (Leech
--- Tendrils III: cardfx.lua). Rending Teeth's own runs through onHit.
-function Arsenal.bleed(state, a, dpsEach, src)
+-- Bleed scales as poison does (W86, the owner, 2026-12-08: "find some way
+-- to make bleed scale the same way other effects scale"; game.lua
+-- Game.poison): a stack each time, up to BLEED_STACKS on a fish (poison's
+-- VENOM_STACKS) and BLEED_PART_STACKS on a boss part (BOSS.VENOM_STACKS),
+-- each burning dpsEach x your damage a second; the strongest stack and the
+-- longest time are kept, so a weaker or shorter bleed never weakens one
+-- already there, and the source of the strongest keeps the credit (a tie:
+-- the one there). It stacked to 3, and each new bleed set its own strength
+-- and 4 s, so more bleed past 3 stacks (Bloodletting, a second card) added
+-- nothing on a fish being hit, and a plain bleed could weaken Rending
+-- Teeth II's.
+Arsenal.BLEED_STACKS, Arsenal.BLEED_PART_STACKS = 8, 5
+
+-- Open (or deepen) a bleed on fish or boss part a: a stack of dpsEach x your
+-- damage a second, for time s (never under T.rending_teeth.time, 4 s).
+-- src: what it credits ("leech_tendrils" when nil: Leech Tendrils III).
+function Arsenal.bleed(state, a, dpsEach, src, time)
     if a.dead then return end
-    a.bleedStacks = math.min(T.rending_teeth.stacks, (a.bleedStacks or 0) + 1)
-    a.bleed, a.bleedSrc = T.rending_teeth.time, src or "leech_tendrils"
-    a.bleedDps = a.bleedStacks * dpsEach * dmg(state)
+    local cap = a.bossPart and Arsenal.BLEED_PART_STACKS or Arsenal.BLEED_STACKS
+    local n = math.min(cap, (a.bleedStacks or 0) + 1)
+    local each = dpsEach * dmg(state)
+    local had = (a.bleedStacks and a.bleedStacks > 0 and a.bleedDps) and a.bleedDps / a.bleedStacks or nil
+    if had and had >= each - 1e-9 then
+        each = had                                    -- (the stronger, and its credit, stay)
+    else
+        a.bleedSrc = src or "leech_tendrils"
+    end
+    a.bleedStacks, a.bleedDps = n, n * each
+    a.bleed = math.max(a.bleed or 0, time or 0, T.rending_teeth.time)
 end
 
 -- One more hatchling at (x, y), up to the cap (Spore Puff III: cardfx.lua).

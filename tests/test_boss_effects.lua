@@ -259,12 +259,13 @@ return {
     end,
 
     -- 4. Bleed sticks to a part; the cards' venom and corrode reach it.
-    ["bleed sticks to a boss part, at most 3 stacks, eats at it and wears off"] = function(t)
+    ["bleed sticks to a boss part, at most its venom's stacks (W86), eats at it and wears off"] = function(t)
         local g, b = atBloom()
         grow(g, "rending_teeth", 1)
         local arm = b.parts.arm_l
-        for _ = 1, 5 do globOn(g, arm, 0.001) end
-        t.eq(arm.bleedStacks, require("arsenal").T.rending_teeth.stacks, "capped")
+        for _ = 1, 8 do globOn(g, arm, 0.001) end
+        t.eq(arm.bleedStacks, require("arsenal").BLEED_PART_STACKS, "capped")
+        t.eq(require("arsenal").BLEED_PART_STACKS, Game.BOSS.VENOM_STACKS, "a part's venom's cap")
         local hp = arm.hp
         H.run(g, 1, {})
         t.ok(hp - arm.hp > 0, "it eats at the part")

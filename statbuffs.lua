@@ -348,18 +348,12 @@ function StatBuffs.poisonChance(state, stats, buffs)
     return StatBuffs.VENOM_CHANCE * v + ((stats or state.stats or {}).poisonChance or 0)
 end
 
--- Bloodletting's stack on a: the family's bleed (cardfx2.lua X.bleed), but a
+-- Bloodletting's stack on a: the family's bleed (cardfx2.lua X.bleed); a
 -- stronger or longer bleed already there keeps its strength, its time and its
--- credit (Rending Teeth II is 0.6 a stack, a plain bleed 0.4).
+-- credit (Rending Teeth II is 0.6 a stack, a plain bleed 0.4), as every
+-- bleed's does since W86 (arsenal.lua Arsenal.bleed).
 local function letBlood(state, a)
-    local n, dps, src, left = a.bleedStacks, a.bleedDps, a.bleedSrc, a.bleed
     require("cardfx2").bleed(state, a, "bloodletting")
-    if not (left and n and n > 0 and dps) then return end
-    local each = dps / n
-    if each >= a.bleedDps / a.bleedStacks - 1e-9 then
-        a.bleedDps, a.bleedSrc = each * a.bleedStacks, src
-    end
-    a.bleed = math.max(a.bleed, left)
 end
 
 -- A hit of yours on fish a (traits.lua onHit), or on a boss part (game.lua

@@ -827,8 +827,8 @@ return {
         t.eq(a.bleedStacks, 1, "a stack")
         t.near(a.bleedDps, each, 1e-9, "the family's bleed")
         t.eq(a.bleedSrc, "bloodletting")
-        for _ = 1, 4 do Traits.onHit(g, a) end
-        t.eq(a.bleedStacks, require("arsenal").T.rending_teeth.stacks, "to the bleed's cap")
+        for _ = 1, 12 do Traits.onHit(g, a) end
+        t.eq(a.bleedStacks, require("arsenal").BLEED_STACKS, "to the bleed's cap")
         -- A stronger, longer bleed there keeps its strength, time and credit.
         local b = fish(g, 400, 200)
         b.bleed, b.bleedStacks, b.bleedDps, b.bleedSrc = 9, 1, 3 * each, "rending_teeth"

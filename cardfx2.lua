@@ -149,11 +149,11 @@ local function wounded(a)
 end
 X.wounded = wounded
 
--- Open (or deepen) a bleed on fish a: dps x your damage a stack, time s.
+-- Open (or deepen) a bleed on fish a: dps x your damage a stack, time s
+-- (never under a bleed's 4 s; arsenal.lua Arsenal.bleed's rules).
 function X.bleed(state, a, src, time)
     if a.dead then return end
-    require("arsenal").bleed(state, a, X.BLEED_DPS, src)
-    if time then a.bleed = math.max(a.bleed or 0, time) end
+    require("arsenal").bleed(state, a, X.BLEED_DPS, src, time)
 end
 X.BLEED_DPS = 0.4
 
