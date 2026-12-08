@@ -14,7 +14,7 @@
 -- card's tier").
 --   * Maw, Spine, Fins, Gills and Belly are open from the start; Hide and
 --     Eyes open after the first boss (the first molt), Heart after the
---     second; the molt pick offers cards for the slots just opened.
+--     second; the molt's shop opens with cards for each (pool.lua NEW_PART).
 --   * Twin Maws grows another Maw (two more at III).
 --   * A negative card takes no slot: it sits beside the slot's card.
 --   * The first two picks of a run offer slot cards only (Maw, Fins, Gills).

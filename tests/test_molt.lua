@@ -63,10 +63,12 @@ return {
         t.ok(g.shop.molt, "a molt's")
         t.ok(H.hasEvent(g, "moltpick"), "the molt's fanfare")
         t.eq(#g.shop.offers, Game.Shop.SIZE, "the shop's cards")
+        local of = {}
         for _, id in ipairs(g.shop.offers) do
             local slot = Body.slot(id)
-            t.ok(slot == "HIDE" or slot == "EYES", "for the parts it grew: " .. id)
+            of[slot] = (of[slot] or 0) + 1
         end
+        t.ok((of.HIDE or 0) >= 2 and (of.EYES or 0) >= 2, "two sure for each part it grew")
         g.purse = 1000
         t.ok(g:shopBuy(1))
         H.calmTide(g)

@@ -3997,11 +3997,11 @@ local function offersFor(state, kind, avoid, n)
     -- (pool.lua; milestones.lua fullpool).
     plain = (kind == "shop" and state.wave <= Game.PLAIN_WAVES and not Game.opened(state, "fullpool")) or nil,
     emptyBias = (kind == "shop") and Pool.EMPTY_BIAS or nil,   -- (empty body parts, a little likelier)
-    -- The body (body.lua): a run's first picks are slot cards, and the molt
-    -- pick offers cards for the slot it just opened.
+    -- The body (body.lua): a run's first picks are slot cards, and the molt's
+    -- shop opens with cards for the parts it just grew (shop.lua Shop.open).
     slotOnly = (kind == "item" or (kind == "shop" and not state.shopSlots)) and #state.run.picks < require("body").FIRST_PICKS,
     slot = ((kind == "molt") and require("body").MOLT_OPENS[state.run.bosses or 0])
-      or ((kind == "shop") and state.shopSlots) or nil,   -- the slots just opened
+      or ((kind == "shop") and state.shop and state.shop.newParts) or nil,   -- the slots just opened
     -- Until the run's first item is taken, its offers hold one the creature
     -- builds on (the Tiger: a card shaping its bite).
     guarantee = (c.firstPick and kind ~= "boss" and #state.run.picks == 0 and (not n or n > 1)) and c.firstPick or nil,

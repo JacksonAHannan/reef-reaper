@@ -41,6 +41,11 @@ Pool.EMPTY_BIAS = 1.5                 -- a card for an open, empty body part, in
 -- the first Wild card is rare or better.
 Pool.ROLES = { "build", "native", "wild", "wild" }
 Pool.PITY_AFTER = 3
+-- The molt's shop (the owner, 2026-12-08: "a wider variety of parts than just
+-- eyes ... Have two guaranteed picks from those parts but keep the rest of the
+-- shop logic the same"): this many cards for each part just opened
+-- (opts.slot).
+Pool.NEW_PART = 2
 
 -- Display order: the cards' (cards.lua).
 Pool.ORDER = {}
@@ -215,9 +220,10 @@ end
 -- passed ({ [id] = times passed over }), boss (rare and epic only),
 -- banished ({ [id] = true }: never offered), pity (the first Wild card is
 -- rare or better), slotOnly (Maw, Fins and Gills cards only: a run's first
--- picks), slot (cards for that slot, while there are enough: the molt
--- pick), plain (plain cards only, while there are enough). A card for a slot
--- not yet open (body.lua) is never offered.
+-- picks), slot (the parts just opened: NEW_PART cards for each lead the
+-- offers, as many as are left, and the rest are dealt as ever, so they can be
+-- for those parts too: the molt's shop), plain (plain cards only, while there
+-- are enough). A card for a slot not yet open (body.lua) is never offered.
 -- A keystone in a boss's spoils (the systems synthesis, 2026-12-02, the
 -- owner's pick: keystones as the families' legendaries): at the first boss,
 -- one of a family you have grown; from the second, of a family at rank 4.
@@ -274,16 +280,6 @@ function Pool.offer(rng, state, n, opts)
         if #simple >= n then open, fresh = simple, plainOf(fresh) end
     end
     local pool = (#fresh >= n) and fresh or open
-    -- The molt pick: cards for the slot just opened, while there are enough;
-    -- too few, and every one of them is dealt first, the rest filled.
-    local first
-    if opts.slot then
-        local want = {}
-        for _, s in ipairs(type(opts.slot) == "table" and opts.slot or { opts.slot }) do want[s] = true end
-        local only = {}
-        for _, id in ipairs(pool) do if want[Body.slot(id) or ""] then only[#only + 1] = id end end
-        if #only >= n then pool = only else first = only end
-    end
 
     -- A card for a body part the run has open and empty weighs a little more
     -- (opts.emptyBias; the shop: the owner, 2026-12-01, "the odds being
@@ -369,15 +365,27 @@ function Pool.offer(rng, state, n, opts)
         return id
     end
     local picks = {}
-    while first and #first > 0 and #picks < n do     -- (the molt's few cards)
-        local id = table.remove(first, draw(first, weight))
-        picks[#picks + 1] = id
-        for i, x in ipairs(pool) do
-            if x == id then table.remove(pool, i); break end
+    -- The parts just opened: their sure cards first, by weight.
+    local parts = type(opts.slot) == "string" and { opts.slot } or opts.slot or {}
+    for _, part in ipairs(parts) do
+        local only = {}
+        for _, id in ipairs(pool) do if Body.slot(id) == part then only[#only + 1] = id end end
+        for _ = 1, Pool.NEW_PART do
+            if #picks >= n or #only == 0 then break end
+            local id = table.remove(only, draw(only, weight))
+            picks[#picks + 1] = id
+            for i, x in ipairs(pool) do
+                if x == id then table.remove(pool, i); break end
+            end
         end
     end
+    -- The rest, dealt as ever: their roles count from the first of them.
+    local sure = #picks
     while #picks < n and #pool > 0 do
-        local id = dealOne(Pool.ROLES[#picks + 1] or "wild")
+        local role = Pool.ROLES[#picks - sure + 1] or "wild"
+        -- (Too few of them for a Wild card, and the pity rule is due: the last.)
+        if pityLeft and sure > 0 and #picks == n - 1 then role = "wild" end
+        local id = dealOne(role)
         if not id then break end
         picks[#picks + 1] = id
     end

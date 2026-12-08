@@ -660,7 +660,7 @@ return {
         ["tip.trophy.title"] = "A TROPHY",
         ["tip.trophy.text"] = "A boss's trophy: take one. It stays with you all run, and needs no slot.",
         ["tip.molt.title"] = "A MOLT",
-        ["tip.molt.text"] = "Each boss beaten, you molt: new parts open on your body, and this shop sells cards for them.",
+        ["tip.molt.text"] = "Each boss beaten, you molt: new parts open on your body, and this shop opens with cards for them.",
         ["tip.champion.title"] = "A CHAMPION",
         ["tip.champion.text"] = "Spit barely scratches its armour; your dash bites go through. The wave ends when it is eaten.",
         ["tip.champion.text.harpoon_eel"] = "Its armour blunts the cone your dash ends in; the dash itself bites through. The wave ends when it is eaten.",
