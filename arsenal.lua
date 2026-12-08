@@ -26,12 +26,12 @@ end
 -- Tuning by tier ({ I, II, III }) or flat.
 Arsenal.T = {
     stinging_cells = { r = { 50, 60, 70 }, dps = { 1, 1.5, 2 } },
-    flare_gland = { every = { 6, 5, 5 }, dmg = { 1, 1, 1 } },
+    flare_gland = { every = { 3, 2.5, 2.5 }, dmg = { 1, 1, 1 } },
     leech_tendrils = { every = { 0.7, 0.55, 0.55 }, n = { 1, 1, 1 }, range = 150, dmg = 1 },
     spined_hide = { n = { 8, 12, 12 } },
     bone_shards = { n = { 2, 3, 3 }, r = 42, spin = 5, dmg = 1, rebite = 0.4, hit = 8 },
     jellyfish_halo = { n = { 1, 2, 2 }, r = 110, spin = 2.2, rebite = 0.6, hit = 12, dmg = 0.5 },
-    anemone = { every = 12, life = { 8, 12, 12 }, r = 90, dmg = { 1, 1, 1 }, rebite = 0.5 },
+    anemone = { every = 6, life = { 8, 12, 12 }, r = 90, dmg = { 1, 1, 1 }, rebite = 0.5 },
     hatchlings = { n = { 2, 3, 3 }, speed = 210, dmg = 1, bites = 5, rebite = 0.5, max = 8 },   -- R3: two bites a fish (was 2 dmg, 3 bites)
     pack_hunter = { every = { 3, 2, 2 }, dmg = 2, range = 420 },
     -- A splinter hits for share of your spit (the owner, 2026-12-01: "I
@@ -53,12 +53,12 @@ Arsenal.T = {
     quill_trail = { n = { 4, 6, 6 }, life = 2, dmg = 1, hit = 10 },
     slipstream = { n = { 3, 5, 5 }, mul = { 1.3, 1.3, 1.3 } },   -- window: s (a creature that never spits can't spend them)
     bone_crusher = { time = { 2, 3, 3 }, dps = 2 },
-    leviathans_call = { every = { 10, 8, 8 }, width = 110, dmg = 1 },   -- area cap (damage-scaling R2): was 6 every 20/16/12
-    maelstrom = { every = { 10, 10, 10 }, life = { 3, 4, 4 }, r = 110, grind = 1, pull = 120 },
-    hydrothermal_vent = { every = { 8, 6, 6 }, life = 1, width = 44, dps = 1 },
-    reef_heart = { every = { 10, 8, 8 }, r = 160, dmg = 1 },   -- area cap (damage-scaling R2): was 2, every 15/12/10
+    leviathans_call = { every = { 5, 4, 4 }, width = 110, dmg = 1 },   -- area cap (damage-scaling R2): was 6 every 20/16/12
+    maelstrom = { every = { 5, 5, 5 }, life = { 3, 4, 4 }, r = 110, grind = 1, pull = 120 },
+    hydrothermal_vent = { every = { 4, 3, 3 }, life = 1, width = 44, dps = 1 },
+    reef_heart = { every = { 5, 4, 4 }, r = 160, dmg = 1 },   -- area cap (damage-scaling R2): was 2, every 15/12/10
     predator_scent = { chain = { 5, 4, 4 }, r = 60, dmg = { 1, 1, 1 } },
-    vampire_squid = { every = { 12, 10, 10 }, safe = { 2, 2, 2 }, r = 120 },
+    vampire_squid = { every = { 6, 5, 5 }, safe = { 2, 2, 2 }, r = 120 },
 }
 local T = Arsenal.T
 

@@ -1918,19 +1918,22 @@ end
 -- The Heart (card-set.md section 10): one big pulse every few seconds.
 -- Pulses keep R2: an area pulse hits for at most 1.0 at tier I, and gains
 -- rhythm at II. Estimates.
+-- (W80; the owner, 2026-12-08: every Heart card's pulse comes twice as often,
+-- here, in arsenal.lua T and in cardfx2.lua X.HEART; "They're not powerful
+-- enough for how late in the game they come.")
 CardFx.P = {
     anemone  = { life = { 8, 12, 12 }, dmg = { 1, 1, 1 }, grow = 2 },
-    squid    = { every = { 12, 10, 10 }, safe = { 2, 2, 2 }, ink = 2 },
-    vent     = { every = { 8, 6, 6 }, dps = 1, corrode = 5 },        -- dps x its 1 s life: 1.0 an eruption
-    rain     = { every = { 10, 8, 8 }, r = 110, stacks = 3, dmg = 1, poolR = 70, pool = 3 },
-    flare    = { every = { 6, 5, 5 }, dmg = { 1, 1, 1 }, para = 0.5 },
-    leviathan = { every = { 10, 8, 8 } },
-    hatchery = { every = 15, n = { 2, 3, 3 }, split = 2 },
-    storm    = { every = { 4, 3, 3 }, n = 8, again = 3 },
-    maelstrom = { every = { 10, 10, 10 }, life = { 3, 4, 4 }, grind = 1, ink = 1 },   -- grind: 1.0 over its life
-    beat     = { every = { 6, 5, 5 }, window = 1, mul = 3, burst = 3 },   -- (burst: a kill's, x your damage: W65)
-    reef     = { every = { 10, 8, 8 }, shells = 6 },
-    coral    = { every = { 20, 16, 16 }, spines = 8 },
+    squid    = { every = { 6, 5, 5 }, safe = { 2, 2, 2 }, ink = 2 },
+    vent     = { every = { 4, 3, 3 }, dps = 1, corrode = 5 },        -- dps x its 1 s life: 1.0 an eruption
+    rain     = { every = { 5, 4, 4 }, r = 110, stacks = 3, dmg = 1, poolR = 70, pool = 3 },
+    flare    = { every = { 3, 2.5, 2.5 }, dmg = { 1, 1, 1 }, para = 0.5 },
+    leviathan = { every = { 5, 4, 4 } },
+    hatchery = { every = 7.5, n = { 2, 3, 3 }, split = 2 },
+    storm    = { every = { 2, 1.5, 1.5 }, n = 8, again = 3 },
+    maelstrom = { every = { 5, 5, 5 }, life = { 3, 4, 4 }, grind = 1, ink = 1 },   -- grind: 1.0 over its life
+    beat     = { every = { 3, 2.5, 2.5 }, window = 1, mul = 3, burst = 3 },   -- (burst: a kill's, x your damage: W65)
+    reef     = { every = { 5, 4, 4 }, shells = 6 },
+    coral    = { every = { 10, 8, 8 }, spines = 8 },
 }
 
 -- A card's own clock (the new Heart cards'): true when it comes round.

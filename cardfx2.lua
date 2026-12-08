@@ -2488,23 +2488,24 @@ end
 
 ---------------------------------------------------------------------------
 -- The Heart: one big pulse every few seconds. Each card's timer runs in
--- s.beats[id]; it keeps counting in the meat collection.
+-- s.beats[id]; it keeps counting in the meat collection. (Its periods halved,
+-- W80: cardfx.lua CardFx.P.)
 
 X.HEART = {
-    sea_wasp      = { every = { 8, 8, 8 }, r = { 140, 180, 180 }, stacks = 3, at = 8, hit = 1 },
-    plague_heart  = { every = { 10, 7, 7 }, stacks = { 1, 1, 2 }, reach = 200 },
-    bile_heart    = { every = { 8, 8, 8 }, r = 70, time = { 3, 4, 4 }, dps = 0.5 },
-    meltdown      = { every = { 12, 9, 9 }, per = 0.5, refresh = 4 },
-    thunderheart  = { every = { 7, 7, 7 }, n = { 3, 5, 5 }, reach = 500, hit = 1, para = 1, arcR = 120 },
-    lighthouse    = { every = { 10, 8, 8 }, sweep = 1, reach = 420, hit = 1, para = { 0.5, 0.5, 1 }, width = 0.12 },
-    bloom_heart   = { every = { 8, 8, 8 }, spores = { 6, 8, 8 } },
-    puppet_heart  = { every = { 10, 7, 7 }, n = { 1, 1, 2 }, reach = 250 },
-    ink_heart     = { every = { 8, 8, 8 }, r = { 160, 220, 220 }, ink = 3, life = { 3, 3, 5 } },   -- r: its cloud's width, and the ink's reach
-    tidal_heart   = { every = { 8, 6, 6 } },
-    blood_pulse   = { every = { 8, 8, 8 }, r = { 150, 200, 200 }, stacks = { 2, 2, 3 } },
-    killing_beat  = { every = { 10, 7, 7 }, below = 0.5, chain = 3 },
-    pearl_heart   = { every = { 15, 12, 12 }, wipeR = 150 },
-    clam_heart    = { every = { 12, 9, 9 }, shut = { 1, 1, 1.5 }, r = 34 },
+    sea_wasp      = { every = { 4, 4, 4 }, r = { 140, 180, 180 }, stacks = 3, at = 8, hit = 1 },
+    plague_heart  = { every = { 5, 3.5, 3.5 }, stacks = { 1, 1, 2 }, reach = 200 },
+    bile_heart    = { every = { 4, 4, 4 }, r = 70, time = { 3, 4, 4 }, dps = 0.5 },
+    meltdown      = { every = { 6, 4.5, 4.5 }, per = 0.5, refresh = 4 },
+    thunderheart  = { every = { 3.5, 3.5, 3.5 }, n = { 3, 5, 5 }, reach = 500, hit = 1, para = 1, arcR = 120 },
+    lighthouse    = { every = { 5, 4, 4 }, sweep = 1, reach = 420, hit = 1, para = { 0.5, 0.5, 1 }, width = 0.12 },
+    bloom_heart   = { every = { 4, 4, 4 }, spores = { 6, 8, 8 } },
+    puppet_heart  = { every = { 5, 3.5, 3.5 }, n = { 1, 1, 2 }, reach = 250 },
+    ink_heart     = { every = { 4, 4, 4 }, r = { 160, 220, 220 }, ink = 3, life = { 3, 3, 5 } },   -- r: its cloud's width, and the ink's reach
+    tidal_heart   = { every = { 4, 3, 3 } },
+    blood_pulse   = { every = { 4, 4, 4 }, r = { 150, 200, 200 }, stacks = { 2, 2, 3 } },
+    killing_beat  = { every = { 5, 3.5, 3.5 }, below = 0.5, chain = 3 },
+    pearl_heart   = { every = { 7.5, 6, 6 }, wipeR = 150 },
+    clam_heart    = { every = { 6, 4.5, 4.5 }, shut = { 1, 1, 1.5 }, r = 34 },
 }
 X.HEART_ORDER = { "sea_wasp", "plague_heart", "bile_heart", "meltdown", "thunderheart", "lighthouse", "bloom_heart",
     "puppet_heart", "ink_heart", "tidal_heart", "blood_pulse", "killing_beat", "pearl_heart", "clam_heart" }

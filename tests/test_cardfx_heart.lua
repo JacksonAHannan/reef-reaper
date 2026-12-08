@@ -40,11 +40,11 @@ local function spores(g) local n = 0; for _, b in ipairs(g.bullets) do if b.spor
 local function heart(fn) fn() end   -- (every part is on the new cards)
 
 return {
-    ["Anemone Seed: every 12 s an anemone stings 8 s (12 from II): a hit and a poison stack; III's grow on deaths"] = function(t)
+    ["Anemone Seed: every 6 s an anemone stings 8 s (12 from II): a hit and a poison stack; III's grow on deaths"] = function(t)
         heart(function()
             t.eq(Arsenal.T.anemone.life[2], 12)
             local g = with("anemone", 3)
-            run(function() Arsenal.tick(g, DT) end, 12.05)
+            run(function() Arsenal.tick(g, DT) end, 6.05)
             local an = g.arsenal.anemones[1]
             t.ok(an, "planted")
             local a = fish(g, an.x + 30, an.y, 500)
@@ -58,76 +58,76 @@ return {
         end)
     end,
 
-    ["Vampire Squid: every 12 s (10 from II) a cloak: 2 s untouchable, poisoning within 120 px; III inks"] = function(t)
+    ["Vampire Squid: every 6 s (5 from II) a cloak: 2 s untouchable, poisoning within 120 px; III inks"] = function(t)
         heart(function()
-            t.eq(Arsenal.T.vampire_squid.every[3], 10)
+            t.eq(Arsenal.T.vampire_squid.every[3], 5)
             local g = with("vampire_squid", 3)
             local px, py = center(g)
             local a = fish(g, px + 80, py, 500)
-            run(function() Arsenal.tick(g, DT) end, 10.05)
+            run(function() Arsenal.tick(g, DT) end, 5.05)
             t.ok(g.player.invulnerable >= 1.9, "untouchable")
             t.ok((a.venomStacks or 0) >= 1 and (a.inkT or 0) > 0, "poisoned and inked")
         end)
     end,
 
-    ["Hydrothermal Vent: every 8 s (6 from II); 1.0 an eruption (R2); III corrodes the column to 5 stacks"] = function(t)
+    ["Hydrothermal Vent: every 4 s (3 from II); 1.0 an eruption (R2); III corrodes the column to 5 stacks"] = function(t)
         heart(function()
             t.eq(Arsenal.T.hydrothermal_vent.dps, 1, "1.0 over its 1 s eruption")
             local g = with("hydrothermal_vent", 3)
             local px, py = center(g)
             local a = fish(g, px, py - 200, 500)
-            run(function() Arsenal.tick(g, DT) end, 6.05)
+            run(function() Arsenal.tick(g, DT) end, 3.05)
             run(function() Arsenal.tick(g, DT) end, 1.05)
             t.near(500 - a.hp, g.stats.damage, 0.15 * g.stats.damage, "about one hit's worth")
             t.eq(a.corrodeStacks, 5)
         end)
     end,
 
-    ["Acid Rain: every 10 s (8 from II) on the thickest school: 3 corrode stacks and a hit; III leaves pools"] = function(t)
+    ["Acid Rain: every 5 s (4 from II) on the thickest school: 3 corrode stacks and a hit; III leaves pools"] = function(t)
         heart(function()
             local g = with("acid_rain", 3)
             local school = {}
             for k = 1, 4 do school[k] = fish(g, 300 + k * 20, 150, 500) end
             local lone = fish(g, 800, 400, 500)
             local n0 = #g.trait.pools
-            run(function() CardFx.heartTick(g, DT) end, 8.05)
+            run(function() CardFx.heartTick(g, DT) end, 4.05)
             t.ok(school[2].corrodeStacks == 3 and school[2].hp < 500, "the school")
             t.eq(lone.hp, 500, "not the lone fish")
             t.eq(#g.trait.pools, n0 + 1, "III: a pool")
         end)
     end,
 
-    ["Flare Gland: every 6 s (5 from II) a flash hits every fish; III paralyses them 0.5 s"] = function(t)
+    ["Flare Gland: every 3 s (2.5 from II) a flash hits every fish; III paralyses them 0.5 s"] = function(t)
         heart(function()
-            t.eq(Arsenal.T.flare_gland.every[3], 5)
+            t.eq(Arsenal.T.flare_gland.every[3], 2.5)
             t.eq(Arsenal.T.flare_gland.dmg[3], 1, "R2")
             local g = with("flare_gland", 3)
             local a = fish(g, 100, 100, 500)
-            run(function() Arsenal.tick(g, DT) end, 5.05)
+            run(function() Arsenal.tick(g, DT) end, 2.55)
             t.ok(a.hp < 500 and (a.para or 0) > 0)
         end)
     end,
 
-    ["Leviathan's Call: every 10 s (8 from II) bites the column above; III eats wounded fish whole"] = function(t)
+    ["Leviathan's Call: every 5 s (4 from II) bites the column above; III eats wounded fish whole"] = function(t)
         heart(function()
-            t.eq(Arsenal.T.leviathans_call.every[3], 8)
+            t.eq(Arsenal.T.leviathans_call.every[3], 4)
             local g = with("leviathans_call", 3)
             local px, py = center(g)
             local wounded = fish(g, px, py - 200, 1000)
             wounded.hp = 600
             local healthy = fish(g, px + 10, py - 300, 1000)
-            run(function() Arsenal.tick(g, DT) end, 8.05)
+            run(function() Arsenal.tick(g, DT) end, 4.05)
             t.ok(wounded.dead or wounded.hp <= 0, "eaten whole")
             t.ok(not healthy.dead and healthy.hp < 1000, "bitten")
         end)
     end,
 
-    ["Hatchery: every 15 s, 2 hatchlings (3 from II), not each wave; III's split into 2 spores when done"] = function(t)
+    ["Hatchery: every 7.5 s, 2 hatchlings (3 from II), not each wave; III's split into 2 spores when done"] = function(t)
         heart(function()
             local g = with("hatchlings", 3)
             Arsenal.onWaveStart(g)
             t.eq(#g.arsenal.hatch, 0, "none at the wave's start")
-            run(function() CardFx.heartTick(g, DT) end, 15.05)
+            run(function() CardFx.heartTick(g, DT) end, 7.55)
             t.eq(#g.arsenal.hatch, 3)
             local h = g.arsenal.hatch[1]
             g.arsenal.hatch = { h }                    -- (one: a fish takes one hatchling's bite a tick)
@@ -139,10 +139,10 @@ return {
         end)
     end,
 
-    ["Spore Storm: every 4 s (3 from II) a ring of 8 spores; III's ring that kills 3 fires another"] = function(t)
+    ["Spore Storm: every 2 s (1.5 from II) a ring of 8 spores; III's ring that kills 3 fires another"] = function(t)
         heart(function()
             local g = with("spore_storm", 3)
-            run(function() CardFx.heartTick(g, DT) end, 3.05)
+            run(function() CardFx.heartTick(g, DT) end, 1.55)
             t.eq(spores(g), 8)
             local ring = g.bullets[1].ring
             for _ = 1, 3 do
@@ -154,13 +154,13 @@ return {
         end)
     end,
 
-    ["Maelstrom: every 10 s, grinds 1.0 over its life (3 s, 4 from II); III inks what it holds"] = function(t)
+    ["Maelstrom: every 5 s, grinds 1.0 over its life (3 s, 4 from II); III inks what it holds"] = function(t)
         heart(function()
             t.eq(Arsenal.T.maelstrom.life[3], 4)
             local g = with("maelstrom", 3)
             local a = fish(g, 300, 150, 500)
             fish(g, 320, 160, 500)
-            run(function() Arsenal.tick(g, DT) end, 10.05)
+            run(function() Arsenal.tick(g, DT) end, 5.05)
             t.eq(#g.arsenal.maelstroms, 1)
             run(function() Arsenal.tick(g, DT) end, 4.1)
             t.near(500 - a.hp, g.stats.damage, 0.1 * g.stats.damage, "1.0 over its life")
@@ -168,11 +168,11 @@ return {
         end)
     end,
 
-    ["Pounding Heart: every 6 s (5 from II) a beat; a dash bite in its second hits triple; III refunds the dash"] = function(t)
+    ["Pounding Heart: every 3 s (2.5 from II) a beat; a dash bite in its second hits triple; III refunds the dash"] = function(t)
         heart(function()
             local g = with("pounding_heart", 3)
             t.eq(CardFx.beatMul(g), 1, "no beat yet")
-            run(function() CardFx.heartTick(g, DT) end, 5.05)
+            run(function() CardFx.heartTick(g, DT) end, 2.55)
             t.eq(CardFx.beatMul(g), 3, "the beat")
             g.dashCharges, g.dashRegen = g.stats.dashCharges - 1, { g.stats.dashCooldown }
             CardFx.beatBit(g, 0, 0)
@@ -185,27 +185,27 @@ return {
         end)
     end,
 
-    ["Reef Heart: every 10 s (8 from II) a pulse hurts fish within 160 px and wipes shots; III swallows them for shells"] = function(t)
+    ["Reef Heart: every 5 s (4 from II) a pulse hurts fish within 160 px and wipes shots; III swallows them for shells"] = function(t)
         heart(function()
-            t.eq(Arsenal.T.reef_heart.every[3], 8)
+            t.eq(Arsenal.T.reef_heart.every[3], 4)
             local g = with("reef_heart", 3)
             local px, py = center(g)
             g.shellCharges = 0
             g.bullets = { { x = px + 40, y = py, w = 6, h = 6, owner = "alien", vx = 0, vy = 0 },
                 { x = px - 60, y = py, w = 6, h = 6, owner = "alien", vx = 0, vy = 0 } }
-            run(function() Arsenal.tick(g, DT) end, 8.05)
+            run(function() Arsenal.tick(g, DT) end, 4.05)
             t.eq(#g.bullets, 0)
             t.eq(g.shellCharges, 2, "two shells")
         end)
     end,
 
-    ["Coral Heart: every 20 s (16 from II) a coral layer over the chitin, one at a time; III's crack throws spines"] = function(t)
+    ["Coral Heart: every 10 s (8 from II) a coral layer over the chitin, one at a time; III's crack throws spines"] = function(t)
         heart(function()
             local g = with("coral_heart", 3)
             g.spare = 0
-            run(function() CardFx.heartTick(g, DT) end, 16.05)
+            run(function() CardFx.heartTick(g, DT) end, 8.05)
             t.eq(g.spare, 1, "a coral layer over the chitin")
-            run(function() CardFx.heartTick(g, DT) end, 16.05)
+            run(function() CardFx.heartTick(g, DT) end, 8.05)
             t.eq(g.spare, 1, "one at a time")
             local chitin, hp = g.chitin, g.hp
             local soaked, hurt, spare = require("health").take(g, 40)

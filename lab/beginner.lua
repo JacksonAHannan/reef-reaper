@@ -301,6 +301,21 @@ function B.withPerks(set)
     return set
 end
 
+-- LAB_CARDS=pounding_heart:3[,...]: cards grown from the run's start, each at
+-- its tier (to measure one: W80's Heart, which a run reaches only at its
+-- second molt).
+function B.giveCards(g)
+    local list = os.getenv("LAB_CARDS")
+    if not list then return end
+    local Pool = require("pool")
+    for id, tier in list:gmatch("([%a_]+):?(%d*)") do
+        assert(require("cards").DEFS[id], "no card " .. id)
+        Pool.take(g, id)
+        for _ = 2, tonumber(tier) or 1 do Pool.upgrade(g, id) end
+    end
+    require("game").applyUpgrades(g)
+end
+
 -- A new profile's run at Threat 0 (gating and an empty Workshop).
 local function newRun(creature, seed, threat)
     local Game, Save, Milestones, Creatures = require("game"), require("save"), require("milestones"), require("creatures")
@@ -314,6 +329,7 @@ local function newRun(creature, seed, threat)
     g:setThreat(threat or 0)
     g:setCreature(creature or Creatures.DEFAULT)
     g:keypressed("return")
+    B.giveCards(g)
     return g
 end
 
