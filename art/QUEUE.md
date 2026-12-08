@@ -876,7 +876,8 @@ with the music. Bosses go further.
    - Used (2026-12-05): the Whale Fall theme draws it (main.lua
      fx.drawCarcass), its frame's foot on the control bar's top at the
      middle of the seabed (W87, 2026-12-08: its pivot there hid the mound),
-     `bitten` once a bite, mirrored at random. At depth 3's
+     `bitten` once a bite, mirrored at random, its `_glow` drawn again
+     over the depths' dark as the fish's (W88, 2026-12-08). At depth 3's
      zoom it reads small and dark: the owner's playtest will say whether
      it wants a larger master.
 

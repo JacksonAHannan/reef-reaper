@@ -91,4 +91,64 @@ return {
         fx.viewScale, fx.carcassBite = saved.view, saved.bite
         assert(ok, err)
     end,
+
+    ["the carcass's light is drawn again over both darks, where its body is"] = function(t)
+        local app = require("app")                  -- (main.lua loaded by the test above, or here)
+        local fx = app.fx
+        if not fx.drawCarcassGlow then
+            local callbacks = { load = love.load, update = love.update, draw = love.draw }
+            assert(loadfile(repoRoot() .. "/main.lua"))()
+            for k, v in pairs(callbacks) do love[k] = v end
+        end
+        local drawn = {}
+        local saved = { sprites = app.sprites, graphics = love.graphics, view = fx.viewScale, bite = fx.carcassBite }
+        app.sprites = sheet(entry(), drawn)
+        function app.sprites:drawHalo(name, anim, frame, x, y)
+            drawn[#drawn + 1] = { anim = anim, halo = true, x = x, top = math.floor(y - self.entities[name].ay * Sprites.SCALE + 0.5) }
+        end
+        love.graphics = { setBlendMode = function() end }
+        local ok, err = pcall(function()
+            local W = Game.makeWorld(1)
+            local state = { world = W, carcass = { x = W.w / 2, y = W.bottom - 34, flip = true } }
+            fx.viewScale = 1
+            for _, case in ipairs({ { "idle" }, { "bitten", 10 } }) do
+                for i = #drawn, 1, -1 do drawn[i] = nil end
+                fx.carcassBite = case[2]
+                fx.drawCarcass(state, 10.1)
+                fx.drawCarcassGlow(state, 10.1, "halo")
+                fx.drawCarcassGlow(state, 10.1, "glow")
+                t.eq(#drawn, 4, "body, light, then halo and light over the dark")
+                for i = 3, 4 do
+                    t.eq(drawn[i].anim, case[1] .. "_glow")
+                    t.eq(drawn[i].x, drawn[1].x)
+                    t.eq(drawn[i].top, drawn[1].top)
+                end
+                t.ok(drawn[3].halo and not drawn[4].halo, "the halo under the light")
+            end
+            for i = #drawn, 1, -1 do drawn[i] = nil end
+            fx.drawCarcassGlow({ world = W }, 10.1, "glow")
+            t.eq(#drawn, 0, "no carcass, no light")
+        end)
+        app.sprites, love.graphics = saved.sprites, saved.graphics
+        fx.viewScale, fx.carcassBite = saved.view, saved.bite
+        assert(ok, err)
+
+        -- Both darks ask for it: the depths' and the Deep Dark tide's.
+        local f = assert(io.open(repoRoot() .. "/fx_world.lua", "r"))
+        local src = f:read("*a"):gsub("\r\n", "\n")
+        f:close()
+        local depth = src:match("\nfunction fx%.drawDepthLight%(state%)\n(.-)\nend\n")
+        local deep = src:match("\nfunction fx%.drawDark%(state%)\n(.-)\nend\n")
+        t.ok(depth and depth:find("multiply.-drawCarcassGlow%(state, t, \"glow\"%)"), "after the depths' dark")
+        t.ok(deep and deep:find("rectangle.-drawCarcassGlow%(state, t, \"halo\"%).-drawCarcassGlow%(state, t, \"glow\"%)"),
+            "after the Deep Dark")
+    end,
+
+    ["every stop between depths has its picture, the whale fall's too"] = function(t)
+        local m = assert(loadfile(repoRoot() .. "/assets/sprites/manifest.lua"))().descent_events
+        t.ok(m, "descent_events in the manifest")
+        local named = {}
+        for i, n in ipairs(m.anims.scene.names) do named[n] = i <= m.anims.scene.frames end
+        for _, id in ipairs(require("descent").ORDER) do t.ok(named[id], id .. " has a picture") end
+    end,
 }

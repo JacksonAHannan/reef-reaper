@@ -1498,21 +1498,44 @@ end
 -- its whole frame on the seabed as seen (fx.floorY): its mound and mats lie
 -- under its pivot, which on the seabed line would leave them behind the
 -- control bar. Its mats' light additive; bitten once a bite.
-function fx.drawCarcass(state, t)
-    local c = state.carcass
+-- Its pose now: the animation, its frame and its anchor's height; nil
+-- without its art.
+function fx.carcassPose(state, t)
     if not (app.sprites and app.sprites:has("whale_fall", "idle")) then return end
     local anim, ft = "idle", t
     if fx.carcassBite and t - fx.carcassBite < app.sprites:duration("whale_fall", "bitten") then
         anim, ft = "bitten", t - fx.carcassBite
     end
-    local f = app.sprites:frameAt("whale_fall", anim, ft)
     local e = app.sprites.entities.whale_fall
-    local y = fx.floorY(state.world) - (e.h - e.ay) * Sprites.SCALE
+    return anim, app.sprites:frameAt("whale_fall", anim, ft), fx.floorY(state.world) - (e.h - e.ay) * Sprites.SCALE
+end
+
+function fx.drawCarcass(state, t)
+    local c = state.carcass
+    local anim, f, y = fx.carcassPose(state, t)
+    if not anim then return end
     app.sprites:draw("whale_fall", anim, f, c.x, y, c.flip, 1, 0)
     if app.sprites:has("whale_fall", anim .. "_glow") then
         love.graphics.setBlendMode("add")
         app.sprites:draw("whale_fall", anim .. "_glow", f, c.x, y, c.flip, 0.9 * fx.light.glow, 0)
         love.graphics.setBlendMode("alpha")
+    end
+end
+
+-- Its mats' light again over the dark, as a fish's (fx.drawEnemyGlow; the
+-- owner, 2026-12-08). part "halo" or "glow"; the caller blends additively.
+function fx.drawCarcassGlow(state, t, part)
+    local c = state.carcass
+    if not c then return end
+    local anim, f, y = fx.carcassPose(state, t)
+    local glow = anim and anim .. "_glow"
+    if not (glow and app.sprites:has("whale_fall", glow)) then return end
+    if part == "halo" then
+        app.sprites.tint = fx.lightTint(c.x)
+        app.sprites:drawHalo("whale_fall", glow, f, c.x, y, c.flip, fx.light.halo)
+        app.sprites.tint = nil
+    else
+        app.sprites:draw("whale_fall", glow, f, c.x, y, c.flip, fx.light.glow, 0)
     end
 end
 

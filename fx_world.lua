@@ -446,9 +446,11 @@ function fx.drawDark(state)
     love.graphics.rectangle("fill", px + R, py - R, x1 - px - R, 2 * R)
     local t = now()
     love.graphics.setBlendMode("add")
+    fx.drawCarcassGlow(state, t, "halo")
     for _, a in ipairs(state.aliens or {}) do
         if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "halo") end
     end
+    fx.drawCarcassGlow(state, t, "glow")
     for _, a in ipairs(state.aliens or {}) do
         if a.state ~= "queued" then fx.drawEnemyGlow(a, t, "glow") end
     end
@@ -582,6 +584,7 @@ function fx.drawDepthLight(state)
     love.graphics.draw(fx.lightCanvas, 0, 0)
     love.graphics.setBlendMode("add")
     local t = now()
+    fx.drawCarcassGlow(state, t, "glow")                   -- (the Whale Fall's mats, as the fish's)
     for _, e in ipairs(state.aliens or {}) do
         if e.state ~= "queued" then fx.drawEnemyGlow(e, t, "glow") end
     end
