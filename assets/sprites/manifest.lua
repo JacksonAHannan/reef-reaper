@@ -5799,23 +5799,6 @@ return {
             core = { row = 0, frames = 1 },
         },
     },
-    chitin_pips = {
-        image = "chitin_pips.png",
-        frameW = 5,
-        frameH = 6,
-        pivot = { 2, 2 },
-        anims = {
-            crack = {
-                row = 2,
-                frames = 3,
-                durations = { 300, 300, 300 },
-                loop = false,
-            },
-            empty = { row = 1, frames = 1 },
-            empty_low = { row = 3, frames = 1 },
-            full = { row = 0, frames = 1 },
-        },
-    },
     creature_bars = {
         image = "creature_bars.png",
         frameW = 16,

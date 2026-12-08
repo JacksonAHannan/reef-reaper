@@ -9,8 +9,8 @@
 --   chitin_spare  the same in mint while a spare layer waits
 -- The code draws `frame` whole, then each fill clipped to its share. The
 -- alpha, the hit flash, the low-health pulse and the critical coral stay in
--- code; the art has no alpha of its own. (Retires chitin_pips, which stays
--- in the build while tests/test_assets.lua requires it.)
+-- code; the art has no alpha of its own. (It replaced the
+-- chitin pips.)
 -- HAND-DRAWN IN PIXELORAMA: art/pxo/creature_bars.pxo is the master copy;
 -- this file is derived from it with `lovec art/tool --from-pxo=creature_bars`
 -- (rows unchanged). Never run `--pxo-only=creature_bars` or `--pxo-force`.

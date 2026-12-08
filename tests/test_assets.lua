@@ -39,7 +39,6 @@ local REQUIRED = {
     hud_icons        = { "icons" },
     -- The creature's readability sprites (art job 38; fx_world.lua).
     creature_core    = { "core" },
-    chitin_pips      = { "full", "empty", "crack", "empty_low" },
     creature_bars    = { "frame", "health", "chitin", "chitin_spare" },
     -- Phase 3: glob looks, draft cards, upgrade icons.
     shot_heavy       = { "fly" },

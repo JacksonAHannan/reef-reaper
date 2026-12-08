@@ -204,7 +204,6 @@ return {
     { name = "ui_gems", tier = 1, group = "ui" },
     -- The creature's readability (clarity.lua; art/QUEUE.md job 38), hand-drawn.
     { name = "creature_core", tier = 1, group = "ui" },
-    { name = "chitin_pips", tier = 1, group = "ui" },
     { name = "creature_bars", tier = 1, group = "ui" },
     -- The store's achievement badges (achievements.lua; art/QUEUE.md job 39), hand-drawn.
     { name = "achievement_icons", tier = 1, group = "ui", lineup = false },
