@@ -1,119 +1,99 @@
-# Reef Reaper: handover (2026-12-06, afternoon)
+# Reef Reaper: handover (2026-12-07, evening)
 
-This is the state during the night of 2026-12-05 to 06, for whoever picks the work up next. PLAN.md is still the task record: its "The road to 1.0" entry has the owner's decisions, and every feature has a dated entry. The 1.0 team's live record is `research/BOARD.md` (local, git-ignored): its workstreams, merge queue, the owner's answers and the decisions taken overnight under the owner's delegation. The gap list to 1.0 is `research/1.0-readiness.md` (local).
+For whoever picks the work up next. The owner's current direction (2026-12-07): "Proceed to work as far as possible to reach 1.0 release status." Pushing, tagging and releasing still need their explicit go-ahead.
+
+## Where the records are
+
+| Record | What it holds |
+|---|---|
+| `PLAN.md` | The task record: a dated entry per feature (workstreams to W57), the owner's words and picks, measurements. "The road to 1.0" entry has the release decisions. Some older checkboxes are stale. |
+| `research/BOARD.md` | The team's live record (local, git-ignored, in the main checkout): workstreams, merge queue, owner's answers, "Decided overnight". Its last lines are the newest. |
+| `research/1.0-readiness.md` | The gap list to 1.0, row by row, with the proposed order and the owner-only items (local). |
+| `art/QUEUE.md`, `art/STYLE.md` | Art jobs and the style rules. |
+| `audio/AUDIO.md`, `lang/README.md`, `tools/loc/README.md` | Sound, text and translation. |
+| `research/` others | Steam integration notes, store drafts, capsules, screenshots, boss trophies (all local). |
 
 ## Where things stand
 
-- **Repo:** branch `phase-3b-predator`; `origin` is at `a242ab3`, released as **playtest build 12** (`v0.12-playtest`, 2026-12-06, the owner's go-ahead; notes in `research/release-notes-v0.12.md`, local). Later commits are local. Pushes and releases wait for the owner's go-ahead.
-- **Tests:** 1460 pass at `a242ab3` (2026-12-06).
-- **Screen walk:** clean at `a242ab3`, both all open and `WALK_FRESH=1` (the agents' `WALK_LANG=qps` walks clean too). Release check: PACKAGE CHECK CLEAN, release and playtest, at `a242ab3`.
-- **The owner is back (2026-12-06 morning):** the overnight delegation has ended; agents' questions go to the owner again. The overnight decisions are on the board under "Decided overnight", for the owner to review.
-- **Working tree:** clean of tracked edits (no art agent is running). Untracked files that must never be committed: `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, and `.claude/`.
+- **Repo:** branch `phase-3b-predator`, code at `097de71`. `origin` is at `a242ab3` (**playtest build 12**, `v0.12-playtest`, 2026-12-06). **69 commits are local and unpushed** at `097de71`, plus whatever has merged since.
+- **Tests:** 1561 passed, 0 failed at `097de71`. `tools/loc check`: 0 errors.
+- **Walks and package check:** clean at `097de71` (from the board). The owner has a local playtest package of it (the board's "rel12").
+- **Version:** `1.0.0-rc.1` (`version.lua`).
+- **Running:** W59 (any ready pair fuses; a dash graze pays half; the depth picker moves to the newly opened level), branch `t3/fix-ready-pair-dash-graze-depth`. W60 (boss trophies), branch `t3/implement-boss-trophies`. Check the board for their state.
+- **Steam:** the owner applied to the Steamworks partner program on 2026-12-07; no app ID yet.
+- **Untracked files in the main checkout that must never be committed:** `art/pxo/Claude MCP connection test.pxo`, `art/pxo/Orbit Defender bridge test.pxo`, `art/pxo/*.from-pxo.lua`, `.claude/`.
 
-## The owner's road to 1.0 (their order)
+## What the game is now
 
-1. **Pacing and balance measurement tools: done.** pacelog.lua records each wave and now each choice (`playtest/choices-v1.csv`) and whether cheats were on; PaceReport.cmd writes `research/playtest-report.md` and summarises the choices (take rates per card, keystone, graft, tide and descent stop; cheat runs left out).
-2. **Expected features: done** (settings in tabs, game speed, erase, credits and splash, remapping, colour-blind families, RECORDS, mid-run saves, F1 cheats off in release builds).
-3. **Audio: done by the sound agent.** Waiting on the owner: the listening pass and the boss layers' LMMS samples call.
-4. **Content: done for 1.0** (biomes step A, the four events, themed waves and routes, six new fish and their forms, champions, the descent). The two boss reworks shipped (the owner, 2026-12-06; W40): `Boss.GULPER` and `Boss.DREAD` are on, so the second boss is the gulper (gulper.lua) and the last the Dread Squid (dreadsquid.lua). The old eel.lua and squid.lua stay dormant behind the switches' off: F12 with the dev cheats, the lab's "eel" and "squid" fights, `GULPER=0` / `DREAD=0` for the bot, `WALK_OLD_BOSSES=1` for the walk; tests that use them switch them off with `H.switched` (tests/helpers.lua).
-5. **Release package:** `Package.cmd` builds the store release (cheats off, version 1.0.0-rc.1, the two-R icon framed by the drone jelly, and file properties via rcedit, THIRD-PARTY-NOTICES.txt); `Package.cmd playtest` keeps the cheats. Steam: achievements.lua (44) and a platform layer that does nothing without luasteam; integration notes in `research/steam-integration.md` (local). The Steamworks account and app ID are the owner's.
+A LÖVE 11.5 roguelite arena shooter: eat the swarm, buy body parts with the meat, survive 12 waves over three depths with a boss at the end of each, then dive on endlessly.
 
-## Merged on 2026-12-05 and that night (the 1.0 team; details in BOARD.md's merge queue)
+- **Six creatures:** Spitfin, Tiger, Moray, Glass Medusa, Deepshell, Anglerfish.
+- **Health and chitin** (`health.lua`): 100 health and a 20-point chitin bar that soaks first and regrows when unhit. Damage depends on the source and rises with depth. The shop heals 30%; meat heals nothing; the Tiger's bites heal 5%.
+- **Builds:** cards in nine body parts and seven families, fusions, keystones, stat picks at each level, a finite per-creature Workshop bought with Pearls.
+- **Champions** (`champions.lua`): the Bellwether, the Lantern Tyrant and the Great Coiler, each with its own moves and summons.
+- **Structured waves from wave 5** (`beat.lua`): every wave themed, volleys on a beat with a tell, one special attack at a time. Waves 1-4 are as before.
+- **Grazes:** swimming close past a shot pays a little meat and some of a dash.
+- **Allies** wear a mint line or ring; enemy light is kept off mint (`clarity.lua`).
+- **Bosses:** the Lantern Queen, the Rift Gulper, the Dread Squid (working names). The old eel and squid stay switched off (`Boss.GULPER`, `Boss.DREAD` on).
+- **Depths:** each creature opens its own difficulty levels by winning the one above (`Save.openLevel`; profile version 7).
+- **Boss trophies (being built, W60):** 15 boss-themed passives replacing the grafts. Their icons and card pictures are still to draw.
+- **Also in:** new profiles meet systems in steps (`milestones.lua`), mid-run saves, remapping, accessibility settings, 44 achievements behind a platform layer that does nothing without Steam (`platform.lua`), a language menu (English only so far).
 
-- Boss 2's spoils fallback; a keystone pick's reroll deals keystones; boss health by depth; stragglers rule A2; the per-wave budget table (waves of 60-75 s, the level cost to match).
-- The pace log's menu time; unlocks that read old boss ids (a 1.0 blocker); the shop panel; text overlaps; the tides' BRINGS removed and attunement cut; boss pattern tints; Gulper's Bane.
-- Readability: the creature marker, fading its own effects, chitin pips, growing at each molt (hitbox half as much); fish forms using their base fish's poses.
-- New profiles meet systems in steps (milestones.lua; First Giant pays 60 Pearls; Riptide pays a pick reroll before banish opens); the shop declutter; swap rank lines; Abyssal Maw counts as a Maw; the tier ornament on card frames.
-- Text shaping (text.lua, HarfBuzz + SheenBidi through FFI, switch off; `tools/shaping/build.ps1` builds the DLLs); localisation tooling (lang.lua, lang/en.lua, cjkwrap.lua, tools/loc).
-- Achievements and the platform layer; the release build lane; dormant shot-type cards no longer offered; unreadable saves kept aside (RunSave.VERSION 2); the choices log.
-- The pace refit (W26): shop prices by the fish scale and never falling, Pearls 1 per 65 fish (45 since W48), the descent's meat and Meat Shield scaled. The UI fixes (W29): flashing-lights note, large depth badges, pause on the tide and descent screens, letterbox bars, the achievements list in RECORDS.
-- The main.lua split, Part 1 (W27): main.lua from 19,307 lines to about 515, one module per screen; the spawn's light in the dark wired.
-- On 2026-12-06: QA sweeps (W28: no crashes in ~640 bot runs, 931/931 save round-trips, no leak over 42 runs, no frame regression) and its chitin tray fix; the core bead and chitin pips drawn from sprites (W30); PaceReport's choices summary and a release gate that refuses a build needing the shaping libraries without them (W31).
-- Art: every card has its own picture (job 4 done); the Coiler adult and elder bodies; accented Latin and Cyrillic glyphs in all three pixel fonts; the core and chitin pip sprites; all 44 achievement icons (256 px uploads in `research/steam-achievements/`, local); three Steam capsule concepts in `research/steam-capsules/` (local) for the owner to pick.
+## Next
 
-## Running or queued (see BOARD.md for the live state)
-
-- **Merged since the morning:** W27 Part 2 (all player text through say.lua and lang/en.lua; HUNT AGAIN after a win resets; a run after a continued one gets the profile's Workshop); W32 (the title's depth column, a Steam Deck prompt family, achievement badges in RECORDS, Gulper's Bane's text without the boss's name); W33 (the LANGUAGE row, the settings hint on a pad, cards two lines taller with cut text and the full text in a widening inspect pane).
-- **Merged 2026-12-06, day (all in v0.12):** W34-W39 (every screen fits the pseudo-language; 112 short card texts; one-line footnotes on pick cards, cut names accepted by the owner); W41 (the dead SHAPES/SHAPED BY footnotes cut); W40 (the boss reworks on); ART4 (the two-R icon, Storm Gut redrawn, seven badges reworked, job 7's card marks drawn) and W42 (the marks wired); ART5 (the drone jelly's tentacles hang from its bell; the icon framed by the jelly).
-- **The owner's art picks (2026-12-06):** capsule C ("Below"), now with the jelly's arms, the drone streams, the lit title and a 2x Spitfin, recomposed for header, small, vertical and library (`research/steam-capsules/`, local); locked achievement images as greyed copies (`research/steam-achievements/locked/`, local); the risen thrall kept; squeeze floor kept at 62%.
-- **The Workshop, 2026-12-06:** W44's incremental tree (and its x0.9 prices) was undone by the owner's choice (bc71202): the finite Workshop with prestige stands, save version 6. In its place W48's base buff: every creature starts with a second chitin layer, a 10% quicker attack (the spit; the Moray's Jaw regrowth; the Anglerfish's pulse; the Tiger's dash recharge) and 10% faster swimming, and fish pay a Pearl every 45 (PLAN.md has the measurements).
-- **Next:** a QA sweep on the final HEAD; Fusion Pixel and CJK (L4) and translations after content lock; the store's other art (page background) and a trailer.
+Follow `research/1.0-readiness.md` section 3. In short: merge W59 and W60; run the QA sweeps again (bot, save round-trips, upgrade from build 12, benchmark: last done before the health and wave reworks); art (store library pieces, trophy art, health bars, ally sprites); CJK font; the Steam package; then content lock, store page and screenshots, translations.
 
 ## Waiting on the owner
 
-- A playtest of everything since v0.11 (above), then the outside playtest (5-10 people).
+- Play the merged build and answer the balance calls parked "until played" (healing, the Abyss's busyness, the champions, the Moray's fast boss kills).
+- Content lock date.
+- Steamworks fee, tax and identity checks, app ID.
 - The listening pass and the LMMS samples call.
-- Steamworks account and app ID; the AI disclosure wording; the store page (draft in `research/store-page-draft.md`, local); Next Fest timing and demo scope; paid native reviewers for the 16 languages; who runs the Steam Deck check for the shaped scripts.
-- The public repo's future (it hands out the game free), and whether the reference photos stay in it.
-- The engine's LGPL libraries: whether to ship a written source offer as well as the notices' links.
-- Review of the decisions taken overnight (BOARD.md, "Decided overnight").
-- Reviews from the day: W42's beat mark at 2x and the Shadow Twin's wisps reading as a halo; the outliers at the new bosses (the Spitfin at the gulper 347 s, the Medusa at the Dread Squid 361 s); boss names (the bosses still carry working names).
-
-## Known weak spots and loose ends
-
-- **Readability:** the Cold Seep's columns read faintly at the Abyss's zoom; the whale carcass reads small at depth 3; at wave 6 the Conga's figure-eight brushes the formation's bottom row.
-- **The Tiger's cards:** the Heavy Pearls guard at the width cap never fires with today's cards; Thrashing Jaw II bites three times like III.
-- **Mid-run saves:** `RunSave.snapshot` refuses functions and foreign metatables; new state must be plain data (tables as keys are fine). Bump `RunSave.VERSION` by the rules in runsave.lua whenever a save from the build before would not play on rightly.
-- **Developer notes** (`ui.devNote`: the cheats' labels) draw only with F1 on, as meant; the one a player needed, the erase confirmation, is the ERASE PROGRESS help line now (`ui.eraseNote`).
-- **Spine Burst** could carry the 12 spit cards with a one-line change, but at several times the triggers: measure in the lab first.
-- **A leftover folder:** `scratchpad/savesweep` (16 KB) could not be deleted; it is harmless.
-
-## Art agent briefs must say
-
-- Hand-draw in Pixelorama through the MCP. Scripts only measure, check, preview, splice and build. Never `--pxo-only` or `--pxo-force`.
-- `lovec art/tool --check`, the build, and the full tests on a scratch copy before every commit; delete the copy after.
-- Commit each card or sprite, staging only its own paths; QUEUE.md as a blob built from HEAD plus its own note.
-- The game-name scan and the "held" scan before each commit.
-- Never touch processes it did not start. Only one art agent at a time (one Pixelorama).
+- The AI disclosure, the public repo's future (it gives the game away), title and boss names.
+- Next Fest timing and demo scope; paid native reviewers; Deck, pads and a clean PC.
+- Push and a new playtest build; outside testers.
 
 ## Standing rules
 
-- **Commits and pushes:**
-  - Commit verified checkpoints without asking.
-  - Never push or release without the owner's go-ahead.
-  - End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- **Public text:** no other video game named in files, commits or in-game text. Before each commit, scan your added lines with the banned-names pattern from the assistant's memory note "No game references in public". Never write the names themselves into the repo.
+- **Never push, tag or release** without the owner's go-ahead. Commit verified checkpoints without asking. Stage only your own hunks. End commit messages with a `Co-Authored-By:` line naming the model that did the work.
+- **Never write the owner's save** (save identity `reef-reaper` in AppData). So don't run `Play.cmd` or a copy with the game's `conf.lua`; every harness sets its own identity. Their earlier progress is backed up beside it (see the board): leave it.
+- **No other video game named or alluded to** in files, commit messages or in-game text. Scan your added lines before each commit with the memory note "No game references in public". The main checkout's folder name is one such name: don't write its path into a tracked file.
+- **Wording:** player text says "grown", never "held", of cards in a build.
+- **Art:** no computed pixels in game art. Every picture is hand-drawn in Pixelorama through the MCP; scripts only measure, check, preview, splice and build. The jellies (`drone`, `diver`) are the bar.
 - **Credits:** "Ulysses Bloom" and "Ulysses Bloom Studios" only. Never the owner's real name or contact details.
-- **Art:**
-  - Every picture is hand-drawn in Pixelorama via the MCP, by Opus art agents.
-  - The jellies (`drone`, `diver`) are the bar.
-  - Bosses strobe to the music.
-- **Design and wording:**
-  - Bosses are built around the dash.
-  - Player text says "grown", never "held".
-  - Damage buffs come in 10% steps.
-  - No effect freezes during the meat collection: add each new one to `tests/test_clear.lua`.
-- **Balance:**
-  - The bot is for bugs only, never balance batches for design.
-  - Measure balance with each level's stat upgrades included.
-- **Process:**
-  - Put decisions to the owner with the question picker.
-  - When blocked, start on what can be done.
-  - Stage only your own hunks.
-- **Processes on the machine:**
-  - Never touch love or lovec processes you did not start.
-  - Never use `taskkill /IM`.
-  - Crash and harness tests use their own save identities; never copy conf.lua as-is.
+- **Design:** bosses are built around the dash and strobe to the music; damage buffs come in 10% steps; no effect freezes during the meat collection (add new ones to `tests/test_clear.lua`). Design decisions are the owner's: put options and a recommendation to them with the question picker.
+- **Balance:** the bot is for bugs only; measure balance in the lab, with each level's stat upgrades included.
+- **Processes:** the owner may be playing. Never touch love, lovec or Pixelorama processes you didn't start; never `taskkill /IM`.
 - **Disk:** C: runs nearly full. Delete each scratch copy right after its run.
 - **UI work:** consult the design library (read-only): `D:/Books/08 - Engineering and Technology/09 - Engineering and Technology/04 - Computing and Technology History/UI-UX References/design-library`.
 
 ## How to
 
-- **Tests:** `git archive HEAD | tar -x -C $S`, copy your changed files over it, then `runtime/love-11.5-win64/lovec.exe $S/tests`. To test exactly what is staged, use `git archive $(git write-tree)` instead. Delete `$S` afterwards.
-- **Screen walk:**
-  1. `git archive HEAD ":(glob)*.lua" ":(glob)lang/*.lua" assets` into `$W`.
-  2. In `$W`: `mv main.lua gamemain.lua`, `rm conf.lua`, and copy in `tools/walk/*.lua`.
-  3. Add `t.modules.joystick = false` to that conf.lua.
-  4. Run `WALK_SEEDS=1 lovec $W > $W.out` in the background. It takes 15-25 min.
-  5. Check for `SCREEN WALK CLEAN`, then delete `$W`.
-  - The walk opens every system. `WALK_FRESH=1` walks each run on a new profile, its systems still closed (milestones.lua).
-- **Render harness:** `scratchpad/bossview_mine`, save identity `reef-reaper-harness`.
-  - Copy main.lua in as gamemain.lua, and the other root .lua files beside it (the split modules among them), and `lang/` (lang/README.md).
-  - Run it with `assert(loadstring(love.filesystem.read("gamemain.lua"), "=gamemain.lua"))()`; then `require("app")` gives the run (`app.game`), `app.ui`, `app.SH`, `app.sprites` and `app.fx`, as tools/walk/main.lua does. Nothing needs appending to main.lua any more.
-  - Run `HARNESS_QUIET=offscreen lovec . . <scene>`.
-  - Scenes written this session: saveview, whaleview, ventview, sardineview, seepview, netview, themesview.
-  - A harness's empty profile is a new player's: set `require("milestones").ALL_OPEN = true` before `love.load` to reach every system.
-- **Finding drawing code:** since the split (2026-12-05) main.lua is only the entry point; the screens are in `ui_*.lua`, the world as drawn in `fx_*.lua`, their shared state in `app.lua` (main.lua's header maps them). Docs written before then (PLAN, art/QUEUE.md, art/STYLE.md) and comments in the other modules still say "main.lua `fx.drawJelly`" or "main.lua draws it"; find the module with `git grep -n "function fx.drawJelly"`. The tests that read the drawing code as text read all of it through `tests/source.lua`.
-- **Frame benchmark:** `Bench.cmd`, or a copy with tools/bench. Compare builds by alternating runs, more than once. Sprite counts are exact; frame times are noisy while other work runs.
-- **Splitting hunks for a commit:** `git diff -U5`, filter the hunks by marker words in Python, then `git apply --cached`. For a mixed doc file, build the staged blob from HEAD plus the wanted lines and `git update-index --cacheinfo`. Python heredocs lose backslashes, so use `chr(92)`.
-- **Bot crash check:** `bot sweep 2` from a scratch copy.
+`runtime/` is git-ignored, so a worktree has none: use the main checkout's `runtime/love-11.5-win64/lovec.exe`. `Test.cmd`, `Walk.cmd`, `Package.cmd` and `Bench.cmd` expect `runtime/` beside them.
+
+- **Tests:** `git archive HEAD | tar -x -C $S`, then `lovec $S/tests`. To test what is staged, archive `$(git write-tree)`. Delete `$S`.
+- **Localisation:** from the copy's root, `lovec tools/loc check` and `lovec tools/loc fit`.
+- **Screen walk:** `Walk.cmd [runs-per-creature]` walks HEAD; `WALK_FRESH=1` (new profiles), `WALK_LANG=qps` (pseudo-language), `WALK_OLD_BOSSES=1`. Success prints `SCREEN WALK CLEAN`; 15-25 minutes at one run each. It always uses `%TEMP%\reef-reaper-walk` and the identity `reef-reaper-walk`, so **two walks at once collide**. For a second one, do its steps by hand in your own folder with your own identity: archive the root `*.lua`, `lang/*.lua` and `assets`; rename `main.lua` to `gamemain.lua`; delete `conf.lua`; copy in `tools/walk/*.lua`.
+- **Package:** `Package.cmd` (store release, no cheats) or `Package.cmd playtest`, from committed HEAD only. It **deletes and rebuilds `dist\`**: build elsewhere (a pinned worktree) if the owner is running a build from it. `tools/release/`: `shaping.ps1` refuses a build that needs text shaping without its libraries; `stage.ps1` sets the release flag, icon and file properties (downloads rcedit once into `runtime\tools`); `check.ps1` checks the result and runs it off screen (`PACKAGE CHECK CLEAN`).
+- **Lab:** `lovec lab <step>`: `pace`, `boss`, `beginner`, `champs`, `chaos` (`lab/main.lua` lists them). `Lab.cmd` with no argument takes hours.
+- **Bot crash check:** `lovec bot sweep 2` from a scratch copy.
+- **Playtest report:** `PaceReport.cmd [folders...]` writes `research/playtest-report.md` from the logged waves and choices.
+- **Benchmark:** `Bench.cmd`; compare builds by alternating runs.
+- **Render harness:** a scratch folder with its own identity (for example `reef-reaper-harness`). Copy `main.lua` in as `gamemain.lua`, the other root `.lua` files, `lang/` and `assets/`; run it with `assert(loadstring(love.filesystem.read("gamemain.lua"), "=gamemain.lua"))()`; `require("app")` then gives `app.game`, `app.ui`, `app.SH`, `app.sprites`, `app.fx`. Set `require("milestones").ALL_OPEN = true` before `love.load` to reach every system.
+- **Finding drawing code:** `main.lua` is only the entry point; screens are in `ui_*.lua`, the world as drawn in `fx_*.lua`, shared state in `app.lua`. Older notes that say "main.lua `fx.drawX`" mean one of these.
+- **Splitting hunks for a commit:** `git diff -U5`, filter hunks in Python, `git apply --cached`.
+
+## Things that bite
+
+- **Mid-run saves:** `RunSave.snapshot` refuses functions and foreign metatables, so new run state must be plain data. Bump `RunSave.VERSION` (now 2) by the rules in `runsave.lua`'s head when an older save would not play on rightly.
+- **Boss tests:** all test files share one Lua state; switch `Boss.GULPER`/`Boss.DREAD` only through `H.switched` (`tests/helpers.lua`). Older fish tests play off the beat (`Beat.ON`).
+- **PLAN.md** conflicts on almost every merge: keep both entries.
+- **Seen on 2026-12-05, not rechecked since:** the Cold Seep's columns read faintly at the Abyss's zoom; the whale carcass reads small at depth 3.
+
+## Art agent briefs must say
+
+- Hand-draw in Pixelorama through the MCP. Never `--pxo-only` or `--pxo-force`.
+- `lovec art/tool --check`, the build, and the full tests on a scratch copy before every commit; delete the copy after.
+- Commit each card or sprite, staging only its own paths; `art/QUEUE.md` as a blob built from HEAD plus its own note.
+- The game-name scan and the "held" scan before each commit.
+- Only one art agent at a time (one Pixelorama).
