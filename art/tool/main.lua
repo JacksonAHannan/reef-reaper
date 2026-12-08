@@ -161,8 +161,17 @@ local function run(arg)
             for _, e in ipairs(errors) do print("ERROR: " .. e) end
             return 1
         end
+        -- Frames the sheet has retired stay in the master and out of the import.
+        local skip
+        local srcPath = root .. "/art/src/" .. opts.fromPxo .. ".lua"
+        local f = io.open(srcPath, "rb")
+        if f then
+            f:close()
+            local src = Load.loadData(srcPath, errors)
+            skip = src and src.masterRetired
+        end
         local okRead, result = pcall(require("pxoread").toSource,
-            root .. "/art/pxo/" .. opts.fromPxo .. ".pxo", pal, baseKey, { flatten = opts.flatten })
+            root .. "/art/pxo/" .. opts.fromPxo .. ".pxo", pal, baseKey, { flatten = opts.flatten, skip = skip })
         if not okRead then
             print("ERROR: " .. tostring(result))
             return 1

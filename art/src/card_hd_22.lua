@@ -3,8 +3,8 @@
 -- rarity/tags line). One frame per card art id; the game draws this frame
 -- when one exists.
 -- The master (art/pxo/card_hd_22.pxo) still holds ten frames: 1-8 are the
--- grafts' plates, retired with the grafts (art/PROGRESS.md, "Retired art")
--- and left out here, so a --from-pxo of this sheet takes only frames 9-10.
+-- grafts' plates, retired with the grafts (masterRetired below), so the build
+-- and a --from-pxo of this sheet take only frames 9-10.
 -- The shop's last two crest flashes (cards.lua CREST_SHOP; each crest
 -- grows from the creature's own teal ridge in the dish and flashes in its
 -- family's colour):
@@ -23,11 +23,18 @@
 -- master with its scenes cleared (gems redrawn: frames 1-2 BLOOD, 3-6 LIGHT,
 -- 7-8 SHELL, 9 BLOOD, 10 SHELL). This file is derived from it with `lovec art/tool
 -- --from-pxo=card_hd_22 --flatten` (rows copied unchanged; only this header,
--- the names list and the darkEdges/particles flags added). The master has ten
--- frames, all drawn and listed here. Never run
+-- the names list and the darkEdges/particles flags added). Never run
 -- `--pxo-only=card_hd_22` or `--pxo-force`.
 return {
     frameW = 216, frameH = 84,
+    -- Master frames retired from this sheet (art/PROGRESS.md, "Retired art"):
+    -- --from-pxo skips them.
+    masterRetired = {
+        [1] = "graft_harpoon_eel_tentacle", [2] = "graft_moray_tentacle",
+        [3] = "graft_harpoon_eel_lantern", [4] = "graft_moray_lantern",
+        [5] = "graft_glass_medusa_lantern", [6] = "graft_deepshell_lantern",
+        [7] = "graft_deepshell_bell", [8] = "graft_anglerfish_bell",
+    },
     anims = {
         { name = "art", darkEdges = "a window of dark water: its border is the card window's edge, not a silhouette",
           particles = "droplets, motes, sparks, spores and marine snow are single pixels", names = {

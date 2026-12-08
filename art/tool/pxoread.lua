@@ -147,6 +147,8 @@ end
 -- Returns a Lua source snippet (anims per tag) or raises with every problem.
 -- opts.flatten: one block per tag with the visible layers flattened, instead
 -- of one block per layer and tag.
+-- opts.skip: { [master frame number] = id }, frames the sheet has retired
+-- (the source's masterRetired); they are left out of the import.
 function Pxo.toSource(path, pal, baseKey, opts)
     opts = opts or {}
     local f = assert(io.open(path, "rb"), "cannot open " .. path)
@@ -210,6 +212,10 @@ function Pxo.toSource(path, pal, baseKey, opts)
     local tags = data.tags or {}
     if #tags == 0 then tags = { { name = "frames", from = 1, to = #frames } } end
     local layers = data.layers
+    local skip = opts.skip or {}
+    for fi in pairs(skip) do
+        if not frames[fi] then error("masterRetired names frame " .. tostring(fi) .. ", which the master does not have", 0) end
+    end
     local header = "-- " .. #data.layers .. " layer(s): one block per layer and tag."
     if opts.flatten then
         for fi = 1, #frames do
@@ -221,11 +227,16 @@ function Pxo.toSource(path, pal, baseKey, opts)
     local out = { "-- Imported from " .. path:gsub("\\", "/"), header, "return {", "    frameW = " .. w .. ", frameH = " .. h .. ",", "    anims = {" }
     for li, layer in ipairs(layers) do
         for _, t in ipairs(tags) do
-            local durs = {}
-            for fi = t.from, t.to do durs[#durs + 1] = frames[fi].ms end
+            local kept, durs = {}, {}
+            for fi = t.from, t.to do
+                if not skip[fi] then
+                    kept[#kept + 1] = fi
+                    durs[#durs + 1] = frames[fi].ms
+                end
+            end
             local label = #layers > 1 and (layer.name .. "_" .. t.name) or t.name
             out[#out + 1] = "        { name = \"" .. label .. "\", durations = { " .. table.concat(durs, ", ") .. " }, frames = {"
-            for fi = t.from, t.to do
+            for _, fi in ipairs(kept) do
                 out[#out + 1] = "            {"
                 for _, line in ipairs(frames[fi].layers[li]) do
                     out[#out + 1] = '                "' .. table.concat(line) .. '",'
