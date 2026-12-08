@@ -3088,7 +3088,7 @@ return {
         ["damage.spit"] = "SPIT",
         ["damage.shell"] = "SHELLS",
         ["damage.bite"] = "BITE",
-        ["damage.burst"] = "BURST",
+        ["damage.burst"] = "JAWS",
         ["damage.jaw"] = "JAW",
         ["damage.lures"] = "LURES",
         ["damage.aura"] = "GLOW",

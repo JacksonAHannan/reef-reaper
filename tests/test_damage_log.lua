@@ -83,4 +83,14 @@ return {
         t.eq(dmg(g, "stale"), 0)
         t.ok(dmg(g, "spit") > 0)
     end,
+
+    -- (W75, the owner 2026-12-08: the Tiger's cone is "your bite" on every
+    -- card, so its line is JAWS, beside BITE, the dash bite; it was BURST.)
+    ["the summary calls the Tiger's snap JAWS"] = function(t)
+        local S = love.filesystem.load("source.lua")()
+        assert(loadstring(S.read("main.lua"), "=main.lua"))()
+        local ui = require("app").ui
+        local _, line = ui.damageShares({ items = {}, run = { damage = { burst = 60, bite = 40 } } })
+        t.eq(line, "JAWS 60%  /  BITE 40%")
+    end,
 }
