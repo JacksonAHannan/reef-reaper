@@ -241,6 +241,21 @@ with the music. Bosses go further.
      body's frame count. A Deep Dark preview caught the Fruiting Body's glow
      going cyan (mint over haze, STYLE.md "The companions"); fixed.
      Previews: research/art8-allies/.
+   - Follow-up (2026-12-08, the owner's picks on ART8's previews; done the
+     same day, ART9): (1) the Puffer's and Seed Pod's glows fill the body
+     faintly in its amber, so in the Deep Dark they read by their colour,
+     not as a lit outline round a dark middle: `idle_glow` and `puff_glow`
+     amber_dark over the amber body, amber_mid over the Puffer's belly;
+     the Egg Clutch and Pearl stay outlines. Hand-drawn in Pixelorama.
+     (2) Quicker swimmers, picked by eye: the Firefly Squid 100 ms a frame
+     (the hatchling's), the Cookiecutter 110, the Lamprey 120 (at 100 its
+     S-wave thrashes); glows alike. (3) Companions of a kind no longer swim
+     in lockstep: clarity.lua Clarity.allyPhase(i) puts the i-th of a kind
+     0.29 s ahead of the one before, by its place in its list (never
+     random); its body (fx_arsenal.lua allySprite), glow and line add it,
+     so they keep one frame. tests/test_ally_light.lua runs the draws:
+     two polyps, eggs and lampreys on different frames, each glow on its
+     body's. Previews: research/art9-allies/.
 
 40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
    ART5; the owner: its tentacles "aren't attached to its bell"). The

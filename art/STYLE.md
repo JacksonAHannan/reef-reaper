@@ -447,15 +447,20 @@ note).
 
 **The companions** (`ally_<kind>`, art/QUEUE.md jobs 43 and 47; the 14 cards'
 companions, sizes in job 43): `idle` loops 4 frames (a swim beat, pulse,
-wobble or spine flex), `puff` (Puffer) and `squirt` (Sea Hare) 2 each, all
-looping, since the code picks every frame by the clock. Every pose has a glow
+wobble or spine flex; 167 ms, the swimmers quicker: Firefly Squid 100,
+Cookiecutter 110, Lamprey 120), `puff` (Puffer) and `squirt` (Sea Hare) 2
+each, all looping, since the code picks every frame by the clock (each of a
+kind on its own beat, Clarity.allyPhase). Every pose has a glow
 frame for frame, `<anim>_glow` (`idle_glow`, `puff_glow`, `squirt_glow`), as
 above, a little brighter (more mint_light and amber_light); fx.drawAllyLight
 draws the glow of the pose shown, faded with the body. **Mint over haze or
 mint_mid reads cyan:** added glow saturates, so mint_mid or mint lit over a
 haze or mint_mid pixel comes out near #8BFFF1, the enemies' side of the
 wheel. Over those pixels use mint or mint_light (they clip to white), or leave
-them dark (the Fruiting Body lights only its ivory side).
+them dark (the Fruiting Body lights only its ivory side). A body drawn
+mostly in amber may fill its glow faintly in that amber, amber_dark (amber_mid
+on a lighter belly), so in the Deep Dark it reads by its colour, not as an
+outline round a dark middle (the Puffer, the Seed Pod; job 47's follow-up).
 
 **The risen** (`risen_glow`, the Thrall keystone): a risen fish is any kind
 of fish in its own art lit mint, so it gets an overlay instead, drawn
