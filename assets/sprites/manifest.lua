@@ -417,13 +417,13 @@ return {
             idle = {
                 row = 0,
                 frames = 4,
-                durations = { 167, 167, 167, 167 },
+                durations = { 100, 100, 100, 100 },
                 loop = true,
             },
             idle_glow = {
                 row = 1,
                 frames = 4,
-                durations = { 167, 167, 167, 167 },
+                durations = { 100, 100, 100, 100 },
                 loop = true,
             },
         },
@@ -588,13 +588,13 @@ return {
             idle = {
                 row = 0,
                 frames = 4,
-                durations = { 167, 167, 167, 167 },
+                durations = { 120, 120, 120, 120 },
                 loop = true,
             },
             idle_glow = {
                 row = 1,
                 frames = 4,
-                durations = { 167, 167, 167, 167 },
+                durations = { 120, 120, 120, 120 },
                 loop = true,
             },
         },
@@ -609,13 +609,13 @@ return {
             idle = {
                 row = 0,
                 frames = 4,
-                durations = { 167, 167, 167, 167 },
+                durations = { 110, 110, 110, 110 },
                 loop = true,
             },
             idle_glow = {
                 row = 1,
                 frames = 4,
-                durations = { 167, 167, 167, 167 },
+                durations = { 110, 110, 110, 110 },
                 loop = true,
             },
         },

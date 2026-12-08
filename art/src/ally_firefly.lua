@@ -15,7 +15,7 @@ return {
     pivot = { 2, 2 },
     meta = { faces = "up" },
     anims = {
-        { name = "idle", loop = true, durations = { 167, 167, 167, 167 }, frames = {
+        { name = "idle", loop = true, durations = { 100, 100, 100, 100 }, frames = {
             {
                 "..e..",
                 ".ede.",
@@ -45,7 +45,7 @@ return {
                 ".c.c.",
             },
         } },
-        { name = "idle_glow", loop = true, particles = "the mantle tip is one lit pixel", durations = { 167, 167, 167, 167 }, frames = {
+        { name = "idle_glow", loop = true, particles = "the mantle tip is one lit pixel", durations = { 100, 100, 100, 100 }, frames = {
             {
                 "..e..",
                 ".e.e.",

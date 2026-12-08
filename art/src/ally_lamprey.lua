@@ -15,7 +15,7 @@ return {
     pivot = { 3, 3 },
     meta = { faces = "up" },
     anims = {
-        { name = "idle", loop = true, durations = { 167, 167, 167, 167 }, frames = {
+        { name = "idle", loop = true, durations = { 120, 120, 120, 120 }, frames = {
             {
                 "..www..",
                 ".w707w.",
@@ -53,7 +53,7 @@ return {
                 "..c....",
             },
         } },
-        { name = "idle_glow", loop = true, durations = { 167, 167, 167, 167 }, frames = {
+        { name = "idle_glow", loop = true, durations = { 120, 120, 120, 120 }, frames = {
             {
                 "..xxx..",
                 ".x7.7x.",
