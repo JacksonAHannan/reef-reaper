@@ -199,18 +199,17 @@ return {
         local st = scene()
         for i = 2, 200 do st.bullets[i] = { x = i, y = i } end
         local s = Interp.new()
-        -- (warm: the arrays grown and LuaJIT's traces compiled, which count as garbage)
-        for _ = 1, 600 do Interp.capture(s, st); tick(st, 1, 1); Interp.apply(s, st, 0.5); Interp.restore(s) end
-        -- (the least of three rounds: a round may still compile a trace,
-        -- garbage that is LuaJIT's, not this module's)
-        local grown = math.huge
-        for _ = 1, 3 do
-            collectgarbage("collect"); collectgarbage("stop")
-            local k0 = collectgarbage("count")
-            for _ = 1, 200 do Interp.capture(s, st); tick(st, 1, 1); Interp.apply(s, st, 0.5); Interp.restore(s) end
-            grown = math.min(grown, collectgarbage("count") - k0)
-            collectgarbage("restart")
-        end
+        -- (the compiler off while it counts: LuaJIT's traces are garbage too,
+        -- recorded again and again in a state shared by every test file)
+        local J = rawget(_G, "jit")
+        if J then J.off(); J.flush() end
+        for _ = 1, 20 do Interp.capture(s, st); tick(st, 1, 1); Interp.apply(s, st, 0.5); Interp.restore(s) end   -- (warm: the arrays grown)
+        collectgarbage("collect"); collectgarbage("stop")
+        local k0 = collectgarbage("count")
+        for _ = 1, 200 do Interp.capture(s, st); tick(st, 1, 1); Interp.apply(s, st, 0.5); Interp.restore(s) end
+        local grown = collectgarbage("count") - k0
+        collectgarbage("restart")
+        if J then J.on() end
         t.eq(grown, 0, "KB over 200 frames")
     end,
 

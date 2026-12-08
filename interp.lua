@@ -159,16 +159,16 @@ function Interp.capture(s, state)
         end
     end
     eachChain(state.boss, capChain, s)
-    -- (what is no longer captured is let go)
-    for i = s.n + 1, old do s.obj[i] = nil end
-    for i = s.cn + 1, oldC do s.cobj[i] = nil end
+    -- (what is no longer captured is let go; false, not nil, keeps the array)
+    for i = s.n + 1, old do s.obj[i] = false end
+    for i = s.cn + 1, oldC do s.cobj[i] = false end
 end
 
 -- Nothing blends until the next capture.
 function Interp.reset(s)
     Interp.restore(s)
-    for i = 1, s.n do s.obj[i] = nil end
-    for i = 1, s.cn do s.cobj[i] = nil end
+    for i = 1, s.n do s.obj[i] = false end
+    for i = 1, s.cn do s.cobj[i] = false end
     s.n, s.cn = 0, 0
 end
 
@@ -191,13 +191,14 @@ local function applyPoint(s, o, kx, ky, fx, fy, a)
     local ix, iy = x, y
     if a < 1 then ix, iy = px + dx * a, py + dy * a end
     o[kx], o[ky] = ix, iy
-    s.rfx[r] = nil
-    if fx then
-        local vx, vy = o[fx], o[fy]
-        if isNum(vx) and isNum(vy) then
-            s.rfx[r], s.rfy[r], s.rvx[r], s.rvy[r] = fx, fy, vx, vy
-            o[fx], o[fy] = vx + (ix - x), vy + (iy - y)
-        end
+    -- (every slot written, false when unused: the arrays stay arrays, not
+    -- hashes rebuilt as their holes move frame to frame)
+    local vx, vy = fx and o[fx], fy and o[fy]
+    if isNum(vx) and isNum(vy) then
+        s.rfx[r], s.rfy[r], s.rvx[r], s.rvy[r] = fx, fy, vx, vy
+        o[fx], o[fy] = vx + (ix - x), vy + (iy - y)
+    else
+        s.rfx[r], s.rfy[r], s.rvx[r], s.rvy[r] = false, false, 0, 0
     end
 end
 
@@ -277,13 +278,13 @@ function Interp.restore(s)
         o[s.rkx[r]], o[s.rky[r]] = s.rx[r], s.ry[r]
         local fx = s.rfx[r]
         if fx then o[fx], o[s.rfy[r]] = s.rvx[r], s.rvy[r] end
-        s.ro[r] = nil
+        s.ro[r] = false
     end
     for k = s.rcn, 1, -1 do
         local c, off = s.rc[k], s.rcoff[k]
         local X, Y, SX, SY = c.x, c.y, s.sx, s.sy
         for i = 1, c.n do X[i], Y[i] = SX[off + i], SY[off + i] end
-        s.rc[k] = nil
+        s.rc[k] = false
     end
     s.r, s.rcn = 0, 0
     s.applied = false

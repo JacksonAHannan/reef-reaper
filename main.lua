@@ -478,7 +478,7 @@ function love.update(dt)
     -- (the fraction of a tick left over: how far past the capture to draw;
     -- a frame of no ticks draws further along the same two)
     drawAlpha = smooth and math.min(1, acc / FIXED_DT) or 1
-    fx.feelBigHits()                                 -- (the big hits of these ticks: flash, sparks, a hit-stop)
+    fx.feelBigHits()                                  -- (the big hits of these ticks: flash, sparks, a hit-stop)
 
     -- Nothing to press Dash or Bomb on outside of play.
     local m = app.game.mode
