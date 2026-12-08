@@ -15,6 +15,127 @@ with the music. Bosses go further.
 
 ## Open
 
+41. [ ] **The rest of the Steam store art** (2026-12-07, readiness A3, ART6;
+   sizes and rules in research/steam-store-assets.md; the owner approved
+   capsule concept C with three notes: two overlapping Rs coloured as on the
+   start screen when lit; the early jellyfish enemy behind the Rs, framing
+   them, with arms from its bell as on its sprite; streams of enemies on
+   either side heading toward the Spitfin). Masters and exports live in
+   git-ignored `research/steam-capsules/` (one copy on this disk: the owner
+   backs it up); nothing of it is committed. Each piece hand-drawn in
+   Pixelorama, game sprites and capsule C's own pixels spliced at 1x:
+   - `library_hero.pxo` -> `library_hero_3840x1240.png`: 480x155 art px at
+     8x. **No text.** Capsule C's scene recomposed wide: the Spitfin in the
+     centred safe area (860x380 px: art px 186-293 x 54-101), streams of
+     drone and diver jellies from both sides heading toward it, the giant
+     jelly rising below, the light shafts and the depth bands.
+   - `library_logo.pxo` -> `library_logo_1280x320.png`: 320x80 art px at
+     4x on transparency: the mark (the app icon's two Rs, REEF's lit magenta
+     in front of REAPER's lit violet, the drone jelly behind them, its bell
+     over them and its arms down the sides) and the title's letters lit as
+     in the capsules' `title_lit`.
+   - `app_icon_184.pxo` -> `app_icon_184x184.jpg`: 46x46 art px at 4x,
+     **full bleed** (the JPG has no alpha: deep water to the edges, no
+     rounded corners), the app icon's two Rs and jelly redrawn at 46.
+   - `shortcut_icon_256.png`: `art/pxo/app_icon_64.pxo` exported at 4x
+     (PNG, its transparent corners kept; Steam makes the .ico from it).
+   - Optional, not drawn: the page background (1438x810).
+
+42. [ ] **Health and chitin bars of their own, a health icon, the bars at
+   the creature** (2026-12-07, readiness A8, W52). Today the HUD's health
+   bar borrows `fill_meat` (the growth bar's flesh), the chitin bar
+   `fill_jaw` tinted mint (ui_hud.lua), there is no health icon, and the
+   bars over the creature are drawn rectangles (fx_world.lua
+   fx.drawChitinPips, placed by clarity.lua `Clarity.barPlace`).
+   - `ui_bar` gains `fill_health` and `fill_chitin`: 12x7 like the other
+     fills, the same three-slice (nineSlice left 4, right 4), drawn inside
+     the frame's trough with both caps inside it (art/src/ui_bar.lua).
+     ui_hud.lua draws the health bar `ui.bar(hp / hpMax, x, midY, HP_BAR,
+     "fill_health", fx.hpFlash)` and the chitin bar `"fill_chitin"`
+     without the mint tint. Health reads apart from the growth bar's meat.
+   - `hud_icons` gains `health` (8x8, pivot 4,4, appended to `names` so the
+     older frames keep their numbers), drawn left of the health bar
+     (ui_hud.lua; in the compact layout left of the health's number, the
+     `full` and `compactW` widths grown by its 26 px).
+   - `creature_bars` (new sheet): every anim one 16x6 frame, pivot 0,0, laid
+     over each other: `frame` (the void backing, a 1 px rim round both
+     bars), `health` (the fill at x 1-14, y 3-4), `chitin` (x 1-14, y 1),
+     `chitin_spare` (the same, mint: a spare layer). fx.drawChitinPips draws
+     `frame` at (x - rim, chy - rim) scaled to k (Clarity.barPlace's
+     numbers unchanged: BAR_W 14, HP_H 2, CHITIN_H 1, a 1 px gap), each fill
+     clipped to its share; the alpha, the hit's flash, the low-health pulse
+     and the critical coral of the empty part stay the code's.
+   - `chitin_pips` is retired but **left in place**: tests/test_assets.lua
+     still requires its anims; a code change drops it from the test and
+     art/src/index.lua.
+
+43. [ ] **The companions' sprites** (2026-12-07, readiness A11, W56; the
+   owner's readability complaint). About 14 companions are drawn in shapes
+   (fx_arsenal.lua fx.drawExpansion) and so get a mint ring instead of the
+   ally line round their outline (fx_arsenal.lua allyLines). Each gets a
+   sheet `ally_<kind>` with a looping `idle` (and `idle_glow` where it has
+   light), facing up, pivot at the centre, in the allies' own mint, ivory
+   and amber light (as `hatchling`, `louse`). The code then passes `art =
+   "ally_<kind>"` in clarity.lua `Clarity.allies` (fx.allyArt falls back to
+   the ring while a sheet is missing) and draws the sprite in place of the
+   shapes; the mint line then follows the silhouette by itself. Sizes (art
+   px; the shapes' radius r is in world px, 3 a pixel):
+   `ally_firefly` 5x5 (Firefly Squid, r 4), `ally_polyp` 7x7 (Polyp Ring),
+   `ally_egg` 5x5 (Egg Clutch; drawn at 0.25 alpha while it regrows),
+   `ally_urchin` 9x9 (Sea Urchin, spines), `ally_puffer` 11x11 with `idle`
+   small and `puff` (while `g.puffer.puff > 0`), `ally_cucumber` 9x5 (Sea
+   Cucumber), `ally_hare` 9x7 with `squirt` (while `g.hare.squirt > 0`),
+   `ally_lamprey` 7x7, `ally_cookiecutter` 7x5, `ally_pearl` 5x5 (Pearl
+   Orbit), `ally_turtle` 9x9 (Sea Turtle), `ally_seed_pod` 7x7 (Seed Pod;
+   the code scales it as it swells), `ally_fruit` 7x9 (Fruiting Body, a
+   bulb on a stalk; scaled as it swells), `ally_lure` 5x5 (Lure Gut, amber
+   light). The Comb Ring stays a code-drawn mint ring.
+   - `mend_motes` (the Cleaner Wrasse's mending, an enemy's) redrawn in
+     rose (fx_enemies.lua fx.MEND, #FF9EC4: coral and magenta_light steps),
+     frames, sizes and anims unchanged; the code then drops its recolour
+     shader in the normal palette (fx_enemies.lua, the wrasse's mending)
+     and keeps it only for the colour-blind one (fx.MEND_CVD).
+
+44. [ ] **The champions' new moves' poses** (2026-12-07, readiness A9, W53;
+   champions.lua; the sheets of job 25, layers `body` and `glow`, frame
+   sizes unchanged):
+   - `champ_bellwether` `peal`: about 5 frames once, 1100 ms in all
+     (Champions.PEAL.TELL): a longer, deeper swell than `toll`, two rings
+     drawn in toward the shell, brightest at the end. Code: fx_enemies.lua
+     fx.poseOf plays it while `a.tollT and a.peal`, by `a.tollTell -
+     a.tollT`; `toll` otherwise.
+   - `champ_coiler` `spit`: 3 frames once, 600 ms (Champions.COIL.SPIT and
+     SPIT_FIRST): the jaws parting, then wide on the spit. Code: while
+     `a.state == "coiling" and a.spitT`, by `COIL.SPIT - a.spitT`.
+   - `champ_tyrant` `brake`: 3 frames once, 650 ms (Champions.LUNGE.SNAP),
+     `faces = "up"`: fins flared forward, the tail fanned, the lights
+     thrown forward, settling as its second lane is marked. Code: while
+     `a.state == "lungetell"` after a chained rush braked (champions.lua
+     `lunge(state, e, L.SNAP, nil)`: `a.lungeTell == LUNGE.SNAP`), by
+     `SNAP - a.lungeT`, turned to `a.lungeAim + pi/2` as `lunge` is.
+
+45. [ ] **The beat's tells** (2026-12-07, readiness A10, W55; beat.lua):
+   - `tell_volley` `pulse`: a softer lane tell for a volley than the
+     sniper's coral dashes; 3x6, pivot (1, 0), its long axis pointing south
+     (+y), 2 frames looping, tiled along the aim line every 12 px as
+     `sniper_telegraph` is. Code: fx_enemies.lua drawTelegraphs uses it for
+     a fish with `a.volley`, the sniper's own charge keeping
+     `sniper_telegraph`.
+   - `tell_column` `wall`: the wall a sweeping column leaves (Swarm.COLUMNS,
+     today told by the whoosh alone); 7x12, 3 frames looping, meta
+     nineSlice top 3 and bottom 3 (stretched over the column's height),
+     chevrons pointing +x, the way it crosses (flipped for a column leaving
+     the right wall). Code: fx_events.lua's `sweepwarn` with `e.column`
+     keeps it at the column's x from the formation's top to the creature's
+     floor for Swarm.COLUMNS.WARN s, until the column starts across.
+
+46. [ ] **Trophy art** (2026-12-07, readiness A12; **blocked until W60
+   merges**, research/boss-trophies.md): 15 trophy icons and 15 card
+   pictures, the stand-ins borrowing cards today; retires the 18 graft
+   plates and the graft overlays (job 13). The contract (names, sizes and
+   where the code reads them: the trophies' `art` lines in cards.lua) is
+   written once W60's code is in.
+
 40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
    ART5; the owner: its tentacles "aren't attached to its bell"). The
    code hangs each tentacle under the body from its `meta.tentacles` root
