@@ -18,6 +18,7 @@ return {
     ["eel.lua"] = 1,
     ["families.lua"] = 20,
     ["fuse.lua"] = 14,
+    ["fx_damage.lua"] = 2,         -- (family ids, "VENOM" and "BLOOD": a tick's colour, W86)
     ["fx_player.lua"] = 3,
     ["fx_world.lua"] = 1,
     ["game.lua"] = 9,

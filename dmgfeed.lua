@@ -182,7 +182,10 @@ DmgFeed.tickN, DmgFeed.tickRead = 0, 0
 
 -- dealt of kind k on target at x, y: gathered, and every TICK_EVERY s let
 -- out as one tick (DmgFeed.tickOut). A fish whose last gathering is long
--- past (its poison wore off and came back) starts afresh.
+-- past (its poison wore off and came back) starts afresh. (TICK_SLACK: the
+-- clock's rounding never makes a 30-frame half second 31 at 60 Hz, so the
+-- ticks keep an even beat.)
+DmgFeed.TICK_SLACK = 1e-6
 function DmgFeed.gather(target, x, y, dealt, k)
     local V, T = gatherV[k], gatherT[k]
     local t0, clock = T[target], DmgFeed.clock
@@ -191,7 +194,7 @@ function DmgFeed.gather(target, x, y, dealt, k)
         return
     end
     local v = V[target] + dealt
-    if clock - t0 < DmgFeed.TICK_EVERY then V[target] = v; return end
+    if clock - t0 < DmgFeed.TICK_EVERY - DmgFeed.TICK_SLACK then V[target] = v; return end
     T[target], V[target] = clock, 0
     DmgFeed.tickOut(target, x, y, v, k)
 end

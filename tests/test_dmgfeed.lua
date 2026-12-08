@@ -224,9 +224,12 @@ return {
                 for i = 1, DmgFeed.count() do DmgFeed.text(DmgFeed.shown(DmgFeed.val[i])) end
             end
             for _ = 1, 600 do round() end                    -- (warm: the strings made once, the traces compiled)
-            -- (The least of three: a trace compiled late can make a little, once.)
+            -- (The least of five: a trace compiled late can make a little, once.
+            -- After the suite's first 60 files even the W78 build's three
+            -- rounds read 0.5-9 KB in two of them, 0 in one; W86's ticks
+            -- add branches that make a round with none rarer, so five.)
             local least = math.huge
-            for _ = 1, 3 do
+            for _ = 1, 5 do
                 collectgarbage("collect"); collectgarbage("stop")
                 local k0 = collectgarbage("count")
                 for _ = 1, 300 do round() end                -- (16,000 hits and ticks)

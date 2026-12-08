@@ -211,7 +211,7 @@ function fx.dotPulse(a)
         al = al * Clarity.fadeAt(math.sqrt(dx * dx + dy * dy), Clarity.FADE_RADIUS * math.max(1, (fx.growK or 1) / v))
     end
     if al <= 0.01 then return nil end
-    return ui.TAG_COLOR[fx.DOT_FAMILY[fx.dotPulseKind[a]] or "VENOM"], al
+    return ui.TAG_COLOR[fx.DOT_FAMILY[fx.dotPulseKind[a]]], al
 end
 
 return {}
