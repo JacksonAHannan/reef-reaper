@@ -2702,6 +2702,18 @@ return {
                 durations = { 130, 130, 130, 130, 130, 130, 130, 130 },
                 loop = true,
             },
+            peal = {
+                row = 4,
+                frames = 5,
+                durations = { 200, 200, 200, 200, 300 },
+                loop = false,
+            },
+            peal_glow = {
+                row = 5,
+                frames = 5,
+                durations = { 200, 200, 200, 200, 300 },
+                loop = false,
+            },
             toll = {
                 row = 2,
                 frames = 4,
@@ -2732,6 +2744,18 @@ return {
         pivot = { 16, 17 },
         hitbox = { x = 3, y = 4, w = 26, h = 26 },
         anims = {
+            brake = {
+                row = 6,
+                frames = 3,
+                durations = { 200, 200, 250 },
+                loop = false,
+            },
+            brake_glow = {
+                row = 7,
+                frames = 3,
+                durations = { 200, 200, 250 },
+                loop = false,
+            },
             flare = {
                 row = 2,
                 frames = 3,
@@ -2801,6 +2825,18 @@ return {
                 row = 3,
                 frames = 3,
                 durations = { 200, 200, 300 },
+                loop = false,
+            },
+            spit = {
+                row = 4,
+                frames = 3,
+                durations = { 200, 200, 200 },
+                loop = false,
+            },
+            spit_glow = {
+                row = 5,
+                frames = 3,
+                durations = { 200, 200, 200 },
                 loop = false,
             },
         },

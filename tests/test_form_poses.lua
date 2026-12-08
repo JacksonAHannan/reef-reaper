@@ -154,6 +154,39 @@ return {
         t.eq(got.anim, "charge")
     end,
 
+    ["the champions' new moves play their own poses (art job 44)"] = function(t)
+        local fx, set = game()
+        local Champions = require("champions")
+        local function champ(id, kind, fields)
+            local a = fish(kind, 1, fields)
+            a.champion, a.champArt = id, Champions.ART[id]
+            local name, anim, frame, _, _, _, rot = fx.enemyPose(a, T)
+            return name, anim, frame, rot
+        end
+        -- The Bellwether's peal (a toll that peals), its toll otherwise.
+        local P = Champions.PEAL.TELL
+        local name, anim, frame = champ("bellwether", "bellshell", { tollT = 0.01, tollTell = P, peal = true })
+        t.eq(name, "champ_bellwether"); t.eq(anim, "peal")
+        t.eq(frame, #set.entities.champ_bellwether.anims.peal.quads, "ends on its last frame")
+        name, anim = champ("bellwether", "bellshell", { tollT = 0.5, tollTell = Champions.TOLL.TELL })
+        t.eq(anim, "toll")
+        -- The Lantern Tyrant's brake: a chained rush's snap, turned to its aim.
+        local L = Champions.LUNGE
+        local rot
+        name, anim, frame, rot = champ("tyrant", "lanternfish", { state = "lungetell", lungeTell = L.SNAP, lungeT = L.SNAP, lungeAim = 0.4 })
+        t.eq(name, "champ_tyrant"); t.eq(anim, "brake"); t.eq(frame, 1)
+        t.near(rot, 0.4 + math.pi / 2, 1e-9, "turned as the lunge")
+        name, anim = champ("tyrant", "lanternfish", { state = "lungetell", lungeTell = L.TELL, lungeT = L.TELL, lungeAim = 0.4 })
+        t.eq(anim, "lunge", "a first rush's tell keeps the lunge")
+        -- The Great Coiler's spit as its ring closes: wide on the spit.
+        local C = Champions.COIL
+        name, anim, frame = champ("greatcoiler", "coiler", { state = "coiling", spitT = 0.01 })
+        t.eq(name, "champ_coiler"); t.eq(anim, "spit")
+        t.eq(frame, #set.entities.champ_coiler.anims.spit.quads, "wide on the spit")
+        name, anim, frame = champ("greatcoiler", "coiler", { state = "coiling", spitT = C.SPIT })
+        t.eq(frame, 1, "jaws closed just after one")
+    end,
+
     ["the Coiler's body is its form's when drawn, else the base's"] = function(t)
         local fx, set = game()
         local function body(form, fields)

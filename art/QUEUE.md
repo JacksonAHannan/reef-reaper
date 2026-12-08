@@ -123,7 +123,7 @@ with the music. Bosses go further.
      fallback. mend_motes: mint_dark to coral_mid, mint_mid to coral, mint
      to magenta_light, mint_light to ivory. Previews: research/art6-allies/.
 
-44. [ ] **The champions' new moves' poses** (2026-12-07, readiness A9, W53;
+44. [x] **The champions' new moves' poses** (2026-12-07, readiness A9, W53;
    champions.lua; the sheets of job 25, layers `body` and `glow`, frame
    sizes unchanged):
    - `champ_bellwether` `peal`: about 5 frames once, 1100 ms in all
@@ -140,6 +140,15 @@ with the music. Bosses go further.
      `a.state == "lungetell"` after a chained rush braked (champions.lua
      `lunge(state, e, L.SNAP, nil)`: `a.lungeTell == LUNGE.SNAP`), by
      `SNAP - a.lungeT`, turned to `a.lungeAim + pi/2` as `lunge` is.
+   - Done (2026-12-07, ART6): `peal` (200 x 4, 300) is the toll's frames
+     with its rings run inward (an outer ring at the frame's edge, then two,
+     then the inner one, then none, the shell at its brightest); `spit`
+     (200 x 3) the rear's jaws with the idle's blue light, the gape coral
+     and an ivory flash (no magenta); `brake` (200, 200, 250) the fins
+     flared forward past the eyes and the tail fanned, the head's light
+     brightest first, the third frame the idle's pose. Wired in fx.poseOf;
+     tests/test_form_poses.lua checks all three. Previews:
+     research/art6-champs/.
 
 45. [ ] **The beat's tells** (2026-12-07, readiness A10, W55; beat.lua):
    - `tell_volley` `pulse`: a softer lane tell for a volley than the

@@ -509,10 +509,18 @@ function fx.poseOf(a, t)
     -- idle otherwise.
     if a.champion and name == a.champArt and e then
         local function has(an) return e.anims[an] ~= nil end
-        if a.tollT and has("toll") then
+        -- (Job 44: the peal's tell, the brake after a chained rush, the
+        -- spit as the ring closes.)
+        if a.tollT and a.peal and has("peal") then
+            return name, "peal", app.sprites:frameAt(name, "peal", (a.tollTell or Champions.PEAL.TELL) - a.tollT), a.cx, a.cy, false, 0
+        elseif a.tollT and has("toll") then
             return name, "toll", app.sprites:frameAt(name, "toll", (a.tollTell or Champions.TOLL.TELL) - a.tollT), a.cx, a.cy, false, 0
         elseif a.flareT and has("flare") then
             return name, "flare", app.sprites:frameAt(name, "flare", Champions.FLARE.TELL - a.flareT), a.cx, a.cy, false, 0
+        elseif s == "lungetell" and a.lungeTell == Champions.LUNGE.SNAP and has("brake") then
+            return name, "brake", app.sprites:frameAt(name, "brake", Champions.LUNGE.SNAP - (a.lungeT or 0)), a.cx, a.cy, false, (a.lungeAim or 0) + math.pi / 2
+        elseif s == "coiling" and a.spitT and has("spit") then
+            return name, "spit", app.sprites:frameAt(name, "spit", Champions.COIL.SPIT - a.spitT), a.cx, a.cy, false, 0
         elseif (s == "lunging" or s == "lungetell") and has("lunge") then
             local rot = (s == "lunging") and (math.atan2(a.vy or 0, a.vx or 0) + math.pi / 2) or ((a.lungeAim or 0) + math.pi / 2)
             return name, "lunge", app.sprites:frameAt(name, "lunge", tt), a.cx, a.cy, false, rot
