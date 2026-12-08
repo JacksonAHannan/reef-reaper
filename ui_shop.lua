@@ -1038,7 +1038,9 @@ function SH.stats(state, view)
         if (buffs.venomous or 0) > 0 or pmul > 1 then add("poison", times("%.1f", (s.venomMul or 1) * pmul)) end
     else
         local chance = SB.poisonChance(state, s, buffs)                       -- (a hit's chance)
-        if chance > 0 then add("poison", pct(math.floor(100 * chance + 0.5))) end
+        if chance > 0 then add("poison", pct(math.floor(100 * math.min(1, chance) + 0.5))) end
+        local crit = SB.poisonCrit(state, s, buffs)                          -- (past 100%: a poisoning's crit)
+        if crit > 0 then add("poison_crit", pct(math.floor(100 * crit + 0.5))) end
     end
     if (buffs.acidic or 0) > 0 then add("corrode", pct(math.floor(100 * SB.ACID_CHANCE * buffs.acidic + 0.5))) end   -- (a hit's chance)
     -- (W81's picks: a hit's chance, a kill's, and Pearling's seconds a shell)

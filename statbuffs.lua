@@ -184,6 +184,12 @@ StatBuffs.VENOM_DMG = 0.2               -- a stack: +20% poison damage (a step o
 -- Jet and Shock Coil keep it, W81.)
 StatBuffs.STINGER = { key = "venomous_sting",
     art = "venom_glands" }
+-- Venomous once a hit's chance to poison is 100% (the owner, 2026-12-08:
+-- "When poison percentage rolls over to more than 100%, convert it into
+-- poison crit chance"): what a stack adds past 100% is a poisoning's chance
+-- to crit, two stacks at once (StatBuffs.poisonCrit; 100% at most, the
+-- owner's pick, so Venomous is no longer offered at 200%).
+StatBuffs.CRIT = { key = "venomous_crit", art = "venom_glands", family = "VENOM" }
 
 -- Whether the run's creature poisons with its own hits (creatures.lua
 -- provides.venom: the Glass Medusa).
@@ -229,6 +235,7 @@ function StatBuffs.text(S) return Lang.t("statbuff." .. S.key .. ".text") end
 -- where the shell is primed.
 function StatBuffs.def(kind, state)
     if kind == "venomous" and stinger(state) then return StatBuffs.STINGER end
+    if kind == "venomous" and state and StatBuffs.poisonChance(state) >= 1 - 1e-9 then return StatBuffs.CRIT end
     if StatBuffs.JAW[kind] and jawWeapon(state) then return StatBuffs.JAW[kind] end
     if kind == "sharper" and stinger(state) then return StatBuffs.STING_SHARPER end
     if kind == "sharper" and glower(state) then return StatBuffs.GLOW_SHARPER end
@@ -260,6 +267,7 @@ function StatBuffs.allowed(state, kind, provides, aura, sector, anyFamily)
     if d.only and not (state and state.creatureId == d.only) then return false end
     if d.notFor and state and state.creatureId == d.notFor then return false end
     if d.cap and count(state, kind) >= d.cap then return false end
+    if d == StatBuffs.CRIT and StatBuffs.poisonCrit(state) >= 1 - 1e-9 then return false end   -- (crits at 100%: no more)
     if d.aura and not aura then return false end
     if d.jaw and not jawWeapon(state) then return false end            -- (the Moray's own)
     if kind == "shell" and state.shellDepths and state.shellDepths[sector or 1] then return false end
@@ -348,6 +356,12 @@ function StatBuffs.poisonChance(state, stats, buffs)
     return StatBuffs.VENOM_CHANCE * v + ((stats or state.stats or {}).poisonChance or 0)
 end
 
+-- A poisoning's chance to crit, two stacks at once: the chance to poison
+-- past 100%, 100% at most (StatBuffs.CRIT). stats, buffs: as poisonChance's.
+function StatBuffs.poisonCrit(state, stats, buffs)
+    return math.max(0, math.min(1, StatBuffs.poisonChance(state, stats, buffs) - 1))
+end
+
 -- Bloodletting's stack on a: the family's bleed (cardfx2.lua X.bleed); a
 -- stronger or longer bleed already there keeps its strength, its time and its
 -- credit (Rending Teeth II is 0.6 a stack, a plain bleed 0.4), as every
@@ -362,7 +376,11 @@ end
 -- (chance: its chance times this; the glow's is half)
 function StatBuffs.onHit(state, a, poison, chance)
     local p = StatBuffs.poisonChance(state)
-    if p > 0 and state.rng:random() < p * (chance or 1) then poison(state, a) end
+    if p > 0 and state.rng:random() < p * (chance or 1) then
+        poison(state, a)
+        local crit = StatBuffs.poisonCrit(state)                -- (a crit: a second stack at once)
+        if crit > 0 and not a.dead and state.rng:random() < crit * (chance or 1) then poison(state, a) end
+    end
     local c = count(state, "acidic")
     if c > 0 and not a.dead and state.rng:random() < StatBuffs.ACID_CHANCE * c * (chance or 1) then
         require("marks").corrode(state, a, 1)

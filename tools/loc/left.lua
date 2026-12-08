@@ -27,7 +27,7 @@ return {
     ["pool.lua"] = 2,
     ["runsave.lua"] = 6,
     ["settings.lua"] = 5,
-    ["statbuffs.lua"] = 10,        -- (nine are family ids, family = "VENOM" and the rest: W77, W81)
+    ["statbuffs.lua"] = 11,        -- (ten are family ids, family = "VENOM" and the rest: W77, W81, poison crit)
     ["text.lua"] = 9,
     ["threat.lua"] = 5,
     ["traits.lua"] = 38,

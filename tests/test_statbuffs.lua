@@ -404,6 +404,36 @@ return {
         t.near(StatBuffs.poisonChance(g), 0.9, 1e-9, "three cards and three stacks: 90%")
     end,
 
+    -- (The owner, 2026-12-08: past 100% the chance is a poisoning's crit,
+    -- two stacks at once; 100% at most.)
+    ["past 100%, poison chance becomes poison crit: two stacks at once, 100% at most"] = function(t)
+        local g = H.started(1, "spitfin")
+        for _, id in ipairs({ "venom_glands", "nettle_burst", "barbed_fins" }) do Pool.take(g, id) end
+        for _ = 1, 3 do StatBuffs.take(g, "venomous") end
+        Game.applyUpgrades(g)
+        t.eq(StatBuffs.poisonCrit(g), 0, "90%: no crit")
+        t.eq(StatBuffs.def("venomous", g), StatBuffs.DEFS.venomous, "Venomous as ever below 100%")
+        StatBuffs.take(g, "venomous")
+        t.near(StatBuffs.poisonCrit(g), 0.1, 1e-9, "110%: 10% crit")
+        t.eq(StatBuffs.def("venomous", g), StatBuffs.CRIT, "at 100% and past, Venomous offers crit")
+        t.eq(StatBuffs.short(StatBuffs.def("venomous", g)), "+20% POISON CRIT")
+        g.statBuffs.venomous = 10                                  -- (390%)
+        t.near(StatBuffs.poisonCrit(g), 1, 1e-9, "100% at most")
+        t.ok(not offered(g, "venomous"), "crits at 100%: Venomous no more")
+        -- A crit adds two stacks; a plain poisoning one (no cards: no card's own poison).
+        local p = H.started(1, "spitfin")
+        local base = require("cardfx").poisonStacks(p)
+        p.statBuffs = { venomous = 10 }                           -- (200%: sure poison, sure crit)
+        local a = fish(p, 300, 200, 1000)
+        Traits.onHit(p, a)
+        t.eq(a.venomStacks, 2 * base, "a crit: two stacks at once")
+        p.statBuffs = { venomous = 6 }                            -- (120%: 20% crit)
+        p.rng = { random = function() return 0.5 end }            -- (poisons; no crit at 0.5)
+        local b = fish(p, 400, 200, 1000)
+        Traits.onHit(p, b)
+        t.eq(b.venomStacks, base, "no crit: one")
+    end,
+
     -- (W77: with the family's picks closed some runs have few kinds left.)
     ["a level pick keeps its count when the other kinds run out"] = function(t)
         for _, c in ipairs(Creatures.ORDER) do
