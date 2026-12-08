@@ -3972,6 +3972,7 @@ local function offersFor(state, kind, avoid, n)
       end
     end
     fill(avoid or {})
+    fill(SB.ORDER)                                     -- (any open kind the draws missed)
     -- Still short (a late run: the Tiger with Longer Bite and Hungrier at
     -- their caps and this depth's Thicker Shell taken has two kinds): the
     -- families' picks, their cards grown or not (W77).
