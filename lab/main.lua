@@ -689,6 +689,7 @@ function Step.beginner(skill, seeds, threat)
                 local times, hits, cracks, rescues, shards, began, cleared, dashes, themes = {}, 0, 0, 0, 0, 0, 0, 0, {}
                 local lost, hpEnd, ended = 0, 0, 0
                 local grazes, gPaid, gMeat = 0, 0, 0
+                local bites, kills, dashN = 0, 0, 0                 -- (W65: bite kills a dash)
                 local lvls, lvCount, lvSum = {}, {}, 0
                 for _, r in ipairs(rs) do
                     local x = r.waves[w]
@@ -701,6 +702,7 @@ function Step.beginner(skill, seeds, threat)
                         if x.done and x.hpEnd then hpEnd, ended = hpEnd + x.hpEnd, ended + 1 end
                         dashes = dashes + (x.dashes or 0) / math.max(1, x.time)
                         grazes, gPaid, gMeat = grazes + (x.grazes or 0), gPaid + (x.grazesPaid or 0), gMeat + (x.grazeMeat or 0)
+                        bites, kills, dashN = bites + (x.bites or 0), kills + (x.kills or 0), dashN + (x.dashes or 0)
                         themes[x.theme or "plain"] = (themes[x.theme or "plain"] or 0) + 1
                     end
                 end
@@ -717,6 +719,8 @@ function Step.beginner(skill, seeds, threat)
                     hpEnd / math.max(1, ended), dashes / n, table.concat(th, ", ")))
                 print(string.format("      grazes %.1f a run that began it, %.1f paid, %.1f meat (close calls: W56)",
                     grazes / n, gPaid / n, gMeat / n))
+                print(string.format("      kills %.1f, dash-bite kills %.1f a run that began it; dashes %.1f, bite kills a dash %.2f (W65)",
+                    kills / n, bites / n, dashN / n, bites / math.max(1, dashN)))
                 if #lvls > 0 then
                     print(string.format("      levels gained by the end of the wave (runs that cleared it; level: runs): median %.0f, mean %.2f with the part of the next, %s", median(lvls), lvSum / #lvls, table.concat(lv, " ")))
                 end

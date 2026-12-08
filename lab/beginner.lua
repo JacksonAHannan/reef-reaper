@@ -360,7 +360,8 @@ function B.run(creature, seed, skillName, threat)
         local h, c, r, l = counts()
         local z = g.run.grazes or {}
         cur = { kind = kind, wave = w, t0 = t, h0 = h, c0 = c, r0 = r, l0 = l, shards = 0, dashes = 0,
-            theme = g.run.themes and g.run.themes[w] or nil, z0 = z.n or 0, zp0 = z.paid or 0, zm0 = z.meat or 0 }
+            theme = g.run.themes and g.run.themes[w] or nil, z0 = z.n or 0, zp0 = z.paid or 0, zm0 = z.meat or 0,
+            b0 = g.run.bites or 0, k0 = g.run.kills or 0 }
     end
     local function close(done)
         if not cur then return end
@@ -370,6 +371,7 @@ function B.run(creature, seed, skillName, threat)
             shards = cur.shards, dashes = cur.dashes, theme = cur.theme, done = done }
         local z = g.run.grazes or {}                           -- (close calls: game.lua Game.grazed, W56)
         row.grazes, row.grazesPaid, row.grazeMeat = (z.n or 0) - cur.z0, (z.paid or 0) - cur.zp0, (z.meat or 0) - cur.zm0
+        row.bites, row.kills = (g.run.bites or 0) - cur.b0, (g.run.kills or 0) - cur.k0   -- (bite kills, all kills: W65)
         if cur.kind == "boss" then
             local key = out.boss.reached and "boss2" or "boss"
             out[key] = row
