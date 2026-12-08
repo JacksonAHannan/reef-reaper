@@ -71,6 +71,10 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   don't run it). Existing generated art, such as the creatures
   (creaturegen), `icons_upgrades` and `icons_keystones`, stays as it is until
   someone asks for it to be redrawn by hand.
+- **Retired sheets** (2026-12-08): art nothing draws is out of the build,
+  its `.pxo` master kept (`art/PROGRESS.md`, "Retired art", lists it and how
+  to retire more). Passages below that describe a retired sheet are its
+  record; don't draw to them.
 
 ## Rebuild
 
@@ -752,6 +756,8 @@ progressions, and fully mutated builds at 3x on BG.
 
 ### Graft overlays (`graft_<creature>_<path>`, art/QUEUE.md job 13)
 
+(Retired with the grafts; out of the build since 2026-12-08.)
+
 The run's graft (grafts.lua) drawn on the creature as a mutation is (main.lua
 `mutationLayers`): one sheet per creature path, `stage1` the path, `stage2`
 its variant a, `stage3` its variant b (each falls back to `stage1`).
@@ -1122,8 +1128,8 @@ user: "I wanted to redo the icons for the items anyway"):
     pink segmented tongue with an ivory barbed tip (Tongue Lash).
 - **Extending the set:** draw the new icon in `icons_items.pxo` by hand,
   append its frame and name, re-import with `--from-pxo=icons_items`.
-- `icons_upgrades` (the old generated mutation icons) is only a fallback in
-  the code now; every id it served has a frame in `icons_items`.
+- `icons_upgrades` (the old generated mutation icons) is retired; every id
+  it served has a frame in `icons_items`.
 - Keystones (`icons_keystones`) are bolder and hotter (amber, coral,
   ivory), still one organ each:
   - `overcharge`: a straining heart with veins running amber-hot;
@@ -3376,7 +3382,8 @@ rebuilding the item set, so it may be redesigned.
     base, `haze` shaft, `ivory` tip, one striking a chromis 12x6 low on
     the right; a tilefish 30x11 on the left, its long dorsal and anal fins
     rayed in `glow_deep` and `glow_mid`).
-  - **Graft plates** (grafts.lua; art/QUEUE.md job 13): one plate a
+  - **Graft plates** (retired, out of the build since 2026-12-08;
+    grafts.lua; art/QUEUE.md job 13): one plate a
     creature's path, shared by its two variants, named
     `graft_<creature>_<path>`; the card wears the keystone frame and crown
     in its family's colours (main.lua ui.frameFor). The emblem is the

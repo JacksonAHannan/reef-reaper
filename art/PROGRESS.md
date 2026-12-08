@@ -1431,3 +1431,39 @@ layers, meta.tentacles roots, `idle` as the pulse, hitboxes unchanged.
     rectangle; streaks of water with gaps keep it translucent. A void core
     band through the ink lane read as a crack; a few void pockets read as
     ink.
+
+## Retired art (2026-12-08, W72 audit E1, ART10)
+
+Art nothing draws, taken out of the build. **To retire a sheet:** check the
+code for its name, built names included (`"mut_" .. id`, `card_hd_%02d`,
+`<art>_adult`, `<anim>_glow`, a card's `art =`, a trophy's `borrow =`); drop
+its `art/src/index.lua` line, its `art/src` source and its
+`assets/sprites` PNG; rebuild, so the manifest follows. The `.pxo` master
+stays in `art/pxo`. To bring one back: its source and PNG are in git before
+this date (`c89692a`), or `--from-pxo` its master.
+
+- The grafts' (trophies since W60): the 18 `graft_<creature>_<path>`
+  overlays, `card_hd_21` (ten plates) and frames 1-8 of `card_hd_22` (eight
+  plates). `card_hd_22` keeps `red_crest` and `pearl_crest`; its master
+  still holds ten frames.
+- 16 body overlays of pre-phase-D cards: `mut_` heavy_rounds, rapid_fire,
+  velocity, ricochet, hull_plating, deflector, thrusters, magnet, salvager,
+  escort_drone, overcharge, glass_cannon, chain_reaction, adrenal_core,
+  plated_hide, exposed_nerve. The other nine are drawn (fx_player.lua
+  `fx.BODY_CARDS`).
+- `chitin_pips` (`creature_bars` since W52), `harpoon_shot` (the Tiger's
+  snap), the icon sheets `icons_upgrades`, `icons_keystones`,
+  `icons_evolutions`, `icons_workshop`, `icons_hangar`.
+- `escort_drone`, `shot_escort`, `boss_orb` (also out of `art/tool/scene.lua`),
+  `explosion_large`, `bg_menu`, `splitter`, `splitter_mini`,
+  `cleaner_shrimp`.
+
+Saved: 50 PNGs and one narrower sheet; `assets/` 77,457 bytes smaller, the
+packed `.love` 49,556 bytes, about 1.9 MB of textures no longer loaded.
+
+Still shipping, though nothing seems to draw it (left alone, not in this
+job): the 18 graft icons and the retired cards' icons in `icons_items`
+(mid-sheet frames of one master), the retired cards' plates in `card_art`
+and `card_hd_01`-`12`, `boss_jelly_whip`, `boss_jelly_arm` (STYLE.md keeps
+them as the palette's reference) and `boss_jelly_fx`. `lancer` and its
+forms are only the fallback art of the Tiger and the Moray (creatures.lua).

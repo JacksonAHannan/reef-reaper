@@ -75,7 +75,7 @@ with the music. Bosses go further.
      and the critical coral of the empty part stay the code's.
    - `chitin_pips` is retired but **left in place**: tests/test_assets.lua
      still requires its anims; a code change drops it from the test and
-     art/src/index.lua.
+     art/src/index.lua. (Done 2026-12-08, ART10.)
    - Done (2026-12-07, ART6): `fill_health` ember lit pink over
      ember_dark, `fill_chitin` mint lit pale over mint_dark; the `health`
      heart in ember with a coral_mid rim (frame 10); `creature_bars` as
@@ -1543,8 +1543,8 @@ with the music. Bosses go further.
      when the owner has seen them in play.
 
 13. [ ] **The grafts' art** (retired with the grafts, W60, 2026-12-07: the
-   boss trophies, job 41, take their place; the plates already drawn stay
-   in the sheets, unused). (grafts.lua, 2026-12-02: after the first boss its
+   boss trophies, job 41, take their place; the plates and overlays drawn
+   left the build 2026-12-08, PROGRESS.md "Retired art"). (grafts.lua, 2026-12-02: after the first boss its
    body breaks into parts offered as cards; each creature has three paths, a
    tentacle, a lantern and a bell, and after the second boss the path grows
    one of two ways). Each def's `art =` borrows a picture until its own
