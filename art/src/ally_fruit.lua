@@ -1,6 +1,8 @@
 -- ally_fruit: an ally, a companion of the creature (cardfx2.lua).
 -- The Fruiting Body: an ivory bulb with mint spots on a haze stalk, a mint
--- foot (the code scales it as it swells).
+-- foot (the code scales it as it swells). idle (4 frames): the spots
+-- twinkle in turn and the stalk sways under the bulb; idle_glow rims the
+-- bulb mint and lights the spots and the foot.
 -- Allies read apart from the enemies: the player's own mint, ivory and amber
 -- light, never the enemies' blue and magenta. Facing up (meta.faces).
 -- Frame 7x9, pivot (3,4).
@@ -13,7 +15,7 @@ return {
     pivot = { 3, 4 },
     meta = { faces = "up" },
     anims = {
-        { name = "idle", loop = true, durations = { 167 }, frames = {
+        { name = "idle", loop = true, durations = { 167, 167, 167, 167 }, frames = {
             {
                 "..777..",
                 ".7e7d7.",
@@ -24,6 +26,85 @@ return {
                 "...6...",
                 "...6...",
                 "..ccc..",
+            },
+            {
+                "..777..",
+                ".7e7d7.",
+                "7777776",
+                "7e77766",
+                ".67766.",
+                "..666..",
+                "..6....",
+                "...6...",
+                "..ccc..",
+            },
+            {
+                "..777..",
+                ".7d7e7.",
+                "7777776",
+                "7e77766",
+                ".67766.",
+                "..666..",
+                "...6...",
+                "...6...",
+                "..ccc..",
+            },
+            {
+                "..777..",
+                ".7d7e7.",
+                "7777776",
+                "7d77766",
+                ".67766.",
+                "..666..",
+                "....6..",
+                "...6...",
+                "..ccc..",
+            },
+        } },
+        { name = "idle_glow", loop = true, durations = { 167, 167, 167, 167 }, frames = {
+            {
+                "..ddd..",
+                ".de.cd.",
+                "d.....c",
+                "dc....c",
+                ".c...c.",
+                "..ccc..",
+                ".......",
+                ".......",
+                "..ddd..",
+            },
+            {
+                "..ddd..",
+                ".de.cd.",
+                "d.....c",
+                "de....c",
+                ".c...c.",
+                "..ccc..",
+                ".......",
+                ".......",
+                "..ddd..",
+            },
+            {
+                "..ddd..",
+                ".dc.ed.",
+                "d.....c",
+                "de....c",
+                ".c...c.",
+                "..ccc..",
+                ".......",
+                ".......",
+                "..ddd..",
+            },
+            {
+                "..ddd..",
+                ".dc.ed.",
+                "d.....c",
+                "dc....c",
+                ".c...c.",
+                "..ccc..",
+                ".......",
+                ".......",
+                "..ddd..",
             },
         } },
     },

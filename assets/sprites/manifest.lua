@@ -416,14 +416,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 2,
-                durations = { 167, 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
             idle_glow = {
                 row = 1,
-                frames = 2,
-                durations = { 167, 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -437,8 +437,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -452,8 +458,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -467,8 +479,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -482,14 +500,27 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
             puff = {
                 row = 1,
-                frames = 1,
-                durations = { 167 },
+                frames = 2,
+                durations = { 167, 167 },
+                loop = true,
+            },
+            puff_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 167, 167 },
+                loop = true,
             },
         },
         faces = "up",
@@ -502,8 +533,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -517,14 +554,27 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 2,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
             squirt = {
                 row = 1,
-                frames = 1,
-                durations = { 167 },
+                frames = 2,
+                durations = { 167, 167 },
+                loop = true,
+            },
+            squirt_glow = {
+                row = 3,
+                frames = 2,
+                durations = { 167, 167 },
+                loop = true,
             },
         },
         faces = "up",
@@ -537,8 +587,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -552,8 +608,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -567,8 +629,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -582,8 +650,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -597,8 +671,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -612,8 +692,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },
@@ -627,14 +713,14 @@ return {
         anims = {
             idle = {
                 row = 0,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
             idle_glow = {
                 row = 1,
-                frames = 1,
-                durations = { 167 },
+                frames = 4,
+                durations = { 167, 167, 167, 167 },
                 loop = true,
             },
         },

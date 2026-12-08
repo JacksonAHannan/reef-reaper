@@ -1,6 +1,8 @@
 -- ally_firefly: an ally, a Gills companion of the creature (cardfx2.lua).
 -- The Firefly Squid: a tiny mint squid with an amber-light photophore. idle
--- sways its arms (2 frames); idle_glow lights the photophore and the tip.
+-- jets (4 frames): arms spread, trailing, bunched as the mantle squeezes,
+-- trailing; idle_glow lights the mantle tip, the arm tips and the
+-- photophore, which flares ivory on the squeeze.
 -- Allies read apart from the enemies: the player's own mint, ivory and amber
 -- light, never the enemies' blue and magenta. Facing up (meta.faces).
 -- Frame 5x5, pivot (2,2).
@@ -13,7 +15,7 @@ return {
     pivot = { 2, 2 },
     meta = { faces = "up" },
     anims = {
-        { name = "idle", loop = true, durations = { 167, 167 }, frames = {
+        { name = "idle", loop = true, durations = { 167, 167, 167, 167 }, frames = {
             {
                 "..e..",
                 ".ede.",
@@ -28,21 +30,49 @@ return {
                 ".ddd.",
                 ".c.c.",
             },
-        } },
-        { name = "idle_glow", loop = true, particles = "the mantle tip is one lit pixel", durations = { 167, 167 }, frames = {
             {
                 "..e..",
-                ".....",
-                ".xwx.",
-                "..x..",
-                ".....",
+                ".ede.",
+                ".dxd.",
+                "..d..",
+                "..c..",
             },
             {
                 "..e..",
-                ".....",
-                ".xwx.",
+                ".ede.",
+                ".dxd.",
+                ".ddd.",
+                ".c.c.",
+            },
+        } },
+        { name = "idle_glow", loop = true, particles = "the mantle tip is one lit pixel", durations = { 167, 167, 167, 167 }, frames = {
+            {
+                "..e..",
+                ".e.e.",
+                ".x7x.",
+                ".dxd.",
+                "d.d.d",
+            },
+            {
+                "..e..",
+                ".e.e.",
+                ".x7x.",
+                ".dxd.",
+                ".d.d.",
+            },
+            {
+                "..e..",
+                ".e.e.",
+                ".777.",
                 "..x..",
-                ".....",
+                "..d..",
+            },
+            {
+                "..e..",
+                ".e.e.",
+                ".x7x.",
+                ".dxd.",
+                ".d.d.",
             },
         } },
     },
