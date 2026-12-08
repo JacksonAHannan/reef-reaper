@@ -246,7 +246,7 @@ function modes.shop(setSamples)
         if S then
             -- A grown card in focus: its upgrade (with a price) and a sale.
             for _, e in ipairs(H.SH.layout(g)) do
-                if e.kind == "body" and not e.badge then H.SH.ui.focus = e.key; break end
+                if e.kind == "body" then H.SH.ui.focus = e.key; break end
             end
             frames(60)
             snap(("shop-%s-%dx%d-grown.png"):format(code, w, h), S.label)

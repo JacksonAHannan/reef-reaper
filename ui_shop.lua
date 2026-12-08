@@ -154,16 +154,15 @@ end
 -- places, added to E.
 -- A part with more than it can show (the owner, 2026-12-03: "the card slots
 -- when there are more than four of them ... gets compressed too much"; their
--- picks): an Abyssal card (it takes no place) is a badge in the part's name
--- strip; a fused pair (one place) is one card, its second stacked behind it
--- (its edge a band in its family's colour below it, in the gap before the
--- next part; its face in the pane when in focus); and past two (cards and a free
--- place), they fan like a hand at a two-place card's width: the one in focus
--- (focus: the shop's; else the last card) whole, those before it showing
--- their left edge (the gems), those after it their right (the tier). x, w:
--- where it takes a press (never overlapping); dx, dw: where it is drawn; z:
--- the drawing order.
-SH.BADGE = 14                                             -- an Abyssal badge, px
+-- picks): a fused pair (one place) is one card; and past two (cards and a
+-- free place), they fan like a hand at a two-place card's width: the one in
+-- focus (focus: the shop's; else the last card) whole, those before it
+-- showing their left edge (the gems), those after it their right (the tier).
+-- An Abyssal card is a card of the row like any other (the owner, 2026-12-08:
+-- "I don't like the abyssal cards showing up in the corner"; it had been a
+-- badge in the name strip), though it takes no place: the free places are
+-- body.lua's. x, w: where it takes a press (never overlapping); dx, dw:
+-- where it is drawn; z: the drawing order.
 SH.SHUFFLE = 0.30                                         -- s: a fanned part's shuffle (SH.drawBody)
 SH.SHUFFLE_SWAP = 0.45                                    -- of it: when the stack takes its new order
 SH.SHUFFLE_RISE = 0.55                                    -- of a card's height: how far the new front is pulled up
@@ -172,13 +171,12 @@ function SH.partItems(state, slot, list)
     local here = {}
     for _, id in ipairs(list) do here[id] = true end
     local pair = fused and here[fused.a] and here[fused.b]
-    local items, badges = {}, {}
+    local items = {}
     for _, id in ipairs(list) do
-        if state.variants and state.variants[id] == "negative" then badges[#badges + 1] = id
-        elseif pair and id == fused.a then items[#items + 1] = { id = id, fused = fused }   -- (one combined card)
+        if pair and id == fused.a then items[#items + 1] = { id = id, fused = fused }   -- (one combined card)
         elseif not (pair and id == fused.b) then items[#items + 1] = { id = id } end
     end
-    return items, badges, pair and 1 or 0
+    return items
 end
 
 function SH.bodyLayout(state, E, focus)
@@ -186,21 +184,17 @@ function SH.bodyLayout(state, E, focus)
     for _, slot in ipairs(SH.Body.ORDER) do
         local x, y, w, h = SH.slotRect(slot)
         if x then
-            local items, badges, paired = SH.partItems(state, slot, parts[slot] or {})
+            local items = SH.partItems(state, slot, parts[slot] or {})
             local top = SH.NAME_STRIP
-            for k, id in ipairs(badges) do                  -- (in the name strip, from its right)
-                E[#E + 1] = { key = "card:" .. id, kind = "body", id = id, slot = slot, badge = true,
-                    x = x + w - 2 - k * (SH.BADGE + 2), y = y + 1, w = SH.BADGE, h = SH.BADGE }
-            end
             if #items == 0 then
                 E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x, y = y, w = w, h = h }
             else
-                -- Its places (two a part; Twin Maws more; a fused pair one).
-                local places = #items
+                -- Its free places (two a part; Twin Maws more; a fused pair
+                -- one; an Abyssal card none).
+                local free = 0
                 if SH.Body.isOpen(state, slot) then
-                    places = math.max(places, SH.Body.capacity(state, slot) - paired)
+                    free = math.max(0, SH.Body.capacity(state, slot) - #SH.Body.occupants(state, slot))
                 end
-                local free = places - #items
                 local n = #items + ((free > 0) and 1 or 0)
                 local cy, ch = y + top, h - top
                 local function add(it, ex, ew, dx, dw, z, side)
@@ -213,11 +207,11 @@ function SH.bodyLayout(state, E, focus)
                         stacked = (it.back or it.fused) and true or nil, fused = it.fused }
                 end
                 if n <= 2 then                              -- (room for all: as ever)
-                    local cw = w / places
+                    local cw = w / n
                     for k, it in ipairs(items) do add(it, x + (k - 1) * cw, cw, x + (k - 1) * cw, cw, k) end
                     if free > 0 then
                         E[#E + 1] = { key = "slot:" .. slot, kind = "slot", slot = slot, x = x + #items * cw, y = cy,
-                            w = free * cw, h = ch, free = true }
+                            w = cw, h = ch, free = true }
                     end
                 else
                     local cw = w / 2
@@ -1247,12 +1241,21 @@ function SH.fusedFace(state, f, x, y, w, h, label)
     end
 end
 
+-- The look a fused card wears: Abyssal when either half is (its second half
+-- would show no sign of it otherwise), else its first card's.
+function SH.fusedVariant(state, f)
+    local v = state.variants or {}
+    if v[f.b] == "negative" then return "negative" end
+    return v[f.a]
+end
+
 -- A card drawn through its layer (its variant's shader, a tilt, a shadow).
 function SH.drawCard(state, key, id, tier, variant, x, y, w, h, label, labelColor, opts)
     opts = opts or {}
     local motion = not app.settings.reducedMotion
     local rot = opts.rot or (motion and 0.015 * (app.settings.motion or 1) * math.sin(now() * 1.1 + #key) or 0)
     local f = not opts.single and require("fuse").ofCard(state, id)      -- (a fused pair: one combined card)
+    if f then variant = SH.fusedVariant(state, f) end
     local asleep = SH.asleep(state, f, id, tier, variant)                -- (dormant under a shot type: shots.lua)
     ui.layer("sh:" .. key, x, y, w, h, function()
         if f then SH.fusedFace(state, f, x, y, w, h, label)
@@ -1301,23 +1304,6 @@ function SH.dormantBand(asleep, x, y, w, h)
     for i, l in ipairs(lines) do
         Say.printf(l, x, by + 3 + (i - 1) * fh + (fonts.pixel and 1 or 0), w, "center")
     end
-end
-
--- An Abyssal card as a badge (it takes no place in its part): its icon on
--- a chip ringed in its family's colour, through its layer (the variant's look).
-function SH.drawBadge(state, key, id, x, y, size, alpha)
-    ui.layer("sh:" .. key, x, y, size, size, function()
-        love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92)
-        love.graphics.rectangle("fill", x, y, size, size, 3, 3)
-        local c = ui.TAG_COLOR[Families.of(id)] or IVORY
-        love.graphics.setColor(c[1], c[2], c[3], 1)
-        love.graphics.rectangle("line", x + 0.5, y + 0.5, size - 1, size - 1, 3, 3)
-        love.graphics.push()
-        love.graphics.translate(x + size / 2, y + size / 2)
-        love.graphics.scale((size - 3) / 52, (size - 3) / 52)
-        drawItemIconPlain(state, id, 0, 0, 1)
-        love.graphics.pop()
-    end, nil, nil, nil, 0, SH.squash(key), 0, 0.1, alpha, { variant = "negative" })
 end
 
 -- The panel's card text: its own, then only the next tier's (what an
@@ -1763,19 +1749,15 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
         if el.kind == "slot" and el.side ~= "front" then SH.drawSlot(state, el.slot, fade, nil, el.free and el or nil) end
     end
     love.graphics.setFont(fonts.small)
-    local named, badged = {}, {}
+    local named = {}
     for _, el in ipairs(E) do
-        if el.kind == "body" and el.badge then badged[el.slot] = (badged[el.slot] or 0) + 1
-        elseif el.kind == "body" then named[el.slot] = true end
+        if el.kind == "body" then named[el.slot] = true end
     end
     for _, slot in ipairs(SH.Body.ORDER) do
         local x, y, w = SH.slotRect(slot)
         if x and named[slot] then
             love.graphics.setColor(tint(IVORY, 0.6 * fade))
-            local nb = badged[slot] or 0                  -- (beside its Abyssal badges: from the left)
-            local room = w - nb * (SH.BADGE + 2) - 4
-            Say.printf(SH.Body.name(slot):upper(), x + ((nb > 0) and 4 or 0),
-                y + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, (nb > 0) and room or w, (nb > 0) and "left" or "center")
+            Say.printf(SH.Body.name(slot):upper(), x, y + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, w, "center")
         end
     end
     u.fanX = u.fanX or {}
@@ -1814,7 +1796,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     end
     local order = {}
     for i, el in ipairs(E) do
-        if el.kind == "body" and not el.badge then
+        if el.kind == "body" then
             order[#order + 1] = { el = el, i = i, z = zOf(el) }
             u.fanZ[el.key] = order[#order].z
         end
@@ -1939,8 +1921,8 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 -- Its label in the part's name strip, over the part's name
                 -- (narrowed to fit; clear of the left edge and the shop).
                 love.graphics.setFont(fonts.small)
-                -- (Over the whole strip, clear of its Abyssal badges: a fanned
-                -- pair is too narrow to centre it on.)
+                -- (Over the whole strip: a fanned pair is too narrow to centre
+                -- it on.)
                 -- (Not an order: it fuses by itself, at III + III. The owner, 2026-12-03,
                 -- asked which button fused it; it said TO FUSE.)
                 -- (A pair's name and its tiers in turn, 1.6 s each: both
@@ -1952,7 +1934,7 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 local lw = Say.width(fonts.small, label)
                 if named then
                     local bx0, by0, bw = SH.slotRect(L.slot)
-                    local span = bw - (badged[L.slot] or 0) * (SH.BADGE + 2) - 4
+                    local span = bw - 4
                     local x0 = bx0 + 2
                     local kx = math.min(1, (span - 8) / math.max(1, lw))
                     local w = lw * kx
@@ -1964,13 +1946,6 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                     Say.print(label, lx, ly + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, 0, kx, 1)
                 end
             end
-        end
-    end
-    -- The Abyssal cards: badges in their parts' name strips, over the
-    -- fusions' labels.
-    for _, el in ipairs(E) do
-        if el.kind == "body" and el.badge and fade > 0 and not (h and h.key == el.key) then
-            SH.drawBadge(state, el.key, el.id, el.x + SH.shake(el.key), el.y, el.w, fade)
         end
     end
     -- The stats, under the creature, and the family ranks along the foot.
