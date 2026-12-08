@@ -5006,6 +5006,9 @@ Traits.bind({
     state.plain = prevPlain
   end,
   biteBoss = function(state, x, y, w, h, amount, key) return biteBoss(state, x, y, w, h, amount, key) end,
+  -- A hit on boss part part (a thrall's bite, keystones.lua W84): no dash's
+  -- shred on the armor, none of the rig's answers to a bite.
+  hitPart = function(state, part, amount) hitBoss(state, part, amount) end,
   -- The centre of the boss's nearest open part, to aim at, and the part;
   -- nil without one.
   bossAim = function(state, x, y)

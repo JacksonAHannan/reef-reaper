@@ -330,13 +330,14 @@ return {
         Lang.setLanguage("en")
         local function text(id, tier) return Lang.t("card." .. id .. ".text." .. tier) end
         for _, id in ipairs({ "numbing_spit", "sepia_spit", "death_bloom", "gutting_bite", "apex_predator",
-            "thunderclap", "wasp_crest", "thrall" }) do
+            "thunderclap", "wasp_crest" }) do
             for tier = 1, 3 do t.ok(text(id, tier):find("(fish)", 1, true), id .. " " .. tier .. " skips a boss") end
         end
         for _, id in ipairs({ "predators_eye", "barbed_fins", "venom_glands", "wounded_prey", "killers_eye",
-            "spore_queen", "stonefish_gaze", "far_sight" }) do
+            "spore_queen", "stonefish_gaze", "far_sight", "thrall" }) do
             t.ok(not text(id, 1):find("(fish)", 1, true), id .. " reaches a boss")
         end
+        for tier = 2, 3 do t.ok(not text("thrall", tier):find("(fish)", 1, true), "thrall " .. tier .. " reaches a boss (W84)") end
         for _, id in ipairs(Pool.ORDER) do
             for tier = 1, Pool.MAX_TIER do
                 local s = Pool.text(id, nil, tier) or ""

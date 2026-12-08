@@ -7,8 +7,8 @@
 --
 --   Undertow     enemy shots that come close turn back as your own shots
 --   Living Jaw   the Jaw strikes the thickest school on its own, free
---   Thrall       kills sometimes rise as allies that hunt for you, and trail
---                you between waves
+--   Thrall       kills sometimes rise as allies that hunt for you (fish, or
+--                a boss), and trail you between waves
 --   Meat Shield  a hit eats growth instead of cracking your chitin
 
 local Cards = require("cards")
@@ -22,6 +22,11 @@ Keystones.T = {
     undertow    = { r = { 70, 85, 85 }, every = { 0.6, 0.45, 0.45 }, mul = 1.5 },
     living_jaw  = { every = { 12, 9, 9 }, school = 90 },
     thrall      = { chance = { 0.10, 0.15, 0.15 }, life = 8, speed = 220, dmg = 1, rebite = 0.4, max = 12,
+                    -- On a boss (W84): a bite on a part is boss x a fish's, so a full swarm adds
+                    -- max x dmg x boss / rebite = 6 x your damage a second, under the bare Spitfin's
+                    -- spit (6.8). reach: px about it a part must be to be bitten; spread: the share of
+                    -- a part's width they take places over, not all on one spot.
+                    boss = 0.2, reach = 8, spread = 0.3,
                     -- Between waves (W80): lead, gap: px along your path to the first and between two; speed:
                     -- px/s forming up, or rush x the distance to its place when that is more (all in within about
                     -- half a second); step: px between the path's points; turn: rad/s.
@@ -131,7 +136,8 @@ end
 
 -- Thrall: a kill may rise (queued from the kill, raised next tick, so no
 -- list is changed inside a loop over it) as a mint ally that hunts the
--- nearest fish and bites it, until its time runs out.
+-- nearest fish and bites it, or with none a boss's part, until its time runs
+-- out.
 function Keystones.onKill(state, a)
     local n = tier(state, "thrall")
     if n <= 0 or a.type == "mothership" or not a.cx then return end
@@ -154,16 +160,74 @@ local function swimTo(h, x, y, step)
     return d
 end
 
--- h bites fish target, d px off, if it is in reach and h is ready.
-local function bite(state, h, target, d, damage)
-    if h.cool > 0 or d > math.max(target.w, target.h) / 2 + 8 then return end
+-- h's bite: hit(state, target, damage) counted as a thrall's, so its damage
+-- is Thrall's on the damage screen and its kills (a boss's too) rise only at III.
+local function chomp(state, h, hit, target, damage)
     h.cool = T.thrall.rebite
     state.thrallKill = true
     local prevSrc = state.dmgSrc
     state.dmgSrc = "thrall"                 -- (its bites were credited to "other")
-    api.damageFish(state, target, damage)
+    hit(state, target, damage)
     state.dmgSrc = prevSrc
     state.thrallKill = nil
+end
+
+-- h bites fish target, d px off, if it is in reach and h is ready.
+local function bite(state, h, target, d, damage)
+    if h.cool > 0 or d > math.max(target.w, target.h) / 2 + 8 then return end
+    chomp(state, h, api.damageFish, target, damage)
+end
+
+-- ON A BOSS (W84; the owner, 2026-12-08: "Bite boss parts too"). With no
+-- fish to hunt they go for the boss, where they stood idle beside you while
+-- their time ran. Their bite there is plain: no dash's shred on its armor,
+-- no parry and no channel broken, and T.thrall.boss of a fish's. (A champion
+-- is one of the swarm's fish: bitten as any fish.)
+
+-- The part a bite at (x, y), r px about it, would hurt, or nil.
+local function partAt(b, x, y, r)
+    local part = Boss.hitTest(b, x - r, y - r, 2 * r, 2 * r)
+    if part and not part.dead and not Boss.shielded(b, part) then return part end
+end
+
+-- Where the boss can be bitten now: the middle of each such part, and how
+-- far about it they spread. (Only where a bite would land: the Dread Squid's
+-- arms and clubs keep a box while they are out of the water.)
+local function bossPrey(state)
+    local out = {}
+    local b = state.boss
+    if not b or (b.entering or 0) > 0 then return out end
+    for _, part in ipairs(b.list) do
+        if not part.dead and not Boss.shielded(b, part) then
+            local x, y, w, h = Boss.box(b, part)
+            local cx, cy = x + w / 2, y + h / 2
+            if partAt(b, cx, cy, 1) then out[#out + 1] = { x = cx, y = cy, r = T.thrall.spread * math.min(w, h) } end
+        end
+    end
+    return out
+end
+
+-- Thrall i's place on the prey nearest it: its own spot about the middle, or
+-- the middle itself where that spot misses. nil with no prey.
+local function preySpot(state, prey, h, i)
+    local best, bestD = nil, math.huge
+    for _, p in ipairs(prey) do
+        local d = (p.x - h.x) ^ 2 + (p.y - h.y) ^ 2
+        if d < bestD then best, bestD = p, d end
+    end
+    if not (best and state.boss) then return nil end
+    local a = i * 2.4                                    -- (the golden angle: no two near each other)
+    local x, y = best.x + math.cos(a) * best.r, best.y + math.sin(a) * best.r
+    if partAt(state.boss, x, y, 1) then return x, y end
+    return best.x, best.y
+end
+
+-- h bites the boss's part it is on, if it is ready.
+local function biteBoss(state, h, damage)
+    local b = state.boss
+    if h.cool > 0 or not b or (b.entering or 0) > 0 then return end
+    local part = partAt(b, h.x, h.y, T.thrall.reach)
+    if part then chomp(state, h, api.hitPart, part, damage * T.thrall.boss) end
 end
 
 -- BETWEEN WAVES (W80; the owner, 2026-12-08: "Thralls should fall in behind
@@ -249,8 +313,8 @@ local function follow(state, dt, snap)
     end
 end
 
--- Where a thrall shooting off heads when no fish is in the water yet: the
--- nearest still arriving, else the boss, else up.
+-- Where a thrall shooting off heads when no fish is in the water yet, nor a
+-- boss to bite: the nearest fish still arriving, else the boss, else up.
 local function dashAim(state, h)
     local best, bestD = nil, math.huge
     for _, a in ipairs(state.aliens) do
@@ -276,6 +340,7 @@ local function thralls(state, dt)
     S.rise = {}
     if S.following then return follow(state, dt) end
     local damage = T.thrall.dmg * state.stats.damage * api.damageMul(state)
+    local prey                                      -- (the boss's, looked for once a tick, when one needs it)
     for i = #S.thralls, 1, -1 do
         local h = S.thralls[i]
         h.life, h.cool = h.life - dt, h.cool - dt
@@ -286,22 +351,36 @@ local function thralls(state, dt)
             if h.dash <= 0 then h.dash = nil end
             local target = api.nearestFish(state, h.x, h.y, 2000)
             local x, y
-            if target then x, y = target.cx, target.cy else x, y = dashAim(state, h) end
+            if target then
+                x, y = target.cx, target.cy
+            else
+                prey = prey or bossPrey(state)
+                x, y = preySpot(state, prey, h, i)
+                if not x then x, y = dashAim(state, h) end
+            end
             local d = swimTo(h, x, math.max(state.world.top, y), T.thrall.dash.speed * dt)
-            if target then bite(state, h, target, d, damage) end
+            if target then bite(state, h, target, d, damage) else biteBoss(state, h, damage) end
             if h.cool > 0 then h.dash = nil end             -- (it has bitten: now it hunts)
         else
             local target = api.nearestFish(state, h.x, h.y, 900)
+            local x, y
             if not target then
-                -- Nothing to hunt (a boss with no fish out): it swims to you,
+                prey = prey or bossPrey(state)
+                x, y = preySpot(state, prey, h, i)
+            end
+            if target then
+                local d = swimTo(h, target.cx, target.cy, T.thrall.speed * dt)
+                bite(state, h, target, d, damage)
+            elseif x then
+                swimTo(h, x, y, T.thrall.speed * dt)
+                biteBoss(state, h, damage)
+            else
+                -- Nothing to hunt (a boss still entering): it swims to you,
                 -- as the hatchlings do, rather than stand in the water.
                 local px, py = api.playerCenter(state)
                 local dx, dy = px - h.x, py - 30 - h.y
                 local d = math.sqrt(dx * dx + dy * dy)
                 if d > 30 then swimTo(h, px, py - 30, math.min(d - 30, T.thrall.speed * 0.5 * dt)) end
-            else
-                local d = swimTo(h, target.cx, target.cy, T.thrall.speed * dt)
-                bite(state, h, target, d, damage)
             end
         end
     end
