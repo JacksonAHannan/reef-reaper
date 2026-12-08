@@ -173,15 +173,25 @@ return {
         t.ok(((g.run.damage or {}).thrall or 0) > 0, "and bites")
     end,
 
-    ["a boss fight sends them off too"] = function(t)
+    -- (Once it can be bitten: the owner, 2026-12-08, its entrance no longer
+    -- spends their time.)
+    ["a boss fight sends them off too, once it has entered"] = function(t)
         local g = trailing()
         toPicks(g)
         local first = g.keystone.thralls[1]
-        local x0, y0 = first.x, first.y
         Game.startBoss(g, "jelly")
         g.player.invulnerable = 99
+        t.ok(first.follow, "trailing while it enters")
+        local life = first.life
+        for _ = 1, math.floor(10 / H.DT) do
+            if not first.follow then break end
+            g:update(H.DT, {})
+        end
+        t.ok((g.boss.entering or 0) <= 0, "it has entered")
         t.eq(first.follow, nil)
         t.ok(first.dash, "shooting off")
+        t.ok(first.life >= life - 2 * H.DT, "their time kept")
+        local x0, y0 = first.x, first.y
         H.run(g, 0.2, {})
         t.ok(first.y < y0 - 60, "up at the boss")
         t.ok(from(first, x0, y0) > 100)

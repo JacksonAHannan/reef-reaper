@@ -328,6 +328,18 @@ local function dashAim(state, h)
     return h.x, state.world.top
 end
 
+-- Whether a boss fight's thralls may shoot off (the owner, 2026-12-08: their
+-- time waits for the boss): the boss has entered and a part of it can be
+-- bitten, or fish are out to hunt.
+local function bossReady(state)
+    local b = state.boss
+    if not b then return true end
+    if (b.entering or 0) > 0 then return false end
+    if #bossPrey(state) > 0 then return true end
+    local px, py = api.playerCenter(state)
+    return api.nearestFish(state, px, py, 4000) ~= nil
+end
+
 local function thralls(state, dt)
     local S = state.keystone
     if not S then return end
@@ -338,7 +350,10 @@ local function thralls(state, dt)
         end
     end
     S.rise = {}
-    if S.following then return follow(state, dt) end
+    if S.following then
+        if not (S.waitBoss and bossReady(state)) then return follow(state, dt) end
+        Keystones.launch(state)                      -- (the boss can be bitten now: off they go)
+    end
     local damage = T.thrall.dmg * state.stats.damage * api.damageMul(state)
     local prey                                      -- (the boss's, looked for once a tick, when one needs it)
     for i = #S.thralls, 1, -1 do
@@ -396,6 +411,7 @@ function Keystones.onClear(state)
         S.following, S.trail, S.restT, S.lastX, S.lastY = true, nil, nil, nil, nil
         for _, h in ipairs(S.thralls) do h.follow, h.dash = true, nil end
     end
+    S.waitBoss = nil
 end
 
 -- The clear's end: the screens after it move nothing, so they wait in place.
@@ -407,10 +423,14 @@ function Keystones.settle(state)
 end
 
 -- A wave or a boss fight begins: they shoot off to attack, their time running
--- again. (None without the keystone, if it was given up between waves.)
+-- again. (None without the keystone, if it was given up between waves.) In a
+-- boss fight they trail you on, their time stopped, until the boss can be
+-- bitten (bossReady; the owner, 2026-12-08: its entrance had used 2-4 s of it).
 function Keystones.launch(state)
     local S = state.keystone
     if not (S and S.following) then return end
+    if not bossReady(state) then S.waitBoss = true; return end
+    S.waitBoss = nil
     S.following, S.trail, S.restT, S.lastX, S.lastY = nil, nil, nil, nil, nil
     if tier(state, "thrall") <= 0 then S.thralls = {} end
     for _, h in ipairs(S.thralls) do h.follow, h.dash, h.cool = nil, T.thrall.dash.time, 0 end

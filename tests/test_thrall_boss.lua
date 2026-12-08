@@ -227,4 +227,34 @@ return {
         t.near(hp - f.hp, fishBite(g) * Champions.TAKEN * Traits.hitMul(g, f), 1e-9, "no dash's bite")
         t.ok(dealt(g) > 0)
     end,
+    -- Their time waits for the boss (the owner, 2026-12-08): carried into a
+    -- boss fight, they trail you on until it has entered and can be bitten.
+    ["carried into a boss fight, they trail you until it can be bitten, their time stopped"] = function(t)
+        local g = H.started(4)
+        H.give(g, "thrall")
+        g.player.invulnerable = 999
+        g.fireCooldown = math.huge
+        local h = thrall(g.player.x, g.player.y + 40)
+        g.keystone = { thralls = { h }, rise = {}, undertowT = 0 }
+        Keystones.onClear(g)
+        Game.startBoss(g, "jelly")
+        t.ok((g.boss.entering or 0) > 0, "the boss is entering")
+        t.ok(g.keystone.following and g.keystone.waitBoss, "they wait")
+        local life = h.life
+        Keystones.tick(g, 0.5)
+        t.eq(h.life, life, "their time stopped while it enters")
+        t.ok(g.keystone.following, "still trailing")
+        g.boss.entering = 0
+        Keystones.tick(g, DT)
+        t.ok(not g.keystone.following and not g.keystone.waitBoss, "off they go")
+        t.ok(h.life < life, "their time runs again")
+        -- A wave start is as before: off at once.
+        local w = H.started(4)
+        H.give(w, "thrall")
+        local h2 = thrall(w.player.x, w.player.y + 40)
+        w.keystone = { thralls = { h2 }, rise = {}, undertowT = 0 }
+        Keystones.onClear(w)
+        Keystones.launch(w)
+        t.ok(not w.keystone.following and h2.dash, "a wave: at once")
+    end,
 }
