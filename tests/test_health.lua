@@ -133,11 +133,12 @@ return {
         t.eq(g.mode, "shop")
         t.eq(g.chitin, 0, "into the shop broken")
         g:shopLeave()
-        g:chooseTide(1)
+        t.ok(g.tideOffer[2] ~= "calm", "(the risky water: Calm Waters mends, W73)")
+        g:chooseTide(2)
         t.eq(g.mode, "playing"); t.eq(g.wave, 2)
         H.run(g, 6)
         t.eq(g.chitin, 0, "and into the next wave")
-        t.ok(g.hp >= hp, "the shop and Calm Waters healed health, not chitin")
+        t.ok(g.hp >= hp, "the shop healed health, not chitin")
     end,
 
     ["a hit's damage is its source's, grown with the depth"] = function(t)
@@ -265,6 +266,34 @@ return {
         t.near(p.hp, 7, 1e-9, "2 at 50")
         for _ = 1, 20 do TrophyFx.polyp(p) end
         t.near(p.hp, 5 + 24, 1e-9, "24 a wave at 50")
+    end,
+
+    -- (W73, the owner's pick, 2026-12-08: "A shard mends 10 chitin and heals its share".)
+    ["a chitin shard mends 10 chitin and heals 30%; with both full it is eaten as meat"] = function(t)
+        t.eq(Health.SHARD_MEND, 10)
+        local function eat(g)
+            local p = g.player
+            g.pickups = { { kind = "shield", cx = p.x + p.w / 2, cy = p.y + p.h / 2, vx = 0, vy = 0, t = 0, phase = 0 } }
+            g:update(DT, {})
+        end
+        local g = quiet(H.started(1))
+        g.hp, g.chitin = 10, 2
+        eat(g)
+        t.near(g.chitin, 12, 1e-6, "10 chitin mended"); t.near(g.hp, 25, 1e-6, "and 15 healed (30% of 50)")
+        local e = H.hasEvent(g, "shieldup")
+        t.ok(e and e.mend and e.heal, "one cue for both")
+        local c = quiet(H.started(1))
+        c.chitin = 15                                 -- health full, 5 broken
+        local purse = c.purse
+        eat(c)
+        t.near(c.chitin, 20, 1e-6, "mends what is broken, no more"); t.eq(c.hp, 50)
+        t.eq(c.purse, purse, "not eaten as meat")
+        local w = quiet(H.started(1))
+        purse = w.purse
+        eat(w)
+        t.eq(w.chitin, 20); t.eq(w.hp, 50)
+        t.ok(w.purse > purse, "both full: meat")
+        t.ok(require("lang").t("threat.rule.brittle_shell.text"):find("mend", 1, true), "Brittle Shell says what a shard does")
     end,
 
     ["what regrew a layer heals: a shard, the skip's reward, Calm Waters"] = function(t)

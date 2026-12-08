@@ -35,8 +35,9 @@
 --
 -- Healing (Health.heal): what regrew a chitin layer heals HEAL of the most
 -- now (the cards, the skip's reward, Calm Waters; Health.of turns it into
--- points); a chitin shard SHARD_HEAL; the shop heals SHOP_HEAL of the most
--- at each visit between waves; meat heals nothing. The Tiger's dash bites heal a share of what they deal
+-- points); a chitin shard SHARD_HEAL, and it mends SHARD_MEND chitin; Calm
+-- Waters mends the chitin whole too (W73); the shop heals SHOP_HEAL of the
+-- most at each visit between waves; meat heals nothing. The Tiger's dash bites heal a share of what they deal
 -- (Health.lifesteal).
 
 local Health = {}
@@ -44,6 +45,7 @@ local Health = {}
 Health.LAYER = 10                     -- chitin points one old layer became (the cards' "+N layers", "per layer")
 Health.HEAL = 0.40                    -- of the most health, a "regrow a chitin layer" source heals (20 at 50; W73: was 20 points)
 Health.SHARD_HEAL = 0.30              -- of the most, a chitin shard eaten heals (the mothership's, a boss's; 15 at 50)
+Health.SHARD_MEND = 10                -- chitin a shard mends (W73, the owner's pick, 2026-12-08: "Chitin shards ... mend chitin too")
 Health.SHOP_HEAL = 0.30               -- of the most health, healed at each shop between waves
 Health.LOW, Health.CRITICAL = 0.5, 0.25   -- shares of the most health: low (Fevered Hide III), critical (the HUD's warning)
 -- The HUD's critical warning starts no lower than this many points (W70): a

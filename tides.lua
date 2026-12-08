@@ -13,8 +13,9 @@
 --   meat        x the growth each piece of meat gives
 --   rerolls     + reroll charges, granted when the tide is chosen
 -- Each tide pays its own reward (the design review, 2026-11-30):
---   mend        Calm Waters: Health.HEAL health healed as the wave begins, or
---               Pearls at full health (no chitin: the shop mends that, W70)
+--   mend        Calm Waters: as the wave begins, the chitin mended whole
+--               and Health.HEAL of the most healed (W73: it healed alone
+--               from W52), or Pearls with both full
 --   spoils      after the wave, a free upgrade of a card grown, kept for the
 --               shop
 --   banishes    + banishes, granted when the tide is chosen; pick rerolls

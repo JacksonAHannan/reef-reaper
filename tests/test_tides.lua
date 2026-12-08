@@ -134,21 +134,39 @@ return {
         t.ok(short:find("+80%", 1, true), "before banish opens too")
     end,
 
-    ["Calm Waters heals, or pays Pearls at full health"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: "Calm Waters mends the chitin and
+    -- heals its share. Keep its Pearls-at-full rule only when both are full.")
+    ["Calm Waters mends the chitin and heals, or pays Pearls with both full"] = function(t)
         local g = atTide(1, "dark")
         local pearls = g.run.bonusPearls or 0     -- the setup's own Calm Waters, at full health
-        g.hp = 10
+        g.hp, g.chitin = 10, 3
         g:chooseTide(1)
         t.eq(g.tide, "calm"); t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL), "healed")
+        t.eq(g.chitin, g.stats.chitinMax, "the chitin mended whole")
         t.eq(g.run.bonusPearls or 0, pearls, "and no Pearls")
+        -- Health full, the chitin broken: it mends, no Pearls.
+        local c = atTide(1, "dark")
+        pearls = c.run.bonusPearls or 0
+        c.hp, c.chitin = c.stats.hpMax, 0
+        c:chooseTide(1)
+        t.eq(c.chitin, c.stats.chitinMax, "mended at full health")
+        t.eq(c.run.bonusPearls or 0, pearls, "no Pearls while the chitin was broken")
+        -- The chitin whole, the health hurt: it heals, no Pearls.
+        local h = atTide(1, "dark")
+        pearls = h.run.bonusPearls or 0
+        h.hp, h.chitin = 10, h.stats.chitinMax
+        h:chooseTide(1)
+        t.eq(h.hp, 10 + require("health").of(h, require("health").HEAL))
+        t.eq(h.run.bonusPearls or 0, pearls)
         local whole = atTide(1, "dark")
         pearls = whole.run.bonusPearls or 0
-        whole.hp = whole.stats.hpMax
+        whole.hp, whole.chitin = whole.stats.hpMax, whole.stats.chitinMax
         whole.events = {}
         whole:chooseTide(1)
         t.eq(whole.hp, whole.stats.hpMax)
-        t.eq(whole.run.bonusPearls, pearls + Game.SKIP_PEARLS, "Pearls instead")
+        t.eq(whole.run.bonusPearls, pearls + Game.SKIP_PEARLS, "Pearls with both full")
         t.ok(H.hasEvent(whole, "skippearls"))
+        t.ok(require("lang").t("tide.calm.reward"):find("Mends", 1, true))
     end,
 
     -- A free upgrade (the user, 2026-11-30; was a rare or epic pick), kept

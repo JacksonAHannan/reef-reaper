@@ -197,10 +197,10 @@ local CHAIN_TIERS = { { 30, 3 }, { 15, 2 }, { 5, 1.5 } }   -- {kills, multiplier
 -- owner's pick, 2026-12-01 (a Moray run's meat ran away).
 local CHAIN_MEAT_CAP = 1.5
 
--- Pickups: "meat", and "shield" (a chitin shard that restores one layer).
+-- Pickups: "meat", and "shield" (a chitin shard: it mends chitin and heals).
 local PICKUP_SINK = { meat = 65, shield = 45 }    -- px/second, terminal sink speed
 local MAX_PICKUPS = 160
-local SPARE_SHARD_MEAT = 5        -- a chitin shard caught at full chitin is eaten instead
+local SPARE_SHARD_MEAT = 5        -- a chitin shard caught with chitin and health full is eaten instead
 
 local WAVE_DELAY = 2.0            -- seconds of "waveclear" before the draft
 local MAX_DT = 0.1                -- hard clamp, mirrors the UI frame clamp
@@ -1602,6 +1602,20 @@ function Game.heal(state, amount, x, y)
   return healed
 end
 
+-- Mend the creature's broken chitin by mend (all of it with math.huge) and
+-- heal it heal, shown once at (x, y) (W73: a chitin shard, Calm Waters).
+-- Returns what it mended and what it healed.
+function Game.restore(state, mend, heal, x, y)
+  local mended = (mend and mend > 0) and Health.mend(state, mend) or 0
+  local healed = (heal and heal > 0) and Health.heal(state, heal) or 0
+  if healed > 0 and state.run then state.run.healed = (state.run.healed or 0) + healed end
+  if mended > 0 or healed > 0 then
+    if not x then x, y = playerCenter(state) end
+    emit(state, "shieldup", x, y, { heal = (healed > 0) and healed or nil, mend = (mended > 0) and mended or nil })
+  end
+  return mended, healed
+end
+
 -- A hit on the creature (W52, health.lua): its source's damage
 -- (Health.damageFor), soaked first by a spare layer (whole) or the chitin,
 -- the rest off the health. Every hit that lands is a crack, on the chitin or
@@ -2469,13 +2483,14 @@ local function movePlayer(state, dt, input)
   p.swimSpeed = (dt > 0) and math.sqrt((p.x - x0) ^ 2 + (p.y - y0) ^ 2) / dt or 0
 end
 
--- Eat pickup i: meat is growth; a chitin shard heals (Health.SHARD_HEAL;
--- eaten as meat at full health).
+-- Eat pickup i: meat is growth; a chitin shard mends Health.SHARD_MEND
+-- chitin and heals Health.SHARD_HEAL of the most (W73; eaten as meat with
+-- both full).
 local function eatPickup(state, i)
   local k = table.remove(state.pickups, i)
   if k.kind == "shield" then
-    if Health.wounded(state) then
-      Game.heal(state, Health.of(state, Health.SHARD_HEAL), k.cx, k.cy)
+    if Health.wounded(state) or not Health.whole(state) then
+      Game.restore(state, Health.SHARD_MEND, Health.of(state, Health.SHARD_HEAL), k.cx, k.cy)
     else
       emit(state, "pickup", k.cx, k.cy, { kind = "shield", meat = gainMeat(state, SPARE_SHARD_MEAT) })
     end
@@ -4208,7 +4223,8 @@ function Game:chooseTide(i)
   Game.setTide(state, id)
   local R = state.tideRules
   state.rerolls = state.rerolls + R.rerolls
-  -- Each tide's reward (tides.lua): Calm mends (or pays Pearls when whole),
+  -- Each tide's reward (tides.lua): Calm mends the chitin and heals (or pays
+  -- Pearls when both are full),
   -- Riptide banishes, Blood a rare pick after the wave, Deep Dark a tier.
   -- Until banish opens, a pick reroll in each banish's place (the owner's
   -- pick, 2026-12-05).
@@ -4216,8 +4232,8 @@ function Game:chooseTide(i)
   else state.rerolls = state.rerolls + R.banishes end
   if R.mend then
     local x, y = playerCenter(state)
-    if Health.wounded(state) then
-      Game.heal(state, Health.of(state, Health.HEAL), x, y)
+    if Health.wounded(state) or not Health.whole(state) then
+      Game.restore(state, math.huge, Health.of(state, Health.HEAL), x, y)
     else
       state.run.bonusPearls = (state.run.bonusPearls or 0) + SKIP_PEARLS
       emit(state, "skippearls", x, y, { pearls = SKIP_PEARLS })
