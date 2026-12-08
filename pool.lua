@@ -8,10 +8,10 @@
 --   * each level-up offers 2 items (game.lua DRAFT_CARDS); a boss's pick
 --     offers rare and epic items only;
 --   * an item held is never offered again, and an item a creature cannot use
---     (needs = "glob", "venom", "burst") is never offered to it; a run holds
---     one shot type at most (def.shot: a creature has one maw), and while one
---     is grown the cards it leaves nothing to do are not offered (shots.lua
---     Shots.silenced);
+--     (cards.lua creatures, and requires: what the run can cause) is never
+--     offered to it; a run holds one shot type at most (def.shot: a
+--     creature has one maw), and while one is grown the cards it leaves
+--     nothing to do are not offered (shots.lua Shots.silenced);
 --   * weight = rarity x a halving for each time the item was passed over,
 --     so new items surface.
 
@@ -246,10 +246,7 @@ function Pool.offer(rng, state, n, opts)
     local open, fresh = {}, {}
     for _, id in ipairs(Pool.ORDER) do
         local def = Pool.def(id)
-        -- orNeeds: a second way in (the spit items the Eel's harpoon carried, once).
         local usable = require("cardfx").canCause(state, def.requires, provides)
-            and not (def.needs and provides and not provides[def.needs]
-            and not (def.orNeeds and provides[def.orNeeds]))
             and Cards.forCreature(id, state.creatureId)                   -- (a card's creatures)
             and not (def.needsRank and not require("traits").rank(state, def.family, def.needsRank))   -- (a banner)
             and not require("game").deadPick(state, id)                    -- (Heavy Pearls at the Tiger's width cap)
@@ -409,8 +406,6 @@ function Pool.offer(rng, state, n, opts)
     local g = opts.guarantee
     if g then
         ensure(function(id)
-            local def = Pool.def(id)
-            if def.needs == g or def.orNeeds == g then return true end
             -- A new card shapes the Tiger's bite when its own text for the
             -- Tiger names it (its own text for the Tiger; not the lines made only for its
             -- dash refunds' figure, cards.lua REFUND_LINES).

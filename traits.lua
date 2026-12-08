@@ -82,7 +82,8 @@ Traits.VENOM_SOURCES = { jellyfish_halo = 1, vampire_squid = 1, death_bloom = 3 
 Traits.FREEZE_SOURCES = { cold_light = 1 }
 
 -- What the run provides (the creature's provides, plus what its cards grant),
--- for gating cards that need a mechanic ("needs").
+-- for gating what needs a mechanic: a card's requires (cardfx.lua canCause)
+-- and a stat buff's needs (statbuffs.lua allowed).
 function Traits.provides(state, creatureProvides, creatureBurst)
     local p = {}
     for k, v in pairs(creatureProvides or {}) do p[k] = v end
@@ -96,12 +97,8 @@ function Traits.provides(state, creatureProvides, creatureBurst)
         if tier(state, id) >= minTier then p.freeze = true end
     end
     if Traits.rank(state, "SHELL", 2) then p.freeze = true end    -- Living Reef: a crack stuns
-    if has(state, "pearl_gullet") then p.shell = true end
     for id in pairs(require("shots").NOT_GLOB) do
-        if has(state, id) then
-            p.glob = nil                             -- the shot type replaced the spit,
-            p.shottype = true                        -- but the Maws shape it (shots.lua)
-        end
+        if has(state, id) then p.glob = nil end      -- the shot type replaced the spit
     end
     return p
 end

@@ -3006,7 +3006,6 @@ return {
         -- What dealt the run's damage beside its items (ui_summary.lua ui.damageShares).
         ["damage.spit"] = "SPIT",
         ["damage.shell"] = "SHELLS",
-        ["damage.harpoon"] = "HARPOON",
         ["damage.bite"] = "BITE",
         ["damage.burst"] = "BURST",
         ["damage.jaw"] = "JAW",

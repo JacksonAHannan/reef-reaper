@@ -151,7 +151,7 @@ end
 -- percent } for the grown items, and one line for the rest (the creature's
 -- own attacks, poison, set bonuses), most first. nil when nothing was dealt.
 -- (The creature's own sources, named "damage.<source>".)
-local SOURCES = { spit = true, shell = true, harpoon = true, bite = true, burst = true,
+local SOURCES = { spit = true, shell = true, bite = true, burst = true,
     jaw = true, lures = true, aura = true, poison = true, frenzy = true, other = true }
 function ui.damageShares(state)
     local d = state.run and state.run.damage

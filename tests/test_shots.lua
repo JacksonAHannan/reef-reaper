@@ -51,11 +51,12 @@ return {
         local c = Creatures.get("spitfin")
         local provides = Traits.provides(g, c.provides, c.dashBurst)
         t.ok(not provides.glob, "no glob any more")
+        t.ok(Shots.silenced(g, "venom_streamers", 1), "the beam leaves the spit items nothing to do")
         local rng = RNG.new(4)
         for _ = 1, 600 do
             for _, id in ipairs(Pool.offer(rng, g, 2, { provides = provides })) do
                 t.ok(not Pool.def(id).shot, "a second shot type: " .. id)
-                t.ok(Pool.def(id).needs ~= "glob" or Pool.def(id).orNeeds == "shottype", "a spit item: " .. id)
+                t.ok(not Shots.silenced(g, id, 1), "a card the shot type leaves nothing to do: " .. id)
             end
         end
         local s = run({ "spine_burst" })
