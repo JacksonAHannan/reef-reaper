@@ -319,6 +319,15 @@ function Arsenal.onWaveStart(state)
     S.shrapnel, S.lice, S.links, S.ring, S.slip, S.dashFrom = {}, {}, {}, 0, 0, nil
 end
 
+-- The clear's end (W67): what the wave left in the water goes before the
+-- picks, where nothing ticks. Your hatchlings and orbiters stay.
+function Arsenal.settle(state)
+    local S = state.arsenal
+    if not S then return end
+    S.bursts, S.mines, S.quills, S.decoys, S.maelstroms, S.vents = {}, {}, {}, {}, {}, {}
+    S.shrapnel, S.lice, S.links, S.anemones, S.ring, S.cloak, S.dashFrom = {}, {}, {}, {}, 0, nil, nil
+end
+
 -- Open (or deepen) a bleed on fish a, dpsEach x your damage a stack (Leech
 -- Tendrils III: cardfx.lua). Rending Teeth's own runs through onHit.
 function Arsenal.bleed(state, a, dpsEach, src)

@@ -61,7 +61,7 @@ Follow `research/1.0-readiness.md` section 3. In short: merge W59 and W60; run t
 - **Wording:** player text says "grown", never "held", of cards in a build.
 - **Art:** no computed pixels in game art. Every picture is hand-drawn in Pixelorama through the MCP; scripts only measure, check, preview, splice and build. The jellies (`drone`, `diver`) are the bar.
 - **Credits:** "Ulysses Bloom" and "Ulysses Bloom Studios" only. Never the owner's real name or contact details.
-- **Design:** bosses are built around the dash and strobe to the music; damage buffs come in 10% steps; no effect freezes during the meat collection (add new ones to `tests/test_clear.lua`). Design decisions are the owner's: put options and a recommendation to them with the question picker.
+- **Design:** bosses are built around the dash and strobe to the music; damage buffs come in 10% steps; no effect freezes during the meat collection or stays behind the screens after it (a new effect ticks in the clear and is emptied by its module's `settle`; add it to `tests/test_clear.lua`). Design decisions are the owner's: put options and a recommendation to them with the question picker.
 - **Balance:** the bot is for bugs only; measure balance in the lab, with each level's stat upgrades included.
 - **Processes:** the owner may be playing. Never touch love, lovec or Pixelorama processes you didn't start; never `taskkill /IM`.
 - **Disk:** C: runs nearly full. Delete each scratch copy right after its run.

@@ -518,6 +518,13 @@ function CardFx.globGone(state, b)
     end
 end
 
+-- The clear's end (W67): the cards' things in the water go before the picks.
+function CardFx.settle(state)
+    local cf = state.cardfx
+    if cf then cf.nettles, cf.spines, cf.rings, cf.husks, cf.ghost = {}, {}, {}, nil, nil end
+    require("cardfx2").settle(state)
+end
+
 -- Each tick: nettles, stuck spines, the Anglerfish's rolling rings and the
 -- nettles its glow leaves on fish.
 function CardFx.tick(state, dt)

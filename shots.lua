@@ -330,6 +330,12 @@ local function updateInner(state, dt)
     end
 end
 
+-- The clear's end (W67): no beam or ring stands behind the picks.
+function Shots.settle(state)
+    local S = state.shots
+    if S then S.beam, S.coils = nil, {} end
+end
+
 -- Everything a shot type does credits the shot type (game.lua credit).
 function Shots.fire(state)
     local prev = state.dmgSrc

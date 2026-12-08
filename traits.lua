@@ -355,6 +355,19 @@ function Traits.onWaveStart(state)
     Arsenal.onWaveStart(state)
 end
 
+-- The wave is over (game.lua, each tick of the clear; W67): nothing rises.
+function Traits.onClear(state) Keystones.onClear(state) end
+
+-- The clear's end: the wave's pools, queued strikes, the arsenal's things,
+-- the thralls and the shot types' beam and rings go before the picks.
+function Traits.settle(state)
+    local t = state.trait
+    if t then t.pools, t.echoes, t.ruptures = {}, {}, {} end
+    Arsenal.settle(state)
+    Keystones.settle(state)
+    require("shots").settle(state)
+end
+
 -- Each simulation tick while playing.
 function Traits.tick(state, dt)
     local t = tr(state)

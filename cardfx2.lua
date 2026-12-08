@@ -2999,6 +2999,14 @@ function X.tick(state, dt)
     X.trailTick(state, dt)
 end
 
+-- The clear's end (cardfx.lua settle; W67): trails, fruit, pods, sparks,
+-- gut lures, latches and a sweeping beam. The companions stay.
+function X.settle(state)
+    local s = state.cardfx2
+    if not s then return end
+    s.trails, s.fruits, s.pods, s.sparks, s.lures, s.latches, s.beam = {}, {}, {}, {}, {}, {}, nil
+end
+
 -- A stunned boss counts as this many held fish (Eye of the Storm; X.eyesTick).
 X.BOSS_HELD = 5
 

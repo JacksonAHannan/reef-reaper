@@ -19,7 +19,8 @@ local Keystones = {}
 Keystones.T = {
     undertow    = { r = { 70, 85, 85 }, every = { 0.6, 0.45, 0.45 }, mul = 1.5 },
     living_jaw  = { every = { 12, 9, 9 }, school = 90 },
-    thrall      = { chance = { 0.10, 0.15, 0.15 }, life = 8, speed = 220, dmg = 1, rebite = 0.4, max = 12 },
+    thrall      = { chance = { 0.10, 0.15, 0.15 }, life = 8, speed = 220, dmg = 1, rebite = 0.4, max = 12,
+                    leave = 1.4 },   -- s a thrall has left once the wave is over (W67; the clear is 2 s)
     meat_shield = { cost = { 15, 10, 10 }, invuln = 1.0, clear = 120 }   -- purse meat (the owner, answer 8), before the fish scale (shieldCost)
 }
 local T = Keystones.T
@@ -148,9 +149,22 @@ local function thralls(state, dt)
         h.life, h.cool = h.life - dt, h.cool - dt
         if h.life <= 0 then
             table.remove(S.thralls, i)
+        elseif h.leaving then                       -- (the wave over: up and away, fading)
+            h.y, h.heading = h.y - T.thrall.speed * 0.4 * dt, 0
         else
             local target = api.nearestFish(state, h.x, h.y, 900)
-            if target then
+            if not target then
+                -- Nothing to hunt (a boss with no fish out): it swims to you,
+                -- as the hatchlings do, rather than stand in the water.
+                local px, py = api.playerCenter(state)
+                local dx, dy = px - h.x, py - 30 - h.y
+                local d = math.sqrt(dx * dx + dy * dy)
+                if d > 30 then
+                    local step = math.min(d - 30, T.thrall.speed * 0.5 * dt)
+                    h.x, h.y = h.x + dx / d * step, h.y + dy / d * step
+                    h.heading = math.atan2(dy, dx) + math.pi / 2
+                end
+            else
                 local dx, dy = target.cx - h.x, target.cy - h.y
                 local d = math.sqrt(dx * dx + dy * dy)
                 if d > 1 then
@@ -170,6 +184,21 @@ local function thralls(state, dt)
             end
         end
     end
+end
+
+-- Thralls end with their wave (W67). Each tick of the clear (game.lua): no
+-- kill rises after it, and those up swim off, gone in T.thrall.leave s.
+function Keystones.onClear(state)
+    local S = state.keystone
+    if not S then return end
+    S.rise = {}
+    for _, h in ipairs(S.thralls) do h.life, h.leaving = math.min(h.life, T.thrall.leave), true end
+end
+
+-- The clear's end: none is left behind the picks.
+function Keystones.settle(state)
+    local S = state.keystone
+    if S then S.thralls, S.rise = {}, {} end
 end
 
 -- The purse meat a hit takes with Meat Shield at tier n in wave: its cost,

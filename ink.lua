@@ -179,6 +179,11 @@ function Ink.onInkedDeath(state, x, y)
     Ink.cloud(state, x, y, Ink.SPILL.r * m, Ink.SPILL.life * m)
 end
 
+-- The clear's end (W67): no cloud stands behind the picks.
+function Ink.settle(state)
+    state.inkClouds, state.inkHide = {}, nil
+end
+
 -- Each tick (waves, boss fights and the meat phase): clouds fade, take the
 -- enemy shots inside them, and hide you while you're in one.
 function Ink.update(state, dt)

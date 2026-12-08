@@ -1433,6 +1433,38 @@ local function clearEnemyBullets(state, cx, cy, radius)
   return n
 end
 
+-- THE WAVE'S END (W67; the owner, 2026-12-07: "re-animated enemies and other
+-- projectiles persisting frozen after a level has been cleared"). The clear
+-- moves no fish and the screens after it move nothing, so what may not
+-- outlive the wave goes here (tests/test_clear.lua).
+
+-- Its fish still about leave, marked dead so that what holds one lets go (a
+-- latch, a lamprey, a seeking shot).
+function Game.dismissFish(state)
+  local aliens = state.aliens
+  for i = #aliens, 1, -1 do aliens[i].dead, aliens[i] = true, nil end
+end
+
+-- Each tick of the clear, before anything moves. A boss's fall leaves its
+-- summons, and the tick it fell in can still fire or queue a rise.
+function Game.holdClear(state)
+  Game.dismissFish(state)
+  clearEnemyBullets(state)
+  Traits.onClear(state)                             -- the thralls leave; nothing more rises
+  local T = state.trophyfx                          -- (their marks, and an embrace not yet closed)
+  if T then T.eye, T.lure, T.embrace = nil, nil, nil end
+end
+
+-- The clear's end: the water emptied before the picks, the boss or the
+-- victory.
+function Game.emptyWater(state)
+  state.bullets = {}                                -- your shots still in flight
+  Traits.settle(state)
+  CardFx.settle(state)
+  require("ink").settle(state)
+  Hazards.dismiss(state)
+end
+
 local function triggerGameover(state)
   local x, y = playerCenter(state)
   state.hp, state.chitin, state.spare = 0, 0, 0
@@ -3630,7 +3662,7 @@ local function stepWorld(state, dt, input)
       if a.slot then remaining = true; break end
     end
     if not remaining then
-      for i = #aliens, 1, -1 do table.remove(aliens, i) end   -- a mothership leaves too
+      Game.dismissFish(state)                        -- a mothership leaves too
       state.jaw, state.jawsExtra = nil, nil
       state.mode = "waveclear"
       CardFx.onClear(state)                        -- (Nacre Bulwark)
@@ -4785,8 +4817,10 @@ function Game:update(dt, input)
     -- orbitals and poison clouds froze here). Dash recharge and a dash's
     -- end, the per-tick traits (pools, wakes, thralls, timers), the lures,
     -- the familiars and the shot types. (A Jaw in flight is called back as
-    -- the wave ends.) No fish spawn here, so their attacks find nothing.
-    -- tests/test_clear.lua holds this.
+    -- the wave ends.) No fish stay here (Game.holdClear), and what is still
+    -- going when the clear ends goes then (Game.emptyWater): the screens
+    -- after it tick nothing. tests/test_clear.lua holds this.
+    Game.holdClear(state)
     movePlayer(state, dt, input)
     local p = state.player
     if p.invulnerable > 0 then p.invulnerable = math.max(0, p.invulnerable - dt) end
@@ -4807,6 +4841,7 @@ function Game:update(dt, input)
     state.waveTimer = state.waveTimer - dt
     if state.waveTimer <= 0 then
       state.waveTimer = 0
+      Game.emptyWater(state)
       if bossDue(state) then
         -- The banked levels are spent first (the user's playtest notes,
         -- 2026-11-29: "It doesn't make sense not to spend meat before the

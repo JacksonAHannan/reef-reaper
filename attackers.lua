@@ -1357,6 +1357,14 @@ function Attackers.settle(state, dt)
     state.latchSlow = nil                  -- (the wave's fish are gone: nothing clings)
 end
 
+-- The clear's end (hazards.lua dismiss; W67): no sac, line of current or
+-- column stands behind the picks. The net, carcass, seeps and vents stay, as
+-- the place they are.
+function Attackers.dismiss(state)
+    state.lobs, state.rayLines = {}, nil
+    for _, v in ipairs(state.vents or {}) do v.phase, v.t = "idle", 0 end
+end
+
 function Attackers.reset(state)
     state.lobs = {}
     state.lobTimer, state.pulseTimer, state.beamTimer, state.ambushTimer, state.sweepTimer = nil, nil, nil, nil, nil

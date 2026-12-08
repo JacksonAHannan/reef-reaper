@@ -194,6 +194,14 @@ function Hazards.settle(state, dt)
     Attackers.settle(state, dt)
 end
 
+-- The clear's end (game.lua Game.emptyWater; W67): what is still fading goes
+-- before the picks. Not Hazards.reset: a boss fight keeps the wave's spec,
+-- and a reset would start its shadow over.
+function Hazards.dismiss(state)
+    state.clouds, state.shadow = {}, nil
+    Attackers.dismiss(state)
+end
+
 -- A wave starts clear of the last one's hazards.
 function Hazards.reset(state)
     state.clouds, state.shadow, state.shadowDone, state.riftTimer = {}, nil, false, nil
