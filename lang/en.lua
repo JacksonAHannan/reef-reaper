@@ -1545,7 +1545,7 @@ return {
         ["card.last_stand.name"] = "Last Stand",
         ["card.last_stand.text.1"] = "Below a quarter health: +20% damage and 20% faster tempo.",
         ["card.last_stand.text.2"] = "Below a quarter health: +40% damage and 30% faster tempo.",
-        ["card.last_stand.text.3"] = "Below a quarter health: +40% damage, 30% faster tempo, and every 20 kills heal 40% of your max health, once a wave.",
+        ["card.last_stand.text.3"] = "Below a quarter health: +40% damage, 30% faster tempo; 20 kills heal 40% of max health, once a wave.",
         ["card.last_stand.short.3"] = "Below a quarter health: +40% damage, 30% tempo; 20 kills heal 40%, once a wave.",
         ["card.blood_oath.name"] = "Blood Oath",
         ["card.blood_oath.text.1"] = "A crack doesn't break your kill chain, and it wounds every fish within 200 px (fish).",
@@ -1655,7 +1655,8 @@ return {
         ["card.endless_hunger.name"] = "Endless Hunger",
         ["card.endless_hunger.text.1"] = "Your kill chain never times out: only a hit ends it.",
         ["card.endless_hunger.text.2"] = "Your kill chain never times out, and its meat steps come a fifth sooner.",
-        ["card.endless_hunger.text.3"] = "Your chain never times out; only hits end it. Every 25 kills in one chain heal 40% of your max health.",
+        ["card.endless_hunger.text.3"] = "Your chain never times out; only hits end it. Every 25 kills in a chain heal 40% of max health.",
+        ["card.endless_hunger.short.3"] = "Your chain never times out; only hits end it. 25 kills in a chain heal 40%.",
         ["card.meat_shield.name"] = "Meat Shield",
         -- (the meat as keystones.lua Keystones.shieldCost grows it)
         ["card.meat_shield.text.1"] = "A hit takes purse meat instead of hurting you: 42 at wave 1, 27 by wave 12.",
