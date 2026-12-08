@@ -167,6 +167,11 @@ ui.SETTING = {
     fishBars = { key = "fish_bars",
         value = function() return onOff(app.settings.fishBars ~= false) end,
         change = function() app.settings.fishBars = (app.settings.fishBars == false) end },
+    -- Frame-time smoothing (frametime.lua; W79): off by default (the owner,
+    -- 2026-12-08).
+    smoothFrames = { key = "smooth_frames",
+        value = function() return onOff(app.settings.smoothFrames == true) end,
+        change = function() app.settings.smoothFrames = not (app.settings.smoothFrames == true) end },
     music = { key = "music",
         help = function()
             return Lang.t(ui.musicPreview and "setting.music.help_playing" or "setting.music.help",
@@ -303,7 +308,7 @@ ui.SETTING.padReset = { key = "reset_buttons",
 -- The tabs: each one's words, lang/en.lua "settings.tab.<key>" (ui.settingsTabLabel).
 ui.SETTINGS_TABS = {
     { key = "game", rows = { "language", "aimAssist", "tips", "credits", "erase", "back" } },
-    { key = "video", rows = { "fullscreen", "hudScale", "motion", "damageNumbers", "fishBars", "back" } },
+    { key = "video", rows = { "fullscreen", "hudScale", "motion", "damageNumbers", "fishBars", "smoothFrames", "back" } },
     { key = "audio", rows = { "music", "musicVol", "sfxVol", "back" } },
     { key = "keyboard", rows = { "key_up", "key_down", "key_left", "key_right", "key_dash", "key_jaw", "key_pause",
         "key_body", "key_mute", "keysReset", "back" } },

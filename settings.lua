@@ -50,6 +50,8 @@
 --   fishBars       the health bars over hit elites, elders, heavies and
 --                  champions (fx_damage.lua; the owner, 2026-12-08): on by
 --                  default, and for an older file.
+--   smoothFrames   frame-time smoothing (frametime.lua; W79): off by default
+--                  and for an older file (the owner, 2026-12-08).
 
 local Controls = require("controls")
 local Lang = require("lang")
@@ -113,7 +115,7 @@ function Settings.defaults()
         keyUp = "@w", keyDown = "@s", keyLeft = "@a", keyRight = "@d", keyPause = "p", keyBody = "i", keyMute = "m",
         padMap = Controls.padMapText(Controls.PAD_DEFAULT), colourblind = false,
         creatureMarker = true, fadeOwnFx = true, chitinPips = true, flashNoticeSeen = false, language = nil,
-        damageNumbers = Settings.DAMAGE_NUMBERS[2], fishBars = true }
+        damageNumbers = Settings.DAMAGE_NUMBERS[2], fishBars = true, smoothFrames = false }
 end
 
 -- The languages the LANGUAGE row offers: each whose lang/<code>.lua is in
@@ -192,7 +194,7 @@ function Settings.parse(text)
                 if n and math.abs(n - ok) < 1e-6 then s.motion = ok end
             end
         elseif k == "reducedMotion" or k == "fullscreen" or k == "aimAssist" or k == "reduceFlash" or k == "tips"
-            or k == "rumble" or k == "colourblind" or k == "flashNoticeSeen" or k == "fishBars" or Settings.CLARITY[k] then
+            or k == "rumble" or k == "colourblind" or k == "flashNoticeSeen" or k == "fishBars" or k == "smoothFrames" or Settings.CLARITY[k] then
             if v == "true" then
                 s[k] = true
             elseif v == "false" then
@@ -235,7 +237,7 @@ function Settings.serialize(s)
         "motion = %g\nreduceFlash = %s\nshotContrast = %d\nmusicVol = %g\nsfxVol = %g\ntips = %s\n" ..
         "keyDash = %s\nkeyJaw = %s\npadSwap = %s\nrumble = %s\ngameSpeed = %g\n" ..
         "keyUp = %s\nkeyDown = %s\nkeyLeft = %s\nkeyRight = %s\nkeyPause = %s\nkeyBody = %s\nkeyMute = %s\npadMap = %s\ncolourblind = %s\n" ..
-        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\nflashNoticeSeen = %s\nlanguage = %s\ndamageNumbers = %s\nfishBars = %s\n",
+        "creatureMarker = %s\nfadeOwnFx = %s\nchitinPips = %s\nflashNoticeSeen = %s\nlanguage = %s\ndamageNumbers = %s\nfishBars = %s\nsmoothFrames = %s\n",
         s.hudScale, tostring(s.reducedMotion == true), tostring(s.fullscreen == true),
         musicIndex(s.music) and s.music or Settings.MUSIC[1].id, tostring(s.aimAssist ~= false),
         s.motion or 1, tostring(s.reduceFlash == true),
@@ -247,7 +249,7 @@ function Settings.serialize(s)
         tostring(s.creatureMarker ~= false), tostring(s.fadeOwnFx ~= false), tostring(s.chitinPips ~= false),
         tostring(s.flashNoticeSeen == true),
         (s.language and (Lang.INFO[s.language] or s.language == Lang.PSEUDO)) and s.language or "auto",
-        Settings.damageNumbers(s.damageNumbers), tostring(s.fishBars ~= false))
+        Settings.damageNumbers(s.damageNumbers), tostring(s.fishBars ~= false), tostring(s.smoothFrames == true))
 end
 
 -- DAMAGE NUMBERS' value: v when it is one, else the default.

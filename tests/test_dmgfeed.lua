@@ -297,12 +297,16 @@ return {
         t.eq(Settings.stepDamageNumbers("all", 1), "all"); t.eq(Settings.stepDamageNumbers("off", -1), "off")
         local Lang = require("lang")
         for _, v in ipairs(Settings.DAMAGE_NUMBERS) do t.ok(Lang.has("setting.value." .. v), v .. "'s words") end
-        t.ok(S.read("ui_settings.lua"):find('"motion", "damageNumbers", "fishBars", "back"', 1, true), "on the VIDEO tab")
+        t.ok(S.read("ui_settings.lua"):find('"motion", "damageNumbers", "fishBars", "smoothFrames", "back"', 1, true), "on the VIDEO tab")
         -- FISH HEALTH BARS (the owner, 2026-12-08): on by default and for an older file; it round-trips.
         t.eq(Settings.defaults().fishBars, true)
         t.eq(Settings.parse("hudScale = 1\n").fishBars, true, "an older file")
         t.eq(Settings.parse(Settings.serialize({ hudScale = 1, fishBars = false })).fishBars, false)
         t.eq(Settings.parse(Settings.serialize({ hudScale = 1 })).fishBars, true)
+        -- SMOOTH FRAME PACING (W79; the owner, 2026-12-08): off by default and for an older file.
+        t.eq(Settings.defaults().smoothFrames, false)
+        t.eq(Settings.parse("hudScale = 1\n").smoothFrames, false, "an older file")
+        t.eq(Settings.parse(Settings.serialize({ hudScale = 1, smoothFrames = true })).smoothFrames, true)
     end,
 
     ["the wave's damage by source: credited as it is dealt, its top three and their shares"] = function(t)

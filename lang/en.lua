@@ -2513,6 +2513,8 @@ return {
         ["setting.damage_numbers.help"] = "Numbers over the fish you hit, bigger and brighter for a bigger hit: none, the big hits only, or every hit.",
         ["setting.fish_bars.label"] = "FISH HEALTH BARS",
         ["setting.fish_bars.help"] = "A thin health bar over the tougher fish you hit: elites, elders, heavies and champions.",
+        ["setting.smooth_frames.label"] = "SMOOTH FRAME PACING",
+        ["setting.smooth_frames.help"] = "Evens out uneven frames by averaging the last few frames' times. A sudden slow frame is spread over the next few.",
         ["setting.music.label"] = "MUSIC",
         ["setting.effects_volume.label"] = "EFFECTS VOLUME",
         ["setting.effects_volume.help"] = "How loud every sound effect plays.",
