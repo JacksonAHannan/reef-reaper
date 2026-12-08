@@ -500,23 +500,24 @@ return {
         local fins, maw = Body.MEMBERS.FINS, {}
         for _, id in ipairs(Body.MEMBERS.MAW) do if id ~= "twin_cannons" then maw[#maw + 1] = id end end
         local g = H.started(1)
-        t.eq(rule(g, fins[1]), "FINS: +1 DASH FOR EACH CARD GROWN HERE.")
+        t.eq(rule(g, fins[1]), "FINS: +1 DASH, +20% SPEED FOR EACH CARD GROWN HERE.")
         t.eq(rule(g, maw[1]), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST.", "the first adds none")
         Pool.take(g, maw[1]); Pool.take(g, fins[1])
         require("game").applyUpgrades(g)
-        local dashes = g.stats.dashCharges
+        local dashes, speed = g.stats.dashCharges, g.stats.moveSpeed
         t.eq(rule(g, maw[2]), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. THIS IS ONE.")
         t.eq(rule(g, maw[2], "negative"), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. THIS IS ONE.",
             "an Abyssal one counts (the owner, 2026-12-05)")
-        t.eq(rule(g, fins[2], "negative"), "FINS: +1 DASH FOR EACH CARD GROWN HERE.")
+        t.eq(rule(g, fins[2], "negative"), "FINS: +1 DASH, +20% SPEED FOR EACH CARD GROWN HERE.")
         t.eq(rule(g, maw[1]), nil, "not on a grown card: its part's tooltip says it")
         Pool.take(g, maw[2]); Pool.take(g, fins[2])
         require("game").applyUpgrades(g)
         t.eq(g.stats.dashCharges, dashes + 1, "as the line said")
+        t.near(g.stats.moveSpeed, speed * 1.4 / 1.2, 1e-6, "+20% speed a card, added (the owner, 2026-12-08)")
         t.eq(Body.maws(g), 2)
         -- Full: the new card swaps one out, and adds no more.
         t.eq(rule(g, maw[3]), "MAW: +1 GLOB FOR EACH CARD PAST THE FIRST. IT SWAPS ONE OUT: NO MORE.")
-        t.eq(rule(g, fins[3]), "FINS: +1 DASH FOR EACH CARD GROWN HERE. IT SWAPS ONE OUT: NO MORE.")
+        t.eq(rule(g, fins[3]), "FINS: +1 DASH, +20% SPEED FOR EACH CARD GROWN HERE. IT SWAPS ONE OUT: NO MORE.")
         for creature, word in pairs({ moray = "+1 JAW", harpoon_eel = "+1 BITE A DASH", anglerfish = "+20% GLOW",
             deepshell = "+1 GLOB", glass_medusa = "+1 GLOB" }) do
             local r = rule(H.started(1, creature), maw[1])

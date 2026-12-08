@@ -122,14 +122,22 @@ function Traits.dashBurst(state, creatureBurst)
     return creatureBurst or false
 end
 
+-- Swim speed each card grown in the Fins adds (Traits.mods), added: two
+-- cards +40%.
+Traits.FIN_SPEED = 0.2
+
 -- Stat modifiers from the family ranks (stats.lua format).
 function Traits.mods(state)
     local out = {}
     -- Each card grown in the Fins: +1 dash (the owner, 2026-12-02: "Instead
     -- of having dashes as a stat upgrade, lets have each fin part give +1
-    -- dash").
+    -- dash"), and +20% swim speed (Traits.FIN_SPEED; the owner, 2026-12-08:
+    -- "Have fins give a speed upgrade as well, 20% each").
     local fins = require("body").grown(state, "FINS")
-    if fins > 0 then out[#out + 1] = { stat = "dashCharges", add = fins } end
+    if fins > 0 then
+        out[#out + 1] = { stat = "dashCharges", add = fins }
+        out[#out + 1] = { stat = "moveSpeed", mul = 1 + Traits.FIN_SPEED * fins }
+    end
     -- More health from the body (W70; health.lua PART_HP): each card grown there.
     for part, hp in pairs(require("health").PART_HP) do
         local n = require("body").grown(state, part)
