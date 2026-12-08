@@ -359,12 +359,16 @@ end
 -- Draw one frame with its anchor at (cx, cy). flip mirrors horizontally;
 -- rot turns the frame clockwise (radians) around its anchor. Sets the colour
 -- to white at the given alpha.
+-- (The commonest draw of all, a few thousand a late frame: Sprites:topLeft
+-- and Sprites:drawTopLeft written out here, one look-up of the entity, the
+-- same numbers; W79.)
 function Sprites:draw(name, animName, frame, cx, cy, flip, alpha, rot)
     local e = self.entities[name]
     local s = Sprites.SCALE
+    local quads = e.anims[animName].quads
+    local quad = quads[frame] or quads[1]
+    setDrawColor(self, alpha)
     if rot and rot ~= 0 then
-        local quad = e.anims[animName].quads[frame] or e.anims[animName].quads[1]
-        setDrawColor(self, alpha)
         -- Snap so the unrotated top-left lands on a whole pixel; quarter turns
         -- of a square frame then stay on the pixel grid.
         local x = math.floor(cx - e.ax * s + 0.5) + e.ax * s
@@ -372,8 +376,12 @@ function Sprites:draw(name, animName, frame, cx, cy, flip, alpha, rot)
         love.graphics.draw(e.image, quad, x, y, rot, s, s, e.ax, e.ay)
         return
     end
-    local left, top = self:topLeft(name, cx, cy, flip)
-    self:drawTopLeft(name, animName, frame, left, top, flip, alpha)
+    local top = math.floor(cy - e.ay * s + 0.5)
+    if flip then
+        love.graphics.draw(e.image, quad, math.floor(cx - (e.w - e.ax) * s + 0.5) + e.w * s, top, 0, -s, s)
+    else
+        love.graphics.draw(e.image, quad, math.floor(cx - e.ax * s + 0.5), top, 0, s, s)
+    end
 end
 
 -- A ship socket's art pixel in one frame of an animation, or nil.
