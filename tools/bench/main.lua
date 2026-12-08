@@ -34,6 +34,16 @@
 --                      sees); prints the frame intervals and how many sim
 --                      ticks each shown frame advanced (2 a frame at 60 Hz
 --                      is smooth; 1 and 3 are judder, 0 a repeated picture)
+--                      and how evenly the picture moved (below)
+--   BENCH_HZ=n         each frame's time 1/n s (a steady n Hz display; 60
+--                      otherwise), with the drawn motion's evenness (below)
+--   BENCH_MOTION=off   SMOOTH MOTION off for every scene (W85, interp.lua:
+--                      each frame drawn between the last two ticks; on by
+--                      default). With BENCH_PACE or BENCH_HZ, "drawn" is how
+--                      far the picture moved each frame, in ticks, against
+--                      the frame's own time: drawn whole ticks it is off by
+--                      up to a tick (a frame of 0 or 2 at 144 Hz, where
+--                      0.83 is right); drawn between ticks, by ~0
 --   BENCH_DRAWS=1      love.graphics' draws a frame by the line that asked
 --                      (the first caller outside sprites.lua; slow: counts only)
 -- The late scenes (late_*, W79): the balance bot (bot/main.lua, copied here
@@ -72,6 +82,7 @@ local function run()
   require("milestones").ALL_OPEN = true       -- (the scenes reach every system: this save folder has no runs)
   gLoad()
   if os.getenv("BENCH_NUMBERS") then app.settings.damageNumbers = os.getenv("BENCH_NUMBERS") end
+  if os.getenv("BENCH_MOTION") == "off" then app.settings.smoothMotion = false end
   Hd.ui.splash = nil                          -- (no studio splash: the scenes start at once)
   Hd.ui.flashNotice = nil                     -- (nor the first-run flashing-lights notice)
   if not os.getenv("BENCH_VISIBLE") then love.window.setPosition(-6000, 40) end
@@ -100,6 +111,15 @@ local function run()
   local origUpdate, simT, simKB = Game.update, 0, 0
   local PACE, ticks = os.getenv("BENCH_PACE"), 0
   local PIXELS, fakeClock = os.getenv("BENCH_PIXELS"), 0
+  local HZ = tonumber(os.getenv("BENCH_HZ") or "")
+  -- (the alpha each frame was drawn at: interp.lua's apply from love.draw;
+  -- 1, drawn where the last tick left it, when nothing blends or no module)
+  local drawnA = 1
+  local Interp = package.loaded["interp"]
+  if Interp then
+    local apply = Interp.apply
+    Interp.apply = function(s, st, a) drawnA = a; return apply(s, st, a) end
+  end
   local dumpFrame, dumpOut, curFrame = tonumber(os.getenv("BENCH_DUMP") or ""), nil, 0
   if dumpFrame then
     dumpOut = {}
@@ -437,6 +457,7 @@ local function run()
       local rows, restarts, peakA, peakB = {}, 0, 0, 0
       local lists, gcMs, gcN, gcMax = {}, 0, 0, 0
       local paceT, paceTicks, paceGaps = nil, {}, {}
+      local tickSum, drawnPrev, drawnErr, drawnN, drawnBy = 0, nil, 0, 0, { 0, 0, 0, 0 }
       local hashes = {}
       local GC = os.getenv("BENCH_GC")             -- (on: the collector runs as in play, its time in the frames)
       collectgarbage("collect"); if not GC then collectgarbage("stop") end
@@ -465,10 +486,11 @@ local function run()
           print("    dumped " .. #dumpOut .. " calls to " .. love.filesystem.getSaveDirectory() .. "/dump.txt")
         end
         local a = love.timer.getTime()
-        local dt = 1 / 60
+        local dt = HZ and 1 / HZ or 1 / 60
         if PACE then dt = paceT and (a - paceT) or 1 / 60; paceT = a end   -- (main.lua clamps it)
         ticks = 0
         gUpdate(dt)
+        tickSum = tickSum + ticks
         if PACE and f > WARMUP then
           paceTicks[ticks] = (paceTicks[ticks] or 0) + 1
           local ms = math.floor(dt * 1000 + 0.5)
@@ -476,7 +498,20 @@ local function run()
         end
         local b = love.timer.getTime()
         love.graphics.origin(); love.graphics.clear(0, 0, 0, 1)
+        drawnA = 1
         gDraw()
+        if (PACE or HZ) and S[4] ~= "shop" then
+          -- (where the picture is, in ticks; its move this frame against the
+          -- frame's time, 120 ticks a second)
+          local at = tickSum + drawnA
+          if drawnPrev and f > WARMUP then
+            local e = math.abs((at - drawnPrev) - math.min(dt, 0.1) * 120)
+            drawnErr, drawnN = drawnErr + e, drawnN + 1
+            local k = (e < 0.05 and 1) or (e < 0.25 and 2) or (e < 0.5 and 3) or 4
+            drawnBy[k] = drawnBy[k] + 1
+          end
+          drawnPrev = at
+        end
         if prof and f > WARMUP then prof.stop() end
         if PIXELS then
           fakeClock = fakeClock + 1 / 60
@@ -556,6 +591,10 @@ local function run()
         parts = {}
         for k = 0, 200 do if paceGaps[k] then parts[#parts + 1] = string.format("%dms:%d", k, paceGaps[k]) end end
         print("    pace: frame intervals: " .. table.concat(parts, " "))
+      end
+      if drawnN > 0 then
+        print(string.format("    drawn: off from the frame's time by %.3f ticks a frame (mean); frames off by < 0.05 %d, < 0.25 %d, < 0.5 %d, more %d",
+          drawnErr / drawnN, drawnBy[1], drawnBy[2], drawnBy[3], drawnBy[4]))
       end
       if gcN > 0 then
         print(string.format("    full collect (30 frames' garbage, untimed)  mean %.2f ms  max %.2f ms", gcMs / gcN, gcMax))
