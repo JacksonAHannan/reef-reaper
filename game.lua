@@ -3182,11 +3182,14 @@ dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
         if state.sting then stingFish(state, a) end
       end
       -- It finishes a fish it leaves under a quarter of its health, an
-      -- armoured elite too (2026-12-08, W74: since W65 a dash bite kills one).
-      if not a.dead and a.maxHp and a.hp < SNAP.execute * a.maxHp then
+      -- armoured elite too (2026-12-08, W74: since W65 a dash bite kills one);
+      -- half, at Dissolving Spit's corrode stacks (cardfx2.lua, W74).
+      local below, dissolving = X.snapExecute(state, a, SNAP.execute)
+      if not a.dead and a.maxHp and a.hp < below * a.maxHp then
         for i = #aliens, 1, -1 do
           if aliens[i] == a then killAlien(state, i); break end
         end
+        if dissolving and a.dead then X.snapDissolved(state, a) end
       end
       info.hits[#info.hits + 1] = a
       if a.dead then info.kills = info.kills + 1 end

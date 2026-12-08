@@ -204,7 +204,9 @@ X.MAW = {
     lionfish  = { more = { 1, 2, 2 }, at = 8, spreadR = 150 },
     cone      = { every = { 5, 4, 4 }, stacks = 3, reach = 300, spreadR = 50, speed = 0.9 },
     drool     = { r = 30, time = { 1, 2, 2 }, dps = 0.5 },
-    dissolve  = { at = { 5, 3, 3 }, next = 2 },
+    -- (finish: the Tiger's, W74: its bite's cone finishes such a fish under
+    -- half its health, not a quarter; III corrodes the fish nearest next.)
+    dissolve  = { at = { 5, 3, 3 }, next = 2, finish = 0.5, nextR = 150 },
     static    = { chance = { 0.20, 0.25, 0.25 }, para = { 0.5, 1, 1 }, arcR = 120, arc = 0.5 },   -- (a chance a hit)
     photophore = { lit = 3, r = 80, para = { 0.5, 1, 1 }, hit = 0.5 },
     seeding   = { chance = { 0.20, 0.25, 0.25 }, every = { 2, 1.5, 1.5 }, burst = 3 },   -- (a chance a hit)
@@ -642,11 +644,15 @@ X.SNAP = {
     pool    = { at = 0.5, r = 0.4 },                              -- (mid-cone; of its length)
     hound   = { reach = 300 },
     tip     = { r = 60, share = 0.75 },
+    -- The Tiger's Skewer (W74; a glob's pass-through and splash, CardFx.K.skewer):
+    -- its cone reaches farther, and splashes acid around each fish it hits.
+    skewer  = { reach = 1.5 },
 }
 function X.snapReach(state)
     local k, n = 1, tier(state, "pierce")
     if n > 0 then k = k * X.SNAP.barbed.reach[n] end
     if tier(state, "acid_lance") >= 3 then k = k * X.SNAP.lance.reach end
+    if tier(state, "skewer") > 0 then k = k * X.SNAP.skewer.reach end
     return k
 end
 function X.snapWidth(state)
@@ -694,6 +700,28 @@ function X.tipBurst(state, a, dmg)
     A.emit(state, "caustic", a.cx, a.cy, { radius = P.tip.r })
 end
 
+-- The Tiger's Dissolving Spit (W74): the share of its health under which
+-- the bite's cone finishes fish a (base: SNAP.execute), half on a fish at 5
+-- (3+) corrode stacks; and whether the acid is why.
+function X.snapExecute(state, a, base)
+    local n = tier(state, "dissolving_spit")
+    local D = X.MAW.dissolve
+    if n > 0 and isFish(a) and (a.corrodeStacks or 0) >= D.at[n] and (a.corrodeT or 0) > 0 and D.finish > base then
+        return D.finish, true
+    end
+    return base, false
+end
+-- A fish it so finished (III): the fish nearest it corrodes 2 stacks.
+function X.snapDissolved(state, a)
+    if tier(state, "dissolving_spit") < 3 then return end
+    local D = X.MAW.dissolve
+    local o = nearestWhere(state, a.cx, a.cy, D.nextR, isFish, { [a] = true })
+    if o then
+        Marks.corrode(state, o, D.next)
+        api().emit(state, "arc", a.cx, a.cy, { tx = o.cx, ty = o.cy })
+    end
+end
+
 -- The snap bit fish a (info: game.lua dashBurst's snap).
 function X.snapHit(state, a, info)
     local P, A = X.SNAP, api()
@@ -701,6 +729,7 @@ function X.snapHit(state, a, info)
     if not a.dead then
         local c, n = 0, tier(state, "acid_lance")
         if tier(state, "pierce") >= 3 then c = c + 1 end
+        if tier(state, "skewer") >= 3 then c = c + 1 end               -- Skewer III (the Tiger's)
         if n > 0 then c = c + X.SPINE.lance.stacks[n] end
         if c > 0 then Marks.corrode(state, a, c) end
     end
@@ -713,6 +742,16 @@ function X.snapHit(state, a, info)
     end
     if tier(state, "heavy_pearls") >= 3 and not a.dead then X.shove(a, x, y, P.heavy.push) end
     if a.dead then X.tipBurst(state, a, info.damage) end          -- the Whaler's Explosive Bite
+    -- Skewer (the Tiger's, W74): acid splashes on the fish beside each one
+    -- hit, a share of the cone's damage (fish).
+    local sk = tier(state, "skewer")
+    if sk > 0 then
+        local CardFx = require("cardfx")
+        as(state, "skewer", function()
+            A.hurtAround(state, a.cx, a.cy, CardFx.SKEWER_RADIUS, info.damage * CardFx.skewerShare(state), a)
+        end)
+        A.emit(state, "splash", a.cx, a.cy)
+    end
     -- Budding Globs: its first fish buds globs on, the snap's way.
     n = tier(state, "budding_globs")
     if n > 0 and not info.echo and not info.budded then
