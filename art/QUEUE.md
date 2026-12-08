@@ -15,7 +15,7 @@ with the music. Bosses go further.
 
 ## Open
 
-41. [ ] **The rest of the Steam store art** (2026-12-07, readiness A3, ART6;
+41. [x] **The rest of the Steam store art** (2026-12-07, readiness A3, ART6;
    sizes and rules in research/steam-store-assets.md; the owner approved
    capsule concept C with three notes: two overlapping Rs coloured as on the
    start screen when lit; the early jellyfish enemy behind the Rs, framing
@@ -33,13 +33,21 @@ with the music. Bosses go further.
      4x on transparency: the mark (the app icon's two Rs, REEF's lit magenta
      in front of REAPER's lit violet, the drone jelly behind them, its bell
      over them and its arms down the sides) and the title's letters lit as
-     in the capsules' `title_lit`.
+     in the capsules' `title_lit`. (Drawn at 256x64 art px at 5x: the
+     same 1280x320.)
    - `app_icon_184.pxo` -> `app_icon_184x184.jpg`: 46x46 art px at 4x,
      **full bleed** (the JPG has no alpha: deep water to the edges, no
      rounded corners), the app icon's two Rs and jelly redrawn at 46.
    - `shortcut_icon_256.png`: `art/pxo/app_icon_64.pxo` exported at 4x
      (PNG, its transparent corners kept; Steam makes the .ico from it).
    - Optional, not drawn: the page background (1438x810).
+   - Done (2026-12-07, ART6): all four drawn and exported to
+     `research/steam-capsules/` (its README says how each was built). The
+     hero's 155 rows cut the giant jelly at its rim; the title's old band is
+     left empty for Steam's logo overlay. Preview:
+     `research/art6-store/store_preview.png`. For the owner: the logo with
+     the mark or letters only (the master's two mark layers hide); back up
+     `research/steam-capsules/` (one copy).
 
 42. [ ] **Health and chitin bars of their own, a health icon, the bars at
    the creature** (2026-12-07, readiness A8, W52). Today the HUD's health
