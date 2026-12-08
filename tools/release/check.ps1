@@ -19,7 +19,8 @@
 #               any other build: neither library. No build: steam_appid.txt;
 #   testers     the playtest build carries PLAYTEST-README.txt, others do not;
 #   the game   the packaged game run with lovec (a minimised window off the
-#               screen, silent, its own save folder, deleted after): in a
+#               screen, silent, its own save folder, deleted after): every
+#               sprite sheet the manifest names loads from it; in a
 #               release F1 and the other cheat keys do nothing, and a saved
 #               run's god mode is dropped (tools\release\check\main.lua). A
 #               playtest build is run the same way, expecting the cheats, so
@@ -197,7 +198,7 @@ try {
     $env:REEF_CHECK_KIND = $Kind
     if ($steam) { $env:REEF_CHECK_STEAM = $folder }       # (the libraries to load)
     & $Lovec $work
-    $what = if ($steam) { "the packaged game's cheat keys, and Steam's libraries, as a steam build" } else { "the packaged game's cheat keys, as a $Kind build" }
+    $what = if ($steam) { "the packaged game's art, cheat keys and Steam's libraries, as a steam build" } else { "the packaged game's art and cheat keys, as a $Kind build" }
     Check ($LASTEXITCODE -eq 0) $what
 }
 finally {

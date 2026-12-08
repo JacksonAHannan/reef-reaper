@@ -114,7 +114,33 @@ local function packagedIdentity()
     return t.identity
 end
 
+-- Every sheet the manifest names is in the package, each animation inside it.
+-- One that is missing leaves the whole game drawn in plain shapes (sprites.lua
+-- Sprites.load), which nothing else here would notice.
+local function packagedArt()
+    check(app.sprites ~= nil, "the packaged game draws its art, not plain shapes")
+    local manifest = assert(love.filesystem.load("assets/sprites/manifest.lua"))()
+    local total, bad = 0, {}
+    for name, m in pairs(manifest) do
+        total = total + 1
+        local ok, img = pcall(love.image.newImageData, "assets/sprites/" .. m.image)
+        if not ok then
+            bad[#bad + 1] = name .. ": " .. m.image .. " does not load"
+        else
+            for anim, a in pairs(m.anims or {}) do
+                if a.frames * m.frameW > img:getWidth() or (a.row + 1) * m.frameH > img:getHeight() then
+                    bad[#bad + 1] = name .. "." .. anim .. " runs off " .. m.image
+                end
+            end
+        end
+    end
+    table.sort(bad)
+    check(total > 0 and #bad == 0, "the package's " .. total .. " sprite sheets load, every animation inside its sheet"
+        .. ((#bad > 0) and ("\n      " .. table.concat(bad, "\n      ")) or ""))
+end
+
 local function run()
+    packagedArt()
     if os.getenv("REEF_CHECK_KIND") == "steam" then steamLibraries(assert(os.getenv("REEF_CHECK_STEAM"))) end
     local want = (os.getenv("REEF_CHECK_KIND") == "steam") and "reef-reaper-steam" or "reef-reaper"
     local got = packagedIdentity()
