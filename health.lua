@@ -174,6 +174,17 @@ function Health.heal(state, amount)
     return healed
 end
 
+-- Grow the most health by amount, mid-run, the new health arriving filled
+-- (Bone Feast, W73; its card's mods keep it in the stats when they are
+-- rebuilt: cardfx2.lua X.mods).
+function Health.grow(state, amount)
+    if not (amount and amount > 0) then return 0 end
+    local s = state.stats
+    if s then s.hpMax = (s.hpMax or Health.hpMax(state)) + amount end
+    state.hp = (state.hp or 0) + amount
+    return amount
+end
+
 -- Broken chitin: how much is missing.
 function Health.broken(state) return math.max(0, Health.chitinMax(state) - (state.chitin or 0)) end
 

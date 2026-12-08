@@ -1808,6 +1808,7 @@ local function bossDefeated(state)
   state.jaw, state.jawsExtra = nil, nil
   clearEnemyBullets(state)
   state.mode = "waveclear"
+  CardFx.onClear(state)                            -- (Nacre Bulwark)
   PaceLog.endWave(state, "cleared")
   state.waveTimer = BOSS.CLEAR_DELAY
   emit(state, "bossdead", x, y, { bossKind = b.kind, boss = b })
@@ -3632,6 +3633,7 @@ local function stepWorld(state, dt, input)
       for i = #aliens, 1, -1 do table.remove(aliens, i) end   -- a mothership leaves too
       state.jaw, state.jawsExtra = nil, nil
       state.mode = "waveclear"
+      CardFx.onClear(state)                        -- (Nacre Bulwark)
       PaceLog.endWave(state, "cleared")
       state.waveTimer = WAVE_DELAY
       state.run.wavesCleared = state.wave
@@ -4928,6 +4930,7 @@ Swarm.bind({
 Traits.bind({
   emit = emit,
   heal = function(state, amount, x, y) return Game.heal(state, amount, x, y) end,   -- (health.lua: what regrew a layer)
+  restore = function(state, mend, heal, x, y) return Game.restore(state, mend, heal, x, y) end,   -- (chitin mended and health healed, one cue)
   credit = credit,                               -- damage by source (the damage screen)
   playerCenter = playerCenter,
   isSolid = isSolid,

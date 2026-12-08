@@ -320,18 +320,23 @@ function Traits.onEat(state, n)
     require("cardfx").onEat(state, n)                    -- Blood Meal III (the new card)
     if has(state, "leech_barb") and not t.leechUsed then
         t.leechMeat = t.leechMeat + n
-        -- It heals (W52: it regrew a layer); Leech Barb III (the new card): at
-        -- full health, a spare layer over the chitin instead (health.lua).
+        -- It heals (W52: it regrew a layer), and what it heals past full
+        -- mends the chitin (W73, the owner's pick, 2026-12-08). Leech Barb
+        -- III (the new card): with both full, a spare layer over the chitin
+        -- instead (health.lua).
         local Health = require("health")
-        local spare = tier(state, "leech_barb") >= 3 and not Health.wounded(state)
-        if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and (Health.wounded(state) or spare) then
+        local need = Health.wounded(state) or not Health.whole(state)
+        local spare = tier(state, "leech_barb") >= 3 and not need
+        if t.leechMeat >= Traits.LEECH_MEAT[tier(state, "leech_barb")] and (need or spare) then
             t.leechMeat, t.leechUsed = 0, true
             if spare then
                 state.spare = (state.spare or 0) + 1
                 local x, y = api.playerCenter(state)
                 api.emit(state, "shieldup", x, y, { spare = state.spare })
             else
-                api.heal(state, Health.of(state, Health.HEAL))
+                local heal = Health.of(state, Health.HEAL)
+                local past = math.max(0, heal - (Health.hpMax(state) - (state.hp or Health.hpMax(state))))
+                api.restore(state, past, heal)
             end
         end
     end

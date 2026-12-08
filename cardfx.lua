@@ -232,8 +232,8 @@ function CardFx.mods(state)
     -- Ink Sac: you stay untouchable longer after a crack.
     local es = tier(state, "evasive")
     if es > 0 then out[#out + 1] = { stat = "invulnTime", add = CardFx.H.inksac.safe[es] } end
-    -- Nautilus Eye II: one more chitin layer's worth (health.lua Health.LAYER).
-    if tier(state, "nautilus_eye") >= 2 then out[#out + 1] = { stat = "chitinMax", add = require("health").LAYER } end
+    -- Nautilus Eye II: 10 more max health (W73: was 10 more chitin).
+    if tier(state, "nautilus_eye") >= 2 then out[#out + 1] = { stat = "hpMax", add = CardFx.E.nautilus.hp } end
     -- Skewer: your attack passes through every fish.
     if tier(state, "skewer") > 0 then
         out[#out + 1] = { stat = "globPierce", add = 1000 }
@@ -1207,7 +1207,7 @@ CardFx.E = {
     slip      = { n = { 3, 5, 5 }, mul = 1.3 },
     wounded   = { mul = { 1.2, 1.4, 1.4 }, chain = 0.5 },
     heart     = { n = { 5, 8, 8 } },
-    nautilus  = { per = 0.10 },
+    nautilus  = { per = 0.10, above = 50, hp = 10, shell = 10 },   -- (W73: 10% each 10 most health above 50; was each 10 chitin left)
     still     = { dmg = { 1.2, 1.4, 1.4 }, rate = { 1.2, 1.3, 1.3 }, guard = 6 },
 }
 
@@ -1261,12 +1261,16 @@ function CardFx.hitMul(state, a)
 end
 
 -- How much you hit harder now, from the new Eyes (traits.lua damageMul):
--- Nautilus Eye, 10% a chitin layer (III: a loaded shell is one).
+-- Nautilus Eye, 10% for each 10 most health above 50 (III: a loaded shell
+-- counts as 10). W73, the owner's pick, 2026-12-08: "damage per 10 max
+-- health above 50" (it read the chitin left, which stays broken since W70).
 function CardFx.damageMul(state)
     local n = tier(state, "nautilus_eye")
     if n == 0 then return 1 end
-    local layers = require("health").layers(state) + (n >= 3 and require("cardfx2").shellsLoaded(state) or 0)   -- (10 chitin a layer)
-    return 1 + CardFx.E.nautilus.per * layers
+    local E = CardFx.E.nautilus
+    local over = math.max(0, require("health").hpMax(state) - E.above)
+    if n >= 3 then over = over + E.shell * require("cardfx2").shellsLoaded(state) end   -- (W74: a primed gorge or pulse counts)
+    return 1 + E.per * math.floor((over + 1e-6) / 10)
 end
 
 -- The general sum's share from the new Eyes stances (arsenal.lua
@@ -1699,7 +1703,7 @@ CardFx.H = {
     stand   = { mul = { 1.2, 1.4, 1.4 }, tempo = { 1.2, 1.3, 1.3 }, kills = 20 },
     oath    = { r = { 200, 300, 300 }, below = 0.74, refund = 3 },
     spined  = { n = { 8, 12, 12 }, again = 1 },
-    bulwark = { regrow = { 20, 14, 14 } },
+    bulwark = { share = { 1 / 3, 1 / 3, 0.5 }, least = { 0, 10, 10 } },   -- (W73: of the broken chitin at a clear, at least; was a heal 20/14 s after a crack)
 }
 
 -- fn, t seconds from now (a crack's second pulse, its later hatch).
@@ -1730,8 +1734,7 @@ end
 -- Blood Oath: a crack (any hit, W73) keeps your kill chain (game.lua hurtPlayer).
 function CardFx.keepsChain(state) return tier(state, "blood_oath") > 0 end
 
--- Every crack card, at once (a crack; Nacre Bulwark III's regrowth sets
--- them off again).
+-- Every crack card, at once (a crack).
 function CardFx.crackCards(state)
     local H, A = CardFx.H, api()
     local cf = CardFx.state(state)
@@ -1825,17 +1828,26 @@ function CardFx.crackCards(state)
     end
 end
 
--- You cracked (traits.lua onCrack): the crack cards, and Nacre Bulwark's
--- heal (once a wave).
+-- You cracked (traits.lua onCrack): the crack cards.
 function CardFx.onCrack(state)
     require("cardfx2").onCrack(state)                           -- the expansion's Hide
     CardFx.coralCrack(state)                           -- Coral Heart (the Heart)
     CardFx.crackCards(state)
+end
+
+-- A wave or a boss fight cleared (game.lua): Nacre Bulwark mends a share of
+-- the broken chitin, at least its least (W73, the owner's pick, 2026-12-08:
+-- "mends a third (I-II) or half (III) of broken chitin at each clear,
+-- instead of healing after a crack").
+function CardFx.onClear(state)
     local n = tier(state, "nacre_bulwark")
-    local cf = CardFx.state(state)
-    if n > 0 and cf.bulwarkWave ~= state.wave then
-        cf.bulwarkWave, cf.bulwarkT = state.wave, CardFx.H.bulwark.regrow[n]
-    end
+    if n == 0 then return 0 end
+    local Health, B = require("health"), CardFx.H.bulwark
+    local broken = Health.broken(state)
+    if broken <= 1e-9 then return 0 end
+    local amount = math.min(broken, math.max(broken * B.share[n], B.least[n]))
+    local mended = api().restore(state, amount, 0)
+    return mended or 0
 end
 
 -- A fish killed (CardFx.onKill): Last Stand III's heal (below half health,
@@ -1855,9 +1867,7 @@ function CardFx.hideKill(state, a, bite)
     end
 end
 
--- Each tick: the crack cards' later pulses, the husks, the ghost, Nacre
--- Bulwark's heal (W52: it regrew the cracked layer; it heals Health.HEAL
--- below full health instead).
+-- Each tick: the crack cards' later pulses, the husks, the ghost.
 function CardFx.hideTick(state, dt)
     local cf = state.cardfx
     if not cf then return end
@@ -1891,19 +1901,6 @@ function CardFx.hideTick(state, dt)
                 A.emit(state, "ink", g.x, g.y, { radius = CardFx.H.ghost.burstR })
             end
             cf.ghost = nil
-        end
-    end
-    if cf.bulwarkT then
-        cf.bulwarkT = cf.bulwarkT - dt
-        if cf.bulwarkT <= 0 then
-            cf.bulwarkT = nil
-            if require("health").wounded(state) then
-                A.heal(state, require("health").of(state, require("health").HEAL))
-                if tier(state, "nacre_bulwark") >= 3 then          -- III: the crack cards again
-                    require("arsenal").onCrack(state)
-                    CardFx.crackCards(state)
-                end
-            end
         end
     end
 end
@@ -2075,7 +2072,7 @@ CardFx.K = {
     jaw        = { every = { 12, 9, 9 }, chain = 2 },
     hunger     = { sooner = 1.25, layerEvery = 25 },            -- sooner: the meat steps come a fifth sooner
     meat       = { cost = { 15, 10, 10 }, clear = 120 },
-    thorn      = { layers = { 2, 1, 1 }, spines = 6, spine = 0.75 },
+    thorn      = { above = { 0.75, 0.5, 0.5 }, spines = 6, spine = 0.75 },   -- (W73: shares of the most health; was 20/10 chitin)
     twin       = { maws = { 2, 2, 3 }, cheaper = 0.5 },
 }
 
@@ -2102,11 +2099,14 @@ function CardFx.chainSteps(state, chain)
 end
 
 -- Thornback: whether a fish that rams you dies without hurting you (game.lua
--- stepWorld's ram check), with K.thorn.layers[n] layers' worth of chitin (10
--- a layer: health.lua Health.layers); III throws spines from it.
+-- stepWorld's ram check), while your health is above K.thorn.above[n] of the
+-- most (W73, the owner's pick, 2026-12-08: "rams die while you're above half
+-- health"; it read the chitin, which stays broken since W70); III throws
+-- spines from it.
 function CardFx.thornback(state, a)
     local n = tier(state, "thornback")
-    if n == 0 or require("health").layers(state) < CardFx.K.thorn.layers[n] then return false end
+    local H = require("health")
+    if n == 0 or (state.hp or H.hpMax(state)) <= H.hpMax(state) * CardFx.K.thorn.above[n] + 1e-9 then return false end
     if n >= 3 then
         local A, K = api(), CardFx.K.thorn
         local speed = state.stats.bulletSpeed

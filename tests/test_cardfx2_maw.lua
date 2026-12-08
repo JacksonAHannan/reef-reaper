@@ -226,22 +226,23 @@ return {
         t.ok(g.chain >= 3, "III: 2 more on the chain (and the kill's own)")
     end,
 
-    ["Pearl Spit: every 30 hits heal once a wave; III loads a shell at full health"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: "hits mend 10 chitin instead of
+    -- healing 20".)
+    ["Pearl Spit: every 30 hits mend 10 chitin, once a wave; III loads a shell with the chitin whole"] = function(t)
         local g = with("pearl_spit", 1)
         local a = fish(g, 300, 200, 9999)
-        local HEAL = require("health").HEAL
-        g.hp = 10
+        g.hp, g.chitin = 10, 0
         for _ = 1, 29 do CardFx.onHit(g, a, 1) end
-        t.eq(g.hp, 10)
+        t.eq(g.chitin, 0)
         CardFx.onHit(g, a, 1)
-        t.eq(g.hp, 10 + require("health").of(g, HEAL), "the 30th heals")
-        g.hp = 10
+        t.eq(g.chitin, 10, "the 30th mends 10 chitin")
+        t.eq(g.hp, 10, "and heals nothing")
         for _ = 1, 30 do CardFx.onHit(g, a, 1) end
-        t.eq(g.hp, 10, "once a wave")
+        t.eq(g.chitin, 10, "once a wave")
         Pool.upgrade(g, "pearl_spit"); Pool.upgrade(g, "pearl_spit")
-        g.hp, g.shellCharges = g.stats.hpMax, 0
+        g.chitin, g.shellCharges = g.stats.chitinMax, 0
         for _ = 1, 20 do CardFx.onHit(g, a, 1) end
-        t.eq(g.shellCharges, 1, "III: at full chitin, a shell")
+        t.eq(g.shellCharges, 1, "III: with the chitin whole, a shell")
     end,
 
     ["Clamshell Lip: every 6th hit on a fish near you loads a shell; III shoves it"] = function(t)

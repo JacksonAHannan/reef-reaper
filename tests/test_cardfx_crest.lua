@@ -227,29 +227,44 @@ return {
         end)
     end,
 
-    ["Thornback: with 20+ chitin (10+ from II) a fish that rams you dies without cracking you; III's burst into spines"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: "rams die while you're above half
+    -- health"; I above three quarters.)
+    ["Thornback: above 3/4 health (half from II) a fish that rams you dies without hurting you; III's burst into spines"] = function(t)
         crest(function()
+            local function ram(g)
+                g.player.invulnerable, g.player.dashSafe = 0, 0
+                local a = fish(g, g.player.x + g.player.w / 2, g.player.y + g.player.h / 2, 500)
+                g:update(DT, {})
+                return a
+            end
             local g = with("thornback", 1)
-            local p = g.player
-            g.chitin = 20
-            p.invulnerable, p.dashSafe = 0, 0
-            local a = fish(g, p.x + p.w / 2, p.y + p.h / 2, 500)
-            g:update(DT, {})
+            g.chitin = 0
+            g.hp = math.floor(g.stats.hpMax * 0.75) + 1
+            local hp = g.hp
+            local a = ram(g)
             t.ok(a.dead, "it died")
-            t.eq(g.chitin, 20, "no crack"); t.eq(g.hp, g.stats.hpMax)
+            t.eq(g.hp, hp, "above 3/4, the chitin broken: no hurt")
             local g1 = with("thornback", 1)
-            g1.chitin = 15
-            g1.player.invulnerable, g1.player.dashSafe = 0, 0
-            fish(g1, g1.player.x + g1.player.w / 2, g1.player.y + g1.player.h / 2, 500)
-            g1:update(DT, {})
-            t.ok(g1.chitin + g1.hp < 15 + g1.stats.hpMax, "15 chitin at I: it cracks you")
+            g1.chitin = 20
+            g1.hp = math.floor(g1.stats.hpMax * 0.75)
+            ram(g1)
+            t.ok(g1.chitin < 20, "at 3/4 at I: it hits you")
+            local g2 = with("thornback", 2)
+            g2.chitin = 0
+            g2.hp = math.floor(g2.stats.hpMax * 0.5) + 1
+            hp = g2.hp
+            ram(g2)
+            t.eq(g2.hp, hp, "II: above half")
             local g3 = with("thornback", 3)
-            g3.chitin = 10
-            g3.player.invulnerable, g3.player.dashSafe = 0, 0
-            fish(g3, g3.player.x + g3.player.w / 2, g3.player.y + g3.player.h / 2, 500)
-            g3:update(DT, {})
+            g3.hp = math.floor(g3.stats.hpMax * 0.5)
+            g3.chitin = 20
+            ram(g3)
+            t.ok(g3.chitin < 20, "III: at half, it hits you")
+            local s = with("thornback", 3)
+            s.chitin = 0
+            ram(s)
             local n = 0
-            for _, b in ipairs(g3.bullets) do if b.src == "thornback" then n = n + 1 end end
+            for _, b in ipairs(s.bullets) do if b.src == "thornback" then n = n + 1 end end
             t.eq(n, 6, "6 spines")
         end)
     end,

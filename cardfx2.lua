@@ -128,12 +128,11 @@ function X.wholeDash(state, x, y)
     end
 end
 
--- What regrew a chitin layer (W52): heal health.lua's Health.HEAL, if below
--- full health. True when it did.
-function X.regrow(state)
-    local Health = require("health")
-    if not Health.wounded(state) then return false end
-    return api().heal(state, Health.of(state, Health.HEAL)) > 0
+-- Mend amount of the broken chitin (W73: Pearl Spit). True when it did.
+function X.mend(state, amount)
+    if require("health").whole(state) then return false end
+    local mended = api().restore(state, amount, 0)
+    return (mended or 0) > 0
 end
 
 -- Shove fish o d px away from (x, y) (not the mothership).
@@ -215,7 +214,7 @@ X.MAW = {
     shroud    = { r = { 30, 50, 50 }, refund = 0.05 },
     serrated  = { time = { 4, 6, 6 }, spillR = 60 },
     gutting   = { below = { 0.1, 0.2, 0.2 }, chain = 2 },
-    pearl     = { every = { 30, 20, 20 } },
+    pearl     = { every = { 30, 20, 20 }, mend = 10 },   -- (W73: mends 10 chitin; was a heal of 20)
     clam      = { every = { 6, 4, 4 }, close = 150, push = 40 },
 }
 
@@ -334,16 +333,17 @@ function X.mawHit(state, a, dmg, src, glob)
         X.bleed(state, a, "serrated_teeth", M.serrated.time[n])
         if n >= 3 then a.serrated = true end
     end
-    -- Pearl Spit: every 30 (20) hits regrow a layer, once a wave; III: at
-    -- full chitin, a shell.
+    -- Pearl Spit: every 30 (20) hits mend 10 chitin, once a wave (W73,
+    -- the owner's pick, 2026-12-08: "hits mend 10 chitin instead of healing
+    -- 20"); III: with the chitin whole, a shell.
     n = tier(state, "pearl_spit")
     if n > 0 then
         s.pearlHits = (s.pearlHits or 0) + 1
         if s.pearlHits >= M.pearl.every[n] then
             s.pearlHits = 0
-            if s.pearlWave ~= state.wave and X.regrow(state) then
+            if s.pearlWave ~= state.wave and X.mend(state, M.pearl.mend) then
                 s.pearlWave = state.wave
-            elseif n >= 3 and not require("health").wounded(state) then
+            elseif n >= 3 and require("health").whole(state) then
                 X.loadShell(state, a.cx, a.cy)
             end
         end
@@ -2048,7 +2048,7 @@ X.BELLY = {
     bloodtrail = { r = { 100, 150, 150 } },
     glutton   = { every = 10, meat = { 2, 3, 3 }, longer = 0.5 },
     calcified = { meat = { 50, 35, 35 }, splinters = 2, dmg = 0.5 },
-    bonefeast = { times = { 1, 2, 2 } },
+    bonefeast = { grow = { 5, 8, 8 }, most = { 30, 40, 40 } },   -- (W73: max health an elite kill grows, up to; was a heal, once/twice a wave)
 }
 
 -- You ate n meat (cardfx.lua onEat).
@@ -2214,14 +2214,19 @@ function X.bellyKill(state, a, bite)
             end
         end)
     end
-    -- Bone Feast: killing an elite regrows a layer, once (twice) a wave.
+    -- Bone Feast: killing an elite grows 5 (8) max health, up to 30 (40) a
+    -- run (W73, the owner's pick, 2026-12-08; it healed once or twice a
+    -- wave). The growth is kept in s.feastHp; X.mods adds it while the card
+    -- is grown. III: and a shell.
     n = tier(state, "bone_feast")
     if n > 0 and a.elite then
-        if s.feastWave ~= state.wave then s.feastWave, s.feasts = state.wave, 0 end
-        if s.feasts < B.bonefeast.times[n] then
-            if X.regrow(state) then s.feasts = s.feasts + 1 end
-            if n >= 3 then X.loadShell(state, x, y) end
+        local got = math.min(B.bonefeast.grow[n], B.bonefeast.most[n] - (s.feastHp or 0))
+        if got > 0 then
+            s.feastHp = (s.feastHp or 0) + got
+            require("health").grow(state, got)
+            A.emit(state, "shieldup", x, y, { heal = got })
         end
+        if n >= 3 then X.loadShell(state, x, y) end
     end
 end
 
@@ -2722,7 +2727,7 @@ X.CREST = {
     apex        = { below = { 0.5, 0.6, 0.6 }, back = 1 / 3 },
     frenzy      = { every = { 10, 5, 5 }, tempo = 0.1, dmg = 0.1 },
     cannon      = { every = { 4, 3, 3 }, wipeR = 100 },
-    turtle      = { layers = { 2, 3, 3 }, slow = 0.8, r = 150, push = 60 },
+    turtle      = { hp = { 30, 50, 50 }, slow = 0.8, r = 150, push = 60 },   -- (W73: max health; was 20/30 chitin)
 }
 
 -- Poison stacks this many past the usual (cardfx.lua venomCap).
@@ -2730,12 +2735,18 @@ function X.venomCap(state) return tier(state, "blight") > 0 and X.CREST.blight.c
 -- Corrode stacks this many past the usual (marks.lua corrode).
 function X.corrodeExtra(state) return tier(state, "deep_corrosion") > 0 and X.CREST.deep.extra or 0 end
 
--- Stat modifiers (cardfx.lua mods): Turtle Shell.
+-- Stat modifiers (cardfx.lua mods): Turtle Shell (W73, the owner's pick,
+-- 2026-12-08: max health, not chitin); Bone Feast's growth.
 function X.mods(state, out)
     local n = tier(state, "turtle_shell")
     if n > 0 then
-        out[#out + 1] = { stat = "chitinMax", add = X.CREST.turtle.layers[n] * require("health").LAYER }   -- (10 chitin a layer)
+        out[#out + 1] = { stat = "hpMax", add = X.CREST.turtle.hp[n] }
         out[#out + 1] = { stat = "moveSpeed", mul = X.CREST.turtle.slow }
+    end
+    n = tier(state, "bone_feast")
+    local feast = state.cardfx2 and state.cardfx2.feastHp or 0
+    if n > 0 and feast > 0 then
+        out[#out + 1] = { stat = "hpMax", add = math.min(feast, X.BELLY.bonefeast.most[n]) }
     end
     return out
 end

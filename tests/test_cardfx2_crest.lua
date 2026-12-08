@@ -142,13 +142,20 @@ return {
         t.eq(g.shellCharges, 1)
     end,
 
-    ["Turtle Shell: 20 more chitin, slower"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: "+30/50 max health and slower,
+    -- instead of extra chitin".)
+    ["Turtle Shell: 30 more max health (50 from II), no chitin, slower"] = function(t)
         local g = H.started(1)
-        local chitin, speed = g.stats.chitinMax, g.stats.moveSpeed
+        local most, chitin, speed = g.stats.hpMax, g.stats.chitinMax, g.stats.moveSpeed
         Pool.take(g, "turtle_shell")
         Game.applyUpgrades(g)
-        t.eq(g.stats.chitinMax, chitin + 2 * require("health").LAYER)
-        t.eq(g.chitin, g.stats.chitinMax, "the new chitin arrives grown")
+        t.eq(g.stats.hpMax, most + 30)
+        t.eq(g.hp, g.stats.hpMax, "the new health arrives filled")
+        t.eq(g.stats.chitinMax, chitin, "no chitin")
         t.near(g.stats.moveSpeed, speed * 0.8, 1e-6)
+        Pool.upgrade(g, "turtle_shell"); Game.applyUpgrades(g)
+        t.eq(g.stats.hpMax, most + 50, "II")
+        Pool.upgrade(g, "turtle_shell"); Game.applyUpgrades(g)
+        t.eq(g.stats.hpMax, most + 50, "III")
     end,
 }

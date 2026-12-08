@@ -199,18 +199,34 @@ return {
         t.eq(g.shellCharges, 1)
     end,
 
-    ["Bone Feast: killing an elite heals once a wave"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: "an elite kill grows +5/+8 max
+    -- health, up to +30/+40".)
+    ["Bone Feast: an elite kill grows 5 max health (8 from II), up to 30 (40); III loads a shell"] = function(t)
         local g = with("bone_feast", 1)
+        local most = g.stats.hpMax
         g.hp = 10
         kill(g, fish(g, 300, 200, 1))
-        t.eq(g.hp, 10, "a plain fish: nothing")
-        local e = fish(g, 300, 200, 1)
-        e.elite = "armoured"
-        kill(g, e)
-        t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL))
-        local e2 = fish(g, 300, 200, 1)
-        e2.elite = "armoured"
-        kill(g, e2)
-        t.eq(g.hp, 10 + require("health").of(g, require("health").HEAL), "once a wave")
+        t.eq(g.stats.hpMax, most, "a plain fish: nothing"); t.eq(g.hp, 10)
+        local function elite()
+            local e = fish(g, 300, 200, 1)
+            e.elite = "armoured"
+            kill(g, e)
+        end
+        elite()
+        t.eq(g.stats.hpMax, most + 5, "5 more max health"); t.eq(g.hp, 15, "arriving filled")
+        for _ = 1, 9 do elite() end
+        t.eq(g.stats.hpMax, most + 30, "up to 30, in a wave or across them")
+        Game.applyUpgrades(g)
+        t.eq(g.stats.hpMax, most + 30, "kept when the stats are rebuilt")
+        Pool.upgrade(g, "bone_feast"); Game.applyUpgrades(g)
+        elite()
+        t.eq(g.stats.hpMax, most + 38, "II: 8 more, up to 40")
+        elite()
+        t.eq(g.stats.hpMax, most + 40, "no more than 40")
+        Pool.upgrade(g, "bone_feast"); Game.applyUpgrades(g)
+        g.shellCharges = 0
+        elite()
+        t.eq(g.stats.hpMax, most + 40)
+        t.eq(g.shellCharges, 1, "III: a shell")
     end,
 }

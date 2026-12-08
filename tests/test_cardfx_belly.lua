@@ -293,6 +293,31 @@ return {
         end)
     end,
 
+    -- (W73, the owner's pick, 2026-12-08: "healing past full becomes chitin".)
+    ["Leech Barb: what it heals past full mends the chitin; III's spare layer only with both full"] = function(t)
+        belly(function()
+            local g = with("leech_barb", 2)
+            local most = g.stats.hpMax
+            g.hp, g.chitin = most - 5, 0
+            Traits.onEat(g, 30)
+            t.eq(g.hp, most, "5 healed")
+            t.near(g.chitin, 15, 1e-9, "the other 15 of its 20 mend the chitin")
+            Traits.onWaveStart(g)
+            g.hp, g.chitin = most, 0
+            Traits.onEat(g, 30)
+            t.near(g.chitin, 20, 1e-9, "at full health, all of it mends")
+            t.eq(g.spare or 0, 0)
+            local g3 = with("leech_barb", 3)
+            g3.hp, g3.chitin, g3.spare = g3.stats.hpMax, 10, 0
+            Traits.onEat(g3, 30)
+            t.eq(g3.chitin, 20, "III: the chitin broken, it mends first")
+            t.eq(g3.spare, 0, "no spare layer")
+            Traits.onWaveStart(g3)
+            Traits.onEat(g3, 30)
+            t.eq(g3.spare, 1, "both full: a spare layer")
+        end)
+    end,
+
     ["a kill by a glob, mid-way through the loop over the shots, can wipe shots safely (the sweep's crash)"] = function(t)
         belly(function()
             local g = with("ink_gut", 3)

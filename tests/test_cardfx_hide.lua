@@ -33,7 +33,7 @@ local function center(g)
 end
 
 -- A crack, as the game has one (traits.lua onCrack: the arsenal's, then the cards').
--- A crack: a hit the chitin soaks (health.lua), the crack cards going off.
+-- A crack: a hit (health.lua; any hit that lands since W73), the crack cards going off.
 local function crack(g)
     require("health").take(g, 10)
     Traits.onCrack(g)
@@ -227,31 +227,44 @@ return {
         end)
     end,
 
-    ["Nacre Bulwark: a crack heals 20 s later (14 from II), once a wave; III sets off the crack cards again"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: "mends a third (I-II) or half
+    -- (III) of broken chitin at each clear, instead of healing after a crack".)
+    ["Nacre Bulwark: at each clear a third of the broken chitin mends (at least 10 from II; half at III)"] = function(t)
         hide(function()
-            local HEAL = require("health").HEAL
             local g = with("nacre_bulwark", 1)
-            g.hp = 10
+            g.hp, g.chitin = 20, 0
             crack(g)
-            wait(g, 19.9)
-            t.eq(g.hp, 10, "not yet")
-            wait(g, 0.2)
-            t.eq(g.hp, 10 + require("health").of(g, HEAL), "healed")
-            g.hp = 10
-            crack(g)
-            wait(g, 21)
-            t.eq(g.hp, 10, "once a wave")
+            wait(g, 25)
+            t.eq(g.hp, 10, "a crack heals nothing now")
+            g.stats.chitinMax, g.chitin = 30, 0
+            t.near(CardFx.onClear(g), 10, 1e-9, "a third of 30 broken")
+            t.near(g.chitin, 10, 1e-9)
+            g.stats.chitinMax, g.chitin = 20, 17
+            t.near(CardFx.onClear(g), 1, 1e-9, "a third of 3")
+            local g2 = with("nacre_bulwark", 2)
+            g2.chitin = 5
+            t.near(CardFx.onClear(g2), 10, 1e-9, "II: at least 10")
+            g2.chitin = 15
+            t.near(CardFx.onClear(g2), 5, 1e-9, "no more than is broken")
             local g3 = with("nacre_bulwark", 3)
-            Pool.take(g3, "toxic_hide")
-            Game.applyUpgrades(g3)
-            local x, y = center(g3)
-            local a = fish(g3, x + 100, y, 500)
-            g3.hp = 10
-            crack(g3)
-            a.venomStacks = 0
-            wait(g3, 14.1)
-            t.eq(a.venomStacks, 4, "III: Toxic Hide went off again")
+            g3.stats.chitinMax, g3.chitin = 40, 0
+            t.near(CardFx.onClear(g3), 20, 1e-9, "III: half")
+            t.near(CardFx.onClear(g3), 10, 1e-9, "the next clear: half of the 20 left")
+            g3.chitin = g3.stats.chitinMax
+            t.eq(CardFx.onClear(g3), 0, "whole: nothing")
         end)
+    end,
+
+    ["Nacre Bulwark mends as a real wave clears"] = function(t)
+        local g = H.started(1)
+        Pool.take(g, "nacre_bulwark"); Game.applyUpgrades(g)
+        g.chitin = 0
+        g.player.invulnerable = 99
+        g.budgetLeft, g.aliens = 0, {}
+        g:update(DT, {})
+        t.eq(g.mode, "waveclear")
+        t.near(g.chitin, 20 / 3, 1e-9, "a third of the 20 broken")
+        t.ok(H.hasEvent(g, "shieldup"), "with the mend's cue")
     end,
 
 }

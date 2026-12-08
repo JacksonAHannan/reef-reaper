@@ -208,18 +208,26 @@ return {
         end)
     end,
 
-    ["Nautilus Eye: 10% more each 10 chitin; II 10 more chitin; III's loaded shells count"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: "damage per 10 max health above 50".)
+    ["Nautilus Eye: 10% more each 10 max health above 50; II 10 more max health; III's loaded shells count"] = function(t)
         eyes(function()
             local g = with("nautilus_eye", 1)
-            g.chitin = 20
-            t.near(CardFx.damageMul(g), 1.2, 1e-9)
-            g.chitin = 15
-            t.near(CardFx.damageMul(g), 1.1, 1e-9, "whole tens only")
-            local base = H.started(1).stats.chitinMax
-            t.eq(with("nautilus_eye", 2).stats.chitinMax, base + 10, "II: 10 more chitin")
+            t.eq(g.stats.hpMax, 50)
+            t.near(CardFx.damageMul(g), 1, 1e-9, "at 50: nothing")
+            g.stats.hpMax = 70
+            t.near(CardFx.damageMul(g), 1.2, 1e-9, "70: 20%")
+            g.chitin, g.hp = 0, 1
+            t.near(CardFx.damageMul(g), 1.2, 1e-9, "hurt and broken: the most counts")
+            g.stats.hpMax = 85
+            t.near(CardFx.damageMul(g), 1.3, 1e-9, "whole tens only")
+            local base = H.started(1).stats
+            local g2 = with("nautilus_eye", 2)
+            t.eq(g2.stats.hpMax, base.hpMax + 10, "II: 10 more max health")
+            t.eq(g2.stats.chitinMax, base.chitinMax, "no chitin")
+            t.near(CardFx.damageMul(g2), 1.1, 1e-9)
             local g3 = with("nautilus_eye", 3)
-            g3.chitin, g3.shellCharges = 10, 2
-            t.near(CardFx.damageMul(g3), 1.3, 1e-9, "shells count at III")
+            g3.shellCharges = 2
+            t.near(CardFx.damageMul(g3), 1.3, 1e-9, "shells count at III: 10 and two 10s")
         end)
     end,
 
