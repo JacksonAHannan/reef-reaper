@@ -359,22 +359,22 @@ return {
         t.eq(h.hp, 52, "a parry at a boss heals")
     end,
 
-    ["Flaring Rhopalia: four dash bites in 3 s flare you: +30% damage, dashes regrow faster"] = function(t)
+    ["Flaring Rhopalia: three dash bites in 3 s flare you: +20% damage, dashes regrow faster"] = function(t)
         local g = grown({ "rhopalia" })
         local a = fish(g, 300, 200)
         local base = Traits.damageMul(g)
-        for _ = 1, 3 do g.player.trophyDash = {}; TrophyFx.bite(g, a) end
-        t.near(Traits.damageMul(g), base, 1e-9, "three: not yet")
+        for _ = 1, 2 do g.player.trophyDash = {}; TrophyFx.bite(g, a) end
+        t.near(Traits.damageMul(g), base, 1e-9, "two: not yet")
         g.player.trophyDash = {}; TrophyFx.bite(g, a)
-        t.near(Traits.damageMul(g), base * 1.3, 1e-9, "four: flared")
+        t.near(Traits.damageMul(g), base * 1.2, 1e-9, "three: flared")
         t.ok(TrophyFx.regrowMul(g) > 1.2)
         H.run(g, 4.1)
         t.near(Traits.damageMul(g), base, 1e-9, "and it ends")
         local h = atBoss({ "rhopalia" })
         local p = part(h)
         local m0 = Traits.damageMul(h)
-        for _ = 1, 4 do h.player.trophyDash = {}; biteOn(h, p) end
-        t.near(Traits.damageMul(h), m0 * 1.3, 1e-9, "dash bites on a part flare it too")
+        for _ = 1, 3 do h.player.trophyDash = {}; biteOn(h, p) end
+        t.near(Traits.damageMul(h), m0 * 1.2, 1e-9, "dash bites on a part flare it too")
     end,
 
     -- ---------------------------------------------------------------------

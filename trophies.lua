@@ -31,7 +31,7 @@ Trophies.DEFS = {
     fringe   = { boss = "jelly", n = 3, borrow = "static_wake" },        -- x your damage, a graze's zap
     mesoglea = { boss = "jelly", n = 0.25, borrow = "phantom_fins" },    -- s more untouchable after a dash
     polyp    = { boss = "jelly", n = 24, borrow = "coral_heart" },       -- health a wave, at most
-    rhopalia = { boss = "jelly", n = 0.30, borrow = "lantern_bulb" },    -- damage while flared
+    rhopalia = { boss = "jelly", n = 0.20, borrow = "lantern_bulb" },    -- damage while flared (three bites, +20%: the owner, 2026-12-07; W60 built four bites, +30%)
     -- The Rift Gulper
     stomach  = { boss = "eel", n = 30, borrow = "gulping_hide" },        -- % damage at most (3% a shot)
     gullet   = { boss = "eel", n = 5, borrow = "gastric_jaw" },          -- x the next dash bite

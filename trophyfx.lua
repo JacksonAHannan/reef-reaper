@@ -32,7 +32,7 @@ TrophyFx.N = {
     fringeR = 220, fringeGap = 0.5,                  -- Charged Fringe: reach, s between zaps
     glassEvery = 1,                                  -- Clear Mesoglea: s between its windows
     polyp = 2,                                       -- Polyp Bud: health a graze, parry or slip
-    flareBites = 4, flareWindow = 3, flareTime = 4, flareRegrow = 1 / 0.77,   -- Flaring Rhopalia
+    flareBites = 3, flareWindow = 3, flareTime = 4, flareRegrow = 1 / 0.77,   -- Flaring Rhopalia
     stomachEach = 0.03, stomachTime = 8,             -- Distending Stomach: a shot's damage, s it lasts
     gulletBelow = 25, gulletSafe = 1.5,              -- Elastic Gullet: the health it keeps you over; s untouchable
     hingeTime = 1, hingeSwim = 0.6, hingeFar = 1.4,  -- Loose Hinge: s at speed, of top speed, the dash's length (and time)

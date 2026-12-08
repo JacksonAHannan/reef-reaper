@@ -2342,7 +2342,7 @@ return {
         ["trophy.polyp.name"] = "Polyp Bud",
         ["trophy.polyp.text"] = "Each graze, parry or dash through a shot heals 2 health, up to {n} a wave or boss fight.",
         ["trophy.rhopalia.name"] = "Flaring Rhopalia",
-        ["trophy.rhopalia.text"] = "Four dash bites within 3 s flare you for 4 s: +{n}% damage, and your dash regrows 30% faster.",
+        ["trophy.rhopalia.text"] = "Three dash bites within 3 s flare you for 4 s: +{n}% damage, and your dash regrows 30% faster.",
         -- The Rift Gulper's (boss 2).
         ["trophy.stomach.name"] = "Distending Stomach",
         ["trophy.stomach.text"] = "Your dash swallows the shots it passes through. Each one: +3% damage for 8 s, up to +{n}%.",
