@@ -1223,9 +1223,10 @@ local function drawAliens(state)
             if d < Attackers.MEND.NEAR * 1.5 and app.sprites and app.sprites:has("mend_motes", "mote") then
                 -- Its art (mend_motes, art job 22): motes chained from it to
                 -- the patient, each on its own phase, drifting toward it; the
-                -- ring scaled round the patient. Recoloured to fx.mendColour
-                -- (W56: the art is mint, the allies' colour).
-                local rc = fx.recolor()
+                -- ring scaled round the patient. The art is rose (fx.MEND, art
+                -- job 43); recoloured only to the colour-blind palette's
+                -- fx.MEND_CVD.
+                local rc = app.settings and app.settings.colourblind and fx.recolor()
                 if rc then love.graphics.setShader(rc); app.sprites.tint = fx.mendColour() end
                 local S = Sprites.SCALE
                 local gap = 5 * S

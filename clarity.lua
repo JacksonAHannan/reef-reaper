@@ -198,10 +198,15 @@ local function add(out, kind, x, y, e)
     out[#out + 1] = e
 end
 
--- The friendly units in the water now, as { kind, x, y, art, heading, r,
+-- The friendly units in the water now, as { kind, x, y, art, anim (art's
+-- animation, "idle" when nil), k (art's scale, 1 when nil), heading, r,
 -- own, thrall (a risen fish: its type and form), creature (the creature's
 -- own art: a Shadow Twin, a Cuttle Ghost), alpha }. Never a fish of the
 -- school, a boss or a shot: those are the enemy's.
+-- How swollen a Seed Pod and a Fruiting Body are (1 at rest): the scale
+-- their art is drawn at (fx_arsenal.lua fx.drawExpansion) and its line.
+function Clarity.podK(pod) return 1 + 0.25 * math.max(0, 1 - (pod.t or 0)) end
+function Clarity.fruitK(fr) return 1 + 0.6 * math.max(0, 1 - (fr.t or 0) / 2) end
 function Clarity.allies(state, out)
     out = out or {}
     local f = state.familiars
@@ -239,28 +244,37 @@ function Clarity.allies(state, out)
         local g = s.gills
         if g then
             local p = state.player
-            if g.firefly then add(out, "firefly", g.firefly.x, g.firefly.y, { r = 4, own = true }) end
+            -- (Each in its own sheet, ally_<kind> (art job 43); the r is the
+            -- ring's while a sheet is missing. The Comb Ring stays a ring.)
+            if g.firefly then add(out, "firefly", g.firefly.x, g.firefly.y, { art = "ally_firefly", r = 4, own = true }) end
             if g.ring and p and p.w then add(out, "comb_ring", p.x + p.w / 2, p.y + p.h / 2, { r = g.ring, own = true, ring = true }) end
-            for _, pl in ipairs(g.polyps and g.polyps.list or {}) do add(out, "polyp", pl.x, pl.y, { r = 6, own = true }) end
+            for _, pl in ipairs(g.polyps and g.polyps.list or {}) do add(out, "polyp", pl.x, pl.y, { art = "ally_polyp", r = 6, own = true }) end
             for _, e in ipairs(g.eggs or {}) do
-                add(out, "egg", e.x, e.y, { r = 6, own = true, alpha = ((e.regrow or 0) > 0) and 0.25 or 1 })
+                add(out, "egg", e.x, e.y, { art = "ally_egg", r = 6, own = true, alpha = ((e.regrow or 0) > 0) and 0.25 or 1 })
             end
-            for _, u in ipairs(g.urchin or {}) do add(out, "urchin", u.x, u.y, { r = 10, own = true }) end
-            if g.puffer then add(out, "puffer", g.puffer.x, g.puffer.y, { r = ((g.puffer.puff or 0) > 0) and 14 or 9, own = true }) end
-            if g.cucumber then add(out, "cucumber", g.cucumber.x, g.cucumber.y, { r = 12, own = true }) end
-            if g.hare then add(out, "hare", g.hare.x, g.hare.y, { r = 12, own = true }) end
-            for _, l in ipairs(g.lampreys or {}) do add(out, "lamprey", l.x, l.y, { r = 8, own = true }) end
-            if g.cookie then add(out, "cookiecutter", g.cookie.x, g.cookie.y, { r = 9, own = true }) end
-            for _, pe in ipairs(g.pearls or {}) do add(out, "pearl", pe.x, pe.y, { r = 6, own = true }) end
-            if g.turtle then add(out, "turtle", g.turtle.x, g.turtle.y, { r = 10, own = true }) end
+            for _, u in ipairs(g.urchin or {}) do add(out, "urchin", u.x, u.y, { art = "ally_urchin", r = 10, own = true }) end
+            if g.puffer then
+                local puff = (g.puffer.puff or 0) > 0
+                add(out, "puffer", g.puffer.x, g.puffer.y, { art = "ally_puffer", anim = puff and "puff" or nil, r = puff and 14 or 9, own = true })
+            end
+            if g.cucumber then add(out, "cucumber", g.cucumber.x, g.cucumber.y, { art = "ally_cucumber", r = 12, own = true }) end
+            if g.hare then
+                add(out, "hare", g.hare.x, g.hare.y, { art = "ally_hare", anim = ((g.hare.squirt or 0) > 0) and "squirt" or nil, r = 12, own = true })
+            end
+            for _, l in ipairs(g.lampreys or {}) do add(out, "lamprey", l.x, l.y, { art = "ally_lamprey", r = 8, own = true }) end
+            if g.cookie then add(out, "cookiecutter", g.cookie.x, g.cookie.y, { art = "ally_cookiecutter", r = 9, own = true }) end
+            for _, pe in ipairs(g.pearls or {}) do add(out, "pearl", pe.x, pe.y, { art = "ally_pearl", r = 6, own = true }) end
+            if g.turtle then add(out, "turtle", g.turtle.x, g.turtle.y, { art = "ally_turtle", r = 10, own = true }) end
         end
         for _, pod in ipairs(s.pods or {}) do
-            add(out, "seed_pod", pod.x, pod.y, { r = 7 * (1 + 0.25 * math.max(0, 1 - (pod.t or 0))), own = true })
+            local k = Clarity.podK(pod)
+            add(out, "seed_pod", pod.x, pod.y, { art = "ally_seed_pod", k = k, r = 7 * k, own = true })
         end
         for _, fr in ipairs(s.fruits or {}) do
-            add(out, "fruit", fr.x, fr.y, { r = 7 * (1 + 0.6 * math.max(0, 1 - (fr.t or 0) / 2)), own = true })
+            local k = Clarity.fruitK(fr)
+            add(out, "fruit", fr.x, fr.y, { art = "ally_fruit", k = k, r = 7 * k, own = true })
         end
-        for _, L in ipairs(s.lures or {}) do add(out, "lure", L.x, L.y, { r = 6, own = true }) end
+        for _, L in ipairs(s.lures or {}) do add(out, "lure", L.x, L.y, { art = "ally_lure", r = 6, own = true }) end
     end
     return out
 end

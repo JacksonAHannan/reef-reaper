@@ -12,6 +12,21 @@ return {
     -- Phase 5 allies (hand-drawn): hatchlings, lice, the planted anemone, the halo jelly.
     { name = "hatchling", tier = 1, group = "ships" },
     { name = "louse", tier = 1, group = "ships" },
+    -- The Gills companions (cardfx2.lua; art/QUEUE.md job 43), hand-drawn.
+    { name = "ally_firefly", tier = 1, group = "ships" },
+    { name = "ally_polyp", tier = 1, group = "ships" },
+    { name = "ally_egg", tier = 1, group = "ships" },
+    { name = "ally_urchin", tier = 1, group = "ships" },
+    { name = "ally_puffer", tier = 1, group = "ships" },
+    { name = "ally_cucumber", tier = 1, group = "ships" },
+    { name = "ally_hare", tier = 1, group = "ships" },
+    { name = "ally_lamprey", tier = 1, group = "ships" },
+    { name = "ally_cookiecutter", tier = 1, group = "ships" },
+    { name = "ally_pearl", tier = 1, group = "ships" },
+    { name = "ally_turtle", tier = 1, group = "ships" },
+    { name = "ally_seed_pod", tier = 1, group = "ships" },
+    { name = "ally_fruit", tier = 1, group = "ships" },
+    { name = "ally_lure", tier = 1, group = "ships" },
     { name = "anemone_sprout", tier = 1, group = "ships" },
     { name = "halo_jelly", tier = 1, group = "ships" },
     -- The risen fish's halo (the Thrall keystone), hand-drawn.

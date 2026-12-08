@@ -135,7 +135,10 @@ fx.allyQuads = setmetatable({}, { __mode = "k" })
 -- creature's (the Shadow Twin, the Cuttle Ghost); nil when it has none.
 function fx.allyArt(state, e)
     local sp = app.sprites
-    if e.art then return sp:has(e.art, "idle") and e.art or nil, "idle" end
+    if e.art then
+        local anim = e.anim or "idle"
+        return sp:has(e.art, anim) and e.art or nil, anim
+    end
     if e.thrall then
         local name = fx.formArt({ type = e.thrall.type, form = e.thrall.form })
         if not sp.entities[name] then return nil end
@@ -153,7 +156,7 @@ end
 -- One ally's line: its frame grown an art pixel each way (the frame's own
 -- bounds sent, so the sheet's next frame never shows), placed as
 -- Sprites:draw places the frame, turned to its heading.
-local function drawLine(sh, name, anim, f, cx, cy, rot)
+local function drawLine(sh, name, anim, f, cx, cy, rot, k)
     local e = app.sprites.entities[name]
     local quad = e.anims[anim].quads[f] or e.anims[anim].quads[1]
     local iw, ih = e.image:getDimensions()
@@ -165,7 +168,7 @@ local function drawLine(sh, name, anim, f, cx, cy, rot)
     end
     sh:send("texel", { 1 / iw, 1 / ih })
     sh:send("rect", { qx / iw, qy / ih, (qx + qw) / iw, (qy + qh) / ih })
-    local s = Sprites.SCALE
+    local s = Sprites.SCALE * (k or 1)
     local x = math.floor(cx - e.ax * s + 0.5) + e.ax * s
     local y = math.floor(cy - e.ay * s + 0.5) + e.ay * s
     love.graphics.draw(e.image, big, x, y, rot or 0, s, s, e.ax + 1, e.ay + 1)
@@ -183,7 +186,7 @@ local function allyLines(state, list, own, t, dark)
                 rings = true
             elseif sh then
                 love.graphics.setColor(C[1], C[2], C[3], A * (e.alpha or 1))
-                drawLine(sh, name, anim, sp:frameAt(name, anim, t), e.x, e.y, e.heading)
+                drawLine(sh, name, anim, sp:frameAt(name, anim, t), e.x, e.y, e.heading, e.k)
             end
         end
     end
@@ -222,7 +225,7 @@ function fx.drawAllyLight(state)
         love.graphics.setBlendMode("add")
         for _, e in ipairs(list) do
             if e.art and sp:has(e.art, "idle_glow") then
-                sp:draw(e.art, "idle_glow", sp:frameAt(e.art, "idle", t), e.x, e.y, false, 0.9, e.heading or 0)
+                sp:drawScaled(e.art, "idle_glow", sp:frameAt(e.art, "idle", t), e.x, e.y, e.heading or 0, e.k or 1, 0.9)
             end
         end
         love.graphics.setBlendMode("alpha")
@@ -295,9 +298,20 @@ function fx.drawThralls(state)
     love.graphics.setBlendMode("alpha")
 end
 
--- The card expansion's things in the water (cardfx2.lua), drawn in code
--- until their art (art/QUEUE.md): on the ground, the venom streamers' and
--- ink lines' trails; over the fish, the lamprey globs latched on.
+-- A companion's sprite (ally_<kind>, art job 43) at its pivot, k its scale;
+-- false while the sheet is missing (the shapes stand in).
+local function allySprite(name, anim, x, y, alpha, k)
+    local sp = app.sprites
+    anim = anim or "idle"
+    if not (sp and sp:has(name, anim)) then return false end
+    sp:drawScaled(name, anim, sp:frameAt(name, anim, now()), x, y, 0, k or 1, alpha or 1)
+    return true
+end
+
+-- The card expansion's things in the water (cardfx2.lua): on the ground, the
+-- venom streamers' and ink lines' trails; over the fish, the lamprey globs
+-- latched on. The companions are sprites (allySprite), the shapes kept as
+-- the fallback.
 function fx.drawExpansion(state, layer)
     local s = state.cardfx2
     if not s then return end
@@ -327,26 +341,32 @@ function fx.drawExpansion(state, layer)
             end
         end
         for _, f in ipairs(s.fruits or {}) do                -- Fruiting Body: a bulb swelling to burst
-            local k = 1 + 0.6 * math.max(0, 1 - f.t / 2)
+            local k = Clarity.fruitK(f)
+            if allySprite("ally_fruit", nil, f.x, f.y, 1, k) then goto nextFruit end
             love.graphics.setColor(0.55, 0.25, 0.45, 1)
             love.graphics.rectangle("fill", f.x - 2, f.y, 4, 10)
             love.graphics.setColor(1, 0.55, 0.8, 1)
             love.graphics.circle("fill", f.x, f.y, 7 * k, 12)
+            ::nextFruit::
         end
         for _, L in ipairs(s.lures or {}) do                 -- Lure Gut: a hunting lure
             love.graphics.setBlendMode("add")
             love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 0.45)
             love.graphics.draw(fx.glowTex(), L.x, L.y, 0, 1.2, 1.2, 16, 16)
             love.graphics.setBlendMode("alpha")
-            love.graphics.setColor(1, 0.95, 0.7, 1)
-            love.graphics.circle("fill", L.x, L.y, 4, 8)
+            if not allySprite("ally_lure", nil, L.x, L.y) then
+                love.graphics.setColor(1, 0.95, 0.7, 1)
+                love.graphics.circle("fill", L.x, L.y, 4, 8)
+            end
         end
         for _, pod in ipairs(s.pods or {}) do                -- Seed Pod: an egg swelling to hatch
-            local k = 1 + 0.25 * math.max(0, 1 - pod.t)
-            love.graphics.setColor(0.45, 0.3, 0.08, 1)
-            love.graphics.circle("fill", pod.x, pod.y, 7 * k, 10)
-            love.graphics.setColor(1, 0.86, 0.45, 1)
-            love.graphics.circle("fill", pod.x - 1, pod.y - 1, 5 * k, 10)
+            local k = Clarity.podK(pod)
+            if not allySprite("ally_seed_pod", nil, pod.x, pod.y, 1, k) then
+                love.graphics.setColor(0.45, 0.3, 0.08, 1)
+                love.graphics.circle("fill", pod.x, pod.y, 7 * k, 10)
+                love.graphics.setColor(1, 0.86, 0.45, 1)
+                love.graphics.circle("fill", pod.x - 1, pod.y - 1, 5 * k, 10)
+            end
         end
         local t = now()
         for _, sp in ipairs(s.sparks or {}) do               -- Spark Trail: a flickering spark
@@ -379,6 +399,7 @@ function fx.drawExpansion(state, layer)
             love.graphics.setLineWidth(1)
         end
         for _, u in ipairs(g.urchin or {}) do
+            if allySprite("ally_urchin", nil, u.x, u.y) then goto nextUrchin end
             love.graphics.setColor(VIOLET[1], VIOLET[2], VIOLET[3], 1)
             for k = 0, 7 do
                 local a = k / 8 * 2 * math.pi + t
@@ -386,15 +407,18 @@ function fx.drawExpansion(state, layer)
             end
             love.graphics.setColor(0.2, 0.08, 0.3, 1)
             love.graphics.circle("fill", u.x, u.y, 6, 10)
+            ::nextUrchin::
         end
-        if g.puffer then
+        if g.puffer and allySprite("ally_puffer", ((g.puffer.puff or 0) > 0) and "puff" or nil, g.puffer.x, g.puffer.y) then
+            -- (drawn)
+        elseif g.puffer then
             local r = (g.puffer.puff or 0) > 0 and 14 or 9
             love.graphics.setColor(0.95, 0.85, 0.45, 1)
             love.graphics.circle("fill", g.puffer.x, g.puffer.y, r, 14)
             love.graphics.setColor(0.3, 0.2, 0.05, 1)
             love.graphics.circle("fill", g.puffer.x + r * 0.4, g.puffer.y - 2, 2, 6)
         end
-        if g.cucumber then
+        if g.cucumber and not allySprite("ally_cucumber", nil, g.cucumber.x, g.cucumber.y) then
             love.graphics.setColor(fx.ACID[1] * 0.6, fx.ACID[2] * 0.6, fx.ACID[3] * 0.4, 1)
             love.graphics.ellipse("fill", g.cucumber.x, g.cucumber.y, 12, 6)
         end
@@ -403,11 +427,13 @@ function fx.drawExpansion(state, layer)
             love.graphics.setColor(0.45, 0.75, 1, 0.5)
             love.graphics.draw(fx.glowTex(), g.firefly.x, g.firefly.y, 0, 1, 1, 16, 16)
             love.graphics.setBlendMode("alpha")
-            love.graphics.setColor(0.8, 0.95, 1, 1)
-            love.graphics.circle("fill", g.firefly.x, g.firefly.y, 3, 8)
+            if not allySprite("ally_firefly", nil, g.firefly.x, g.firefly.y) then
+                love.graphics.setColor(0.8, 0.95, 1, 1)
+                love.graphics.circle("fill", g.firefly.x, g.firefly.y, 3, 8)
+            end
         end
         for _, pl in ipairs(g.polyps and g.polyps.list or {}) do
-            if pl.x then
+            if pl.x and not allySprite("ally_polyp", nil, pl.x, pl.y) then
                 love.graphics.setColor(1, 0.55, 0.8, 1)
                 love.graphics.circle("fill", pl.x, pl.y, 6, 10)
                 love.graphics.setColor(1, 0.85, 0.95, 1)
@@ -415,37 +441,39 @@ function fx.drawExpansion(state, layer)
             end
         end
         for _, e in ipairs(g.eggs or {}) do
-            if e.x then
-                local a = (e.regrow or 0) > 0 and 0.25 or 1
+            local a = (e.regrow or 0) > 0 and 0.25 or 1
+            if e.x and not allySprite("ally_egg", nil, e.x, e.y, a) then
                 love.graphics.setColor(0.45, 0.3, 0.08, a)
                 love.graphics.circle("fill", e.x, e.y, 6, 10)
                 love.graphics.setColor(1, 0.86, 0.45, a)
                 love.graphics.circle("fill", e.x - 1, e.y - 1, 4, 10)
             end
         end
-        if g.hare then
+        if g.hare and not allySprite("ally_hare", ((g.hare.squirt or 0) > 0) and "squirt" or nil, g.hare.x, g.hare.y) then
             love.graphics.setColor(0.55, 0.35, 0.7, 1)
             love.graphics.ellipse("fill", g.hare.x, g.hare.y, 11 + 3 * (g.hare.squirt or 0), 7)
         end
         for _, l in ipairs(g.lampreys or {}) do
-            if l.x then
+            if l.x and not allySprite("ally_lamprey", nil, l.x, l.y) then
                 love.graphics.setColor(0.35, 0.12, 0.15, 1)
                 love.graphics.setLineWidth(3)
                 love.graphics.line(l.x - 6, l.y + 4, l.x + 6, l.y - 4)
                 love.graphics.setLineWidth(1)
             end
         end
-        if g.cookie then
+        if g.cookie and not allySprite("ally_cookiecutter", nil, g.cookie.x, g.cookie.y) then
             love.graphics.setColor(0.6, 0.65, 0.7, 1)
             love.graphics.ellipse("fill", g.cookie.x, g.cookie.y, 9, 4)
         end
         for _, pe in ipairs(g.pearls or {}) do
-            love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
-            love.graphics.circle("fill", pe.x, pe.y, 6, 12)
-            love.graphics.setColor(0.75, 0.7, 0.85, 1)
-            love.graphics.circle("line", pe.x, pe.y, 6, 12)
+            if not allySprite("ally_pearl", nil, pe.x, pe.y) then
+                love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 1)
+                love.graphics.circle("fill", pe.x, pe.y, 6, 12)
+                love.graphics.setColor(0.75, 0.7, 0.85, 1)
+                love.graphics.circle("line", pe.x, pe.y, 6, 12)
+            end
         end
-        if g.turtle then
+        if g.turtle and not allySprite("ally_turtle", nil, g.turtle.x, g.turtle.y) then
             love.graphics.setColor(0.25, 0.55, 0.35, 1)
             love.graphics.circle("fill", g.turtle.x, g.turtle.y, 10, 12)
             love.graphics.setColor(0.6, 0.85, 0.5, 1)

@@ -29,15 +29,26 @@ return {
         t.ok(pass and pass:find('sp:has(e.art, "idle_glow")', 1, true), "the pass adds each ally's glow")
         local src = S.read("clarity.lua"):match("function Clarity%.allies%(state, out%)(.-)\nend")
         t.ok(src, "the allies are listed in clarity.lua")
-        local seen = 0
+        -- (The companions' sheets, art job 43, have a glow only where they
+        -- have light: the Firefly Squid and the Lure Gut's lure.)
+        local LIT = { remora = true, pilot_fish = true, bait_fish = true, anemone_sprout = true,
+            halo_jelly = true, hatchling = true, louse = true, ally_firefly = true, ally_lure = true }
+        local seen, lit = 0, 0
         for name in src:gmatch('art = "([%w_]+)"') do
             seen = seen + 1
             local e = m[name]
             t.ok(e, name .. " is in the manifest")
-            t.ok(e.anims.idle and e.anims.idle_glow, name .. " has idle and idle_glow")
-            t.eq(e.anims.idle.frames, e.anims.idle_glow.frames, name .. ": the glow has the body's frames")
+            t.ok(e.anims.idle, name .. " has idle")
+            if LIT[name] then
+                lit = lit + 1
+                t.ok(e.anims.idle_glow, name .. " has idle_glow")
+            end
+            if e.anims.idle_glow then
+                t.eq(e.anims.idle.frames, e.anims.idle_glow.frames, name .. ": the glow has the body's frames")
+            end
         end
-        t.eq(seen, 7, "the remora, pilot fish, bait fish, anemone, halo jelly, hatchling and louse")
+        t.eq(lit, 9, "the remora, pilot fish, bait fish, anemone, halo jelly, hatchling, louse, firefly and lure")
+        t.eq(seen, 21, "those seven and the fourteen companions (art job 43)")
     end,
 
     ["the risen wear risen_glow in three sizes, and the pass redraws them"] = function(t)

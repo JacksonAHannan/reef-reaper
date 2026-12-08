@@ -408,6 +408,238 @@ return {
         },
         faces = "up",
     },
+    ally_firefly = {
+        image = "ally_firefly.png",
+        frameW = 5,
+        frameH = 5,
+        pivot = { 2, 2 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 2,
+                durations = { 167, 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 2,
+                durations = { 167, 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_polyp = {
+        image = "ally_polyp.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_egg = {
+        image = "ally_egg.png",
+        frameW = 5,
+        frameH = 5,
+        pivot = { 2, 2 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_urchin = {
+        image = "ally_urchin.png",
+        frameW = 9,
+        frameH = 9,
+        pivot = { 4, 4 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_puffer = {
+        image = "ally_puffer.png",
+        frameW = 11,
+        frameH = 11,
+        pivot = { 5, 5 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+            puff = {
+                row = 1,
+                frames = 1,
+                durations = { 167 },
+            },
+        },
+        faces = "up",
+    },
+    ally_cucumber = {
+        image = "ally_cucumber.png",
+        frameW = 9,
+        frameH = 5,
+        pivot = { 4, 2 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_hare = {
+        image = "ally_hare.png",
+        frameW = 9,
+        frameH = 7,
+        pivot = { 4, 3 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+            squirt = {
+                row = 1,
+                frames = 1,
+                durations = { 167 },
+            },
+        },
+        faces = "up",
+    },
+    ally_lamprey = {
+        image = "ally_lamprey.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_cookiecutter = {
+        image = "ally_cookiecutter.png",
+        frameW = 7,
+        frameH = 5,
+        pivot = { 3, 2 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_pearl = {
+        image = "ally_pearl.png",
+        frameW = 5,
+        frameH = 5,
+        pivot = { 2, 2 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_turtle = {
+        image = "ally_turtle.png",
+        frameW = 9,
+        frameH = 9,
+        pivot = { 4, 4 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_seed_pod = {
+        image = "ally_seed_pod.png",
+        frameW = 7,
+        frameH = 7,
+        pivot = { 3, 3 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_fruit = {
+        image = "ally_fruit.png",
+        frameW = 7,
+        frameH = 9,
+        pivot = { 3, 4 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
+    ally_lure = {
+        image = "ally_lure.png",
+        frameW = 5,
+        frameH = 5,
+        pivot = { 2, 2 },
+        anims = {
+            idle = {
+                row = 0,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+            idle_glow = {
+                row = 1,
+                frames = 1,
+                durations = { 167 },
+                loop = true,
+            },
+        },
+        faces = "up",
+    },
     anemone_sprout = {
         image = "anemone_sprout.png",
         frameW = 13,

@@ -151,7 +151,17 @@ return {
         for _, h in ipairs(cues) do
             t.ok(Clarity.deltaE(hex(h), MINT) >= Clarity.HOSTILE_MIN_DE, h .. " is not mint")
         end
-        -- the mending's art is recoloured, and its drawn line too
+        -- the mending's art is rose (art job 43: no mint step in its rows),
+        -- recoloured for the colour-blind palette, and its drawn line too
+        local rows = 0
+        for row in S.read("art/src/mend_motes.lua"):gmatch('"([.%w]+)",%s') do
+            if #row == 15 then                          -- (a 15x15 frame's row, not an anim's name)
+                rows = rows + 1
+                t.ok(not row:find("[abcde]"), "mend_motes has no mint: " .. row)
+            end
+        end
+        t.ok(rows > 0, "mend_motes' rows read")
+        t.ok(src:find("app.settings.colourblind and fx.recolor()", 1, true), "recoloured only when colour-blind")
         t.ok(src:find("app.sprites.tint = fx.mendColour()", 1, true))
         t.ok(not src:find("MINT[1], MINT[2], MINT[3], 0.85)\n                fx.tellLine(a.cx, a.cy, pt.cx", 1, true))
     end,

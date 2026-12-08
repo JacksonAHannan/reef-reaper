@@ -86,7 +86,7 @@ with the music. Bosses go further.
      `darkEdges` on `fill_health` and `frame` (drawn inside a frame / a
      VOID backing). Previews: research/art6-health/.
 
-43. [ ] **The companions' sprites** (2026-12-07, readiness A11, W56; the
+43. [x] **The companions' sprites** (2026-12-07, readiness A11, W56; the
    owner's readability complaint). About 14 companions are drawn in shapes
    (fx_arsenal.lua fx.drawExpansion) and so get a mint ring instead of the
    ally line round their outline (fx_arsenal.lua allyLines). Each gets a
@@ -112,6 +112,16 @@ with the music. Bosses go further.
      frames, sizes and anims unchanged; the code then drops its recolour
      shader in the normal palette (fx_enemies.lua, the wrasse's mending)
      and keeps it only for the colour-blind one (fx.MEND_CVD).
+   - Done (2026-12-07, ART6): all 14 sheets, each one frame of `idle`
+     (2 for the Firefly Squid's arms), in mint, ivory, haze and amber;
+     `ally_puffer` `puff` and `ally_hare` `squirt` one frame each;
+     `idle_glow` on the Firefly Squid and the lure only (tests/
+     test_ally_light.lua now asks a glow of the seven older allies and those
+     two). Clarity.allies passes `art`, `anim` (puff, squirt) and `k` (the
+     Seed Pod's and Fruiting Body's swell, Clarity.podK / fruitK); the line
+     (fx_arsenal.lua drawLine) and the glow take `k`. The shapes stay as the
+     fallback. mend_motes: mint_dark to coral_mid, mint_mid to coral, mint
+     to magenta_light, mint_light to ivory. Previews: research/art6-allies/.
 
 44. [ ] **The champions' new moves' poses** (2026-12-07, readiness A9, W53;
    champions.lua; the sheets of job 25, layers `body` and `glow`, frame
