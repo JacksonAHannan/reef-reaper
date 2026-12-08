@@ -21,6 +21,9 @@
 --   BENCH_MATCH=a,b    with BENCH_SLOWT or BENCH_ALLOC: every function whose
 --                      name matches one of the Lua patterns, not just the top
 --   BENCH_REBUILD=1    the late scenes' runs played again (below)
+--   BENCH_SET=m.K=v    set a module's number before the scenes (traits.
+--                      POOL_BUCKET_MIN=1e9), to time a change against its
+--                      old way in the same build; comma-separated
 --   BENCH_PIXELS=1     no timing: the clock steps 1/60 a frame and the random
 --                      streams are seeded, and the world's canvas is hashed
 --                      every 60 frames, to show a drawing change leaves every
@@ -90,6 +93,9 @@ local function run()
   }
   for k in (os.getenv("BENCH_OFF") or ""):gmatch("[^,]+") do assert(OFF[k], "no layer " .. k)(); print("  off: " .. k) end
   love.audio.setVolume(0)
+  for m, k, v in (os.getenv("BENCH_SET") or ""):gmatch("([%w_]+)%.([%w_]+)=([^,]+)") do
+    require(m)[k] = tonumber(v); print(string.format("  set: %s.%s = %s", m, k, v))
+  end
   local Game = require("game")
   local origUpdate, simT, simKB = Game.update, 0, 0
   local PACE, ticks = os.getenv("BENCH_PACE"), 0
