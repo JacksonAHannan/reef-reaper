@@ -217,6 +217,30 @@ return {
         t.near(next.maxHp - next.hp, snapDamage(g) * require("cardfx2").SNAP.tip.share, 1e-6, "its burst")
     end,
 
+    -- (W74: since W65 the dash bite kills every fish it touches; those kills
+    -- burst too, at a plain cone's damage.)
+    ["Explosive Bite: a fish the dash bite itself kills bursts too"] = function(t)
+        local function run(perk)
+            local g = started()
+            g.perks = perk and { harpoon_tip = true } or nil
+            local x, y = centre(g)
+            local bitten = fishAt(g, x, y - 90)              -- (on the dash's path: the dash bite kills it)
+            local beside = fishAt(g, x + 45, y - 90)         -- (within the burst; out of the bite's box)
+            g:update(DT, { moveY = -1, dash = true })
+            for _ = 1, 6 do
+                g:update(DT, {})
+                if bitten.dead then break end
+            end
+            return g, bitten, beside
+        end
+        local g0, b0, s0 = run(false)
+        t.ok(b0.dead, "the dash bite kills")
+        local before = s0.maxHp - s0.hp
+        local g, b, s = run(true)
+        t.ok(b.dead)
+        t.near((s.maxHp - s.hp) - before, Game.snapDamage(g) * require("cardfx2").SNAP.tip.share, 1e-6, "its burst")
+    end,
+
     -- (Its "bite" to the player, 2026-12-04, the owner: "Rename 'snap' to 'bite'".)
     ["the Eel's first pick of a run always offers a card shaping its bite"] = function(t)
         local function shapes(id)

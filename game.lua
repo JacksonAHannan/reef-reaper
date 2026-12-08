@@ -2806,6 +2806,9 @@ local function dashBite(state)
           credit(state, "bite", hp0)
           worth = killAlien(state, i, "dash")
         end
+        -- Explosive Bite bursts a dash bite's kill too (W74), at a plain
+        -- cone's damage (cardfx2.lua X.tipBurst).
+        if state.dashBurst then require("cardfx2").tipBurst(state, v, Game.snapDamage(state)) end
         local meat = gainMeat(state, worth * BITE.DASH_XP)      -- eaten whole
         emit(state, "bite", v.cx, v.cy, { type = v.type, meat = meat })
         Traits.onEat(state, meat)
@@ -3119,6 +3122,12 @@ end
 -- rescue) is wider and harder and swallows the enemy shots inside it.
 local dashBurstInner
 dashBurst = function(...) return dashBurstInner(...) end
+-- A plain cone's damage now (no gorge, no Rebound III): Explosive Bite's
+-- burst on a dash bite's kill reads it.
+function Game.snapDamage(state)
+  return state.stats.damage * SNAP.damage * Traits.damageMul(state) * (state.stats.snapDamage or 1)
+end
+
 dashBurstInner = function(state, gorge, x, y, echo, ang, reach, wide)
   state.burstGorge = gorge and true or nil          -- (Thrashing Jaw III counts a gorge's kills: cardfx.lua)
   local p = state.player

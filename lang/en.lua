@@ -398,7 +398,7 @@ return {
         ["system.descent.name"] = "THE DESCENT",
         ["system.variants.name"] = "CARD VARIANTS",
         ["perk.harpoon_tip.name"] = "Explosive Bite",
-        ["perk.harpoon_tip.text"] = "Every fish the Tiger's bite kills bursts, hurting the fish around it.",
+        ["perk.harpoon_tip.text"] = "Every fish the Tiger's bite or dash bite kills bursts, hurting the fish around it.",
 
         ["settings.title"] = "SETTINGS",
         ["settings.tab.game"] = "GAME",

@@ -630,7 +630,7 @@ end
 -- Bursting Globs leaves an acid pool in it, Flash Bulbs flashes every 3rd,
 -- Bloodhound Spit bites on, and Spore Sacs adds its sac; Venom Streamers,
 -- Ink Lines and Static Wake follow the dash itself (X.spineTick). The
--- Whaler's Explosive Snap bursts its kills.
+-- Whaler's Explosive Bite bursts its kills (X.tipBurst).
 X.SNAP = {
     barbed  = { reach = { 1.2, 1.4, 1.4 } },
     lance   = { reach = 1.2 },
@@ -682,6 +682,18 @@ local function takeShots(state, x, y, ang, half, R)
     return taken
 end
 
+-- The Whaler's Explosive Bite (perk harpoon_tip): fish a, killed by the
+-- bite's cone or (W74) by the dash bite itself, bursts, P.tip.share of dmg
+-- (a plain cone's damage) on the fish within P.tip.r.
+function X.tipBurst(state, a, dmg)
+    if not (state.perks and state.perks.harpoon_tip) then return end
+    local P, A = X.SNAP, api()
+    as(state, "harpoon_tip", function()
+        A.hurtAround(state, a.cx, a.cy, P.tip.r, dmg * P.tip.share, a)
+    end)
+    A.emit(state, "caustic", a.cx, a.cy, { radius = P.tip.r })
+end
+
 -- The snap bit fish a (info: game.lua dashBurst's snap).
 function X.snapHit(state, a, info)
     local P, A = X.SNAP, api()
@@ -700,12 +712,7 @@ function X.snapHit(state, a, info)
         if n >= 3 then Marks.paralyse(state, a, P.reel.para) end
     end
     if tier(state, "heavy_pearls") >= 3 and not a.dead then X.shove(a, x, y, P.heavy.push) end
-    if a.dead and state.perks and state.perks.harpoon_tip then  -- the Whaler's Explosive Snap
-        as(state, "harpoon_tip", function()
-            A.hurtAround(state, a.cx, a.cy, P.tip.r, info.damage * P.tip.share, a)
-        end)
-        A.emit(state, "caustic", a.cx, a.cy, { radius = P.tip.r })
-    end
+    if a.dead then X.tipBurst(state, a, info.damage) end          -- the Whaler's Explosive Bite
     -- Budding Globs: its first fish buds globs on, the snap's way.
     n = tier(state, "budding_globs")
     if n > 0 and not info.echo and not info.budded then
