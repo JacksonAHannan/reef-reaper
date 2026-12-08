@@ -6,6 +6,20 @@ $ProductName = "Reef Reaper"
 $CompanyName = "Ulysses Bloom Studios"
 $IconSizes = 16, 32, 48, 64, 256
 
+# The Steam build (Package.cmd steam) adds these beside the exe, from
+# vendor\steam (ignored by git; steam.ps1 says where to get them). luasteam's
+# SHA-256 is win64_luasteam.dll's, as its GitHub release lists it; Valve's
+# library comes with the SDK that release was built against.
+$SteamDlls = "luasteam.dll", "steam_api64.dll"
+$LuasteamVersion = "6.1.0"
+$LuasteamRelease = "https://github.com/uspgamedev/luasteam/releases/tag/v6.1.0"
+$LuasteamSha = "cc5b9128788eaa1555689d78dc8130ad19b46732376bd50ddb77ef4118926513"
+$SteamSdkVersion = "1.65"
+# (what luasteam.dll holds of others', beside the exe: tools\release)
+$SteamLicence = "MinGW-w64-license.txt"
+# The playtest build's note for testers (tools\release), and in no other kind.
+$TesterNote = "PLAYTEST-README.txt"
+
 function Get-FullPath($path) {
     return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($path)
 }

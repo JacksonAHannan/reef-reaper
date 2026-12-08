@@ -3,14 +3,22 @@
 -- nothing, and the game runs the same.
 --
 -- Steam: luasteam (v6.1.0, a compiled module beside the exe, with Steam's
--- own library) is loaded only if it is there. The repo, the playtest builds
--- and the tests ship neither, so they get the empty backend. No call here
--- can fail the game: every one is caught.
+-- own steam_api64.dll) is loaded only when the game has its app ID (APP_ID
+-- below) and the module is there. Only the Steam build (Package.cmd steam)
+-- ships the two; the repo, the other builds and the tests get the empty
+-- backend. No call here can fail the game: every one is caught.
 --
 -- A backend is a table of any of: name, unlock(apiName), setStat(name, n),
 -- storeStats(), isOverlayActive(), language(), update(dt), shutdown().
 
 local Platform = {}
+
+-- ########################################################################
+-- THE STEAM APP ID. The number Steamworks gives the game, on this line
+-- (tools\release\check.ps1 reads it from the package). 0 until there is one:
+-- then no Steam code runs, even with the DLLs beside the exe.
+Platform.APP_ID = 0
+-- ########################################################################
 
 Platform.NONE = { name = "none" }
 
@@ -66,14 +74,34 @@ function Platform.steamBackend(Steam)
     }
 end
 
--- Start the platform once: Steam if its module loads and it starts, else
--- nothing. load: how to get the module (tests). Returns the backend's name.
-function Platform.init(load)
-    if backend == Platform.NONE then
-        local ok, lib = pcall(load or Platform.loadSteam)
-        local steam = ok and lib and Platform.steamBackend(lib)
-        backend, overlayWas = steam or Platform.NONE, false
+-- Valve's "restart if necessary": true when this copy was started outside
+-- Steam (a double-clicked exe), which then starts the game again itself, so
+-- this one must quit. It comes before every other Steamworks call. luasteam
+-- does not bind it, so it is asked of steam_api64.dll directly. Only a
+-- packaged game asks: run from source, Steam would start the installed copy.
+function Platform.restartViaSteam(appId)
+    local fs = love and love.filesystem
+    if not (fs and fs.isFused and fs.isFused()) then return false end
+    local ffi = require("ffi")
+    pcall(ffi.cdef, "bool SteamAPI_RestartAppIfNecessary(uint32_t unOwnAppID);")
+    return ffi.load("steam_api64").SteamAPI_RestartAppIfNecessary(appId)
+end
+
+-- Start the platform once: Steam if there is an app ID, its module loads and
+-- it starts, else nothing. When Steam is starting the game again, this copy is
+-- told to quit and Steam is not started in it. load, restart: how to get the
+-- module and how to ask (tests). Returns the backend's name.
+function Platform.init(load, restart)
+    local id = Platform.APP_ID
+    if backend ~= Platform.NONE or not (type(id) == "number" and id > 0) then return backend.name end
+    local ok, lib = pcall(load or Platform.loadSteam)
+    if not (ok and lib) then return backend.name end
+    local asked, again = pcall(restart or Platform.restartViaSteam, id)
+    if asked and again == true then
+        love.event.quit()
+        return backend.name
     end
+    backend, overlayWas = Platform.steamBackend(lib) or Platform.NONE, false
     return backend.name
 end
 

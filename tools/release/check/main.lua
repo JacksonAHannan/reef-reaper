@@ -73,7 +73,35 @@ local function releaseKeys(where)
     end
 end
 
+-- The Steam build's two libraries, loaded from beside its exe (check.ps1 says
+-- where). A steam_api64.dll from the wrong SDK would not load with luasteam,
+-- and platform.lua would then run without Steam and say nothing. Nothing of
+-- Steam's is called, so Steam is not touched.
+local function steamLibraries(dir)
+    local ffi = require("ffi")
+    local ok, api = pcall(ffi.load, dir .. "\\steam_api64.dll")
+    check(ok, "steam_api64.dll loads" .. (ok and "" or (": " .. tostring(api))))
+    if ok then
+        pcall(ffi.cdef, "bool SteamAPI_RestartAppIfNecessary(uint32_t unOwnAppID);")
+        check(pcall(function() return api.SteamAPI_RestartAppIfNecessary end),
+            "steam_api64.dll has SteamAPI_RestartAppIfNecessary")
+    end
+    local open, why = package.loadlib(dir .. "\\luasteam.dll", "luaopen_luasteam")
+    check(open ~= nil, "luasteam.dll loads with it" .. (open and "" or (": " .. tostring(why))))
+    if not open then return end
+    local Steam = open()
+    -- What platform.lua reaches for. (luasteam fills the three tables with
+    -- their calls only when Init succeeds, so those cannot be asked here.)
+    for _, name in ipairs({ "Init", "Shutdown", "RunCallbacks" }) do
+        check(type(Steam[name]) == "function", "luasteam has " .. name)
+    end
+    for _, name in ipairs({ "Apps", "Friends", "UserStats" }) do
+        check(type(Steam[name]) == "table", "luasteam has " .. name)
+    end
+end
+
 local function run()
+    if os.getenv("REEF_CHECK_KIND") == "steam" then steamLibraries(assert(os.getenv("REEF_CHECK_STEAM"))) end
     local build, version = require("build"), require("version")
     check(build.release == release, "require(\"build\").release is " .. tostring(release))
     if release then

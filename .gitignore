@@ -10,6 +10,13 @@ audio/renders/
 # Release builds (Package.cmd)
 dist/
 
+# Package.cmd steam's libraries: luasteam.dll and Valve's steam_api64.dll,
+# which is never committed (tools/release/steam.ps1 says where to get them)
+vendor/steam/
+
+# Steam's app ID file, for development only: it never ships
+steam_appid.txt
+
 # Research notes: kept locally, not published (the user, 2026-11-29)
 research/
 

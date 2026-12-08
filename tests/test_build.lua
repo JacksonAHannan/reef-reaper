@@ -1,6 +1,7 @@
 -- The build's kind and version (build.lua, version.lua; 2026-12-05, the
 -- owner: "no F1 cheats in the release build") and the notices that ship. The
--- cheat keys of a built package are checked by tools/release/check.ps1.
+-- cheat keys of a built package are checked by tools/release/check.ps1, as
+-- are the Steam build's libraries and the playtest build's note.
 local Game = require("game")
 local RunSave = require("runsave")
 
@@ -117,6 +118,55 @@ return {
         for _, font in ipairs(require("text").FONTS) do
             t.ok(named["OFL-" .. font .. ".txt"], "the notices name the licence of " .. font)
         end
+    end,
+
+    ["the notices give luasteam its own section, 1.4, with its MIT text"] = function(t)
+        local notices = read("THIRD-PARTY-NOTICES.txt"):gsub("\r", "")
+        local from = notices:find("\n1.4 Steam", 1, true)
+        t.ok(from, "section 1.4")
+        local section = notices:sub(from, notices:find("\n2. FONTS", from, true)):gsub("%s+", " ")
+        for _, words in ipairs({ "luasteam 6.1.0", "MIT License", "Copyright (c) 2018 USPGameDev",
+            "The above copyright notice and this permission notice shall be included",
+            "steam_api64.dll", "Valve Corporation", "MinGW-w64-license.txt" }) do
+            t.ok(section:find(words, 1, true), words)
+        end
+        local mingw = read("tools/release/MinGW-w64-license.txt")
+        t.ok(mingw:find("by the mingw-w64 project", 1, true), "the runtime's notice")
+        t.ok(mingw:find("Lockless Inc", 1, true), "winpthreads'")
+    end,
+
+    ["Package.cmd's steam kind is gated on its libraries, which git never takes"] = function(t)
+        local cmd = read("Package.cmd")
+        local gate = cmd:find("tools\\release\\steam.ps1", 1, true)
+        t.ok(gate, "the gate is called")
+        t.ok(cmd:find("goto :refused", gate, true), "and a refusal ends the build")
+        t.ok(gate < cmd:find("tools\\release\\stage.ps1", 1, true), "before the stage step")
+        for _, dll in ipairs({ "luasteam.dll", "steam_api64.dll" }) do
+            t.ok(cmd:find("copy vendor\\steam\\" .. dll, 1, true), dll)
+        end
+        t.ok(not cmd:find("copy[^\r\n]*steam_appid"), "steam_appid.txt is never copied")
+        local ignored = "\n" .. read(".gitignore"):gsub("\r", "")
+        t.ok(ignored:find("\nvendor/steam/\n", 1, true), "vendor/steam/ is ignored")
+        t.ok(ignored:find("\nsteam_appid.txt\n", 1, true), "steam_appid.txt is ignored")
+        -- (the steam kind is a release build)
+        t.ok(read("tools/release/stage.ps1"):find('if ($Kind -ne "playtest")', 1, true), "the release flag")
+    end,
+
+    ["the testers' note is the playtest build's, and says where the logs are"] = function(t)
+        local note = read("tools/release/PLAYTEST-README.txt")
+        local PaceLog = require("pacelog")
+        t.eq(PaceLog.RUNS_FILE:match("^(.-)/"), "playtest", "the folder the note names")
+        for _, words in ipairs({ "{VERSION}", "playtest", "lastrun.txt", "crash-", "F1",
+            "%APPDATA%\\reef-reaper", "%APPDATA%\\LOVE\\reef-reaper",
+            "~/Library/Application Support/LOVE/reef-reaper", "~/.local/share/love/reef-reaper",
+            "the person who gave you this build", "Ulysses Bloom Studios" }) do
+            t.ok(note:find(words, 1, true), words)
+        end
+        t.ok(read("conf.lua"):find('t.identity = "reef-reaper"', 1, true), "the save folder's name")
+        local stage = read("tools/release/stage.ps1")
+        local only = stage:find('if ($Kind -eq "playtest") {', 1, true)
+        t.ok(only and stage:find("$TesterNote", only, true), "written for the playtest kind")
+        t.ok(not stage:sub(1, only):find("$TesterNote", 1, true), "and nowhere else")
     end,
 
     ["Package.cmd runs the shaping gate on the .love before anything is built"] = function(t)

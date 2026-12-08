@@ -1,9 +1,11 @@
 # Reef Reaper -- the packaging's own steps, which Package.cmd calls after
 # git archive:
-#   the .love    for a store release, build.lua's release flag set (no F1
-#                cheats); the "#" lines (notes for maintainers) dropped from
-#                THIRD-PARTY-NOTICES.txt, and that copy also written to
-#                -Notices, to ship beside the exe;
+#   the .love    for a store release (release or steam), build.lua's release
+#                flag set (no F1 cheats); the "#" lines (notes for maintainers)
+#                dropped from THIRD-PARTY-NOTICES.txt, and that copy also
+#                written to -Notices, to ship beside the exe;
+#   playtest     only: the testers' note (PLAYTEST-README.txt, the build's
+#                version filled in) beside the exe and beside the .love;
 #   -Exe         a copy of LOVE's love.exe given the game's icon and file
 #                properties, ready for the .love to be appended to it. (The
 #                order matters: rewriting the resources of an exe that already
@@ -15,7 +17,7 @@
 # runtime\tools\rcedit (ignored by git, never shipped) and run only when it
 # matches the SHA-256 below.
 param(
-    [Parameter(Mandatory = $true)][ValidateSet("release", "playtest")][string]$Kind,
+    [Parameter(Mandatory = $true)][ValidateSet("release", "playtest", "steam")][string]$Kind,
     [Parameter(Mandatory = $true)][string]$Love,
     [Parameter(Mandatory = $true)][string]$Engine,
     [Parameter(Mandatory = $true)][string]$Exe,
@@ -115,7 +117,7 @@ $ico = "$Exe.ico"
 
 $zip = [System.IO.Compression.ZipFile]::Open($Love, [System.IO.Compression.ZipArchiveMode]::Update)
 try {
-    if ($Kind -eq "release") {
+    if ($Kind -ne "playtest") {
         $build = Read-Entry $zip "build.lua"
         $flag = "(?m)^return \{ release = false \}"
         if ([regex]::Matches($build, $flag).Count -ne 1) { throw "build.lua: no 'return { release = false }' line to set" }
@@ -130,6 +132,15 @@ try {
     Write-Icon $zip $ico
 }
 finally { $zip.Dispose() }
+
+if ($Kind -eq "playtest") {
+    $note = [IO.File]::ReadAllText((Join-Path $PSScriptRoot $TesterNote), [Text.Encoding]::UTF8)
+    $note = $note.Replace("{VERSION}", ("{0}+{1}" -f $v.Version, $v.Commit.Split(" ")[0]))
+    $note = ($note -split "`r?`n") -join "`r`n"
+    foreach ($dir in (Split-Path $Notices), (Split-Path $Love)) {
+        [IO.File]::WriteAllText((Join-Path $dir $TesterNote), $note, (New-Object Text.UTF8Encoding($false)))
+    }
+}
 
 $rcedit = Get-Rcedit
 Copy-Item -LiteralPath $Engine -Destination $Exe -Force

@@ -127,10 +127,45 @@ Where harfbuzz.dll and SheenBidi.dll are beside ReefReaper.exe, they are:
   - SheenBidi (https://github.com/Tehreer/SheenBidi), under the Apache
     License 2.0. Full text: licenses\SheenBidi-LICENSE.txt.
 
-#
-# RESERVED: Steam, when the Steam build ships: luasteam (MIT) and the
-# Steamworks redistributable (steam_api64.dll), as 1.4.
-#
+# (1.4 applies to the Steam build: Package.cmd steam puts luasteam.dll,
+# steam_api64.dll and tools\release\MinGW-w64-license.txt beside the exe.)
+1.4 Steam (the version on Steam)
+
+Where luasteam.dll and steam_api64.dll are beside ReefReaper.exe, they are:
+
+  - luasteam 6.1.0 (https://github.com/uspgamedev/luasteam), the bridge
+    between the game and Steam, under the MIT licence, below. Its build holds
+    parts of the MinGW-w64 runtime and winpthreads, whose notices are in
+    MinGW-w64-license.txt beside ReefReaper.exe, and of GCC's runtime
+    libraries, under the GCC Runtime Library Exception.
+  - steam_api64.dll, the redistributable library of Valve's Steamworks SDK,
+    (c) Valve Corporation, distributed with the game under the Steamworks SDK
+    licence. Steam is a trademark of Valve Corporation.
+
+luasteam's licence:
+
+  MIT License
+
+  Copyright (c) 2018 USPGameDev
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+  DEALINGS IN THE SOFTWARE.
+
 
 2. FONTS
 

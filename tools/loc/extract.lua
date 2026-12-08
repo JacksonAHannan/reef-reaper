@@ -17,7 +17,7 @@ Extract.SKIP = { ["dev.lua"] = true, ["ui_dev.lua"] = true, ["conf.lua"] = true,
     ["build.lua"] = true, ["pacelog.lua"] = true, ["lang.lua"] = true, ["cjkwrap.lua"] = true }
 
 local CODE = { "vec[234]%f[%W]", "%f[%w]uniform%f[%W]", "%f[%w]extern%f[%W]", "gl_", "texture2D", "Texel%(",
-    "love_ScreenSize", "typedef " }
+    "love_ScreenSize", "typedef ", "uint32_t" }                -- (shaders, C declarations)
 local FILE = { "png", "ogg", "wav", "txt", "csv", "lua", "mid", "sav", "bak", "ttf", "glsl", "log", "dll" }
 -- Calls whose string argument is never shown.
 local QUIET = { error = true, assert = true, print = true, require = true, load = true }

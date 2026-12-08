@@ -260,6 +260,21 @@ send nothing.
   needs a network connection. They then check what they built
   (`tools\release\check.ps1`), running the packaged game off screen with its
   own save folder. Playtest and release builds use the same save folder.
+  The playtest build also carries `PLAYTEST-README.txt` (beside the exe, and
+  in `dist\` to hand out with the `.love`): where a tester's logs are and what
+  to send. It is written from `tools\release\PLAYTEST-README.txt`.
+  `Package.cmd steam` builds the release with `luasteam.dll` and
+  `steam_api64.dll` beside the exe; `dist\ReefReaper\` is what goes to Steam.
+  The two come from `vendor\steam\`, which git ignores:
+  `win64_luasteam.dll` from
+  [luasteam 6.1.0](https://github.com/uspgamedev/luasteam/releases/tag/v6.1.0)
+  saved as `luasteam.dll`, and
+  `sdk\redistributable_bin\win64\steam_api64.dll` from the Steamworks SDK 1.65
+  (a Steamworks partner login). Without them the build is refused, naming what
+  is missing. Its check also loads the two together. Steam runs only once
+  `Platform.APP_ID` in `platform.lua` holds the game's app ID; until then the
+  layer does nothing. `steam_appid.txt` is for development only and never
+  ships (the check looks for it in every kind of build).
   Text shaping (`text.lua`) is off today, and then the build needs nothing
   more. A build whose code switches it on (`Text.setLanguage`, or
   `Say.setLanguage` with a shaped language's code written out; the LANGUAGE

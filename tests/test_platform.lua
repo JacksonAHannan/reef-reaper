@@ -28,14 +28,81 @@ local function fakeSteam(opts)
     return s, log
 end
 
+-- fn on a clean platform, as a game that has an app ID (any number will do).
 local function with(fn)
+    local shipped = Platform.APP_ID
     Platform.use(nil)
+    Platform.APP_ID = 1000
     local ok, err = pcall(fn)
     Platform.use(nil)
+    Platform.APP_ID = shipped
     if not ok then error(err, 0) end
 end
 
 return {
+    ["the app ID is a whole number, 0 for none yet, on the line the package check reads"] = function(t)
+        local id = Platform.APP_ID
+        t.ok(type(id) == "number" and id >= 0 and id == math.floor(id), tostring(id))
+        local src = love.filesystem.load("source.lua")().read("platform.lua"):gsub("\r", "")
+        t.ok(src:find("\nPlatform.APP_ID = " .. id .. "\n", 1, true), "tools/release/check.ps1 reads this line")
+    end,
+
+    ["with no app ID nothing is loaded or asked, even with luasteam there"] = function(t)
+        with(function()
+            local used = {}
+            local function load() used[#used + 1] = "load"; return (fakeSteam()) end
+            local function restart() used[#used + 1] = "restart"; return true end
+            Platform.APP_ID = 0
+            t.eq(Platform.init(load, restart), "none", "0")
+            Platform.APP_ID = nil
+            t.eq(Platform.init(load, restart), "none", "nil")
+            t.eq(#used, 0, table.concat(used, ", "))
+            t.eq(Platform.unlock("ACH_APEX"), false)
+            t.eq(Platform.language(), nil)
+            t.eq(Platform.update(0), false)
+        end)
+    end,
+
+    ["with an app ID but no luasteam, nothing: Steam is not asked to restart"] = function(t)
+        with(function()
+            local asked = false
+            t.eq(Platform.init(nil, function() asked = true; return true end), "none")
+            t.eq(asked, false)
+        end)
+    end,
+
+    ["restart-if-necessary is asked with the ID before Steam starts"] = function(t)
+        with(function()
+            local steam, log = fakeSteam()
+            t.eq(Platform.init(function() return steam end,
+                function(id) log[#log + 1] = "Restart " .. id; return false end), "steam")
+            t.eq(table.concat(log, "; "), "Restart 1000; Init")
+        end)
+        with(function()
+            local steam = fakeSteam()
+            t.eq(Platform.init(function() return steam end, function() error("no library") end), "steam",
+                "a question that fails is no restart")
+        end)
+    end,
+
+    ["when Steam is starting the game again, this copy quits and starts no Steam"] = function(t)
+        with(function()
+            local quit, real = 0, love.event.quit
+            love.event.quit = function() quit = quit + 1 end
+            local steam, log = fakeSteam()
+            local ok, name = pcall(Platform.init, function() return steam end, function() return true end)
+            love.event.quit = real
+            t.ok(ok, tostring(name))
+            t.eq(name, "none")
+            t.eq(quit, 1)
+            t.eq(#log, 0, "no Init")
+        end)
+    end,
+
+    ["run from source, the real restart question never reaches Steam"] = function(t)
+        t.eq(Platform.restartViaSteam(1000), false)
+    end,
+
     ["with no store every call does nothing"] = function(t)
         with(function()
             t.eq(Platform.name(), "none")

@@ -7,7 +7,13 @@
 #   the folder  and the zip: the licence and notices beside the exe; when the
 #               text-shaping DLLs are in, their fonts, section 1.3 of the
 #               notices and every licence file the notices name too;
-#   the game    the packaged game run with lovec (a minimised window off the
+#   Steam       a steam build, which is checked as a release otherwise: both
+#               libraries (luasteam the pinned file), its
+#               licence file, section 1.4 of the notices with luasteam's, and
+#               the two loading together in LOVE (Steam itself is not started);
+#               any other build: neither library. No build: steam_appid.txt;
+#   testers     the playtest build carries PLAYTEST-README.txt, others do not;
+#   the game   the packaged game run with lovec (a minimised window off the
 #               screen, silent, its own save folder, deleted after): in a
 #               release F1 and the other cheat keys do nothing, and a saved
 #               run's god mode is dropped (tools\release\check\main.lua). A
@@ -16,7 +22,7 @@
 #
 #   powershell -ExecutionPolicy Bypass -File tools\release\check.ps1 -Kind release
 param(
-    [Parameter(Mandatory = $true)][ValidateSet("release", "playtest")][string]$Kind,
+    [Parameter(Mandatory = $true)][ValidateSet("release", "playtest", "steam")][string]$Kind,
     [string]$Dist = "dist",
     [string]$Lovec = ""
 )
@@ -32,7 +38,8 @@ public static extern bool DestroyIcon(IntPtr icon);
 '@
 
 $Kind = $Kind.ToLower()
-$release = ($Kind -eq "release")
+$release = ($Kind -ne "playtest")
+$steam = ($Kind -eq "steam")
 $script:failed = 0
 function Check($ok, $what) {
     if ($ok) { Write-Host "ok    $what" } else { Write-Host "FAIL  $what"; $script:failed++ }
@@ -52,6 +59,10 @@ try {
     $notices = Read-Entry $zip "THIRD-PARTY-NOTICES.txt"
     $langs = Get-ShapingLangs $zip
     Check ($notices.StartsWith("REEF REAPER: THIRD-PARTY NOTICES") -and $notices -notmatch "(?m)^#") "the .love carries the third-party notices"
+    $platform = Read-Entry $zip "platform.lua"
+    $appId = if ($platform -match "(?m)^Platform\.APP_ID = (\d+)") { [long]$Matches[1] } else { $null }
+    Check ($null -ne $appId) "platform.lua names the Steam app ID: $appId"
+    $inLove = @($zip.Entries | ForEach-Object { $_.FullName })
 
     $bytes = [IO.File]::ReadAllBytes($exe)
     $game = [IO.File]::ReadAllBytes($love)
@@ -122,6 +133,41 @@ try {
             Check ((Test-Path -LiteralPath (Join-Path $folder "licenses\$l")) -and ($names -contains "ReefReaper/licenses/$l")) "text shaping: licenses\$l beside the exe and in the zip"
         }
     }
+
+    # Steam's libraries: in the Steam build, and in no other.
+    if ($steam) {
+        foreach ($f in @($SteamDlls) + $SteamLicence) {
+            Check ((Test-Path -LiteralPath (Join-Path $folder $f)) -and ($names -contains "ReefReaper/$f")) "Steam: $f beside the exe and in the zip"
+        }
+        $dll = Join-Path $folder "luasteam.dll"
+        Check ((Test-Path -LiteralPath $dll) -and (Get-FileHash -Algorithm SHA256 -LiteralPath $dll).Hash.ToLower() -eq $LuasteamSha) "Steam: luasteam.dll is $LuasteamVersion's"
+        $shipped = [IO.File]::ReadAllText((Join-Path $folder "THIRD-PARTY-NOTICES.txt"), [Text.Encoding]::UTF8)
+        Check ($shipped -match "(?m)^1\.4 Steam" -and $shipped.Contains("luasteam $LuasteamVersion") -and
+            $shipped.Contains("Copyright (c) 2018 USPGameDev") -and $shipped.Contains($SteamLicence)) "Steam: the notices' section 1.4, with luasteam's licence"
+    }
+    else {
+        foreach ($f in $SteamDlls) {
+            Check (-not (Test-Path -LiteralPath (Join-Path $folder $f)) -and ($names -notcontains "ReefReaper/$f")) "no $f in a $Kind build"
+        }
+    }
+
+    # steam_appid.txt is for development only: it must never ship.
+    $stray = @($inLove) + @($names) + @(Get-ChildItem -LiteralPath $Dist -Recurse -File | ForEach-Object { $_.Name }) |
+        Where-Object { $_ -match '(^|/)steam_appid\.txt$' }
+    Check (@($stray).Count -eq 0) "no steam_appid.txt in the .love, the folder or the zip"
+
+    # The testers' note: the playtest build's alone.
+    $beside = (Test-Path -LiteralPath (Join-Path $folder $TesterNote)), (Test-Path -LiteralPath (Join-Path $Dist $TesterNote))
+    if ($release) {
+        Check (-not ($beside -contains $true) -and ($names -notcontains "ReefReaper/$TesterNote")) "no $TesterNote in a $Kind build"
+    }
+    else {
+        Check (-not ($beside -contains $false) -and ($names -contains "ReefReaper/$TesterNote")) "$TesterNote beside the exe, in the zip and beside the .love"
+        if ($beside[0]) {
+            $note = [IO.File]::ReadAllText((Join-Path $folder $TesterNote), [Text.Encoding]::UTF8)
+            Check ($note.Contains("$($v.Version)+$($v.Commit.Split(' ')[0])") -and $note.Contains("lastrun.txt")) "$TesterNote names this build and the logs"
+        }
+    }
 }
 finally { $packed.Dispose() }
 
@@ -134,11 +180,13 @@ try {
     Copy-Item -Path (Join-Path $PSScriptRoot "check\*.lua") -Destination $work -Force
     $env:REEF_CHECK_ID = $id
     $env:REEF_CHECK_KIND = $Kind
+    if ($steam) { $env:REEF_CHECK_STEAM = $folder }       # (the libraries to load)
     & $Lovec $work
-    Check ($LASTEXITCODE -eq 0) "the packaged game's cheat keys, as a $Kind build"
+    $what = if ($steam) { "the packaged game's cheat keys, and Steam's libraries, as a steam build" } else { "the packaged game's cheat keys, as a $Kind build" }
+    Check ($LASTEXITCODE -eq 0) $what
 }
 finally {
-    Remove-Item Env:REEF_CHECK_ID, Env:REEF_CHECK_KIND -ErrorAction SilentlyContinue
+    Remove-Item Env:REEF_CHECK_ID, Env:REEF_CHECK_KIND, Env:REEF_CHECK_STEAM -ErrorAction SilentlyContinue
     foreach ($d in $work, (Join-Path $env:APPDATA "LOVE\$id")) {
         if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force }
     }
@@ -146,4 +194,7 @@ finally {
 
 if ($script:failed -gt 0) { Write-Host "PACKAGE CHECK FAILED: $($script:failed)"; exit 1 }
 Write-Host "PACKAGE CHECK CLEAN ($Kind)"
+if ($steam -and $appId -eq 0) {
+    Write-Host "NOTE  no Steam app ID yet (platform.lua, Platform.APP_ID = 0): this build runs without Steam."
+}
 exit 0
