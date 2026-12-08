@@ -373,7 +373,9 @@ end
 -- nettles.
 -- ---------------------------------------------------------------------------
 CardFx.S = {
-    pierce  = { glob = { 1, 2, 1000 }, eel = { 2, 3, 1000 } },
+    -- (III: 3 more fish, was every fish, 2026-12-08, W74: passing through
+    -- every fish is the Skewer keystone's.)
+    pierce  = { glob = { 1, 2, 3 }, eel = { 2, 3, 1000 } },
     arc     = { jumps = { 1, 2, 2 }, range = 100, share = 0.5, para = 0.5 },
     -- Spore Sacs (the owner's pick, 2026-12-04, once the Maws made the fan):
     -- every 4th volley (3rd at III) a slow sac that bursts on its first hit

@@ -1159,7 +1159,7 @@ return {
         ["card.pierce.name"] = "Barbed Spines",
         ["card.pierce.text.1"] = "Globs pass through 1 more fish.",
         ["card.pierce.text.2"] = "Globs pass through 2 more fish.",
-        ["card.pierce.text.3"] = "Globs pass through every fish, corroding each one 1 stack.",
+        ["card.pierce.text.3"] = "Globs pass through 3 more fish, corroding each one 1 stack.",
         ["card.pierce.alt.harpoon_eel.1"] = "Your bite reaches 20% farther.",
         ["card.pierce.alt.harpoon_eel.2"] = "Your bite reaches 40% farther.",
         ["card.pierce.alt.harpoon_eel.3"] = "Your bite reaches 40% farther, corroding each fish it hits 1 stack.",

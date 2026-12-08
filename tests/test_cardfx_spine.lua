@@ -29,13 +29,13 @@ end
 local function spine(fn) fn() end   -- (every part is on the new cards)
 
 return {
-    ["Barbed Spines: globs pierce 1 more (2 from II, all at III, corroding); the Eel's snap reaches farther"] = function(t)
+    ["Barbed Spines: globs pierce 1 more (2 from II, 3 at III, corroding); the Eel's snap reaches farther"] = function(t)
         spine(function()
             local g0 = H.started(1)
             local g = with("pierce", 1)
             t.eq(g.stats.globPierce - g0.stats.globPierce, 1)
             g = with("pierce", 3)
-            t.ok(g.stats.globPierce >= 1000, "every fish")
+            t.eq(g.stats.globPierce - g0.stats.globPierce, 3, "3 more at III (W74; every fish is Skewer's)")
             local a = fish(g, 300, 200)
             CardFx.onHit(g, a, 1, "attack")
             t.eq(a.corrodeStacks, 1, "III corrodes")
