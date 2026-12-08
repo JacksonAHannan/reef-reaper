@@ -15,6 +15,7 @@
 -- state.arsenal holds what main.lua draws.
 
 local Cards = require("cards")
+local DmgFeed = require("dmgfeed")
 
 local Arsenal = {}
 local api
@@ -410,6 +411,7 @@ local function arsenalTick(state, dt)
             a.hp = a.hp - (a.bleedDps or 0) * dt
             a.plainHit = nil                                  -- (your bleed: its kill is your own)
             api.credit(state, a.bleedSrc or "rending_teeth", hp0 - math.max(0, a.hp))   -- its bleed
+            DmgFeed.hit(state, a, a.cx, a.cy - a.h / 2, hp0 - math.max(0, a.hp), "bleed")   -- (a tick: gathered a fish, W86)
             if a.bleed <= 0 then a.bleed, a.bleedStacks, a.bleedDps = nil, nil, nil end
         end
     end

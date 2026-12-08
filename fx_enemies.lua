@@ -1065,6 +1065,19 @@ function fx.drawEnemyBody(a, t)
         love.graphics.setBlendMode("alpha")
     end
     local shine, shineA = fx.statusShine(a)
+    -- A tick of your poison or bleed (W86; fx_damage.lua fx.dotPulse): the
+    -- wash flares to its family's colour and fades back (a poisoned fish's
+    -- own wash, so no draw more for it).
+    local dc, da = fx.dotPulse(a)
+    if dc then
+        if shine then
+            local w, m = da / fx.DOT_PULSE_A, fx.PULSE_MIX
+            m[1], m[2], m[3] = shine[1] + (dc[1] - shine[1]) * w, shine[2] + (dc[2] - shine[2]) * w, shine[3] + (dc[3] - shine[3]) * w
+            shine, shineA = m, shineA + da
+        else
+            shine, shineA = dc, da
+        end
+    end
     local sh = shine and fx.recolor()
     if sh then
         love.graphics.setShader(sh)
@@ -1074,6 +1087,7 @@ function fx.drawEnemyBody(a, t)
     end
     app.sprites.tint = nil
 end
+fx.PULSE_MIX = { 0, 0, 0 }                           -- (a pulse's colour, written each draw: no table a fish)
 
 -- The coral arc filling round a clinging fish as its bite comes.
 function fx.drawLatchTell(a)

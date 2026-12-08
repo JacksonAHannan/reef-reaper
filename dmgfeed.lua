@@ -18,10 +18,20 @@
 -- performance"): one preallocated pool of CAP numbers in parallel arrays (no
 -- table a hit), hits on one fish within MERGE s merged into one number that
 -- ticks up (for MERGE_MAX s at most: then it rises, and a new one starts),
--- poison's and the like's ticks merged per fish over TICK_MERGE s
--- and shown only with ALL, a full pool dropping its smallest; the strings
--- cached by value (DmgFeed.text). Shown at SHOW times the game's damage
--- units (a plain hit is 10), as the shop's DAMAGE row is.
+-- a full pool dropping its smallest; the strings cached by value
+-- (DmgFeed.text). Shown at SHOW times the game's damage units (a plain hit
+-- is 10), as the shop's DAMAGE row is.
+--
+-- Damage over time ticks (W86, the owner, 2026-12-08: "damage over time
+-- effects like poison and bleed should tick more obviously"): poison and
+-- bleed burn a little every moment; what each fish takes of each is
+-- gathered and let out as one tick every TICK_EVERY s (DmgFeed.gather): a
+-- pulse of the family's colour on the fish and a soft sound at a low rate
+-- (fx_damage.lua fx.feelTicks, every mode), and a smaller number in the
+-- family's colour beside the fish, poison to its left and bleed to its
+-- right, in BIG HITS and ALL (TICK_CAP of them at most, never taking a
+-- hit's place). Only while the game draws (DmgFeed.live, main.lua): the
+-- tests, the lab and the bot gather nothing.
 --
 -- Fish bars: a thin health bar over a hit elite, elder, heavy (a fish
 -- HEAVY_HP or more at its base) or champion (not one the HUD's bar shows),
@@ -34,7 +44,11 @@ DmgFeed.SHOW = 10                 -- shown numbers: game damage times this
 DmgFeed.CAP = 48                  -- numbers alive at most
 DmgFeed.MERGE = 0.2               -- s: hits on one fish this close together are one number...
 DmgFeed.MERGE_MAX = 0.45          -- ...gathering at most this long, then it rises and fades
-DmgFeed.TICK_MERGE = 0.6          -- s: a fish's poison ticks (and the like) gather this long
+DmgFeed.TICK_EVERY = 0.5          -- s: a fish's poison (or bleed) gathers this long, then ticks
+DmgFeed.TICK_LIFE = 0.6           -- s a tick's number lasts
+DmgFeed.TICK_CAP = 16             -- tick numbers alive at most (the rest still pulse)
+DmgFeed.TICK_RING = 32            -- ticks a frame the pulses keep (fx_damage.lua drains them)
+DmgFeed.KINDS = { "poison", "bleed" }                -- a tick's kind, by its index (fx_damage.lua: its family)
 DmgFeed.STEP_BIG, DmgFeed.STEP_HUGE = 2, 4   -- a hit this many times your normal damage is big, huge
 DmgFeed.LIFE = { 0.65, 0.85, 1.0 }           -- s a number lasts, by step
 DmgFeed.MODES = { "off", "big", "all" }      -- the setting's values, in its order (settings.lua)
@@ -43,12 +57,16 @@ DmgFeed.DEFAULT = "big"
 -- The setting (main.lua applies it): "off", "big" or "all". Until the game
 -- sets it, none are kept (the tests, the lab and the bot keep none).
 DmgFeed.mode = "off"
+-- True while the game draws (main.lua): ticks are gathered for their pulse
+-- and number. False in the tests, the lab and the bot.
+DmgFeed.live = false
 
 -- The pool: slot i's fields in parallel arrays, 1..n alive.
 -- age: s since it popped in (its rise, fade and end); last: its age at the
--- last hit merged into it (it pops again).
+-- last hit merged into it (it pops again); tick: false for a hit, else the
+-- tick's kind (an index of KINDS).
 local tgt, px, py, val, peak, age, tick, side, last = {}, {}, {}, {}, {}, {}, {}, {}, {}
-local n = 0
+local n, ticksN = 0, 0
 DmgFeed.tgt, DmgFeed.x, DmgFeed.y, DmgFeed.val, DmgFeed.peak = tgt, px, py, val, peak
 DmgFeed.age, DmgFeed.tick, DmgFeed.side, DmgFeed.last = age, tick, side, last
 for i = 1, DmgFeed.CAP do
@@ -57,6 +75,7 @@ end
 local sideNext = 1
 
 function DmgFeed.count() return n end
+function DmgFeed.tickCount() return ticksN end
 
 -- A hit's step against your normal damage: 1 plain, 2 big, 3 huge.
 function DmgFeed.step(dealt, normal)
@@ -83,21 +102,21 @@ function DmgFeed.text(v)
 end
 
 local function drop(i)
+    if tick[i] then ticksN = ticksN - 1 end
     local j = n
     tgt[i], px[i], py[i], val[i], peak[i], age[i], tick[i], side[i], last[i] =
         tgt[j], px[j], py[j], val[j], peak[j], age[j], tick[j], side[j], last[j]
-    tgt[j] = false
+    tgt[j], tick[j] = false, false
     n = j - 1
 end
 
--- The slot a new number takes: a free one, else (a hit, never a tick) the
--- pool's least: a tick first, then the smallest step, then the oldest.
-local function slotFor(isTick)
+-- The slot a new hit's number takes: a free one, else the pool's least: a
+-- tick first, then the smallest step, then the oldest.
+local function slotFor()
     if n < DmgFeed.CAP then n = n + 1; return n end
-    if isTick then return nil end
     local best, bestTick, bestStep, bestAge = nil, false, 9, -1
     for i = 1, n do
-        local tk, st, ag = tick[i], peak[i], age[i]
+        local tk, st, ag = tick[i] ~= false, peak[i], age[i]
         if (tk and not bestTick) or (tk == bestTick and (st < bestStep or (st == bestStep and ag > bestAge))) then
             best, bestTick, bestStep, bestAge = i, tk, st, ag
         end
@@ -105,24 +124,32 @@ local function slotFor(isTick)
     return best
 end
 
+-- A tick's kind by what DmgFeed.hit was given (true: poison, as before).
+local KIND = { poison = 1, bleed = 2 }
+DmgFeed.KIND = KIND
+
 -- A hit of dealt damage on target (a fish or a boss part: kept only to merge
--- by) at x, y (world px, above it). isTick: poison and the like, a little
--- each moment. Returns the hit's step.
-function DmgFeed.hit(state, target, x, y, dealt, isTick)
+-- by) at x, y (world px, above it). dot: damage over time, a little each
+-- moment: "poison" (or true) or "bleed" (gathered: DmgFeed.gather). Returns
+-- the hit's step (1 for a tick).
+function DmgFeed.hit(state, target, x, y, dealt, dot)
     if not (dealt and dealt > 0) then return 0 end
+    if dot then
+        if DmgFeed.live then DmgFeed.gather(target, x, y, dealt, KIND[dot] or 1) end
+        return 1
+    end
     local normal = state and state.stats and state.stats.damage or 1
-    local st = isTick and 1 or DmgFeed.step(dealt, normal)
-    if not isTick then DmgFeed.bar(target, dealt) end
-    if st >= 2 and not isTick then DmgFeed.big(target, x, y, st) end
+    local st = DmgFeed.step(dealt, normal)
+    DmgFeed.bar(target, dealt)
+    if st >= 2 then DmgFeed.big(target, x, y, st) end
     local mode = DmgFeed.mode
-    if mode == "off" or (isTick and mode ~= "all") then return st end
+    if mode == "off" then return st end
     -- Merged into this fish's number while it gathers: a hit within MERGE s
-    -- of the last, MERGE_MAX s at most; a tick within TICK_MERGE s of the first.
-    isTick = isTick or false
+    -- of the last, MERGE_MAX s at most.
     for i = 1, n do
-        if tgt[i] == target and tick[i] == isTick then
+        if tgt[i] == target and tick[i] == false then
             local a = age[i]
-            if (isTick and a < DmgFeed.TICK_MERGE) or (not isTick and a - last[i] < DmgFeed.MERGE and a < DmgFeed.MERGE_MAX) then
+            if a - last[i] < DmgFeed.MERGE and a < DmgFeed.MERGE_MAX then
                 val[i] = val[i] + dealt
                 if st > peak[i] then peak[i] = st end
                 last[i] = a                                      -- (it pops again)
@@ -131,23 +158,80 @@ function DmgFeed.hit(state, target, x, y, dealt, isTick)
         end
     end
     if mode == "big" and st < 2 then return st end
-    local i = slotFor(isTick)
+    local i = slotFor()
     if not i then return st end
-    tgt[i], px[i], py[i], val[i], peak[i], age[i], tick[i], last[i] = target, x, y, dealt, st, 0, isTick, 0
+    if tick[i] then ticksN = ticksN - 1 end                      -- (a tick's slot, taken)
+    tgt[i], px[i], py[i], val[i], peak[i], age[i], tick[i], last[i] = target, x, y, dealt, st, 0, false, 0
     sideNext = -sideNext
     side[i] = sideNext
     return st
 end
 
+-- Damage over time, gathered: [kind][fish] = what it took since its last
+-- tick, and the clock when that began (weak keys: a dead fish goes).
+local gatherV, gatherT = {}, {}
+for k = 1, #DmgFeed.KINDS do
+    gatherV[k] = setmetatable({}, { __mode = "k" })
+    gatherT[k] = setmetatable({}, { __mode = "k" })
+end
+-- Ticks let out, for the pulses and the sound (fx_damage.lua drains them):
+-- a ring of TICK_RING, the oldest written over.
+local ringT, ringK, ringX = {}, {}, {}
+for i = 1, DmgFeed.TICK_RING do ringT[i], ringK[i], ringX[i] = false, 0, 0 end
+DmgFeed.tickN, DmgFeed.tickRead = 0, 0
+
+-- dealt of kind k on target at x, y: gathered, and every TICK_EVERY s let
+-- out as one tick (DmgFeed.tickOut). A fish whose last gathering is long
+-- past (its poison wore off and came back) starts afresh.
+function DmgFeed.gather(target, x, y, dealt, k)
+    local V, T = gatherV[k], gatherT[k]
+    local t0, clock = T[target], DmgFeed.clock
+    if not t0 or clock - t0 >= 2 * DmgFeed.TICK_EVERY then
+        T[target], V[target] = clock, dealt
+        return
+    end
+    local v = V[target] + dealt
+    if clock - t0 < DmgFeed.TICK_EVERY then V[target] = v; return end
+    T[target], V[target] = clock, 0
+    DmgFeed.tickOut(target, x, y, v, k)
+end
+
+-- One tick of kind k: v on target at x, y. Its pulse (every mode), and its
+-- number (not with OFF; TICK_CAP at most, and never in a hit's place).
+function DmgFeed.tickOut(target, x, y, v, k)
+    local r = DmgFeed.tickN % DmgFeed.TICK_RING + 1
+    ringT[r], ringK[r], ringX[r] = target, k, x
+    DmgFeed.tickN = DmgFeed.tickN + 1
+    if DmgFeed.mode == "off" or ticksN >= DmgFeed.TICK_CAP or n >= DmgFeed.CAP then return end
+    if DmgFeed.shown(v) < 1 then return end
+    n = n + 1
+    ticksN = ticksN + 1
+    tgt[n], px[n], py[n], val[n], peak[n], age[n], tick[n], side[n], last[n] = target, x, y, v, 1, 0, k, 0, -1
+end
+
+-- The next tick not yet seen: target, kind, x; nil when none.
+function DmgFeed.nextTick()
+    if DmgFeed.tickRead >= DmgFeed.tickN then return nil end
+    if DmgFeed.tickN - DmgFeed.tickRead > DmgFeed.TICK_RING then DmgFeed.tickRead = DmgFeed.tickN - DmgFeed.TICK_RING end
+    local r = DmgFeed.tickRead % DmgFeed.TICK_RING + 1
+    DmgFeed.tickRead = DmgFeed.tickRead + 1
+    local t = ringT[r]
+    ringT[r] = false
+    return t, ringK[r], ringX[r]
+end
+
 -- Whether the number in slot i is drawn now: big enough to read, and in the
--- big-hits mode one with a big hit in it.
+-- big-hits mode one with a big hit in it, or a tick.
 function DmgFeed.visible(i)
     if DmgFeed.shown(val[i]) < 1 then return false end
-    return DmgFeed.mode == "all" or peak[i] >= 2
+    return DmgFeed.mode == "all" or peak[i] >= 2 or tick[i] ~= false
 end
 
 -- How long slot i lives.
-function DmgFeed.life(i) return DmgFeed.LIFE[peak[i]] or DmgFeed.LIFE[1] end
+function DmgFeed.life(i)
+    if tick[i] then return DmgFeed.TICK_LIFE end
+    return DmgFeed.LIFE[peak[i]] or DmgFeed.LIFE[1]
+end
 
 -- Time passes for the numbers and the bars (real seconds, not in a pause).
 DmgFeed.clock = 0
@@ -168,6 +252,12 @@ function DmgFeed.clear()
     for k in pairs(DmgFeed.barAt) do DmgFeed.barAt[k] = nil end
     for k in pairs(DmgFeed.barLag) do DmgFeed.barLag[k] = nil end
     DmgFeed.bigN, DmgFeed.bigRead = 0, 0
+    for k = 1, #DmgFeed.KINDS do
+        for f in pairs(gatherV[k]) do gatherV[k][f] = nil end
+        for f in pairs(gatherT[k]) do gatherT[k][f] = nil end
+    end
+    for i = 1, DmgFeed.TICK_RING do ringT[i] = false end
+    DmgFeed.tickN, DmgFeed.tickRead = 0, 0
 end
 
 -- Big hits, for the flash, sparks and hit-stop (fx_events.lua drains them):

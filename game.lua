@@ -1140,7 +1140,7 @@ local function tickStatus(state, a, dt)
       * (state.stats.poisonMul or 1)                -- (the common Venom cards: families.lua EACH)
     a.plainHit = nil                                -- (your poison: its kill is your own)
     credit(state, "poison", hp0 - math.max(0, a.hp))
-    DmgFeed.hit(state, a, a.cx, a.cy - a.h / 2, hp0 - math.max(0, a.hp), true)   -- (a tick: merged a fish)
+    DmgFeed.hit(state, a, a.cx, a.cy - a.h / 2, hp0 - math.max(0, a.hp), "poison")   -- (a tick: gathered a fish)
     if a.venom <= 0 then a.venom, a.venomDps, a.venomStacks = nil, nil, nil end
   end
   if a.frenzy then
@@ -1923,7 +1923,8 @@ end
 
 -- Hurt one boss part. Returns Boss.damage's result.
 -- quiet: venom eating at the part (no flash, no spark, no Giant's Bane, as
--- venom on a fish takes no hit multiplier). shred: a dash bite's multiplier
+-- venom on a fish takes no hit multiplier); "bleed" for its bleed (a tick of
+-- each, W86). shred: a dash bite's multiplier
 -- against a rigged boss's armor (Boss.damage).
 -- A hit that is not quiet takes the "hits on" payoffs a part can count
 -- (CardFx.partHitMul: the owner's pick, 2026-12-07).
@@ -1940,9 +1941,12 @@ local function hitBoss(state, part, amount, quiet, src, shred)
     * TrophyFx.hitMul(state, part, src or state.dmgSrc)), quiet, shred)                                             -- (the trophies': the eye, the lure)
   local dealt = math.max(0, hp0) - math.max(0, part.hp)
   credit(state, src, dealt)
-  if dealt > 0 then
+  -- (Its venom and its bleed tick as on a fish; the finishing bite, quiet
+  -- too, shows no number.)
+  local tick = quiet and ((quiet == "bleed" and "bleed") or (src == "poison" and "poison")) or nil
+  if dealt > 0 and (tick or not quiet) then
     local _, top = Boss.box(b, part)
-    DmgFeed.hit(state, part, x, top, dealt, quiet)  -- (quiet: venom at the part, a tick)
+    DmgFeed.hit(state, part, x, top, dealt, tick)
   end
   if not plain and r ~= "blocked" and not part.dead then Traits.onAnyHit(state, part) end   -- Rending Teeth (a bleed, as on a fish)
   -- (The Jaw's own strikes and Jaw Volley's spores grow no charge: the
@@ -2078,7 +2082,7 @@ local function updateBoss(state, dt)
       if part.dead or part.bleed <= 0 then
         part.bleed, part.bleedStacks, part.bleedDps = nil, nil, nil
       else
-        hitBoss(state, part, (part.bleedDps or 0) * dt, true, part.bleedSrc or "rending_teeth")
+        hitBoss(state, part, (part.bleedDps or 0) * dt, "bleed", part.bleedSrc or "rending_teeth")
         if not state.boss then return end
       end
     end

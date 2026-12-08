@@ -407,8 +407,9 @@ function love.update(dt)
         updateBank(dt)
         return
     end
-    -- The damage numbers and fish bars age (still in a pause and a freeze).
-    DmgFeed.mode = app.settings.damageNumbers or DmgFeed.DEFAULT
+    -- The damage numbers and fish bars age (still in a pause and a freeze);
+    -- live: poison's and bleed's ticks are gathered for their pulse (W86).
+    DmgFeed.mode, DmgFeed.live = app.settings.damageNumbers or DmgFeed.DEFAULT, true
     DmgFeed.update(dt)
 
     acc = acc + dt * ((ui.dev and ui.devSpeed) or 1)     -- the dev speed cheat

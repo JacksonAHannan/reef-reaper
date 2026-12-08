@@ -8,14 +8,15 @@ local DmgFeed = require("dmgfeed")
 local Settings = require("settings")
 local Traits = require("traits")
 
--- fn with the pool empty and the numbers in mode; the pool and mode put
--- back after (the rest of the suite keeps none).
+-- fn with the pool empty and the numbers in mode, ticks gathered (as in
+-- play: DmgFeed.live); the pool, mode and live put back after (the rest of
+-- the suite keeps none).
 local function with(mode, fn)
     DmgFeed.clear()
-    DmgFeed.mode = mode
+    DmgFeed.mode, DmgFeed.live = mode, true
     local ok, err = xpcall(fn, debug.traceback)
     DmgFeed.clear()
-    DmgFeed.mode = "off"
+    DmgFeed.mode, DmgFeed.live = "off", false
     assert(ok, err)
 end
 
@@ -77,23 +78,77 @@ return {
         end)
     end,
 
-    ["periodic ticks merge into one number a fish and show only with ALL"] = function(t)
-        with("big", function()
+    ["poison and bleed gather a fish and tick each TICK_EVERY s: a number in BIG HITS and ALL (W86)"] = function(t)
+        for _, mode in ipairs({ "big", "all" }) do
+            with(mode, function()
+                local a = fish()
+                -- (as in play: a sliver each moment, the clock running)
+                for _ = 1, 20 do DmgFeed.hit(STATE, a, 100, 90, 0.02, "poison"); DmgFeed.update(1 / 60) end
+                t.eq(DmgFeed.count(), 0, mode .. ": nothing before the first tick")
+                for _ = 1, 15 do DmgFeed.hit(STATE, a, 100, 90, 0.02, "poison"); DmgFeed.update(1 / 60) end
+                t.eq(DmgFeed.count(), 1, mode .. ": one tick for the half second")
+                t.eq(DmgFeed.tick[1], DmgFeed.KIND.poison, "poison's")
+                t.ok(DmgFeed.val[1] > 0.55 and DmgFeed.val[1] < 0.7, "what it gathered: " .. DmgFeed.val[1])
+                t.ok(DmgFeed.visible(1), mode .. ": shown")
+                t.eq(DmgFeed.life(1), DmgFeed.TICK_LIFE)
+                local tg, kind = DmgFeed.nextTick()
+                t.eq(tg, a); t.eq(kind, DmgFeed.KIND.poison, "its pulse")
+                -- Bleed on the same fish: its own number, its own kind.
+                for _ = 1, 40 do DmgFeed.hit(STATE, a, 100, 90, 0.02, "bleed"); DmgFeed.update(1 / 60) end
+                local bleeds = 0
+                for i = 1, DmgFeed.count() do if DmgFeed.tick[i] == DmgFeed.KIND.bleed then bleeds = bleeds + 1 end end
+                t.eq(bleeds, 1, mode .. ": bleed ticks apart")
+                DmgFeed.hit(STATE, a, 100, 90, 5)
+                local hits = 0
+                for i = 1, DmgFeed.count() do if DmgFeed.tick[i] == false then hits = hits + 1 end end
+                t.eq(hits, 1, "a hit is apart from the ticks")
+            end)
+        end
+        -- OFF: no number, the pulse still; and a tick too small to read is not drawn.
+        with("off", function()
             local a = fish()
-            for _ = 1, 30 do DmgFeed.hit(STATE, a, 100, 90, 0.02, true) end
-            t.eq(DmgFeed.count(), 0, "big hits only: no ticks")
+            DmgFeed.hit(STATE, a, 0, 0, 0.3, "bleed"); DmgFeed.update(DmgFeed.TICK_EVERY + 0.01)
+            DmgFeed.hit(STATE, a, 0, 0, 0.3, "bleed")
+            t.eq(DmgFeed.count(), 0, "off: no number")
+            local tg, kind = DmgFeed.nextTick()
+            t.eq(tg, a); t.eq(kind, DmgFeed.KIND.bleed, "off: its pulse")
+            t.eq(DmgFeed.nextTick(), nil, "one tick, seen once")
         end)
         with("all", function()
+            DmgFeed.tickOut(fish(), 0, 0, 0.04, 1)
+            t.eq(DmgFeed.count(), 0, "a tick under 1 shown is no number")
+        end)
+    end,
+
+    ["ticks are gathered only in play, never for the tests, the lab or the bot; a long gap starts afresh"] = function(t)
+        with("all", function()
+            DmgFeed.live = false
             local a = fish()
-            for _ = 1, 30 do DmgFeed.hit(STATE, a, 100, 90, 0.02, true); DmgFeed.update(1 / 60) end
-            t.eq(DmgFeed.count(), 1, "one number for the fish's poison")
-            t.near(DmgFeed.val[1], 0.6, 1e-9)
-            t.ok(DmgFeed.visible(1), "6 shown")
-            DmgFeed.hit(STATE, a, 100, 90, 1)
-            t.eq(DmgFeed.count(), 2, "a hit is apart from the ticks")
-            -- (a tick too small to read is kept but not drawn)
-            DmgFeed.hit(STATE, fish(), 0, 0, 0.01, true)
-            t.ok(not DmgFeed.visible(3), "0 is not drawn")
+            for _ = 1, 90 do DmgFeed.hit(STATE, a, 0, 0, 0.05, "poison"); DmgFeed.update(1 / 60) end
+            t.eq(DmgFeed.count(), 0); t.eq(DmgFeed.nextTick(), nil, "nothing gathered")
+            DmgFeed.live = true
+            DmgFeed.hit(STATE, a, 0, 0, 5, "poison")                -- (a sliver long ago)
+            DmgFeed.update(3)
+            DmgFeed.hit(STATE, a, 0, 0, 0.05, "poison")
+            t.eq(DmgFeed.nextTick(), nil, "poison back after a gap: a new gathering, not old damage at once")
+            DmgFeed.update(DmgFeed.TICK_EVERY + 0.01)
+            DmgFeed.hit(STATE, a, 0, 0, 0.05, "poison")
+            t.near(DmgFeed.val[1], 0.1, 1e-9, "only the new")
+        end)
+    end,
+
+    ["tick numbers: TICK_CAP alive at most, never taking a hit's place; their pulses all go out"] = function(t)
+        with("big", function()
+            for i = 1, DmgFeed.TICK_CAP + 10 do DmgFeed.tickOut(fish({ id = i }), i, 0, 0.5, 1 + i % 2) end
+            t.eq(DmgFeed.tickCount(), DmgFeed.TICK_CAP, "the cap")
+            t.eq(DmgFeed.count(), DmgFeed.TICK_CAP)
+            local pulses = 0
+            while DmgFeed.nextTick() do pulses = pulses + 1 end
+            t.eq(pulses, DmgFeed.TICK_CAP + 10, "every tick pulses, numbered or not")
+            for i = 1, 5 do DmgFeed.hit(STATE, fish({ id = -i }), 0, 0, 5) end
+            t.eq(DmgFeed.count(), DmgFeed.TICK_CAP + 5, "hits still come in")
+            DmgFeed.update(DmgFeed.TICK_LIFE + 0.01)
+            t.eq(DmgFeed.tickCount(), 0, "and the ticks' numbers go, counted")
         end)
     end,
 
@@ -120,7 +175,8 @@ return {
     ["the pool never holds more than its cap: a full pool drops a tick first, then the smallest, oldest"] = function(t)
         with("all", function()
             local ticker = fish()
-            DmgFeed.hit(STATE, ticker, 0, 0, 0.5, true)
+            DmgFeed.tickOut(ticker, 0, 0, 0.5, 1)
+            t.eq(DmgFeed.tickCount(), 1)
             for i = 1, DmgFeed.CAP + 20 do
                 DmgFeed.hit(STATE, fish({ id = i }), i, 0, 1)
                 DmgFeed.update(0.001)
@@ -129,6 +185,7 @@ return {
             local ticks = 0
             for i = 1, DmgFeed.count() do if DmgFeed.tick[i] then ticks = ticks + 1 end end
             t.eq(ticks, 0, "the tick went first")
+            t.eq(DmgFeed.tickCount(), 0, "counted out")
             -- A huge hit into a full pool of plain ones: one plain one goes, the oldest.
             local oldest = 0
             for i = 1, DmgFeed.count() do oldest = math.max(oldest, DmgFeed.age[i]) end
@@ -142,7 +199,7 @@ return {
             end
             t.ok(found, "the huge hit is in"); t.ok(maxAge < oldest, "the oldest plain one made room")
             -- A tick into a full pool is dropped, never pushing a hit out.
-            DmgFeed.hit(STATE, fish(), 0, 0, 0.5, true)
+            DmgFeed.tickOut(fish(), 0, 0, 0.5, 1)
             local any = false
             for i = 1, DmgFeed.count() do if DmgFeed.tick[i] then any = true end end
             t.ok(not any, "no room for a tick")
@@ -160,9 +217,10 @@ return {
                 f = f + 1
                 for i = 1, 40 do
                     if (f + i) % 3 == 0 then DmgFeed.hit(STATE, list[i], i, 0, (i % 5 == 0) and 4.2 or 1.3) end
-                    DmgFeed.hit(STATE, list[i], i, 0, 0.01, true)
+                    DmgFeed.hit(STATE, list[i], i, 0, 0.01, (i % 2 == 0) and "bleed" or "poison")
                 end
                 DmgFeed.update(1 / 60)
+                while DmgFeed.nextTick() do end                -- (the pulses, as fx_damage.lua drains them)
                 for i = 1, DmgFeed.count() do DmgFeed.text(DmgFeed.shown(DmgFeed.val[i])) end
             end
             for _ = 1, 600 do round() end                    -- (warm: the strings made once, the traces compiled)

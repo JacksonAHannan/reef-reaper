@@ -2378,6 +2378,16 @@ function fx.drawBoss(state, ox, oy, alpha)
                 app.sprites.tint = nil
                 love.graphics.setBlendMode("alpha")
             end
+            -- A tick of your poison or bleed on it (W86; fx_damage.lua): a
+            -- pulse of the family's colour, added.
+            local dc, da = (not shadow) and fx.dotPulse(part)
+            if dc then
+                love.graphics.setBlendMode("add")
+                app.sprites.tint = dc
+                app.sprites:draw(name, anim, frame, 0, 0, part.flip, da)
+                app.sprites.tint = nil
+                love.graphics.setBlendMode("alpha")
+            end
         end
     end
     if not shadow then
