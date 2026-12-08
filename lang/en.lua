@@ -2459,14 +2459,14 @@ return {
 
         -- The variants (cards.lua Cards.VARIANTS): a grown card's stat buff or job.
         ["variant.shiny.name"] = "GLOWING",
-        ["variant.shiny.job"] = "+20% damage while it's grown",
-        ["variant.shiny.short"] = "+20% damage",
+        ["variant.shiny.job"] = "it counts twice toward its family's rank",
+        ["variant.shiny.short"] = "counts twice for its family",
         ["variant.foil.name"] = "NACRE",
         ["variant.foil.job"] = "+10 chitin while it's grown",
         ["variant.foil.short"] = "+10 chitin",
         ["variant.holo.name"] = "IRIDESCENT",
-        ["variant.holo.job"] = "it counts twice toward its family's rank",
-        ["variant.holo.short"] = "counts twice for its family",
+        ["variant.holo.job"] = "+20% damage while it's grown",
+        ["variant.holo.short"] = "+20% damage",
         ["variant.negative.name"] = "ABYSSAL",
         ["variant.negative.job"] = "it grows an extra slot in its body part",
         ["variant.negative.short"] = "an extra slot",

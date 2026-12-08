@@ -94,10 +94,10 @@ return {
         end
     end,
 
-    ["a family's count: a bridge counts for both, an Iridescent card twice"] = function(t)
+    ["a family's count: a bridge counts for both, a Glowing card twice"] = function(t)
         t.eq(Families.counts({ "pearl_gullet" }).SHELL, 1)
         t.eq(Families.counts({ "pearl_gullet" }).ACID, 1, "the bridge")
-        t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "holo" }).ACID, 2, "Iridescent: twice")
+        t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "shiny" }).ACID, 2, "Glowing: twice")
         t.eq(Families.counts({ "caustic_spit" }, { caustic_spit = "foil" }).ACID, 1)
     end,
 

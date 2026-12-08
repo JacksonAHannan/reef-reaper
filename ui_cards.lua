@@ -483,16 +483,16 @@ end
 -- An item's families for its card label: its family (a bridge's two), or
 -- GUT for the neutral growth cards.
 -- (Its own copy, kept per card and variant: Families.list's is shared.)
-ui.cardFamCache = { holo = {}, plain = {} }
+ui.cardFamCache = { double = {}, plain = {} }
 function ui.cardFamilies(id, variant)
-    local which = (variant == "holo") and "holo" or "plain"
+    local which = Cards.doubles(variant) and "double" or "plain"
     local kept = ui.cardFamCache[which][id]
     if kept then return kept end
     local list = {}
     for k, f in ipairs(Families.list(id)) do list[k] = f end
     if #list > 0 then                                  -- (Twin Maws: no family; "Gut" is not shown)
         list.gems = {}
-        for k in ipairs(list) do list.gems[k] = (which == "holo") and 2 or 1 end   -- (Iridescent counts twice)
+        for k in ipairs(list) do list.gems[k] = (which == "double") and 2 or 1 end   -- (Glowing counts twice)
     end
     ui.cardFamCache[which][id] = list
     return list
@@ -962,7 +962,7 @@ local function drawItemCard(state, i, id)
     -- "VENOM 2: VIRULENCE".
     do
         local v = state.draft and state.draft.variants and state.draft.variants[i]
-        local w = (v == "holo") and 2 or 1
+        local w = Cards.doubles(v) and 2 or 1
         for _, f in ipairs(Families.list(id)) do
             local n = draftUI.held and draftUI.held[f] or 0
             for _, step in ipairs(Families.RANK_STEPS) do

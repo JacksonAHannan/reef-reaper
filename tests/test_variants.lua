@@ -54,21 +54,22 @@ return {
     end,
 
     -- The variants as stat buffs while grown (the owner's picks, 2026-12-02):
-    -- Glowing +20% damage, Nacre +1 chitin layer; the card itself no
-    -- stronger. Iridescent counts twice, Abyssal keeps its slot (below).
+    -- Iridescent +20% damage (Glowing's until the owner's swap, 2026-12-08),
+    -- Nacre +1 chitin layer; the card itself no stronger. Glowing counts
+    -- twice, Abyssal keeps its slot (below).
     ["a variant is a stat buff while its card is grown"] = function(t)
         local base = offered("bone_shards", nil)
         base:draftPick(1)
-        local g = offered("bone_shards", "shiny")
+        local g = offered("bone_shards", "holo")
         g:draftPick(1)
-        t.near(g.stats.damage, base.stats.damage * 1.2 / 1, 1e-9, "Glowing: +20% damage")
+        t.near(g.stats.damage, base.stats.damage * 1.2 / 1, 1e-9, "Iridescent: +20% damage")
         t.eq(Cards.power(g, "bone_shards"), 1, "the card itself no stronger")
         local n = offered("bone_shards", "foil")
         n:draftPick(1)
         t.eq(n.stats.chitinMax, base.stats.chitinMax + 10, "Nacre: +10 chitin")
         t.eq(n.chitin, base.chitin + 10, "arriving grown")
         -- Sold (gone), its buff goes with it.
-        local g2 = offered("bone_shards", "shiny")
+        local g2 = offered("bone_shards", "holo")
         g2:draftPick(1)
         g2.items.bone_shards = nil
         t.near(Game.deriveStats(Game.upgradeMods(g2), g2).damage, base.stats.damage, 1e-9, "not grown: no buff")
@@ -92,8 +93,8 @@ return {
         t.eq(plain.tiers[1], 1, "plain: I")
     end,
 
-    ["an Iridescent card counts twice toward its family's rank"] = function(t)
-        local g = offered("caustic_spit", "holo")
+    ["a Glowing card counts twice toward its family's rank"] = function(t)
+        local g = offered("caustic_spit", "shiny")
         g:draftPick(1)
         t.eq(g.ranks.ACID, 2, "one Acid card, rank 2")
     end,

@@ -155,13 +155,13 @@ function Families.list(id)
     return l
 end
 
--- How many cards of each family the run has grown (a holographic card
--- counts twice: the owner, "holo counts twice toward its family's rank").
+-- How many cards of each family the run has grown (a card whose variant
+-- doubles counts twice: Cards.doubles, a Glowing one since 2026-12-08).
 -- held(id) answers whether the run holds it; variants maps id -> variant.
 function Families.counts(heldIds, variants)
     local n = {}
     for _, id in ipairs(heldIds) do
-        local w = (variants and variants[id] == "holo") and 2 or 1    -- (an Iridescent card counts twice)
+        local w = require("cards").doubles(variants and variants[id]) and 2 or 1    -- (a Glowing card counts twice)
         for _, f in ipairs(Families.list(id)) do n[f] = (n[f] or 0) + w end
     end
     return n

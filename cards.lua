@@ -707,13 +707,17 @@ end
 -- that"): a Glowing card +20% damage, a Nacre one +1 chitin layer
 -- (Cards.variantMods); an Iridescent one counts twice toward its family's
 -- rank (families.lua); an Abyssal one takes no place in its body part
--- (body.lua). They no longer strengthen the card itself or raise its tier.
+-- (body.lua). Swapped (the owner, 2026-12-08: "swap the effect of glowing
+-- and iridescent. iridescent looks cooler and should be +20% damage"): now
+-- an Iridescent card +20% damage, a Glowing one counts twice for its family
+-- (Cards.doubles); each keeps its look and its rarity.
+-- They no longer strengthen the card itself or raise its tier.
 -- The names are deep-sea ones (the owner, 2026-11-30); the keys stay, for
 -- saves and badges.
 Cards.VARIANTS = {
-    shiny = { rank = 1, damage = 0.20 },
+    shiny = { rank = 1, doubleRank = true },
     foil = { rank = 2, chitin = 1 },
-    holo = { rank = 3, doubleRank = true },
+    holo = { rank = 3, damage = 0.20 },
     negative = { rank = 4, noSlot = true },
 }
 
@@ -723,6 +727,12 @@ function Cards.variantName(v) return Lang.t("variant." .. v .. ".name") end
 function Cards.variantJob(v) return Lang.t("variant." .. v .. ".job") end
 function Cards.variantShort(v) return Lang.t("variant." .. v .. ".short") end
 Cards.VARIANT_ORDER = { "shiny", "foil", "holo", "negative" }
+
+-- Whether a card of variant v counts twice toward its family's rank.
+function Cards.doubles(v)
+    local V = v and Cards.VARIANTS[v]
+    return (V and V.doubleRank) or false
+end
 
 -- How much stronger a grown card is: 1 (a variant no longer strengthens the
 -- card itself; kept for the cards that ask).

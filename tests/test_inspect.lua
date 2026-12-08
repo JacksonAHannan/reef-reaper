@@ -129,9 +129,9 @@ return {
         end
         Pool.take(g, blood)
         t.eq(require("traits").familyCounts(g).BLOOD, 1)
-        local s = text(Inspect.card(g, "razor_fins", 1, "holo"))
+        local s = text(Inspect.card(g, "razor_fins", 1, "shiny"))
         t.ok(s:find("BLOOD 1 TO 2", 1, true), "the rank it reaches")
-        t.ok(s:find("IRIDESCENT", 1, true) and s:find("twice", 1, true), "the variant's job")
+        t.ok(s:find("GLOWING", 1, true) and s:find("twice", 1, true), "the variant's job (Glowing since 2026-12-08)")
     end,
 
 

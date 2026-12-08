@@ -401,15 +401,15 @@ return {
         require("pacelog").endWave(g, "cleared")
         Game.applyUpgrades(g)
         g.mode = "shop"
-        g.shop = { rerolls = 0, offers = { "static_spit", "seed_pod" }, variants = { "shiny" }, tiers = { 1, 1 }, gifts = {}, tides = {} }
+        g.shop = { rerolls = 0, offers = { "static_spit", "seed_pod" }, variants = { "holo" }, tiers = { 1, 1 }, gifts = {}, tides = {} }
         local was = app.game
         app.game = g
         local ok, err = xpcall(function()
             local before = DmgFeed.perHit(g.stats)
             t.eq(before, 10, "a bare creature: 10 a hit")
             local p = SH.offerPreview(g, "offer1")
-            t.ok(p and p.stats, "the shiny card's preview")
-            t.eq(DmgFeed.perHit(p.stats), 12, "SHINY: +20% damage")
+            t.ok(p and p.stats, "the Iridescent card's preview")
+            t.eq(DmgFeed.perHit(p.stats), 12, "IRIDESCENT: +20% damage")
             t.eq(SH.damageLine(g, p.stats), "DAMAGE 10 > 12 A HIT")
             local row
             for _, r in ipairs(p.rows) do if r[3] == "damage" then row = r end end
