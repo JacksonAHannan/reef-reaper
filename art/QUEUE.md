@@ -257,6 +257,19 @@ with the music. Bosses go further.
      two polyps, eggs and lampreys on different frames, each glow on its
      body's. Previews: research/art9-allies/.
 
+48. [x] **The Shapeshifter badge** (2026-12-08, ART12; the owner's pick:
+   W75 renamed the `cards_won` achievement from its old name, so its badge,
+   a cabinet of cards, no longer fits). `cards_won` in
+   `art/src/achievement_icons.lua` and frame 38 (from 0) of its master redrawn
+   on the same 64x64 frame: a creature caught mid-change, left half a violet fish,
+   right half a cyan jelly, a zigzag of light down the seam, motes crossing,
+   and four families' cards in the corners. Hand-drawn larger than a game
+   sprite (a 1x splice of two creatures was tried and was too small to read).
+   Id, Steam id and the other 43 badges unchanged. The 256 px upload and its
+   locked copy (grey, 0.4 of the luma, as the other 43) are replaced in
+   research/steam-achievements/ (the old pair in its v1/ folder). Previews:
+   research/art12-badge/.
+
 40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
    ART5; the owner: its tentacles "aren't attached to its bell"). The
    code hangs each tentacle under the body from its `meta.tentacles` root
