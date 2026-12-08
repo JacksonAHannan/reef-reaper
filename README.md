@@ -325,8 +325,11 @@ builds here doesn't carry over to it.
   left out of every figure and counted apart (`tools/playtest/choices.lua`).
   A run's row ends with `cheats` and `release` (a store build).
 - **Frame benchmark:** `Bench.cmd` times the last commit's frames in a few
-  representative scenes (wave 12, a boss, the shop); `tools/bench/main.lua`
-  lists what it measures and its switches.
+  representative scenes (wave 12, a boss, the shop) and six late ones played
+  by the balance bot (`late_*`: waves 14-19 at Midnight and Abyssal with grown
+  builds, five creatures and a boss; `Bench.cmd <label> late_` runs only
+  them); `tools/bench/main.lua` lists what it measures and its switches
+  (frame pacing, draws by line, a pixel check, a same-build A/B).
 
 The design plan and progress are in [PLAN.md](PLAN.md).
 
