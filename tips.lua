@@ -83,12 +83,16 @@ function Tips.title(id) return Lang.t("tip." .. id .. ".title") end
 -- A tip's text with the player's buttons filled in (prompts: a controls.lua
 -- PROMPTS table, its names the text's {placeholders}), as the run in state
 -- reads it (nil: the full game). d.without: the systems whose absence picks
--- "tip.<id>.text_without_<system>".
+-- "tip.<id>.text_without_<system>". A creature whose attack the text is
+-- wrong about reads its own, "tip.<id>.text.<creature>", as the Workshop's
+-- texts do (W75: the Tiger, the Moray and the Anglerfish spit nothing).
 function Tips.text(id, prompts, state)
     local key = "tip." .. id .. ".text"
     for _, system in ipairs(Tips.DEFS[id].without or {}) do
         if not require("milestones").runHas(state, system) then key = key .. "_without_" .. system end
     end
+    local creature = state and state.creatureId
+    if creature and Lang.has(key .. "." .. creature) then key = key .. "." .. creature end
     return Lang.t(key, setmetatable({}, { __index = function(_, k) return (prompts and prompts[k]) or k:upper() end }))
 end
 

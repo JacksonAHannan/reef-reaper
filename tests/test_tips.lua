@@ -22,6 +22,35 @@ return {
         end
     end,
 
+    -- (W75, the owner 2026-12-08: three tips told creatures that spit nothing
+    -- about their spit, one of them the first of every first run.)
+    ["a creature that spits nothing is never told of its spit"] = function(t)
+        local Creatures = require("creatures")
+        local H = love.filesystem.load("helpers.lua")()
+        local spitless = 0
+        for _, creature in ipairs(Creatures.ORDER) do
+            if Creatures.get(creature).weapon ~= "glob" then
+                spitless = spitless + 1
+                local run = H.started(1, creature)
+                for id in pairs(Tips.DEFS) do
+                    for fam, p in pairs(Controls.PROMPTS) do
+                        local s = Tips.text(id, p, run)
+                        t.ok(not s:lower():find("spit", 1, true), creature .. ", " .. id .. ": " .. s)
+                        t.ok(not s:find("{", 1, true), creature .. ", " .. id .. " (" .. fam .. "): filled")
+                    end
+                end
+            end
+        end
+        t.eq(spitless, 3, "the Tiger, the Moray and the Anglerfish")
+        -- A spitter reads the plain text, and so does a screen with no run.
+        local kb = Controls.PROMPTS.keyboard
+        for _, id in ipairs({ "eat", "champion", "shell" }) do
+            t.ok(Tips.text(id, kb, H.started(1, "spitfin")):lower():find("spit", 1, true), id .. ": the Spitfin's")
+            t.eq(Tips.text(id, kb), Tips.text(id, kb, H.started(1, "deepshell")), id)
+        end
+        t.ok(Tips.text("eat", kb, H.started(1, "moray")):find(kb.bomb, 1, true) == 1, "the Moray: its Jaw's button")
+    end,
+
     ["a tip shows once a profile, and never with tips off"] = function(t)
         local p = Save.defaults()
         t.ok(Tips.due(p, true, "shop"))
