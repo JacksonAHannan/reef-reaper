@@ -144,7 +144,7 @@ return {
         ["cause.move.*"] = { note = "A boss move's word, after the boss's name: 'the Bloom Matriarch's spiral'. One word where possible.", max = 20 },
         ["cause.ram.*"] = { note = "What a ramming fish did: 'a Coiler's coil'. One word.", max = 20 },
         ["cause.shot.*"] = { note = "What a shooting fish fired: 'a Torchfin's beam'. A few words at most.", max = 36 },
-        ["crash.*"] = { note = "The crash screen: shown when the game hits an error, in a plain system font (crash.lua; it falls back to English for a letter that font cannot draw). {key}: the key that copies the report.", max = 70 },
+        ["crash.*"] = { note = "The crash screen: shown when the game hits an error, in a plain system font, in Chinese, Japanese and Korean in the game's CJK pixel font (crash.lua; it falls back to English for a letter its font cannot draw). {key}: the key that copies the report.", max = 70 },
         ["crash.copy"] = { note = "A key's action on the crash screen, after its key: \"C  COPY THE REPORT\". Short.", max = 24 },
         ["crash.open"] = { note = "A key's action on the crash screen, after its key.", max = 24 },
         ["crash.quit"] = { note = "A key's action on the crash screen, after its key.", max = 12 },

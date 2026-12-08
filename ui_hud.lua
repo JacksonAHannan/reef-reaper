@@ -512,6 +512,9 @@ local function drawFooter(state)
             text[#text + 1] = kv[2]
         end
         ui.footerKey, ui.footerText = key, text
+        -- (The build label with it: whatever redoes the footer's words, as a
+        -- change of language does, redoes the label's.)
+        ui.buildText = Lang.t("hud.build", { version = tostring(require("version")):upper() })
     end
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(1, 1, 1, 1)
@@ -530,7 +533,6 @@ local function drawFooter(state)
     -- The build, at the left of the title's footer: a player can name it in
     -- a report (version.lua; 2026-12-05, overnight).
     if state.mode == "title" then
-        ui.buildText = ui.buildText or Lang.t("hud.build", { version = tostring(require("version")):upper() })
         local plain = {}
         for _, part in ipairs(ui.footerText) do if type(part) == "string" then plain[#plain + 1] = part end end
         local font = love.graphics.getFont()

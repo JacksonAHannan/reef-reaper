@@ -262,4 +262,56 @@ return {
         local profile, lang = main:find("ui.loadProfile()", 1, true), main:find("ui.applyLanguage()", 1, true)
         t.ok(profile and lang and profile < lang, "at start, after the profile starts the platform")
     end,
+
+    -- (W66: the label was kept from the first title drawn until a restart.)
+    ["the build label follows a change of language on the LANGUAGE row"] = function(t)
+        local Lang, Say, app = require("lang"), require("say"), require("app")
+        require("ui_kit"); require("ui_settings")
+        local drawFooter = require("ui_hud").drawFooter
+        local ui = app.ui
+        local graphics, getInfo = love.graphics, love.filesystem.getInfo
+        local kept = { small = app.fonts.small, pixel = app.fonts.pixel, menu = ui.menu, collection = ui.collection,
+            dev = ui.dev, settingsOpen = ui.settingsOpen, language = app.settings.language }
+        local font = { getWidth = function() return 10 end, getHeight = function() return 21 end,
+            setLineHeight = function() end }
+        local printed = {}
+        local nothing = function() end
+        love.graphics = { push = nothing, pop = nothing, translate = nothing, scale = nothing, setColor = nothing,
+            rectangle = nothing, setFont = nothing, getFont = function() return font end,
+            newFont = function() return setmetatable({ setFilter = nothing }, { __index = font }) end,
+            print = function(text) printed[#printed + 1] = text end, printf = nothing }
+        love.filesystem.getInfo = function() return {} end       -- (the tests' folder has no assets/)
+        local ok, err = xpcall(function()
+            Lang.reset()
+            Lang.register("zh", { lang = "zh", strings = { ["hud.build"] = "版本 {version}" } })
+            app.fonts.small, app.fonts.pixel = font, true
+            ui.menu, ui.collection, ui.dev, ui.settingsOpen = "main", { open = false }, true, true
+            ui.footerKey, ui.buildText = nil, nil
+            local state = { mode = "title", creatureId = "spitfin" }
+            local function label()
+                printed = {}
+                drawFooter(state)
+                return printed[#printed]
+            end
+            local version = tostring(require("version")):upper()
+            t.eq(label(), "BUILD " .. version)
+            local seen = {}
+            for _ = 1, #Settings.languages(true) do
+                ui.SETTING.language.change(1)
+                t.eq(label(), Lang.t("hud.build", { version = version }), "after the change to " .. Lang.current)
+                seen[Lang.current] = label()
+            end
+            t.eq(seen.zh, "版本 " .. version, "Chinese was one of them")
+            t.eq(seen.en, "BUILD " .. version, "and back to English")
+        end, debug.traceback)
+        love.graphics, love.filesystem.getInfo = graphics, getInfo
+        app.fonts.small, app.fonts.pixel = kept.small, kept.pixel
+        ui.menu, ui.collection, ui.dev, ui.settingsOpen = kept.menu, kept.collection, kept.dev, kept.settingsOpen
+        app.settings.language = kept.language
+        ui.footerKey, ui.buildText = nil, nil
+        Say.forgetFonts()
+        Say.setLanguage("en")
+        Lang.reset()
+        if not ok then error(err, 0) end
+    end,
 }

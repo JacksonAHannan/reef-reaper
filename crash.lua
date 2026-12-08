@@ -63,10 +63,10 @@ function Crash.report(msg, trace, info)
 end
 
 -- The screen's own words (lang/en.lua "crash.*"), in the game's language when
--- lang.lua can be read and the screen's own font can draw every letter of the
--- translation; otherwise the English written here. The screen must work even
--- when lang/ failed to load, so nothing here may depend on it. The report
--- itself (Crash.report) stays English: it goes to the developer.
+-- lang.lua can be read and the screen's font (Crash.fonts) can draw every
+-- letter of the translation; otherwise the English written here. The screen
+-- must work even when lang/ failed to load, so nothing here may depend on it.
+-- The report itself (Crash.report) stays English: it goes to the developer.
 local ENGLISH = {
     title = "REEF REAPER HIT AN ERROR",
     saved = "A report was saved to:",
@@ -91,6 +91,39 @@ function Crash.words(id, vars, font)
     end)
     if ok and text then return text end
     return fill(ENGLISH[id] or id, vars)
+end
+
+-- The screen's three fonts, their sizes on a 1280x720 window. Chinese,
+-- Japanese and Korean are in none of LOVE's own: in those languages they are
+-- Fusion Pixel, by say.lua's files and loader (W66, the owner's pick). say.lua
+-- is read only here and only under pcall, and any failure means LOVE's fonts,
+-- with which Crash.words shows English.
+local SIZES = { big = 30, body = 18, small = 13 }
+
+-- Fusion Pixel's file for the language in use, or nil: the language needs no
+-- CJK letters, or lang.lua or say.lua cannot be read.
+function Crash.cjkFile()
+    local ok, file = pcall(function() return require("say").CJK_FONTS[require("lang").current] end)
+    return ok and type(file) == "string" and file or nil
+end
+
+-- The fonts at scale k: Fusion Pixel from file, each at the whole multiple of
+-- its 12 px nearest the size; LOVE's own when file is nil or any one of the
+-- three will not load.
+function Crash.fonts(k, file)
+    if file then
+        local ok, fonts = pcall(function()
+            local Say, out = require("say"), {}
+            for name, size in pairs(SIZES) do
+                out[name] = Say.newFont(file, 12 * math.max(1, math.floor(size * k / 12 + 0.5)))
+            end
+            return out
+        end)
+        if ok then return fonts end
+    end
+    local out = {}
+    for name, size in pairs(SIZES) do out[name] = love.graphics.newFont(math.floor(size * k)) end
+    return out
 end
 
 -- Text a font can draw: invalid UTF-8 dropped (LOVE's printf would throw).
@@ -164,6 +197,7 @@ function Crash.handler(getGame)
         local NAVY, IVORY = { 0.02, 0.05, 0.10 }, { 0.929, 0.941, 0.875 }
         local MINT, CORAL, DIM = { 0.502, 0.878, 0.635 }, { 1.0, 0.518, 0.486 }, { 0.6, 0.64, 0.7 }
         local fontsAt, fonts = nil, nil
+        local cjk = Crash.cjkFile()                          -- (nil: LOVE's own fonts)
         -- The device in use: a pad if one is connected (the Deck's always is), then
         -- whichever was pressed last.
         local device, family = "keyboard", "xbox"
@@ -185,14 +219,12 @@ function Crash.handler(getGame)
             if love.system and folder ~= "" then pcall(love.system.openURL, "file:///" .. folder) end
         end
 
-        local function draw()
-            if not love.graphics.isActive() then return end
+        local function paint()
             local W, H = love.graphics.getDimensions()
             local k = math.max(0.6, math.min(W / 1280, H / 720))
             if fontsAt ~= k then
                 fontsAt = k
-                fonts = { big = love.graphics.newFont(math.floor(30 * k)), body = love.graphics.newFont(math.floor(18 * k)),
-                    small = love.graphics.newFont(math.floor(13 * k)) }
+                fonts = Crash.fonts(k, cjk)
             end
             local x, w = math.floor(70 * k), W - math.floor(140 * k)
             love.graphics.origin()                         -- (an error mid-draw can leave a scale or offset)
@@ -220,6 +252,17 @@ function Crash.handler(getGame)
             love.graphics.setFont(fonts.small); love.graphics.setColor(DIM)
             love.graphics.printf(detail, x, y, w)
             love.graphics.present()
+        end
+
+        local function draw()
+            if not love.graphics.isActive() then return end
+            -- A failure here would end the screen with it. If Fusion Pixel
+            -- loaded but cannot be used, the next frame is in LOVE's own fonts.
+            local ok, why = pcall(paint)
+            if not ok then
+                print("crash screen: " .. tostring(why))
+                cjk, fontsAt = nil, nil
+            end
         end
 
         return function()
