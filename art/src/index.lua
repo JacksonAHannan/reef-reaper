@@ -227,9 +227,6 @@ return {
     -- The giant jellyfish (the boss rework, 2026-11-30): rigged parts the code
     -- assembles at runtime (STYLE.md "Jellyfish boss (rigged parts)").
     { name = "boss_jelly_bell", tier = 2, group = "bosses" },
-    { name = "boss_jelly_whip", tier = 2, group = "bosses" },
-    { name = "boss_jelly_arm", tier = 2, group = "bosses" },
-    { name = "boss_jelly_fx", tier = 2, group = "bosses" },
     { name = "boss_eel_head", tier = 2, group = "bosses" },
     { name = "boss_eel_jaw", tier = 2, group = "bosses" },
     { name = "boss_eel_body", tier = 2, group = "bosses" },
