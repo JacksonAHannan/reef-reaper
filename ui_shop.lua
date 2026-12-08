@@ -1045,8 +1045,8 @@ function SH.stats(state, view)
     end
     chanceRow("paralyse", "crackling", SB.CRACKLE_CHANCE, SB.CRACKLE_CAP)
     chanceRow("spores", "sporeladen", SB.SPORE_CHANCE)
-    chanceRow("ink", "inky", SB.INK_CHANCE)
-    chanceRow("bleed", "bloodletting", SB.BLEED_CHANCE)
+    chanceRow("ink", "inky", SB.INK_CHANCE, SB.INK_CAP)
+    chanceRow("bleed", "bloodletting", SB.BLEED_CHANCE, SB.BLEED_CAP)
     local pearls = math.min(buffs.pearling or 0, SB.PEARL_CAP)
     if pearls > 0 then
         local id = (state.creatureId == "harpoon_eel" and "gorge_every")

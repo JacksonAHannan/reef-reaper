@@ -763,17 +763,17 @@ return {
                 end
             end
         end
-        -- The caps: Crackling 5, Pearling 3; the others none.
+        -- The caps: Crackling, Inky and Bloodletting 5 (the owner, 2026-12-08), Pearling 3; Spore-Laden none.
         local g = run("spitfin")
         for _, N in ipairs(NEW) do Pool.take(g, N.card) end
         for _, N in ipairs(NEW) do g.statBuffs[N.kind] = 20 end
         for _, N in ipairs(NEW) do
-            t.eq(offered(g, N.kind), not (N.kind == "crackling" or N.kind == "pearling"), N.kind .. " at 20")
+            t.eq(offered(g, N.kind), N.kind == "sporeladen", N.kind .. " at 20")
         end
-        g.statBuffs = { crackling = 4, pearling = 2 }
-        t.ok(offered(g, "crackling") and offered(g, "pearling"), "one more of each")
-        g.statBuffs = { crackling = 5, pearling = 3 }
-        t.ok(not offered(g, "crackling") and not offered(g, "pearling"), "and no more")
+        g.statBuffs = { crackling = 4, pearling = 2, inky = 4, bloodletting = 4 }
+        t.ok(offered(g, "crackling") and offered(g, "pearling") and offered(g, "inky") and offered(g, "bloodletting"), "one more of each")
+        g.statBuffs = { crackling = 5, pearling = 3, inky = 5, bloodletting = 5 }
+        t.ok(not offered(g, "crackling") and not offered(g, "pearling") and not offered(g, "inky") and not offered(g, "bloodletting"), "and no more")
     end,
 
     ["Crackling: 5% a stack of hits paralyse 0.5 s, 5 at most, fish only"] = function(t)
@@ -812,6 +812,7 @@ return {
         Traits.onHit(g, part)
         t.near(a.inkT, 1.5, 1e-9, "five stacks: sure, 1.5 s")
         t.eq(part.inkT, nil, "never a boss's part")
+        t.ok(not StatBuffs.allowed(g, "inky", nil, nil, 1, true), "five at most (the owner, 2026-12-08)")
     end,
 
     ["Bloodletting: 20% a stack of hits add a bleed stack, and never weaken a card's bleed"] = function(t)
@@ -841,6 +842,7 @@ return {
         part.boss = true
         Traits.onHit(g, part)
         t.eq(part.bleedStacks, 1, "a part bleeds")
+        t.ok(not StatBuffs.allowed(g, "bloodletting", nil, nil, 1, true), "five at most (the owner, 2026-12-08)")
     end,
 
     ["W81's hit chances roll on hits alone: no poison, bleed or burn tick"] = function(t)
@@ -859,7 +861,7 @@ return {
         t.ok(a.inkT and a.bleed and a.para, "a hit rolls all three")
     end,
 
-    ["Spore-Laden: 10% a stack of kills release a spore; a spore's kill releases none"] = function(t)
+    ["Spore-Laden: 20% a stack of kills release a spore; a spore's kill releases none"] = function(t)
         local g = H.started(1, "spitfin")
         g.statBuffs = { sporeladen = 1 }
         local n = 0
@@ -868,7 +870,7 @@ return {
             StatBuffs.onKill(g, { cx = 300, cy = 200 })
             n = n + spores(g)
         end
-        t.ok(n > 240 and n < 360, "about 10%: " .. n .. " of 3000")
+        t.ok(n > 510 and n < 690, "about 20%: " .. n .. " of 3000")
         g.statBuffs = { sporeladen = 10 }                      -- (sure)
         g.aliens, g.bullets = {}, {}
         fish(g, 300, 200, 1)
@@ -946,7 +948,7 @@ return {
         local Source = love.filesystem.load("source.lua")()
         assert(loadstring(Source.read("main.lua"), "=main.lua"))()
         local app = require("app")
-        local want = { crackling = { "PARALYSE", "5%" }, sporeladen = { "SPORES", "10%" }, inky = { "INK", "20%" },
+        local want = { crackling = { "PARALYSE", "5%" }, sporeladen = { "SPORES", "20%" }, inky = { "INK", "20%" },
             bloodletting = { "BLEED", "20%" }, pearling = { "SHELL EVERY", "45.0S" } }
         local was = app.SH.ui.preview
         for _, N in ipairs(NEW) do

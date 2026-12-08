@@ -35,10 +35,13 @@
 -- family's own mark and rule code (StatBuffs.onHit, onKill, tick):
 --   Crackling     LIGHT. 5% of hits paralyse 0.5 s, 5 stacks at most; not the
 --                 Medusa's, who has Numbing Sting. Fish only (marks.lua).
---   Spore-Laden   SPORE. 10% of kills release a spore; a spore's kill (any
+--   Spore-Laden   SPORE. 20% of kills release a spore (10% as built; the
+--                 owner's pick, 2026-12-08); a spore's kill (any
 --                 spore's hit that kills) releases none.
---   Inky          INK. 20% of hits ink 1.5 s. Fish only (marks.lua).
---   Bloodletting  BLOOD. 20% of hits add a bleed stack (cardfx2.lua X.bleed;
+--   Inky          INK. 20% of hits ink 1.5 s, 5 stacks at most (the owner's
+--                 pick, 2026-12-08: at 5 every hit inks). Fish only (marks.lua).
+--   Bloodletting  BLOOD. 20% of hits add a bleed stack, 5 stacks at most (the
+--                 owner's pick, as Inky's) (cardfx2.lua X.bleed;
 --                 a boss part's too), never weakening a card's bleed.
 --   Pearling      SHELL. A shell loads every 45 s (cardfx2.lua X.loadShell:
 --                 the Tiger's gorge, the Anglerfish's wide pulse), each stack
@@ -71,9 +74,9 @@ local StatBuffs = {}
 StatBuffs.VENOM_CHANCE = 0.2            -- Venomous: a stack's chance to poison
 StatBuffs.ACID_CHANCE = 0.2             -- Acidic: a stack's chance to corrode a stack
 StatBuffs.CRACKLE_CHANCE, StatBuffs.CRACKLE_TIME, StatBuffs.CRACKLE_CAP = 0.05, 0.5, 5   -- Crackling, a stack
-StatBuffs.SPORE_CHANCE = 0.1            -- Spore-Laden: a stack's chance a kill releases a spore
-StatBuffs.INK_CHANCE, StatBuffs.INK_TIME = 0.2, 1.5   -- Inky, a stack
-StatBuffs.BLEED_CHANCE = 0.2            -- Bloodletting: a stack's chance a hit adds a bleed stack
+StatBuffs.SPORE_CHANCE = 0.2            -- Spore-Laden: a stack's chance a kill releases a spore
+StatBuffs.INK_CHANCE, StatBuffs.INK_TIME, StatBuffs.INK_CAP = 0.2, 1.5, 5   -- Inky, a stack
+StatBuffs.BLEED_CHANCE, StatBuffs.BLEED_CAP = 0.2, 5   -- Bloodletting: a stack's chance a hit adds a bleed stack
 StatBuffs.PEARL_EVERY, StatBuffs.PEARL_CAP = 45, 3    -- Pearling: s a shell, at one stack
 StatBuffs.ORDER = { "sharper", "quicker", "swifter", "wider", "gullet", "pierce", "burst", "lunge", "linger", "numb", "nacre", "gulp",
     "tail", "shell", "hungrier", "keener", "glow", "venomous", "quickvenom", "acidic",
@@ -150,8 +153,9 @@ StatBuffs.DEFS = {
     crackling = { key = "crackling", art = "shock_reflex", family = "LIGHT",
                  cap = StatBuffs.CRACKLE_CAP, notFor = "glass_medusa" },
     sporeladen = { key = "sporeladen", art = "spore_puff", family = "SPORE" },
-    inky     = { key = "inky", art = "ink_gland", family = "INK" },
-    bloodletting = { key = "bloodletting", art = "serrated_teeth", family = "BLOOD" },
+    inky     = { key = "inky", art = "ink_gland", family = "INK", cap = StatBuffs.INK_CAP },
+    bloodletting = { key = "bloodletting", art = "serrated_teeth", family = "BLOOD",
+                 cap = StatBuffs.BLEED_CAP },
     pearling = { key = "pearling", art = "pearl_heart", family = "SHELL",
                  cap = StatBuffs.PEARL_CAP },
 }
@@ -376,10 +380,10 @@ function StatBuffs.onHit(state, a, poison, chance)
     if not a.boss and rolls("crackling", StatBuffs.CRACKLE_CHANCE, StatBuffs.CRACKLE_CAP) then
         require("marks").paralyse(state, a, StatBuffs.CRACKLE_TIME)
     end
-    if not a.boss and rolls("inky", StatBuffs.INK_CHANCE) then
+    if not a.boss and rolls("inky", StatBuffs.INK_CHANCE, StatBuffs.INK_CAP) then
         require("marks").ink(state, a, StatBuffs.INK_TIME)
     end
-    if rolls("bloodletting", StatBuffs.BLEED_CHANCE) then letBlood(state, a) end
+    if rolls("bloodletting", StatBuffs.BLEED_CHANCE, StatBuffs.BLEED_CAP) then letBlood(state, a) end
 end
 
 -- A kill of yours on fish a, or a boss's kill's worth at a part (cardfx.lua
