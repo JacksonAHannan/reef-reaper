@@ -136,6 +136,61 @@ return {
         t.eq(spores, 1, "a spore where it left")
     end,
 
+    -- W89 (the owner, 2026-12-08: "a weird green effect lingering at the top
+    -- of the screen"): the spore was decorated as the spit, so it was a
+    -- seeker too; made at the top edge flying up, it left at once, missed,
+    -- and hatched another there, without end.
+    ["Seeking Spit III: its spore swims back in, and never hatches another (W89)"] = function(t)
+        local g = with("seeking_spit", 3)
+        local b = spit(g, 300, g.world.top - 20, 0, -600)    -- (a miss, out through the top)
+        CardFx.globGone(g, b)
+        local sp = g.bullets[#g.bullets]
+        t.ok(sp and sp.spore, "the spore")
+        t.ok(not sp.seeker, "not a seeker of the spit's")
+        t.ok(sp.vy > 0, "back down into the water, the way the glob came")
+        local before = #g.bullets
+        CardFx.globGone(g, sp)
+        t.eq(#g.bullets, before, "a spore leaving the water hatches nothing")
+    end,
+
+    ["A spore is not the spit: the Spine's cards pass it by, its source set as it is made (W89)"] = function(t)
+        local g = with("seeking_spit", 3)
+        Pool.take(g, "venom_streamers")
+        Game.applyUpgrades(g)
+        g.dmgSrc = nil
+        CardFx.spores(g, 300, 300, 3, "spore_storm")
+        t.eq(g.dmgSrc, nil, "the source put back")
+        local n = 0
+        for _, o in ipairs(g.bullets) do
+            if o.spore then
+                n = n + 1
+                t.ok(not o.seeker and not o.trail, "no Spine card on a spore")
+                t.eq(o.src, "spore_storm")
+                t.eq(o.mods.seek, Traits.SPORE_SEEK, "its own homing")
+            end
+        end
+        t.eq(n, 3)
+        t.ok(spit(g).seeker and spit(g).trail, "the spit still takes them")
+    end,
+
+    ["Seeking Spit III in play: a miss at the top hatches one spore, and the top stays clear (W89)"] = function(t)
+        local g = with("seeking_spit", 3)
+        g.budgetLeft = 0
+        g.aliens = { fish(g, 1100, 650, 1e9) }               -- (far from the miss: out of a spore's reach)
+        spit(g, 200, g.world.top + 4, 0, -600)
+        local seen, made = setmetatable({}, { __mode = "k" }), 0
+        repeatFor(3, function(dt)
+            g:update(dt, {})
+            for _, o in ipairs(g.bullets) do
+                if o.spore and not seen[o] then seen[o], made = true, made + 1 end
+            end
+        end)
+        t.eq(made, 1, "one spore for the one miss")
+        for _, o in ipairs(g.bullets) do
+            t.ok(not (o.spore and o.y < g.world.top + 20), "no spore left at the top")
+        end
+    end,
+
     ["Budding Globs: the first hit buds 2 (3) globs at 40%, once"] = function(t)
         local g = with("budding_globs", 1)
         local b = spit(g)

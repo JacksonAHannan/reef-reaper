@@ -49,13 +49,22 @@ CardFx.SPORE_DAMAGE, CardFx.SPORE_SPEED = 0.8, 0.7
 
 -- n spores out of (x, y) in a ring, credited to src; hatch: a spore's kill
 -- hatches one more (which never hatches again); hatchling: a spore's kill
--- hatches a hatchling (Spore Puff III: arsenal.lua).
+-- hatches a hatchling (Spore Puff III: arsenal.lua). Returns the first spore.
+-- Made under its own source, so the Spine's cards never take a spore for
+-- the spit (cardfx2.lua decorate passes by a glob with a source). A spore
+-- made with none was decorated as the spit: Seeking Spit III made it a
+-- seeker, whose miss hatched another at the top edge, flying up and out at
+-- once, and so on without end (W89; the owner, 2026-12-08: "a weird green
+-- effect lingering at the top of the screen").
 function CardFx.spores(state, x, y, n, src, hatch, hatchling)
     local A = api()
     local speed = state.stats.bulletSpeed * CardFx.SPORE_SPEED
+    local prevSrc, first = state.dmgSrc, nil
+    state.dmgSrc = src or "spore"
     for k = 1, n do
         local ang = (k / n) * 2 * math.pi
         local g = A.addGlob(state, x, y, math.sin(ang) * speed, -math.cos(ang) * speed, "spread", CardFx.SPORE_DAMAGE)
+        first = first or g
         g.src = src
         -- (a spore is the brood's, not your attack: none of the attack's
         -- pierce, Skewer's through every fish among it; the lab, 2026-12-02,
@@ -67,7 +76,9 @@ function CardFx.spores(state, x, y, n, src, hatch, hatchling)
         g.hatchling = hatchling or nil
         g.spore = true
     end
+    state.dmgSrc = prevSrc
     A.emit(state, "sporemother", x, y)
+    return first
 end
 
 -- Damage dealt for card id (credited to it on the damage screen).

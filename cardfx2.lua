@@ -592,11 +592,20 @@ function X.globEnded(state, b, x, y)
         end)
     end
     n = tier(state, "seeking_spit")
-    if b.seeker and n >= 3 and not next(b.hits or {}) then   -- a seeker that missed
+    if b.seeker and not b.spore and n >= 3 and not next(b.hits or {}) then   -- a seeker of the spit's that missed
         local W = state.world
         local sx = math.max(10, math.min(W.w - 10, x))
         local sy = math.max(W.top + 10, math.min(W.bottom - 10, y))
-        require("cardfx").spores(state, sx, sy, 1, "seeking_spit")
+        -- (Its spore swims back into the water, the way the glob came: a
+        -- ring of one points up, so at the top edge it was out again at
+        -- once, W89.)
+        local sp = require("cardfx").spores(state, sx, sy, 1, "seeking_spit")
+        local vx, vy = b.vx or 0, b.vy or 0
+        local d = math.sqrt(vx * vx + vy * vy)
+        if sp and d > 0 then
+            local speed = math.sqrt(sp.vx * sp.vx + sp.vy * sp.vy)
+            sp.vx, sp.vy = -vx / d * speed, -vy / d * speed
+        end
     end
 end
 
