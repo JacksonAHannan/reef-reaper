@@ -3960,15 +3960,22 @@ local function offersFor(state, kind, avoid, n)
       local k = SB.roll(state.draftRng, state, prov, c.aura, Waves.sector(state.wave))
       if k and not seen[k] then seen[k] = true; out[#out + 1] = k end
     end
-    -- Too few kinds left for a reroll to show only new ones (Venomous the
-    -- Medusa's alone since 2026-12-05: seven kinds for some, and the Third
-    -- Eye shows four): the rest from those it replaced, so a pick keeps its count.
-    for _, a in ipairs(avoid or {}) do
-      if #out >= want then break end
-      local taken = false
-      for _, k in ipairs(out) do if k == a then taken = true end end
-      if not taken and SB.allowed(state, a, prov, c.aura, Waves.sector(state.wave)) then out[#out + 1] = a end
+    -- Too few kinds left for a reroll to show only new ones (a creature with
+    -- no family's pick open has few, and the Third Eye shows four): the rest
+    -- from those it replaced, so a pick keeps its count.
+    local function fill(list, anyFamily)
+      for _, a in ipairs(list) do
+        if #out >= want then break end
+        local taken = false
+        for _, k in ipairs(out) do if k == a then taken = true end end
+        if not taken and SB.allowed(state, a, prov, c.aura, Waves.sector(state.wave), anyFamily) then out[#out + 1] = a end
+      end
     end
+    fill(avoid or {})
+    -- Still short (a late run: the Tiger with Longer Bite and Hungrier at
+    -- their caps and this depth's Thicker Shell taken has two kinds): the
+    -- families' picks, their cards grown or not (W77).
+    fill(SB.ORDER, true)
     return out
   end
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)

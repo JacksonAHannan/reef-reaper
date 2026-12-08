@@ -99,9 +99,10 @@ end
 -- tier (traits.lua Traits.mods). Venom's (the owner, 2026-12-05: "get rid of
 -- poison upgrades for all creatures other than Medusa. Have the venom class
 -- give 10% to poison for common cards so that other creatures can still
--- build poison"; Venomous is the Glass Medusa's alone since, statbuffs.lua):
+-- build poison"; the Venomous stat pick is back for the others since
+-- 2026-12-08, once a Venom card is grown: statbuffs.lua):
 -- each common Venom card grown, +10% chance a hit poisons (summed, no cap:
--- from 100% every hit poisons; the glow at half, as Venomous was:
+-- from 100% every hit poisons; the glow at half, as Venomous is:
 -- statbuffs.lua onHit). A creature whose own hits poison (the Glass Medusa)
 -- gets +10% poison damage instead, every poison of hers (stats.poisonMul).
 -- (Every creature but her had both until the owner's pick the same day,

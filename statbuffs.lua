@@ -9,19 +9,25 @@
 -- 2026-11-30: "levels from meat let you select from stat upgrades"), drawn
 -- favouring kinds the run has stacked least. Stat buffs count toward no family. Besides the plain numbers there
 -- are family-flavoured ones (the owner: "also enable stats like poison or
--- acid (acid resulting in enemies taking more damage from sources)"):
---   Venomous  each stack: a 20% chance your hit poisons (Game.poison); for
---             a creature whose own hits poison (the Glass Medusa's stings),
---             +20% poison damage instead (the owner, 2026-11-30: "The poison
---             stat upgrade for the medusa should be to increase poison
---             damage"; StatBuffs.def). The Medusa's alone since the owner,
---             2026-12-05: "get rid of poison upgrades for all creatures
---             other than Medusa. Have the venom class give 10% to poison for
---             common cards so that other creatures can still build poison":
---             the chance retired from the picks, a run's stacks still
---             counting (as Swifter Spit's), and each common Venom card grown
---             adds its own chance (families.lua EACH; StatBuffs.poisonChance).
---   Acidic    each stack: a hit's ACID_CHANCE to corrode the fish a stack
+-- acid (acid resulting in enemies taking more damage from sources)"), each
+-- offered only while the creature has a card of its family grown (the owner,
+-- 2026-12-08, W77: "certain stat upgrades only show up if a creature has the
+-- relevant parts ... Acid as a base upgrade is just kind of out of place";
+-- family = a families.lua id, StatBuffs.hasFamily: a bridge card is both its
+-- families', a fused or Abyssal card counts, a tray card does not). Stacks
+-- taken count for the rest of the run, the family's cards sold or not. A
+-- pick that would show fewer cards than usual (a late run, its other kinds
+-- capped) is filled with them, cards or not (game.lua offersFor).
+--   Venomous  VENOM. Each stack: a 20% chance your hit poisons (Game.poison),
+--             added to the common Venom cards' own (families.lua EACH;
+--             StatBuffs.poisonChance). For a creature whose own hits poison
+--             (the Glass Medusa's stings), +20% poison damage instead, with
+--             no gate (the owner, 2026-11-30: "The poison stat upgrade for
+--             the medusa should be to increase poison damage"; StatBuffs.def).
+--             (The chance was out of the picks from 2026-12-05, when the
+--             owner made it the Medusa's alone and gave the common Venom
+--             cards their chance, to 2026-12-08, W77.)
+--   Acidic    ACID. Each stack: a hit's ACID_CHANCE to corrode the fish a stack
 --             (Acid's mark, marks.lua), as Venomous poisons. (The owner's
 --             pick, 2026-12-02; it was its own flat 15% a stack for 3 s,
 --             called corrode but not the mark, so Acid's rules missed it.)
@@ -59,7 +65,8 @@ StatBuffs.SPREAD = { chance = 0.20, r = 130 }   -- Spreading Venom: a stack's ch
 
 -- key: its words in lang/en.lua, "statbuff.<key>.*" (StatBuffs.name, short
 -- and text); the art (an item whose icon it borrows), who may have it
--- (needs: a Traits.provides key; aura: the Anglerfish).
+-- (needs: a Traits.provides key; aura: the Anglerfish; family: only with a
+-- card of that family grown).
 StatBuffs.DEFS = {
     sharper  = { key = "sharper", art = "heavy_rounds" },
     quicker  = { key = "quicker", art = "rapid_fire", needs = "glob" },
@@ -112,12 +119,13 @@ StatBuffs.DEFS = {
     keener   = { key = "keener", art = "lure_light",
                  retired = true },
     glow     = { key = "glow", art = "lantern_bulb", aura = true },
-    -- (Retired from the picks, 2026-12-05: the Glass Medusa's own, STINGER
-    -- below, is offered; a run's stacks of this still count.)
+    -- (No attack is asked of these two: every creature's hits mark, and so do
+    -- the shot types that replace the spit, so a run with Acid Jet is offered
+    -- Acidic, W77.)
     venomous = { key = "venomous",
-                 art = "venom_glands", needsAny = { "glob", "burst", "aura", "jawlaunch" }, retired = true },
+                 art = "venom_glands", family = "VENOM" },
     acidic   = { key = "acidic",
-                 art = "caustic_burst", needsAny = { "glob", "burst", "aura", "jawlaunch" } },
+                 art = "caustic_burst", family = "ACID" },
 }
 
 -- Sharper for the Medusa (its damage is its sting and poison: a stack's
@@ -189,18 +197,21 @@ local function count(state, kind)
 end
 StatBuffs.count = count
 
--- Whether the run may be offered kind: its creature can use it, and a
--- Thicker Shell at most once a depth.
-function StatBuffs.allowed(state, kind, provides, aura, sector)
+-- Whether the run has a card of family fam grown (traits.lua familyCounts:
+-- a bridge card is both its families'; trophies are no family's).
+function StatBuffs.hasFamily(state, fam)
+    return (require("traits").familyCounts(state)[fam] or 0) > 0
+end
+
+-- Whether the run may be offered kind: its creature can use it, a
+-- family's pick only with that family grown (anyFamily: that aside, for a
+-- pick that would show too few), and a Thicker Shell at most once a depth.
+function StatBuffs.allowed(state, kind, provides, aura, sector, anyFamily)
     local d = StatBuffs.def(kind, state)
     if d.retired then return false end
+    if d.family and not anyFamily and not StatBuffs.hasFamily(state, d.family) then return false end
     if require("game").deadPick(state, kind) then return false end      -- (Longer Bite at the Tiger's reach cap)
     if d.needs and not (provides and provides[d.needs]) then return false end
-    if d.needsAny then
-        local any = false
-        for _, k in ipairs(d.needsAny) do if provides and provides[k] then any = true end end
-        if not any then return false end
-    end
     if d.only and not (state and state.creatureId == d.only) then return false end
     if d.cap and count(state, kind) >= d.cap then return false end
     if d.aura and not aura then return false end
@@ -281,10 +292,10 @@ function StatBuffs.mods(state)
     return out
 end
 
--- A hit's chance to poison: Venomous's stacks (a run's from before
--- 2026-12-05) and each common Venom card grown (stats.poisonChance:
--- families.lua EACH), added, with no cap; none for a creature whose stings
--- poison already. stats, buffs: a preview's (the stats screen's).
+-- A hit's chance to poison: Venomous's stacks and each common Venom card
+-- grown (stats.poisonChance: families.lua EACH), added, with no cap; none
+-- for a creature whose stings poison already. stats, buffs: a preview's (the
+-- stats screen's).
 function StatBuffs.poisonChance(state, stats, buffs)
     if stinger(state) then return 0 end
     local v = ((buffs or state.statBuffs or {}).venomous) or 0

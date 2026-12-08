@@ -21,6 +21,19 @@ local function levelPick(creature)
     return g
 end
 
+local function run(creature)
+    local g = Game.new({ seed = 3 })
+    g:setCreature(creature)
+    g:keypressed("return")
+    return g
+end
+
+-- Whether the run is offered kind now, as a level pick asks.
+local function offered(g, kind)
+    local def = Creatures.DEFS[g.creatureId]
+    return StatBuffs.allowed(g, kind, Traits.provides(g, def.provides, def.dashBurst), def.aura, 1)
+end
+
 local function fish(g, cx, cy, hp)
     local a = { type = "drone", hp = hp or 50, w = 33, h = 30, state = "cruise", vx = 0, vy = 0, cx = cx, cy = cy, form = 1 }
     a.x, a.y = cx - a.w / 2, cy - a.h / 2
@@ -219,18 +232,177 @@ return {
         t.eq(StatBuffs.def("sharper", a).row, "GLOW BURN", "and its pick card shows the glow's burn")
     end,
 
-    -- (Venomous too until the owner, 2026-12-05: "get rid of poison upgrades
-    -- for all creatures other than Medusa": the common Venom cards instead.)
-    ["Acidic rides every attack that marks: the Tiger, the Anglerfish and the Moray are offered it"] = function(t)
-        for _, c in ipairs({ "harpoon_eel", "anglerfish", "moray" }) do
-            local g = Game.new({ seed = 3 })
-            g:setCreature(c)
-            g:keypressed("return")
+    -- The owner (2026-12-08, W77): "certain stat upgrades only show up if a
+    -- creature has the relevant parts ... Acid as a base upgrade is just kind
+    -- of out of place."
+    ["Acidic is offered only with an Acid card grown, to every creature"] = function(t)
+        local rng = RNG.new(5)
+        for _, c in ipairs(Creatures.ORDER) do
+            local g = run(c)
             local def = Creatures.DEFS[c]
-            local prov = Traits.provides(g, def.provides, def.dashBurst)
-            t.ok(not StatBuffs.allowed(g, "venomous", prov, def.aura, 1), c .. ": no Venomous")
-            t.ok(StatBuffs.allowed(g, "acidic", prov, def.aura, 1), c .. ": Acidic")
+            t.ok(not offered(g, "acidic"), c .. ": no Acid card, no Acidic")
+            for _ = 1, 300 do t.ok(StatBuffs.roll(rng, g, def.provides, def.aura, 1) ~= "acidic", c .. ": never rolled") end
+            Pool.take(g, "venom_glands")
+            t.ok(not offered(g, "acidic"), c .. ": another family's card, no")
+            Pool.take(g, "caustic_spit")
+            t.ok(offered(g, "acidic"), c .. ": an Acid card, Acidic")
         end
+        -- (A shot type in the spit's place still marks: Acid Jet opens it too.)
+        local j = run("spitfin")
+        Pool.take(j, "acid_jet")
+        t.eq(Traits.provides(j, SPITFIN).glob, nil, "the jet is the spit now")
+        t.ok(offered(j, "acidic"), "Acid Jet: Acidic")
+    end,
+
+    ["Venomous is offered only with a Venom card grown; the Glass Medusa has her own without one"] = function(t)
+        local rng = RNG.new(5)
+        for _, c in ipairs(Creatures.ORDER) do
+            local g = run(c)
+            local def = Creatures.DEFS[c]
+            if c == "glass_medusa" then
+                -- (STINGER, as it was: no gate, and no second poison pick.)
+                for _, carded in ipairs({ false, true }) do
+                    if carded then Pool.take(g, "venom_glands") end
+                    t.ok(offered(g, "venomous"), "hers offered")
+                    t.eq(StatBuffs.def("venomous", g), StatBuffs.STINGER, "and it is her own")
+                    t.eq(StatBuffs.text(StatBuffs.def("venomous", g)), "+20% poison damage")
+                    t.near(StatBuffs.poisonChance(g), 0, 1e-9, "never the chance")
+                end
+                local n = 0
+                for _, k in ipairs(StatBuffs.ORDER) do if k == "venomous" then n = n + 1 end end
+                t.eq(n, 1, "one Venomous in the picks, hers or the others'")
+            else
+                t.ok(not offered(g, "venomous"), c .. ": no Venom card, no Venomous")
+                for _ = 1, 300 do t.ok(StatBuffs.roll(rng, g, def.provides, def.aura, 1) ~= "venomous", c .. ": never rolled") end
+                Pool.take(g, "caustic_spit")
+                t.ok(not offered(g, "venomous"), c .. ": another family's card, no")
+                Pool.take(g, "toxic_hide")
+                t.ok(offered(g, "venomous"), c .. ": a Venom card, Venomous")
+                t.eq(StatBuffs.text(StatBuffs.def("venomous", g)), "20% of your hits poison fish (half by the glow)")
+            end
+        end
+        -- A rare Venom card opens it too (any of the family's).
+        local r = run("spitfin")
+        Pool.take(r, "stonefish_gaze")
+        t.ok(offered(r, "venomous"), "a rare one")
+    end,
+
+    ["a level pick offers a family's buff once its card is grown"] = function(t)
+        local g = levelPick("spitfin")
+        local function seen()
+            local out = {}
+            for _ = 1, 200 do
+                g.rerolls, g.draft.offers = 1, {}
+                t.ok(g:draftReroll())
+                t.eq(#g.draft.offers, 3, "three cards")
+                for _, k in ipairs(g.draft.offers) do out[k] = true end
+            end
+            return out
+        end
+        local before = seen()
+        t.ok(not before.acidic and not before.venomous, "neither with no cards")
+        Pool.take(g, "caustic_spit")
+        local acid = seen()
+        t.ok(acid.acidic and not acid.venomous, "an Acid card: Acidic alone")
+        Pool.take(g, "toxic_hide")
+        local both = seen()
+        t.ok(both.acidic and both.venomous, "a Venom card too: both")
+    end,
+
+    ["a bridge card opens both its families' picks; an Abyssal card counts, a tray card does not"] = function(t)
+        local function with(id)
+            local g = run("spitfin")
+            Pool.take(g, id)
+            return g
+        end
+        local halo = with("jellyfish_halo")                   -- (Venom, bridge Light)
+        t.ok(StatBuffs.hasFamily(halo, "VENOM") and StatBuffs.hasFamily(halo, "LIGHT"), "both")
+        t.ok(offered(halo, "venomous"))
+        local gullet = with("pearl_gullet")                   -- (Shell, bridge Acid)
+        t.ok(StatBuffs.hasFamily(gullet, "SHELL") and StatBuffs.hasFamily(gullet, "ACID"), "both")
+        t.ok(offered(gullet, "acidic"), "by its second family")
+        local abyssal = with("caustic_spit")
+        abyssal.variants = { caustic_spit = "negative" }
+        t.ok(offered(abyssal, "acidic"), "an Abyssal card")
+        local tray = run("spitfin")
+        tray.tray = { { id = "caustic_spit", tier = 1 } }
+        t.ok(not offered(tray, "acidic"), "a spare in the tray is not grown")
+    end,
+
+    ["stacks taken count after the family's cards are sold, and are offered no more"] = function(t)
+        local g = H.started(1, "spitfin")
+        Pool.take(g, "caustic_spit")
+        Pool.take(g, "venom_glands")
+        for _ = 1, 5 do StatBuffs.take(g, "acidic"); StatBuffs.take(g, "venomous") end   -- (sure chances)
+        g.mode = "shop"
+        t.ok(Game.Shop.sell(g, "caustic_spit"))
+        t.ok(Game.Shop.sell(g, "venom_glands"))
+        g.mode = "playing"
+        t.ok(not offered(g, "acidic") and not offered(g, "venomous"), "no card, no pick")
+        t.near(StatBuffs.poisonChance(g), 1.0, 1e-9, "the stacks' chance stays")
+        local a = fish(g, 300, 200)
+        Traits.onHit(g, a)
+        t.eq(a.corrodeStacks, 1, "still corrodes")
+        t.ok(a.venom, "still poisons")
+    end,
+
+    ["a saved run with Acidic stacks and no Acid card still loads, and they count"] = function(t)
+        local RunSave = require("runsave")
+        local g = H.started(3, "spitfin")
+        g.statBuffs = { acidic = 5 }                          -- (taken while Acidic was every creature's)
+        local text = assert(RunSave.snapshot(g, "wave", "old"))
+        local b, kind = RunSave.load(text, Game)
+        t.ok(b, "loaded")
+        Game.resumeCheckpoint(b, kind)
+        t.eq(b.statBuffs.acidic, 5, "its stacks kept")
+        local a = fish(b, 300, 200)
+        Traits.onHit(b, a)
+        t.eq(a.corrodeStacks, 1, "and counting")
+        t.ok(not offered(b, "acidic"), "no more offered without a card")
+    end,
+
+    ["Venomous's stacks add to the common Venom cards' chance"] = function(t)
+        local g = H.started(1, "spitfin")
+        for _, id in ipairs({ "venom_glands", "nettle_burst", "barbed_fins" }) do Pool.take(g, id) end
+        for _ = 1, 3 do StatBuffs.take(g, "venomous") end
+        Game.applyUpgrades(g)
+        t.near(StatBuffs.poisonChance(g), 0.9, 1e-9, "three cards and three stacks: 90%")
+    end,
+
+    -- (W77: with the family's picks closed some runs have few kinds left.)
+    ["a level pick keeps its count when the other kinds run out"] = function(t)
+        for _, c in ipairs(Creatures.ORDER) do
+            local g = levelPick(c)
+            -- Everything that can be capped or used up, and a fourth card.
+            g.statBuffs = { hungrier = 5, burst = 60, pierce = 3, gullet = 3, numb = 5, glow = 5 }
+            g.shellDepths = { [1] = true }
+            g.extraCards = 1
+            if c == "spitfin" then Pool.take(g, "shock_coil") end   -- (no spit, so no Quicker Spit)
+            Game.applyUpgrades(g)                               -- (the Tiger's reach cap reads its stats)
+            g.rerolls, g.draft.offers = 1, {}
+            t.ok(g:draftReroll())
+            t.eq(#g.draft.offers, 4, c .. ": four cards")
+            local seen = {}
+            for _, k in ipairs(g.draft.offers) do
+                t.ok(not seen[k], c .. ": no kind twice: " .. k)
+                seen[k] = true
+            end
+            -- and a reroll of that pick keeps its count too
+            g.rerolls = 1
+            t.ok(g:draftReroll())
+            t.eq(#g.draft.offers, 4, c .. ": four again")
+        end
+        -- The Tiger there: its own two kinds, then the families' for the rest.
+        local e = levelPick("harpoon_eel")
+        e.statBuffs, e.shellDepths = { hungrier = 5, burst = 60 }, { [1] = true }
+        Game.applyUpgrades(e)
+        e.rerolls, e.draft.offers = 1, {}
+        e:draftReroll()
+        local has = {}
+        for _, k in ipairs(e.draft.offers) do has[k] = true end
+        t.eq(#e.draft.offers, 3)
+        t.ok(has.sharper and has.tail, "the open kinds first")
+        t.ok(has.venomous or has.acidic, "then a family's")
     end,
 
     ["Hungrier stops at 5 stacks (the owner's pick, 2026-12-01)"] = function(t)
@@ -371,26 +543,9 @@ return {
         t.eq(StatBuffs.name(StatBuffs.def("linger", H.started(1, "glass_medusa"))), "Spreading Venom")
     end,
 
-    -- The owner (2026-12-05): "get rid of poison upgrades for all creatures
-    -- other than Medusa. Have the venom class give 10% to poison for common
-    -- cards so that other creatures can still build poison" (families.lua EACH).
-    ["Venomous is offered to the Glass Medusa alone"] = function(t)
-        local rng = RNG.new(5)
-        for _, c in ipairs(Creatures.ORDER) do
-            local g = Game.new({ seed = 3 })
-            g:setCreature(c)
-            g:keypressed("return")
-            local def = Creatures.DEFS[c]
-            local prov = Traits.provides(g, def.provides, def.dashBurst)
-            local medusa = (c == "glass_medusa")
-            t.eq(StatBuffs.allowed(g, "venomous", prov, def.aura, 1), medusa, c)
-            if not medusa then
-                for _ = 1, 300 do t.ok(StatBuffs.roll(rng, g, prov, def.aura, 1) ~= "venomous", c .. ": never rolled") end
-            end
-        end
-        t.eq(StatBuffs.text(StatBuffs.def("venomous", H.started(1, "glass_medusa"))), "+20% poison damage", "hers, as it was")
-    end,
-
+    -- The owner (2026-12-05): "Have the venom class give 10% to poison for
+    -- common cards so that other creatures can still build poison"
+    -- (families.lua EACH).
     -- (+10% poison damage too until the owner's pick the same day, after the
     -- doubled poison measured on a Spitfin: the chance alone.)
     ["each common Venom card grown: +10% chance a hit poisons, and no more poison damage"] = function(t)
@@ -529,7 +684,7 @@ return {
         b.player.invulnerable = 99
         H.run(b, 3, {})                                        -- (it plays on: its poison ticks with no cards' stats)
         t.ok(b.mode == "playing" or b.mode == "waveclear" or b.mode == "rescue", "playing: " .. tostring(b.mode))
-        t.ok(not StatBuffs.allowed(b, "venomous", SPITFIN, false, 1), "and is offered no more")
+        t.ok(not StatBuffs.allowed(b, "venomous", SPITFIN, false, 1), "and is offered none without a Venom card")
         Game.applyUpgrades(b)
         t.near(b.stats.poisonMul, 1, 1e-9, "its stats rebuilt at the next pick")
     end,
