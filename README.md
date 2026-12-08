@@ -23,7 +23,8 @@ grown adds to your poison). Two cards in one part whose
 families make one of seven duos fuse the moment both reach tier III: they
 become one combined card, framed in both families' colours, that takes one
 place, sells whole and turns the duo's rule on (the shop marks the cards that
-would pair, and the Collection's Families tab charts the duos). Most items grow in a part of
+would pair, and the Collection's Families tab charts the duos). A part fuses
+once: with several pairs in it, whichever reaches III + III first. Most items grow in a part of
 your body (maw, spine, fins, gills, eyes, belly, hide, heart, crest): each
 part holds two, and buying a third sends one of them to a tray of two
 spares, to grow back later or sell. The Maw decides what your hits do to a fish
@@ -177,7 +178,7 @@ prestige it for permanent power. Winning a run lets you dive deeper: ten
 Sunlight II, Twilight I and II, Midnight I and II and Abyssal I and II to Hadal
 I and II, chosen with up/down on the creature screen's depth bar. Every
 creature starts at Sunlight I and opens its own: a win with it at a level opens
-the next one for that creature alone. Each level
+the next one for that creature alone, and moves its depth bar there. Each level
 adds its rules to every level above it and pays more Pearls; from Midnight I
 the Torchfins, whose beams sweep the water, join the waves. A win earns the
 level's **badge**, a hand-drawn emblem with its letters, on the creature and on
