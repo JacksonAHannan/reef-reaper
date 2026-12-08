@@ -134,6 +134,17 @@ local function ids(list)
     return out
 end
 
+-- (W75, the owner 2026-12-08: "Trophy Case" clashed with the bosses'
+-- trophies. The id and the store's id stay, so what is unlocked stays.)
+local function renamed(t)
+    local a = Achievements.BY_ID.cards_won
+    t.eq(Achievements.name(a), "Shapeshifter")
+    t.eq(a.api, "ACH_CARDS_WON", "the store's id")
+    for _, other in ipairs(Achievements.LIST) do
+        t.ok(not Achievements.name(other):lower():find("trophy", 1, true), other.id .. ": no trophy but the bosses'")
+    end
+end
+
 -- Run fn with a recording backend in place and Save's hook cleared after.
 local function withStore(fn)
     local log = { unlocked = {}, stores = 0 }
@@ -204,6 +215,8 @@ local function beatBoss(hurt, setup)
 end
 
 return {
+    ["the 50-card win is Shapeshifter, its ids unchanged"] = renamed,
+
     ["the list: ids, store names and names all their own, in player words"] = function(t)
         local seen = {}
         for _, a in ipairs(Achievements.LIST) do

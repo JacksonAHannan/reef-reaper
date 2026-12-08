@@ -605,7 +605,7 @@ return {
         ["achievement.all_variants.desc"] = "Find all four card variants.",
         ["achievement.cards_seen.name"] = "Curious Hunter",
         ["achievement.cards_seen.desc"] = "See 100 different cards.",
-        ["achievement.cards_won.name"] = "Trophy Case",
+        ["achievement.cards_won.name"] = "Shapeshifter",
         ["achievement.cards_won.desc"] = "Win with 50 different cards.",
         ["achievement.field_notes.name"] = "Field Notes",
         ["achievement.field_notes.desc"] = "Meet 12 kinds of fish.",
