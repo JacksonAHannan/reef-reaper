@@ -21,6 +21,11 @@
 --   BENCH_MATCH=a,b    with BENCH_SLOWT or BENCH_ALLOC: every function whose
 --                      name matches one of the Lua patterns, not just the top
 --   BENCH_REBUILD=1    the late scenes' runs played again (below)
+--   BENCH_PIXELS=1     no timing: the clock steps 1/60 a frame and the random
+--                      streams are seeded, and the world's canvas is hashed
+--                      every 60 frames, to show a drawing change leaves every
+--                      pixel as it was (compare the "pixels" lines of two
+--                      builds; run one build twice to see the lines repeat)
 --   BENCH_PACE=1       pacing as played: vsync on and each frame's real time
 --                      passed to the game (the dt main.lua's fixed step
 --                      sees); prints the frame intervals and how many sim
@@ -88,6 +93,33 @@ local function run()
   local Game = require("game")
   local origUpdate, simT, simKB = Game.update, 0, 0
   local PACE, ticks = os.getenv("BENCH_PACE"), 0
+  local PIXELS, fakeClock = os.getenv("BENCH_PIXELS"), 0
+  local dumpFrame, dumpOut, curFrame = tonumber(os.getenv("BENCH_DUMP") or ""), nil, 0
+  if dumpFrame then
+    dumpOut = {}
+    for _, fn in ipairs({ "draw", "rectangle", "circle", "line", "setColor", "setBlendMode", "setShader", "setCanvas", "polygon" }) do
+      local orig = love.graphics[fn]
+      love.graphics[fn] = function(...)
+        if curFrame == dumpFrame then
+          local parts = { fn }
+          for i = 1, select("#", ...) do
+            local v = select(i, ...)
+            parts[#parts + 1] = type(v) == "number" and string.format("%.4f", v) or type(v)
+          end
+          local info = debug.getinfo(2, "Sl")
+          parts[#parts + 1] = info and (info.short_src .. ":" .. info.currentline) or "?"
+          dumpOut[#dumpOut + 1] = table.concat(parts, " ")
+        end
+        return orig(...)
+      end
+    end
+  end
+  if PIXELS then
+    love.timer.getTime = function() return fakeClock end
+    love.timer.getDelta = function() return 1 / 60 end
+    local Sound = require("sound")                -- (the music's beat: the audio thread's clock)
+    Sound.pulse = function() return 0.5, 0.5, 0.5 end
+  end
   if PACE then love.window.setVSync(1) end
   -- A late scene's run is played by the bot (botmain.lua): its input every
   -- few ticks, invulnerable, as bot/main.lua's playRun plays it.
@@ -394,10 +426,12 @@ local function run()
   for _, S in ipairs(SCENES) do
     if not only or only:find(S[1], 1, true) or S[1]:find(only, 1, true) == 1 then   -- (a list of scenes, or a prefix: late_)
       lateBot = nil
+      if PIXELS then fakeClock = 1000; love.math.setRandomSeed(1); math.randomseed(1) end
       local g = S[3]()
       local rows, restarts, peakA, peakB = {}, 0, 0, 0
       local lists, gcMs, gcN, gcMax = {}, 0, 0, 0
       local paceT, paceTicks, paceGaps = nil, {}, {}
+      local hashes = {}
       local GC = os.getenv("BENCH_GC")             -- (on: the collector runs as in play, its time in the frames)
       collectgarbage("collect"); if not GC then collectgarbage("stop") end
       -- (sampled inside each frame's update and draw only: left running
@@ -419,6 +453,11 @@ local function run()
         local kb0 = collectgarbage("count")
         simT, simKB = 0, 0
         if prof and f > WARMUP then profOn() end
+        curFrame = f
+        if dumpOut and f == dumpFrame + 1 then
+          love.filesystem.write("dump.txt", table.concat(dumpOut, string.char(10)))
+          print("    dumped " .. #dumpOut .. " calls to " .. love.filesystem.getSaveDirectory() .. "/dump.txt")
+        end
         local a = love.timer.getTime()
         local dt = 1 / 60
         if PACE then dt = paceT and (a - paceT) or 1 / 60; paceT = a end   -- (main.lua clamps it)
@@ -433,6 +472,14 @@ local function run()
         love.graphics.origin(); love.graphics.clear(0, 0, 0, 1)
         gDraw()
         if prof and f > WARMUP then prof.stop() end
+        if PIXELS then
+          fakeClock = fakeClock + 1 / 60
+          if (f <= 6 or (f > WARMUP and f % 60 == 0)) and Hd.fx.worldCanvas then
+            local id = Hd.fx.worldCanvas:newImageData()
+            hashes[#hashes + 1] = love.data.encode("string", "hex", love.data.hash("md5", id:getString())):sub(1, 8)
+            id:release()
+          end
+        end
         local st = love.graphics.getStats()
         local c = love.timer.getTime()
         love.graphics.present()
@@ -495,6 +542,7 @@ local function run()
       print(string.format("    garbage KB/frame  mean %6.1f  p99 %6.1f  max %6.1f", m, p99, mx))
       m, _, p99, mx = stat("simkb", 1)
       print(string.format("      of which sim    mean %6.1f  p99 %6.1f  max %6.1f", m, p99, mx))
+      if PIXELS then print("    pixels: " .. table.concat(hashes, " ")) end
       if PACE then
         local parts = {}
         for k = 0, 30 do if paceTicks[k] then parts[#parts + 1] = string.format("%d ticks %d", k, paceTicks[k]) end end
