@@ -2208,38 +2208,71 @@ end
 -- half beside the close dodge (below), for the shots the creature swims past.
 -- Each tick, every enemy shot is measured against the hurt box: one that
 -- comes within the graze band (Clarity.grazePad) is marked, spoilt for good
--- if the creature is untouchable then, and seen to swim by if it swims; once
--- it leaves the band it has grazed (each shot once). One that touches the box
--- never grazes (a hit is a hit; one met while untouchable is a pass).
+-- if the creature is untouchable after a hit then, seen to swim by if it
+-- swims, and a dash graze if a dash keeps the creature untouchable (W59);
+-- once it leaves the band it has grazed (each shot once). One that touches
+-- the box never grazes (a hit is a hit; one met while untouchable is a
+-- pass). A dash can cross a shot's whole width between two ticks, so its
+-- ticks are measured along the way (Game.grazeGap).
 function Game.grazePass(state, hurt)
   local p, G = state.player, Clarity.GRAZE
-  local untouchable = p.invulnerable > 0 or p.dashSafe > 0 or p.dashTimer > 0
-  local swimming = (p.swimSpeed or 0) >= G.MIN_SWIM * state.stats.moveSpeed
+  local dashing = p.dashTimer > 0 or p.dashSafe > 0
+  local swimming = p.dashTimer > 0 or (p.swimSpeed or 0) >= G.MIN_SWIM * state.stats.moveSpeed
   local pad = Clarity.grazePad(state)
   for _, b in ipairs(state.bullets) do
     if b.owner == "alien" and not b.grazed then
-      local d = Clarity.gap(b, hurt)
-      if d <= 0 then
+      local near, now = Game.grazeGap(b, hurt, dashing)
+      if near <= 0 then
         b.grazed = true
-      elseif d <= pad then
-        b.grazeNear = true
-        if untouchable then b.grazeSpoilt = true elseif swimming then b.grazeSwim = true end
-      elseif b.grazeNear then
-        b.grazed = true
-        if b.grazeSwim and not b.grazeSpoilt then Game.grazed(state, b, hurt) end
+      else
+        if near <= pad then
+          b.grazeNear = true
+          if p.invulnerable > 0 then b.grazeSpoilt = true
+          else
+            if swimming then b.grazeSwim = true end
+            if dashing then b.grazeDash = true end
+          end
+        end
+        if now > pad and b.grazeNear then
+          b.grazed = true
+          if b.grazeSwim and not b.grazeSpoilt then Game.grazed(state, b, hurt, b.grazeDash) end
+        end
       end
     end
   end
 end
 
+-- The nearest a shot has been to the hurt box since the last tick, and how
+-- near it is now (Clarity.gap). along: step through where each was to the
+-- other (a dash's ticks); else only now. The shot keeps where it was beside
+-- the box (offX, offY).
+local GRAZE_STEP = 4    -- (px between the places measured)
+function Game.grazeGap(b, hurt, along)
+  local now = Clarity.gap(b, hurt)
+  local near = now
+  local ox, oy = b.x - hurt.x, b.y - hurt.y
+  if along and b.offX then
+    local dx, dy = ox - b.offX, oy - b.offY
+    local n = math.ceil(math.sqrt(dx * dx + dy * dy) / GRAZE_STEP)
+    for i = 1, n - 1 do
+      local k = i / n
+      local at = { x = hurt.x + b.offX + dx * k, y = hurt.y + b.offY + dy * k, w = b.w, h = b.h }
+      near = math.min(near, Clarity.gap(at, hurt))
+    end
+  end
+  b.offX, b.offY = ox, oy
+  return near, now
+end
+
 -- A graze (Game.grazePass): counted in the run's log and the wave's pace
--- record (logHit's "graze"), and paid, at most once each GRAZE.GAP s and
--- GRAZE.CAP times a wave: GRAZE.DASH of a dash back (quietly: the graze's
--- own cue is its event) and GRAZE.MEAT meat. Returns whether it paid. The
--- run keeps the tally (run.grazes: n, paid, meat; and the wave's: wave,
--- wavePaid, at, the run's time of the last paid; a finite number, which
--- run.sav keeps).
-function Game.grazed(state, b, hurt)
+-- record (logHit's "graze", or "dashgraze"), and paid, at most once each
+-- GRAZE.GAP s and GRAZE.CAP times a wave: GRAZE.DASH of a dash back
+-- (quietly: the graze's own cue is its event) and GRAZE.MEAT meat, each
+-- GRAZE.DASHING of that for a dash graze. Returns whether it paid. The run
+-- keeps the tally (run.grazes: n, paid, meat, dash (the dash grazes among
+-- n); and the wave's: wave, wavePaid, at, the run's time of the last paid; a
+-- finite number, which run.sav keeps).
+function Game.grazed(state, b, hurt, dash)
   local R = state.run
   local Z = R.grazes
   if not Z then
@@ -2248,20 +2281,22 @@ function Game.grazed(state, b, hurt)
   end
   if Z.wave ~= state.wave then Z.wave, Z.wavePaid = state.wave, 0 end
   Z.n = Z.n + 1
-  logHit(state, "graze")
+  if dash then Z.dash = (Z.dash or 0) + 1 end
+  logHit(state, dash and "dashgraze" or "graze")
   local now = R.time or 0
   local paid = Z.wavePaid < Clarity.GRAZE.CAP and now - Z.at >= Clarity.GRAZE.GAP - 1e-9
   local x, y = playerCenter(state)
   if paid then
     Z.wavePaid, Z.at, Z.paid = Z.wavePaid + 1, now, Z.paid + 1
-    CardFx.refundDash(state, Clarity.GRAZE.DASH, x, y, true)
+    local share = dash and Clarity.GRAZE.DASHING or 1
+    CardFx.refundDash(state, Clarity.GRAZE.DASH * share, x, y, true)
     state.dashCooldown = Game.nextDashRegen(state)
-    Z.meat = Z.meat + gainMeat(state, Clarity.GRAZE.MEAT)
+    Z.meat = Z.meat + gainMeat(state, Clarity.GRAZE.MEAT * share)
   end
   -- (At the edge of the box nearest the shot, as it went by.)
   local bx, by = b.x + b.w / 2, b.y + b.h / 2
   emit(state, "graze", clamp(bx, hurt.x, hurt.x + hurt.w), clamp(by, hurt.y, hurt.y + hurt.h),
-    { paid = paid, fromX = bx, fromY = by })
+    { paid = paid, fromX = bx, fromY = by, dash = dash or nil })
   return paid
 end
 
@@ -2351,7 +2386,7 @@ local function movePlayer(state, dt, input)
   local arena = state.boss and state.boss.arena      -- (the Dread Squid's gripping arms: dreadsquid.lua)
   if arena then p.x = clamp(p.x, arena.left + 28, arena.right - 28 - p.w) end
   -- How fast it truly swam (px/s; a wall held against is still): a graze
-  -- pays only while it swims (Game.grazePass).
+  -- pays only while it swims, or dashes (Game.grazePass).
   p.swimSpeed = (dt > 0) and math.sqrt((p.x - x0) ^ 2 + (p.y - y0) ^ 2) / dt or 0
 end
 

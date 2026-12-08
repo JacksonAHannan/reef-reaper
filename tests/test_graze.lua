@@ -1,8 +1,9 @@
 -- Close calls pay (W56; clarity.lua Clarity.GRAZE, game.lua Game.grazePass
 -- and Game.grazed): an enemy shot swum close past untouched is a graze, each
--- shot once; out of the band, a hit, resting or untouchable (dashing) is not.
--- A graze pays a little meat and part of a dash, capped by a wave and spaced
--- apart; every graze is in the run's log and the wave's pace record.
+-- shot once; out of the band, a hit, resting or untouchable after a hit is
+-- not. A graze pays a little meat and part of a dash, capped by a wave and
+-- spaced apart; every graze is in the run's log and the wave's pace record.
+-- A dash past counts too, at half (W59); a dash through a shot does not.
 local Game = require("game")
 local Clarity = require("clarity")
 local PaceLog = require("pacelog")
@@ -44,6 +45,27 @@ end
 
 local function grazes(g) return (g.run.grazes and g.run.grazes.n) or 0 end
 local function paid(g) return (g.run.grazes and g.run.grazes.paid) or 0 end
+local function dashed(g) return (g.run.grazes and g.run.grazes.dash) or 0 end
+
+-- A real dash up past a shot hanging gap world px off the hurt box's side.
+-- Plays until the dash and its slip are over and the creature is well past.
+local function dashPast(g, gap, setup)
+    g.player.y, g.dashCharges = 500, 1
+    local hurt = Clarity.hurtBox(g)
+    local b = { x = hurt.x + hurt.w + gap, y = hurt.y - 60, w = 9, h = 9, owner = "alien", vx = 0, vy = 0, from = "drone" }
+    g.bullets = { b }
+    local seen = {}
+    for i = 1, 40 do
+        if setup then setup(g) end
+        g:update(DT, { moveY = -1, dash = i == 1 })
+        for _, e in ipairs(g.events) do seen[e.kind] = e end
+    end
+    g.bullets, g.player.y = {}, 500
+    return b, seen
+end
+
+local function eaten(g) return g.meat + g.meatCarry end
+local function worth(g, meat) return meat * g.stats.meatMult * g.threatRules.meat * g.tideRules.meat end
 
 return {
     ["a shot swum close past is a graze, once"] = function(t)
@@ -68,21 +90,74 @@ return {
         t.ok(H.life(g) < life, "the shot hit")
         t.eq(grazes(g), 0, "a hit is no graze")
         local g2 = ready(2)
-        pass(g2, 8, -1, function(x) x.player.dashSafe = 1 end)
-        t.eq(grazes(g2), 0, "untouchable (a dash's slip): no graze, the dash is paid its own way")
+        pass(g2, 8, 0, function(x) x.player.dashSafe = 1 end)
+        t.eq(grazes(g2), 0, "resting in a dash's slip: nothing either")
         local g3 = ready(3)
         pass(g3, 8, -1, function(x) x.player.invulnerable = 1 end)
         t.eq(grazes(g3), 0, "untouchable after a hit: no graze")
     end,
 
-    ["a real dash through the band is no graze"] = function(t)
+    -- (The owner, 2026-12-07: "Dashing counts too", at half.)
+    ["a dash past a shot is a graze, paying half"] = function(t)
+        local g = ready()
+        local meat0 = eaten(g)
+        local b, seen = dashPast(g, 8)
+        t.eq(grazes(g), 1); t.eq(dashed(g), 1, "a dash graze"); t.eq(paid(g), 1)
+        t.ok(seen.graze and seen.graze.dash and seen.graze.paid, "its event says so")
+        t.near(eaten(g) - meat0, worth(g, G.MEAT * G.DASHING), 1e-9, "half the meat")
+        t.ok(b.grazed, "the shot is spent")
+        -- Half the dash back, exactly.
+        local share = require("cardfx").refundShare(g)
+        g.run.time = (g.run.time or 0) + 1
+        g.dashRegen = { 50 }
+        Game.grazed(g, b, Clarity.hurtBox(g), true)
+        t.near(g.dashRegen[1], 50 - g.stats.dashCooldown * G.DASH * G.DASHING * share, 1e-9)
+        -- The dash's slip, swimming on, is the dash's too.
+        local g2 = ready(2)
+        pass(g2, 8, -1, function(x) x.player.dashSafe = 1 end)
+        t.eq(grazes(g2), 1); t.eq(dashed(g2), 1)
+    end,
+
+    ["a shot that goes through the hurt box in a dash is no graze, however fast"] = function(t)
         local g = ready()
         local hurt = Clarity.hurtBox(g)
-        g.bullets[1] = { x = hurt.x + hurt.w + 8, y = hurt.y - 40, w = 9, h = 9, owner = "alien", vx = 0, vy = 600, from = "drone" }
-        g:update(DT, { moveY = -1, dash = true })
-        t.ok(g.player.dashTimer > 0, "dashing")
-        for _ = 1, 40 do g:update(DT, { moveY = -1 }) end
+        dashPast(g, -hurt.w / 2 - 4)                       -- (dead ahead)
+        t.eq(grazes(g), 0, "a dodge, not a graze")
+        -- Shots fast enough to be on one side of it one tick and the other
+        -- side the next.
+        for gap = 0, 70, 7 do
+            local x = ready()
+            local h = Clarity.hurtBox(x)
+            x.bullets = { { x = h.x + 2, y = h.y - 20 - gap, w = 9, h = 9, owner = "alien", vx = 0, vy = 2600, from = "drone" } }
+            for i = 1, 30 do x:update(DT, { moveY = -1, dash = i == 1 }) end
+            t.eq(grazes(x), 0, "from " .. gap .. " px up")
+        end
+    end,
+
+    ["a dash after a hit is no graze"] = function(t)
+        local g = ready()
+        dashPast(g, 8, function(x) x.player.invulnerable = 1 end)
         t.eq(grazes(g), 0)
+    end,
+
+    ["dash grazes share the gap and the wave's cap"] = function(t)
+        local g = ready()
+        local function rest() for _ = 1, math.ceil(G.GAP / DT) do g:update(DT, {}) end end
+        for _ = 1, G.CAP - 1 do pass(g, 8); rest() end
+        t.eq(paid(g), G.CAP - 1)
+        dashPast(g, 8); rest()
+        t.eq(paid(g), G.CAP, "the dash graze takes the last of them")
+        dashPast(g, 8); rest()
+        pass(g, 8)
+        t.eq(paid(g), G.CAP, "and none after pays, either way")
+        t.eq(grazes(g), G.CAP + 2); t.eq(dashed(g), 2, "all counted")
+        -- Inside the gap of a swum one, a dash's is not paid.
+        g.wave = g.wave + 1
+        local hurt = Clarity.hurtBox(g)
+        local shot = { x = hurt.x + hurt.w + 8, y = hurt.y, w = 9, h = 9 }
+        rest()
+        t.ok(Game.grazed(g, shot, hurt))
+        t.ok(not Game.grazed(g, shot, hurt, true))
     end,
 
     ["a graze pays meat and part of a dash, spaced apart and capped by the wave"] = function(t)
@@ -125,13 +200,24 @@ return {
         t.ok(w, "a wave record")
         t.eq(w.grazes, 2, "the wave's record")
         t.eq(w.layers, 0, "not a hit taken"); t.eq(w.passes, 0, "nor a pass")
-        t.eq(PaceLog.COLUMNS[#PaceLog.COLUMNS], "grazes", "appended last")
+        t.eq(PaceLog.COLUMNS[#PaceLog.COLUMNS - 1], "grazes")
+        t.eq(PaceLog.COLUMNS[#PaceLog.COLUMNS], "dashGrazes", "appended last")
         local meta = { date = "2026-12-07 10:00", build = "dev", seed = 1, creature = "spitfin", threat = 0 }
         local back = PaceLog.parse(PaceLog.header() .. "\n" .. PaceLog.waveRows(g.run, meta)[1])
         t.eq(back[1].grazes, 2, "the CSV row")
         t.ok(PaceLog.table(g.run)[2]:find("grazes", 1, true), "lastrun.txt's wave table")
         t.ok(S.read("ui_summary.lua"):find("line(PaceLog.grazeLine(run))", 1, true), "lastrun.txt's line")
-        t.ok(PaceLog.grazeLine(g.run):find("Close calls: 2 grazes, ", 1, true), PaceLog.grazeLine(g.run))
+        t.ok(PaceLog.grazeLine(g.run):find("Close calls: 2 grazes (0 dashing), ", 1, true), PaceLog.grazeLine(g.run))
+        dashPast(g, 8)
+        t.eq(w.grazes, 3, "a dash graze is a graze"); t.eq(w.dashGrazes, 1, "and counted apart")
+        t.eq(g.run.hits.counts["dashgraze"], 1)
+        t.ok(PaceLog.grazeLine(g.run):find("3 grazes (1 dashing)", 1, true), PaceLog.grazeLine(g.run))
+        back = PaceLog.parse(PaceLog.header() .. "\n" .. PaceLog.waveRows(g.run, meta)[1])
+        t.eq(back[1].dashGrazes, 1, "its CSV cell")
+        -- a file begun before the column keeps its header; new rows still name it
+        local short = PaceLog.header():gsub(",dashGrazes$", "")
+        back = PaceLog.parse(short .. "\n" .. PaceLog.waveRows(g.run, meta)[1])
+        t.eq(back[1].dashGrazes, 1)
         -- an old row without the column still reads
         local old = PaceLog.parse("date,wave,grazes\n2026-12-07,1,")
         t.eq(old[1].grazes, "")

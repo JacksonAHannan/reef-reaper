@@ -27,8 +27,9 @@
 --   Wrasses mended), blocked (globs glanced off shells), warded (damage the
 --   Bellshells' wards took away), latched (seconds slowed by Latchers),
 --   champ (seconds from a champion's arrival to its death)
---   grazes  enemy shots it swam close past untouched (game.lua Game.grazed,
---           W56: close calls pay), paid or not
+--   grazes  enemy shots it swam or dashed close past untouched (game.lua
+--           Game.grazed, W56: close calls pay), paid or not; dashGrazes,
+--           those of them made dashing (W59: they pay half)
 --   m       real (wall-clock) seconds by screen, unscaled by GAME SPEED
 --           (2026-12-05, the owner's 20-minute run: how much of one is menus):
 --           fight (in play), then the menus from its end to the next one's
@@ -83,7 +84,9 @@ PaceLog.COLUMNS = { "date", "build", "seed", "creature", "threat", "speed", "wav
     -- (appended 2026-12-05; older rows end before them)
     "fight", "mShop", "mPicks", "mSpoils", "mMolt", "mTide", "mDescent", "mBody", "mOther", "mPause", "away", "mAway",
     -- (appended 2026-12-07, W56)
-    "grazes" }
+    "grazes",
+    -- (appended 2026-12-07, W59)
+    "dashGrazes" }
 PaceLog.RUN_COLUMNS = { "date", "build", "seed", "creature", "threat", "speed", "result", "wave", "time", "kills",
     "layers", "cause", "cards", "endless",
     -- (appended 2026-12-05: real seconds; the share in percent)
@@ -99,7 +102,7 @@ local function cur(state) local run = state and state.run; return run and run.pa
 local function newRecord(state, theme, boss)
     return { wave = state.wave or 0, theme = theme or "", boss = boss, result = "", time = 0, tail = 0, wait = 0,
         kills = 0, gap = 0, maxGap = 0, layers = 0, passes = 0, hits = {}, dashes = 0, dealt = 0, mended = 0,
-        blocked = 0, warded = 0, latched = 0, grazes = 0,
+        blocked = 0, warded = 0, latched = 0, grazes = 0, dashGrazes = 0,
         m = { fight = 0, shop = 0, picks = 0, spoils = 0, molt = 0, tide = 0, descent = 0, body = 0, other = 0,
             pause = 0, away = 0, mAway = 0 } }
 end
@@ -163,8 +166,9 @@ function PaceLog.hit(state, outcome, cause)
         w.hits[c] = (w.hits[c] or 0) + 1
     elseif tostring(outcome):find("^untouchable") then
         w.passes = w.passes + 1
-    elseif outcome == "graze" then
+    elseif outcome == "graze" or outcome == "dashgraze" then
         w.grazes = (w.grazes or 0) + 1
+        if outcome == "dashgraze" then w.dashGrazes = (w.dashGrazes or 0) + 1 end
     end
 end
 
@@ -374,6 +378,7 @@ function PaceLog.waveRows(run, meta, from)
             kps = (w.time > 0) and (w.kills / w.time) or 0, maxGap = w.maxGap, layers = w.layers, passes = w.passes,
             dashes = w.dashes, dealt = w.dealt, mended = w.mended, blocked = w.blocked, warded = w.warded,
             latched = w.latched, champ = w.champ or "", hits = hitsText(w.hits), grazes = w.grazes or "",
+            dashGrazes = w.dashGrazes or "",
         }
         if w.m then
             v.fight, v.mPause, v.away, v.mAway = w.m.fight, w.m.pause, w.m.away, w.m.mAway
@@ -426,8 +431,9 @@ end
 -- W56: close calls pay).
 function PaceLog.grazeLine(run)
     local z = run and run.grazes or {}
-    return string.format("Close calls: %d grazes, %d paid (%d meat; %.2f of a dash each)", z.n or 0, z.paid or 0,
-        z.meat or 0, require("clarity").GRAZE.DASH)
+    local G = require("clarity").GRAZE
+    return string.format("Close calls: %d grazes (%d dashing), %d paid (%d meat; %.2f of a dash each, %.2f dashing)",
+        z.n or 0, z.dash or 0, z.paid or 0, z.meat or 0, G.DASH, G.DASH * G.DASHING)
 end
 
 -- The run's real time in a line, for lastrun.txt.
