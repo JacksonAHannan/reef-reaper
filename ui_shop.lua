@@ -1903,12 +1903,19 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
     -- Fusions (fuse.lua): a fused pair joined by a bar with its duo's name;
     -- a pair to fuse, by a dimmer bar, its duo and both tiers ("CAUSTIC ROT:
     -- II + III"), brighter as it nears III + III, when it fuses (the owner,
-    -- 2026-12-04; it fused at the molt).
+    -- 2026-12-04; it fused at the molt). A part with several pairs names
+    -- them in turn, the named one's bar lit and the others' faint.
     do
         local Fuse = require("fuse")
         local links = {}
         for slot, f in pairs(state.fusions or {}) do links[#links + 1] = { slot = slot, a = f.a, b = f.b, duo = f.duo, done = true } end
-        for _, f in ipairs(Fuse.ready(state)) do links[#links + 1] = f end
+        local inPart = {}                                          -- (slot -> its pairs to fuse)
+        for _, f in ipairs(Fuse.ready(state)) do
+            local list = inPart[f.slot] or {}
+            inPart[f.slot] = list
+            list[#list + 1] = f
+            links[#links + 1] = f
+        end
         for _, L in ipairs(links) do
             local ea, eb = SH.find(E, "card:" .. L.a), SH.find(E, "card:" .. L.b)
             local stacked = ea and ea.stacked                      -- (a fused pair drawn as one card: no bar)
@@ -1920,6 +1927,9 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                 local ta, tb = Fuse.tiers(state, L)
                 local near = (math.min(3, ta) + math.min(3, tb) - 2) / 4       -- (0 at I + I, 1 at III + III)
                 local k = L.done and 1 or (0.4 + 0.35 * near + 0.2 * ui.wave(3))
+                local turns = inPart[L.slot]                       -- (3.2 s each: its name, then its tiers)
+                local named = L.done or turns[math.floor(now() / 3.2) % #turns + 1] == L
+                if not named then k = 0.25 end
                 if not stacked then
                     love.graphics.setLineWidth(L.done and 3 or 2)
                     love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
@@ -1940,17 +1950,19 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
                     label = ROMAN[math.min(3, ta)] .. " + " .. ROMAN[math.min(3, tb)]
                 end
                 local lw = Say.width(fonts.small, label)
-                local bx0, by0, bw = SH.slotRect(L.slot)
-                local span = bw - (badged[L.slot] or 0) * (SH.BADGE + 2) - 4
-                local x0 = bx0 + 2
-                local kx = math.min(1, (span - 8) / math.max(1, lw))
-                local w = lw * kx
-                local lx = math.floor(x0 + span / 2 - w / 2)
-                local ly = by0
-                love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92 * fade)
-                love.graphics.rectangle("fill", x0, ly, span, SH.NAME_STRIP - 2, 3, 3)
-                love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
-                Say.print(label, lx, ly + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, 0, kx, 1)
+                if named then
+                    local bx0, by0, bw = SH.slotRect(L.slot)
+                    local span = bw - (badged[L.slot] or 0) * (SH.BADGE + 2) - 4
+                    local x0 = bx0 + 2
+                    local kx = math.min(1, (span - 8) / math.max(1, lw))
+                    local w = lw * kx
+                    local lx = math.floor(x0 + span / 2 - w / 2)
+                    local ly = by0
+                    love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.92 * fade)
+                    love.graphics.rectangle("fill", x0, ly, span, SH.NAME_STRIP - 2, 3, 3)
+                    love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], k * fade)
+                    Say.print(label, lx, ly + SH.NAME_STRIP / 2 - Say.height(fonts.small) / 2, 0, kx, 1)
+                end
             end
         end
     end

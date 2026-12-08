@@ -116,6 +116,66 @@ return {
         t.ok(Fuse.mark(g, b), "open: marked")
     end,
 
+    -- (The owner, 2026-12-07: whichever pair reaches III + III first fuses.
+    -- Only the first pair by card id counted. Here Caustic Spit pairs with
+    -- both Nacre Throat, Pearl Lance, and Venom Glands, Caustic Rot.)
+    ["three cards in a part: the second pair at III + III first fuses, once"] = function(t)
+        local g = grown({ "caustic_spit", "nacre_throat", "venom_glands" })
+        t.eq(#Fuse.ready(g), 2, "both pairs")
+        local part = require("inspect").part(g, "MAW")
+        local said = ""
+        for _, l in ipairs(part.lines) do said = said .. l.text .. "\n" end
+        t.ok(said:find("Pearl Lance", 1, true) and said:find("Caustic Rot", 1, true), said)
+        t.ok(said:find("One fusion a part", 1, true), said)
+        local offer = member("MAW", function(id) return Fuse.duoOfCards(id, "venom_glands") end,
+            { "caustic_spit", "nacre_throat", "venom_glands" })
+        t.ok(Fuse.mark(g, offer, "negative"), "marked while the part can still fuse")
+        for _, id in ipairs({ "venom_glands", "caustic_spit" }) do
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "caustic_rot"), "the second pair")
+        t.ok(not Fuse.has(g, "pearl_lance"))
+        t.eq(Fuse.mark(g, offer, "negative"), nil, "and the part marks no more")
+        while Pool.tier(g, "nacre_throat") < 3 do Pool.upgrade(g, "nacre_throat") end
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "caustic_rot") and not Fuse.has(g, "pearl_lance"), "one a part")
+    end,
+
+    ["three cards in a part: the first pair fuses when it is ready first, or at once with the other"] = function(t)
+        local g = grown({ "caustic_spit", "nacre_throat", "venom_glands" })
+        for _, id in ipairs({ "nacre_throat", "caustic_spit" }) do
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "pearl_lance") and not Fuse.has(g, "caustic_rot"))
+        t.eq(Fuse.mark(g, "acid_drool", "negative"), nil, "the part marks no more")
+        -- (The card they share last: both pairs at once, one fusion.)
+        g = grown({ "caustic_spit", "nacre_throat", "venom_glands" })
+        for _, id in ipairs({ "nacre_throat", "venom_glands", "caustic_spit" }) do
+            while Pool.tier(g, id) < 3 do Pool.upgrade(g, id) end
+        end
+        g.events = {}
+        Game.applyUpgrades(g)
+        t.ok(Fuse.has(g, "pearl_lance") and not Fuse.has(g, "caustic_rot"), "by card id")
+        local n = 0
+        for _, e in ipairs(g.events) do if e.kind == "fusion" then n = n + 1 end end
+        t.eq(n, 1)
+    end,
+
+    ["an offer with two partners is marked to the one nearer III: the one it fuses with"] = function(t)
+        local g = grown({ "nacre_throat", "venom_glands" })
+        g.variants = { nacre_throat = "negative" }                -- (a place free: neither makes room)
+        t.eq(Fuse.mark(g, "caustic_spit").partner, "nacre_throat", "level: by card id")
+        while Pool.tier(g, "venom_glands") < 3 do Pool.upgrade(g, "venom_glands") end
+        local p = Fuse.mark(g, "caustic_spit")
+        t.ok(p.partner == "venom_glands" and p.duo == "caustic_rot", p.partner)
+        g.mode, g.purse = "shop", 1e6
+        g.shop = { offers = { "caustic_spit" }, variants = {}, tiers = { 3 }, gifts = {}, rerolls = 0 }
+        t.ok(require("shop").buy(g, 1))
+        t.ok(Fuse.has(g, "caustic_rot"), "and it does")
+    end,
+
     ["seven duos, a ring: each family in two"] = function(t)
         local count = {}
         for _, id in ipairs(Fuse.ORDER) do

@@ -6,7 +6,9 @@
 --
 -- A part's places are a pair. When a part holds two cards whose families
 -- make one of the duos below (a bridge card counts for both its families),
--- they are a pair; once both are at III they fuse (the owner, 2026-12-04:
+-- they are a pair (three cards or more can make several: whichever is at
+-- III + III first fuses, the owner, 2026-12-07, and a part fuses once);
+-- once both are at III they fuse (the owner, 2026-12-04:
 -- "it shouldn't be when the creature molts, the player should be able to
 -- fuse the parts by getting both to tier 3"; it was at the next molt): the
 -- two take one place between them (the part grows a place free) and the
@@ -85,22 +87,18 @@ end
 -- Whether the run has fusions (milestones.lua).
 function Fuse.open(state) return require("milestones").runHas(state, "fusions") end
 
--- The pairs not yet fused, a part each: { { slot, a, b, duo } }. They fuse
--- once both are at III (Fuse.check).
+-- Every pair not yet fused, in the parts with no fusion: { { slot, a, b,
+-- duo } }. The first of a part's pairs with both at III fuses (Fuse.check).
 function Fuse.ready(state)
     local out = {}
     if not Fuse.open(state) then return out end
     for _, slot in ipairs(require("body").ORDER) do
         if not (state.fusions and state.fusions[slot]) then
             local list = grownIn(state, slot)
-            local done = false
             for i = 1, #list - 1 do
                 for j = i + 1, #list do
-                    local d = not done and Fuse.duoOfCards(list[i], list[j])
-                    if d then
-                        out[#out + 1] = { slot = slot, a = list[i], b = list[j], duo = d }
-                        done = true
-                    end
+                    local d = Fuse.duoOfCards(list[i], list[j])
+                    if d then out[#out + 1] = { slot = slot, a = list[i], b = list[j], duo = d } end
                 end
             end
         end
@@ -113,12 +111,15 @@ Fuse.TIER = 3
 
 local function tierOf(state, id) return require("cards").tier(state.items, id) end
 
--- Every pair whose two cards are both at Fuse.TIER fuses (game.lua
--- applyUpgrades runs this after any card changes). Returns the fusions made.
+-- A part's pair whose two cards are both at Fuse.TIER fuses, one a part
+-- (game.lua applyUpgrades runs this after any card changes, so the first
+-- pair there is the one that fuses; two that get there at once go by card
+-- id). Returns the fusions made.
 function Fuse.check(state)
     local made = {}
     for _, f in ipairs(Fuse.ready(state)) do
-        if tierOf(state, f.a) >= Fuse.TIER and tierOf(state, f.b) >= Fuse.TIER then
+        if not (state.fusions and state.fusions[f.slot])
+            and tierOf(state, f.a) >= Fuse.TIER and tierOf(state, f.b) >= Fuse.TIER then
             state.fusions = state.fusions or {}
             state.fusions[f.slot] = { a = f.a, b = f.b, duo = f.duo }
             made[#made + 1] = f
@@ -159,11 +160,15 @@ end
 
 -- The pair growing card id would make, or nil: the shop's amber dashes (the
 -- owner, 2026-12-07: they showed where a full part gave up the very partner).
+-- Of several partners, the highest tier (then by card id): the one the card
+-- would fuse with first, as Fuse.check takes them.
 function Fuse.mark(state, id, variant)
+    local best, bestTier
     for _, p in ipairs(Fuse.partnersFor(state, id, variant)) do
-        if not p.out then return p end
+        local tier = tierOf(state, p.partner)
+        if not p.out and (not best or tier > bestTier) then best, bestTier = p, tier end
     end
-    return nil
+    return best
 end
 
 -- The duos a family makes, and with which family: { { duo, with } }.

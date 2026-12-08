@@ -336,12 +336,21 @@ function Inspect.part(state, slot)
         lines[#lines + 1] = { text = Lang.t("inspect.part.fused", { duo = Fuse.name(f.duo), text = Fuse.text(f.duo) }),
             color = C.amber or C.ivory }
     else
+        local pairsHere = {}
         for _, r in ipairs(Fuse.ready(state)) do
-            if r.slot == slot then
-                local ta, tb = Fuse.tiers(state, r)              -- (they fuse at III + III: fuse.lua)
-                lines[#lines + 1] = { text = Lang.t("inspect.part.fuses_once", { a = ROMAN[math.min(3, ta)],
-                    b = ROMAN[math.min(3, tb)], duo = Fuse.name(r.duo), text = Fuse.text(r.duo) }), color = C.amber or C.ivory }
+            if r.slot == slot then pairsHere[#pairsHere + 1] = r end
+        end
+        if #pairsHere > 1 then                                   -- (the first at III + III fuses: fuse.lua)
+            lines[#lines + 1] = { text = Lang.t("inspect.part.first_fuses"), color = C.amber or C.ivory, keep = true }
+        end
+        for _, r in ipairs(pairsHere) do
+            local ta, tb = Fuse.tiers(state, r)                  -- (they fuse at III + III: fuse.lua)
+            local words = { a = ROMAN[math.min(3, ta)], b = ROMAN[math.min(3, tb)], duo = Fuse.name(r.duo), text = Fuse.text(r.duo) }
+            local key = "inspect.part.fuses_once"
+            if #pairsHere > 1 then
+                key, words.card, words.other = "inspect.part.one_of", Pool.name(r.a), Pool.name(r.b)
             end
+            lines[#lines + 1] = { text = Lang.t(key, words), color = C.amber or C.ivory }
         end
     end
     return { title = Lang.upper(Body.name(slot)), color = C.ivory, sub = Lang.t("inspect.part.sub"), lines = lines }
