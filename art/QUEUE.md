@@ -215,6 +215,22 @@ with the music. Bosses go further.
    icons `icons_items` frames 322-336; every `borrow =` is now
    `"trophy_<id>"`. Previews: research/art7-trophies/.
 
+47. [ ] **The companions' idles animated and lit** (2026-12-08, the owner's
+   picks on ART6's questions: "idles animated before 1.0" and the companion
+   glow "stronger now"). The 14 `ally_<kind>` sheets of job 43 each have a
+   one-frame `idle` (two for the Firefly Squid), and only the Firefly Squid
+   and the lure have an `idle_glow`.
+   - Every sheet gets a looping `idle` of about 3 to 4 frames (a swim
+     beat, pulse, wobble or spine sway that fits the kind), sizes, pivot
+     and facing unchanged; `ally_puffer` `puff` and `ally_hare` `squirt`
+     get 2 to 3 frames each.
+   - Every sheet gets an `idle_glow`, frame for frame with its `idle`: the
+     allies' mint lit contour and amber eyes (as `hatchling`, `louse`),
+     brighter than ART6's two so a companion reads clearly in the Deep
+     Dark. fx_arsenal.lua fx.drawAllyLight draws it additively at 0.9 when
+     the water is dim; tests/test_ally_light.lua then asks a glow of all 14.
+   - Same palette (mint, ivory, haze, amber); no computed pixels.
+
 40. [x] **The drone jelly's tentacles attached to its bell** (2026-12-06,
    ART5; the owner: its tentacles "aren't attached to its bell"). The
    code hangs each tentacle under the body from its `meta.tentacles` root
