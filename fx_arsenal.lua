@@ -224,8 +224,12 @@ function fx.drawAllyLight(state)
     if dim then
         love.graphics.setBlendMode("add")
         for _, e in ipairs(list) do
-            if e.art and sp:has(e.art, "idle_glow") then
-                sp:drawScaled(e.art, "idle_glow", sp:frameAt(e.art, "idle", t), e.x, e.y, e.heading or 0, e.k or 1, 0.9)
+            -- The glow of the pose shown (puff_glow while the Puffer puffs),
+            -- as faint as the body (the Egg Clutch's regrowing egg).
+            local glow = e.anim and (e.anim .. "_glow") or "idle_glow"
+            if e.art and sp:has(e.art, glow) then
+                sp:drawScaled(e.art, glow, sp:frameAt(e.art, e.anim or "idle", t), e.x, e.y, e.heading or 0, e.k or 1,
+                    0.9 * (e.alpha or 1))
             end
         end
         love.graphics.setBlendMode("alpha")

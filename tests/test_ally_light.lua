@@ -26,29 +26,36 @@ return {
         -- its art.)
         local m = manifest()
         local pass = S.read("fx_arsenal.lua"):match("function fx%.drawAllyLight%(state%)(.-)\nend")
-        t.ok(pass and pass:find('sp:has(e.art, "idle_glow")', 1, true), "the pass adds each ally's glow")
+        t.ok(pass and pass:find('"idle_glow"', 1, true) and pass:find("sp:has(e.art, glow)", 1, true),
+            "the pass adds each ally's glow, the glow of the pose shown")
         local src = S.read("clarity.lua"):match("function Clarity%.allies%(state, out%)(.-)\nend")
         t.ok(src, "the allies are listed in clarity.lua")
-        -- (The companions' sheets, art job 43, have a glow only where they
-        -- have light: the Firefly Squid and the Lure Gut's lure.)
-        local LIT = { remora = true, pilot_fish = true, bait_fish = true, anemone_sprout = true,
-            halo_jelly = true, hatchling = true, louse = true, ally_firefly = true, ally_lure = true }
-        local seen, lit = 0, 0
+        -- (Art job 47: all fourteen companions' sheets, art job 43, are lit,
+        -- and their idles animated, about 3 to 4 frames.)
+        local seen, lit, companions = 0, 0, 0
         for name in src:gmatch('art = "([%w_]+)"') do
             seen = seen + 1
             local e = m[name]
             t.ok(e, name .. " is in the manifest")
             t.ok(e.anims.idle, name .. " has idle")
-            if LIT[name] then
-                lit = lit + 1
-                t.ok(e.anims.idle_glow, name .. " has idle_glow")
+            t.ok(e.anims.idle_glow, name .. " has idle_glow")
+            if e.anims.idle_glow then lit = lit + 1 end
+            if name:match("^ally_") then
+                companions = companions + 1
+                t.ok(e.anims.idle.frames >= 3 and e.anims.idle.loop, name .. ": idle loops, 3 frames or more")
             end
-            if e.anims.idle_glow then
-                t.eq(e.anims.idle.frames, e.anims.idle_glow.frames, name .. ": the glow has the body's frames")
+            -- every glow has its body's frames (idle_glow, puff_glow, squirt_glow)
+            for anim, a in pairs(e.anims) do
+                local body = anim:match("^(.+)_glow$")
+                if body and e.anims[body] then
+                    t.eq(e.anims[body].frames, a.frames, name .. ": " .. anim .. " has the body's frames")
+                end
             end
         end
-        t.eq(lit, 9, "the remora, pilot fish, bait fish, anemone, halo jelly, hatchling, louse, firefly and lure")
-        t.eq(seen, 21, "those seven and the fourteen companions (art job 43)")
+        t.ok(m.ally_puffer.anims.puff_glow and m.ally_hare.anims.squirt_glow, "the Puffer's puff and the Sea Hare's squirt are lit too")
+        t.eq(companions, 14, "the fourteen companions (art job 43)")
+        t.eq(lit, 21, "every ally the pass lights has its glow")
+        t.eq(seen, 21, "the seven older allies and the fourteen companions")
     end,
 
     ["the risen wear risen_glow in three sizes, and the pass redraws them"] = function(t)
