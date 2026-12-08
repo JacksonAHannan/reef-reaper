@@ -32,8 +32,8 @@ local function beatBoss(n, setup)
     g:update(DT, {})
     g.levelsBanked = 0
     H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
-    -- (Bosses 1 and 2: their parts first, a graft taken: grafts.lua.)
-    if g.mode == "draft" and g.draft and g.draft.kind == "graft" then g:draftPick(1) end
+    -- (Every boss: its trophies first, one taken: trophies.lua.)
+    if g.mode == "draft" and g.draft and g.draft.kind == "trophy" then g:draftPick(1) end
     return g
 end
 
@@ -44,11 +44,10 @@ local function shareTag(id, held)
     return false
 end
 
--- A run past its first boss, its graft's path taken there.
+-- A run past its first boss, a trophy of its taken there.
 local function secondBoss(g)
     g.run.bosses = 1
-    require("grafts").take(g, "graft:spitfin:bell")
-    require("graftfx").setup(g)
+    require("trophies").take(g, "trophy:polyp")
     Game.applyUpgrades(g)
 end
 
@@ -57,7 +56,7 @@ return {
     ["the first boss's spoils, then the molt's shop of four, then the tide"] = function(t)
         local Body = require("body")
         local g = beatBoss(4)
-        t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the spoils (after the graft), in the shop's layout")
+        t.eq(g.mode, "shop"); t.ok(g.shop.spoils, "the spoils (after the trophy), in the shop's layout")
         for _, id in ipairs(g.shop.offers) do t.ok(Pool.def(id).keystone, "a keystone pick: " .. id) end
         g:shopLeave()
         t.eq(g.mode, "shop", "then the molt's shop")
@@ -87,7 +86,7 @@ return {
         end)
         Descent.ON = on
         t.eq(g.mode, "shop", "the spoils, not skipped")
-        t.ok(g.shop.spoils, "the spoils (after the graft)")
+        t.ok(g.shop.spoils, "the spoils (after the trophy)")
         t.ok(not g.shop.keystones, "an ordinary boss's, not a keystone pick")
         t.ok(H.hasEvent(g, "spoilsopen"), "their fanfare")
         t.eq(#g.shop.offers, Game.Shop.SPOILS)
@@ -143,8 +142,7 @@ return {
     end,
 
     -- The pick's other empty case: no family at the second boss's rank 4 and
-    -- Twin Maws, the one keystone of no family, banished. (At the first boss
-    -- the graft just taken always opens its family.)
+    -- Twin Maws, the one keystone of no family, banished.
     ["no keystone open at the second boss's gate: its rare and epic spoils instead"] = function(t)
         local g = beatBoss(8, function(g)
             secondBoss(g)

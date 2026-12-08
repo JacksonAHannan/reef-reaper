@@ -1,5 +1,5 @@
 -- The playtest report's choices section (tools/playtest/choices.lua): take
--- rates per card, keystone, graft, tide and descent stop from the choices log,
+-- rates per card, keystone, trophy, tide and descent stop from the choices log,
 -- cheat runs left out. Runs on small fixture CSVs, spelled with pacelog.lua's
 -- own columns so the fixtures follow them.
 local PaceLog = require("pacelog")
@@ -127,10 +127,11 @@ return {
         t.ok(text:find("Fewer than 10 offers is a low sample", 1, true))
     end,
 
-    ["keystones, grafts, tides, descent stops and level stats are summed apart, and fusions counted"] = function(t)
+    ["keystones, boss rewards (trophies, and grafts before W60), tides, descent stops and level stats are summed apart, and fusions counted"] = function(t)
         local list = {
             { 1, "keystone", "pick", "meat_shield" }, { 1, "keystone", "skip", "glass_cannon" },
             { 1, "graft", "pick", "jaw" }, { 1, "graft", "skip", "fin" }, { 1, "graft", "skip", "spine" },
+            { 1, "trophy", "pick", "trophy:barb" }, { 1, "trophy", "skip", "trophy:polyp" },
             { 1, "tide", "pick", "ebb", note = "reef" }, { 1, "tide", "skip", "flood" },
             { 1, "descent", "skip", "wreck" }, { 1, "descent", "pick", "vent" },
             { 1, "stat", "pick", "might" }, { 1, "stat", "skip", "swim" },
@@ -143,9 +144,10 @@ return {
         local S = Choices.summarise(PaceLog.parse(choicesCsv(list)), PaceLog.parse(runsCsv({ { 1, "no" } })))
         local ids = {}
         for _, G in ipairs(S.groups) do ids[#ids + 1] = G.group.id end
-        t.eq(table.concat(ids, " "), "cards keystones grafts tides descents stats at:boss")
+        t.eq(table.concat(ids, " "), "cards keystones trophies tides descents stats at:boss")
         t.eq(find(S, "keystones", "meat_shield").taken, 1); t.eq(find(S, "keystones", "glass_cannon").passed, 1)
-        t.eq(find(S, "grafts", "jaw").taken, 1); t.eq(find(S, "grafts", "fin").passed, 1)
+        t.eq(find(S, "trophies", "jaw").taken, 1); t.eq(find(S, "trophies", "fin").passed, 1)
+        t.eq(find(S, "trophies", "trophy:barb").taken, 1); t.eq(find(S, "trophies", "trophy:polyp").passed, 1)
         t.eq(find(S, "tides", "ebb").taken, 1); t.eq(find(S, "tides", "flood").passed, 1)
         t.eq(find(S, "descents", "vent").taken, 1); t.eq(find(S, "descents", "wreck").passed, 1)
         t.eq(find(S, "stats", "might").offered, 1)
@@ -155,7 +157,7 @@ return {
         t.eq(#S.fusions, 2); t.eq(S.fusions[1].id, "caustic_rot"); t.eq(S.fusions[1].n, 2); t.eq(S.fusions[2].id, "static_maw")
         t.eq(find(S, "cards", "caustic_rot"), nil, "a fusion is not an offer")
         local text = table.concat(Choices.report(S), "\n")
-        for _, head in ipairs({ "### Cards", "### Keystones", "### Grafts", "### Tides", "### Descent stops",
+        for _, head in ipairs({ "### Cards", "### Keystones", "### Boss rewards", "### Tides", "### Descent stops",
                 "### Level stat picks", "### Other picks (boss)", "### Fusions made" }) do
             t.ok(text:find(head, 1, true), head)
         end

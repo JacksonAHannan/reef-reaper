@@ -131,7 +131,6 @@ end
 function CardFx.onHit(state, a, dmg, src, glob)
     require("cardfx2").onHit(state, a, dmg, src, glob)          -- the expansion's (first: "poisoned" is before this hit)
     require("fuse").onHit(state, a, glob)                       -- the fusions
-    require("graftfx").onHit(state, a, src, glob)               -- the grafts (an overcharge paralyses)
     if glob and glob.hatch and a and a.dead then
         CardFx.spores(state, a.cx, a.cy, 1, glob.src, false)      -- a spore's kill hatches one more
     end
@@ -528,7 +527,7 @@ end
 -- nettles its glow leaves on fish.
 function CardFx.tick(state, dt)
     require("cardfx2").tick(state, dt)                         -- the expansion's
-    require("graftfx").tick(state, dt)                         -- the grafts (the overcharge)
+    require("trophyfx").tick(state, dt)                        -- the boss trophies (their clocks)
     CardFx.finsTick(state, dt)
     CardFx.gillsTick(state, dt)
     CardFx.eyesTick(state, dt)
@@ -688,7 +687,7 @@ end
 -- Fish a was killed (bite: by a dash bite).
 function CardFx.onKill(state, a, bite)
     require("fuse").onKill(state, a, bite)                      -- the fusions
-    require("graftfx").onKill(state, a)                         -- the grafts
+    require("trophyfx").onKill(state, a)                        -- the boss trophies (the Photophore Belt)
     -- Mindrot III: a turned fish that dies bursts into 2 spores.
     if tier(state, "mindrot") >= 3 and a.frenzy then CardFx.spores(state, a.cx, a.cy, 2, "mindrot") end
     -- Seeded (Spore 4): a turned fish that dies bursts into 3 spores.
@@ -810,7 +809,6 @@ end
 local barbedBit
 function CardFx.dashBit(state, a)
     require("cardfx2").dashBit(state, a)                        -- the expansion's Fins
-    require("graftfx").dashBit(state, a)                        -- the grafts (bells, lanterns)
     barbedBit(state, a)
 end
 
@@ -860,7 +858,6 @@ end
 -- Spore Puff's spores, Ink Gland III's ink; Charged Fins checks the rest.
 function CardFx.onDash(state, x, y)
     require("cardfx2").onDash(state, x, y)                      -- the expansion's Fins
-    require("graftfx").onDash(state, x, y)                      -- the grafts
     local F = CardFx.F
     local cf = CardFx.state(state)
     cf.slipped, cf.cued = false, false
@@ -890,7 +887,6 @@ end
 function CardFx.dashEnd(state, fx, fy, x, y)
     require("cardfx2").dashEnd(state, fx, fy, x, y)            -- the expansion's Fins
     require("fuse").dashEnd(state, fx, fy, x, y)               -- Razor Wake (a fusion)
-    require("graftfx").dashEnd(state, fx, fy, x, y)            -- the grafts (the lash, the gulping burst)
     local gn = tier(state, "ink_gland")                         -- Ink Gland: a cloud where the dash ends too
     if gn > 0 then
         local G = require("ink").GLAND
@@ -1392,7 +1388,6 @@ function CardFx.partOnHit(state, a, dmg, src, glob)
     if n > 0 and state.creatureId ~= "anglerfish" then Marks.poison(state, a, 1) end
     n = tier(state, "fever_sight")
     if n >= 3 and (CardFx.state(state).fevered or 0) >= CardFx.E.fever.max[n] then Marks.poison(state, a, 1) end
-    if glob and glob.graftPoison then Marks.poison(state, a, glob.graftPoison) end   -- (a graft's)
     if glob and glob.shell and state.duos and state.duos.pearl_lance then Marks.corrode(state, a, 1) end   -- Pearl Lance
     require("cardfx2").partOnHit(state, a, dmg, src, glob)                 -- the expansion's
 end

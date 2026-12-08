@@ -379,12 +379,9 @@ return {
         H.calm(g)
         g.aliens, g.bullets, g.pickups = {}, {}, {}
         g.player.invulnerable = 99
-        g.graft = { path = "lantern" }                         -- Burst Lantern, overcharged: twice as long
-        g.lantern = { clock = 0, bites = {}, untilT = 99, shellT = 0 }
-        t.ok(require("graftfx").burstMul(g) == 2, "overcharged")
         local base = Stats.BASE.burstRadius * SNAP.reach
         t.near(base, 152, 1e-9, "the plain bite's base: 152 px")
-        t.ok(g.stats.burstRadius * SNAP.reach * 2 * 1.4 * 1.2 > 2 * base, "uncapped, far past it")
+        t.ok(g.stats.burstRadius * SNAP.reach * 1.4 * 1.2 > 2 * base, "uncapped, far past it")
         local r = Game.snapSize(g, false)
         t.near(r, 2 * base, 1e-9, "the plain bite: 304 px at most")
         local e = dashUp(g)
@@ -448,12 +445,6 @@ return {
         t.ok(not StatBuffs.allowed(at, "burst", prov, false, 1), "not offered")
         local rng = RNG.new(2)
         for _ = 1, 300 do t.ok(StatBuffs.roll(rng, at, prov, false, 1) ~= "burst", "never rolled") end
-        -- (The overcharge's doubling is a few seconds': a bare Tiger overcharged is offered it.)
-        local bare = tiger(0)
-        bare.graft = { path = "lantern" }
-        bare.lantern = { clock = 0, bites = {}, untilT = 99, shellT = 0 }
-        t.near(Game.snapSize(bare, false), 2 * Game.SNAP.reach * 80, 1e-9, "overcharged: at the cap for now")
-        t.ok(not Game.deadPick(bare, "burst"), "but not for good: still offered")
         -- With the Third Eye a pick shows four, and a reroll four, without it.
         local g = tiger(5, true)
         H.calm(g)

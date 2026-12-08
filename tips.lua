@@ -39,7 +39,7 @@ Tips.DEFS = {
     families = { mode = "shop", kind = "shop" },
     fusion = { mode = "shop", kind = "shop" },
     boss = { mode = "playing" },
-    graft = { mode = "draft", kind = "graft" },
+    trophy = { mode = "draft", kind = "trophy" },
     molt = { mode = "shop", kind = "molt" },
     champion = { mode = "playing" },
     coil = { mode = "playing" },

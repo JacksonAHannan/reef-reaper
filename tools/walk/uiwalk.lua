@@ -1,5 +1,5 @@
 -- Reef Reaper -- the screen walk (Walk.cmd; tools/walk/main.lua runs it).
--- A check for crashes, not a playtest (it found the graft pick's and the
+-- A check for crashes, not a playtest (it found the old boss pick's and the
 -- shop drag's, 2026-12-02, which the bot could not reach): whole runs played
 -- through the real screens' handlers (love.keypressed, love.mousepressed and
 -- love.mousereleased), drawn every frame. On every draft, tide and shop

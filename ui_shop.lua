@@ -851,7 +851,7 @@ end
 
 -- The creature window's openness (the owner, 2026-12-03: "I want the
 -- creature to be visible and dynamically moving between each screen"): one
--- for every screen that shows it (the shop, a stat or graft pick, YOUR
+-- for every screen that shows it (the shop, a stat or trophy pick, YOUR
 -- BODY), so going from one to the next keeps the creature where it is (it
 -- had dropped back into the water and swum up again); it swims up as the
 -- first opens and back down as the last closes, into play too (drawn over
@@ -864,7 +864,7 @@ function ui.winWanted(state)
     if m == "shop" then return state.shop ~= nil and not SH.ui.out end
     if m == "draft" then
         local kind = state.draft and state.draft.kind
-        return kind == "stat" or kind == "graft"
+        return kind == "stat" or kind == "trophy"
     end
     return false
 end
@@ -1033,7 +1033,7 @@ function SH.nameRoom(w) return w - ((w >= SH.NARROW_W) and 10 or 6) end
 
 -- The molt's moment (the systems synthesis, phase 3: the molt is evolution):
 -- as a molt's shop opens, over the creature, THE MOLT swells in with what
--- it did: the graft taken, the fusions made, the parts grown, the depth
+-- it did: the trophy taken, the fusions made, the parts grown, the depth
 -- ahead. It fades after MOLT_TIME s (any key or click moves on as usual).
 SH.MOLT_TIME = 4.0
 function SH.drawMolt(state)
@@ -1044,7 +1044,7 @@ function SH.drawMolt(state)
     if t > SH.MOLT_TIME or t < 0 then return end
     local a = math.min(1, t / 0.3) * math.min(1, (SH.MOLT_TIME - t) / 0.6)
     local lines = {}
-    if m.graft and Pool.def(m.graft) then lines[#lines + 1] = { Lang.t("molt.grafted", { card = Lang.upper(Pool.name(m.graft)) }), AMBER } end
+    if m.trophy and Pool.def(m.trophy) then lines[#lines + 1] = { Lang.t("molt.trophy", { card = Lang.upper(Pool.name(m.trophy)) }), AMBER } end
     for _, f in ipairs(m.fusions or {}) do
         local D = require("fuse").DUOS[f.duo]
         if D then lines[#lines + 1] = { Lang.t("molt.fused", { duo = Lang.upper(require("fuse").name(f.duo)) }), AMBER } end
@@ -2124,27 +2124,32 @@ function SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, T, h, preview)
 
 end
 
+-- The run's trophies as cards, once each, in the order first taken (a
+-- deepened one as its deepened card): YOUR BODY's row.
+function ui.trophyIds(state)
+    local T = require("trophies")
+    local out, at = {}, {}
+    for _, cardId in ipairs(T.list(state)) do
+        local id = T.parse(cardId)
+        if id then
+            local want = (T.level(state, id) >= 2) and ("trophy:" .. id .. ":deep") or ("trophy:" .. id)
+            if not at[id] then at[id] = true; out[#out + 1] = want end
+        end
+    end
+    return out
+end
+
 -- The stat pick's body's side: it arrives as the shop's does.
 -- (Its openness: the creature window's, ui.win. focus: the key a fanned
 -- part brings to the front; fams: its family badges inspectable too, YOUR
--- BODY's; graft: an offered graft drawn on as if taken, the graft pick's
--- preview, its family's gems counted too.) Returns its places.
-function ui.drawBodySide(state, preview, focus, fams, graft)
-    local saved = state.graft
-    local D = graft and require("grafts").DEFS[graft]
-    if D then                                       -- (as Grafts.take would, for this draw only)
-        local g2 = {}
-        for key, v in pairs(saved or {}) do g2[key] = v end
-        g2.path, g2.id = D.path, graft
-        if D.variant then g2.variant = D.variant end
-        state.graft = g2
-    end
+-- BODY's.) Returns its places. (A trophy is drawn on no creature: the
+-- owner's pick, 2026-12-07; its icon is on the pick's card and YOUR BODY.)
+function ui.drawBodySide(state, preview, focus, fams)
     local px, py, sc, wx, wy, e = SH.creatureAt(state)
     local fade = math.max(0, math.min(1, (e - 0.55) / 0.45))
     local E = SH.bodyLayout(state, {}, focus)
     if fams then for _, b in ipairs(SH.famBadges(state)) do E[#E + 1] = b end end
     SH.drawBody(state, E, px, py, sc, wx, wy, e, fade, nil, nil, preview)
-    state.graft = saved
     if fade < 0.99 then return E end
     for _, el in ipairs(E) do
         if el.kind == "body" then
@@ -2212,6 +2217,46 @@ function ui.drawBody(state)
         Say.print("NONE YET: SKIP A PICK TO TAKE ONE", rx, ry)
     end
     if col ~= 0 or not any then ry = ry + 30 end
+    -- The boss trophies (trophies.lua): a row of their icons, each
+    -- inspectable as a card (on no creature: the owner's pick, 2026-12-07).
+    ry = ry + 10
+    love.graphics.setFont(fonts.hud)
+    love.graphics.setColor(tint(AMBER, 0.9))
+    Say.print(Lang.t("body.trophies"), rx, ry)
+    ry = ry + 34
+    local shown = ui.trophyIds(state)
+    if #shown == 0 then
+        love.graphics.setFont(fonts.small)
+        love.graphics.setColor(tint(IVORY, 0.4))
+        Say.print(Lang.t("body.no_trophies"), rx, ry)
+        ry = ry + 30
+    else
+        local size, pitch = 40, 48
+        local perRow = math.max(1, math.floor((rw - 20) / pitch))
+        for i, id in ipairs(shown) do
+            local bx = rx + ((i - 1) % perRow) * pitch
+            local by = ry + math.floor((i - 1) / perRow) * pitch
+            love.graphics.setColor(VOID[1], VOID[2], VOID[3], 0.9)
+            love.graphics.rectangle("fill", bx, by, size, size, 3, 3)
+            love.graphics.setColor(AMBER[1], AMBER[2], AMBER[3], 1)
+            love.graphics.rectangle("line", bx + 0.5, by + 0.5, size - 1, size - 1, 3, 3)
+            love.graphics.push()
+            love.graphics.translate(bx + size / 2, by + size / 2)
+            love.graphics.scale((size - 4) / 52, (size - 4) / 52)
+            drawItemIconPlain(state, id, 0, 0, 1)
+            love.graphics.pop()
+            if Pool.def(id).deep then
+                love.graphics.setFont(fonts.small)
+                love.graphics.setColor(tint(AMBER, 1))
+                Say.printf(Lang.t("body.trophy_deep"), bx, by + size - 14, size - 3, "right")
+            end
+            local key = "trophy:" .. i
+            local info = function() return Inspect.card(state, id, 1) end
+            E[#E + 1] = { key = key, x = bx, y = by, w = size, h = size, info = info }
+            ui.inspectable(key, bx, by, size, size, info)
+        end
+        ry = ry + math.ceil(#shown / perRow) * pitch
+    end
     -- What is in focus is read out here, below them, not over the window.
     ui.insp.anchor = { x = rx - 12, y = ry + 24, w = 0, h = 0, bottom = VIEW_H - 46 }
     love.graphics.setFont(fonts.small)

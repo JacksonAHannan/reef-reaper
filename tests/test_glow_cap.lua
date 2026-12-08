@@ -1,13 +1,12 @@
 -- The Anglerfish's glow-widening picks, capped (the owner, playtest,
 -- 2026-12-06: "We need to cap the number of area upgrades that the angler
 -- gets"; their pick: at most Game.GLOW_CAP a run). Counted together: each
--- Wider Glow taken, each Maw past the first (+20% each), the plated bell.
+-- Wider Glow taken, each Maw past the first (+20% each).
 -- The level's growth and the Workshop stay outside it.
 local Game = require("game")
 local Pool = require("pool")
 local Body = require("body")
 local Cards = require("cards")
-local Grafts = require("grafts")
 local StatBuffs = require("statbuffs")
 local Creatures = require("creatures")
 local RNG = require("rng")
@@ -140,29 +139,13 @@ return {
         t.eq(vOther, "negative", "another part's card: as rolled")
     end,
 
-    ["the plated bell counts, and past the cap the bell's variant pick offers only the other"] = function(t)
+    -- (W60: the grafts retired, and the plated bell with them; a trophy
+    -- widens no glow.)
+    ["a trophy widens nothing: the cap counts the cards alone"] = function(t)
         local g = angler(4)
-        Grafts.take(g, "graft:anglerfish:bell")
-        t.eq(Game.glowPicks(g), 4, "the plain bell widens nothing")
-        Grafts.take(g, Game.GLOW_BELL)
-        t.eq(Game.glowPicks(g), 5, "the plated bell counts one")
-        -- At the second boss's graft pick, with the cap reached by Wider Glow.
-        local live = Grafts.LIVE
-        Grafts.LIVE = true
-        local b = angler(5)
-        Grafts.take(b, "graft:anglerfish:bell")
-        b.wave, b.run.bosses = 9, 2
-        b.graftPickDue, b.bossPickDue, b.keystoneSpoils, b.levelsBanked = true, false, false, 0
-        b.mode = "waveclear"; b.waveTimer = 0; b.budgetLeft = 0; b.aliens = {}
-        b:update(DT, {})
-        Grafts.LIVE = live
-        t.eq(b.mode, "draft"); t.eq(b.draft.kind, "graft")
-        t.eq(#b.draft.offers, 1, "one variant")
-        t.eq(b.draft.offers[1], "graft:anglerfish:bell:b", "the snapping bell, not the plated")
-        -- Under the cap both are offered.
-        local u = angler(4)
-        Grafts.take(u, "graft:anglerfish:bell")
-        t.ok(not Game.glowDead(u, Game.GLOW_BELL), "under the cap: offered")
+        for id in pairs(require("trophies").DEFS) do require("trophies").take(g, "trophy:" .. id) end
+        Game.applyUpgrades(g)
+        t.eq(Game.glowPicks(g), 4, "every trophy grown: still four")
     end,
 
     ["the shop drops a Maw card that a purchase has made a sixth widening"] = function(t)

@@ -34,7 +34,7 @@ local function beatBoss(n, closed)
     Descent.ON = false
     g.levelsBanked = 0
     H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
-    if g.mode == "draft" and g.draft and g.draft.kind == "graft" then g:draftPick(1) end
+    if g.mode == "draft" and g.draft and g.draft.kind == "trophy" then g:draftPick(1) end
     return g
 end
 

@@ -556,7 +556,7 @@ end
 -- Mutations ride the bent body: each is drawn at its socket's point on the
 -- spine, turned with it (the same placement as Sprites:drawMutation, with
 -- the pivot pixel's centre on the socket pixel's centre). An overlay with a
--- glow layer (<anim>_glow: the cards' and the grafts', the owner's pick,
+-- glow layer (<anim>_glow: the cards', the owner's pick,
 -- 2026-12-03) adds its light over it, pulsing with the music as the bosses'.
 function fx.drawRigMutations(rig, anim, frame, flip, list, t, alpha)
     local s = Sprites.SCALE
@@ -704,22 +704,31 @@ local function mutationLayers(state)
             end
         end
     end
-    -- The run's graft (grafts.lua), drawn on as mutations are: graft_<creature>_<path>,
-    -- stage1 the path, stage2 its variant a, stage3 its variant b (each
-    -- falling back to the path's own while its art is missing).
-    local _, path, v = require("grafts").current(state)
-    if path then
-        local name = "graft_" .. state.creatureId .. "_" .. path
-        if app.sprites:has(name) then
-            local want = (v == "a") and "stage2" or ((v == "b") and "stage3" or "stage1")
-            local anim = app.sprites:has(name, want) and want or (app.sprites:has(name, "stage1") and "stage1" or nil)
-            if anim then
-                local list = (app.sprites.entities[name].layer == "under") and under or over
-                list[#list + 1] = { name = name, anim = anim }
-            end
-        end
-    end
     return under, over
+end
+
+-- The trophies' marks in play (trophyfx.lua; trophies are not drawn on the
+-- creature): a thin ring on the Deep Eye's fixed target, and a pink glint on
+-- the fish the Caudal Lure hangs on.
+function fx.drawTrophyMarks(state)
+    local s = state.trophyfx
+    if not s then return end
+    local TrophyFx = require("trophyfx")
+    local x, y = TrophyFx.aim(state)
+    if x then
+        local r = 22 + math.sin(now() * 4) * 2
+        love.graphics.setLineWidth(2)
+        love.graphics.setColor(IVORY[1], IVORY[2], IVORY[3], 0.55)
+        love.graphics.circle("line", x, y, r)
+        love.graphics.setLineWidth(1)
+    end
+    local l = s.lure
+    local o = l and l.target
+    if o and not o.dead and not o.bossPart and o.cx then
+        love.graphics.setColor(1, 0.45, 0.75, 0.35 + 0.35 * math.abs(math.sin(now() * 6)))
+        love.graphics.circle("fill", o.cx, o.cy - (o.h or 16) / 2 - 6, 3)
+    end
+    love.graphics.setColor(1, 1, 1, 1)
 end
 
 local function drawPlayer(state)

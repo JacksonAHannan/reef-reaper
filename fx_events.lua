@@ -87,27 +87,28 @@ local function handleEvent(e)
         Sound.play("bombready")
         Sound.play("wave", 1.2)
         Effects.spawn(x, y, 30, AMBER, 240, 3)
-    elseif kind == "graft" then                      -- a boss's part grafted on (grafts.lua)
-        app.toast = { text = Lang.t("toast.grafted", { card = Pool.def(e.id) and Lang.upper(Pool.name(e.id)) or "?" }), color = AMBER, t0 = now() }
-        Sound.play("bombready", 0.8)
-        Effects.spawn(x, y, 40, AMBER, 280, 3)
-    elseif kind == "bellhit" then                    -- the bell took a hit (graftfx.lua)
-        Effects.addRing(x, y, 70, 0.3)
-        Sound.play("shieldup", e.broke and 0.8 or 1.2)
-    elseif kind == "bellsnap" then
-        Effects.addRing(x, y, e.radius or 150, 0.35)
-        Effects.spawn(x, y, 24, AMBER, 220, 3)
-        Sound.play("bomb", 1.2)
-    elseif kind == "belllit" then
-        Effects.spawn(x, y, 10, AMBER, 90, 2)
-        Sound.play("shieldup", 1.5)
-    elseif kind == "overcharge" then                 -- three dash bites: overcharged
-        app.toast = { text = Lang.t("toast.overcharged"), color = AMBER, t0 = now() }
-        Effects.addRing(x, y, 90, 0.3)
-        Effects.spawn(x, y, 30, AMBER, 240, 3)
-        Sound.play("bombready", 1.3)
-    elseif kind == "lash" then                       -- a graft's tentacle lashes
-        Effects.addRing(x, y, e.r or 60, 0.2)
+    elseif kind == "trophy" then                     -- a boss's trophy taken, or one firing (trophyfx.lua)
+        if e.taken then
+            app.toast = { text = Lang.t("toast.trophy", { card = Pool.def(e.id) and Lang.upper(Pool.name(e.id)) or "?" }), color = AMBER, t0 = now() }
+            Sound.play("bombready", 0.8)
+        elseif e.cue == "barb" then
+            Effects.spawn(x, y, 8, hex("#9BFF3C"), 110, 2)
+        elseif e.cue == "flare" then
+            Effects.addRing(x, y, 90, 0.3)
+            Effects.spawn(x, y, 24, AMBER, 220, 3)
+            Sound.play("bombready", 1.3)
+        elseif e.cue == "gullet" then
+            Effects.addRing(x, y, 60, 0.25)
+            Sound.play("shieldup", 1.2)
+        elseif e.cue == "hinge" then
+            Effects.spawn(x, y, 6, IVORY, 80, 2)
+        elseif e.cue == "arms" then
+            Effects.addRing(x, y, e.radius or 160, 0.2)
+        elseif e.cue == "jet" then
+            Effects.spawn(x, y, 14, IVORY, 200, 2)
+        elseif e.cue == "polyp" then
+            fx.hpFlash = 1
+        end
     elseif kind == "fusion" then                     -- a pair fused, both at III (fuse.lua): its fanfare
         ui.queueFusion(e)
     elseif kind == "phantom" then

@@ -26,7 +26,7 @@ local drawPanel, formatTime, drawIconRow = Kit.drawPanel, Kit.formatTime, Kit.dr
 
 -- The last run, written to lastrun.txt in the save folder (the owner,
 -- 2026-12-03, after a run they could not lose and could not say why): its
--- creature and end, graft, cards, stat buffs and family ranks, and what
+-- creature and end, trophies, cards, stat buffs and family ranks, and what
 -- reached the creature and what became of it (game.lua logHit).
 function ui.writeRunLog(state)
     local run = state and state.run
@@ -47,8 +47,9 @@ function ui.writeRunLog(state)
     line(string.format("%s: %s at wave %d, depth %d, %d:%02d, %d kills%s", Creatures.name(c.id),
         (run.result == "won") and "won" or "ended", state.wave or 0, run.threat or 0, math.floor(secs / 60), secs % 60,
         run.kills or 0, state.devGod and "  (dev god mode on at the end)" or ""))
-    local gd = require("grafts").current(state)
-    line("Graft: " .. (gd and Pool.name(gd.id) or "none"))
+    local tr = {}
+    for _, id in ipairs(require("trophies").list(state)) do tr[#tr + 1] = Pool.name(id) end
+    line("Trophies: " .. (#tr > 0 and table.concat(tr, ", ") or "none"))
     local cards = {}
     for _, id in ipairs(ui.heldItems(state)) do
         local v = state.variants and state.variants[id]

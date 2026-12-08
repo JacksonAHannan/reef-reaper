@@ -1240,7 +1240,7 @@ local function posIn(slot) return isFlank(slot) and slot.row or slot.col end
 launchSchool = function(state, leader, inFormation, extra)
   state.nextSchool = state.nextSchool + 1
   local id = state.nextSchool
-  local windup = ENEMY_TYPES[leader.type].windup
+  local windup = ENEMY_TYPES[leader.type].windup * require("trophyfx").tellMul(state)   -- (Lateral Line, a trophy: longer)
   leader.state, leader.windup, leader.school, leader.leader = "windup", windup, id, nil
   local mates = {}
   local line = lineOf(leader.slot)

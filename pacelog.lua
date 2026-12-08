@@ -34,7 +34,7 @@
 --           (2026-12-05, the owner's 20-minute run: how much of one is menus):
 --           fight (in play), then the menus from its end to the next one's
 --           start: shop (the growth picks opened in it too), picks (stat
---           picks), spoils (a boss's spoils, grafts, keystones), molt, tide
+--           picks), spoils (a boss's spoils, trophies, keystones), molt, tide
 --           (the tide or route screen; a water taken from the shop is the
 --           shop's), descent, other (the clear's swim and the rest); body
 --           (YOUR BODY) and pause, whenever opened, mid-wave too. away and
@@ -48,12 +48,12 @@
 -- it leaves them, and for what was done there:
 --   wave    the wave last begun
 --   at      shop; molt (the shop after a molt); spoils; keystone (a boss's
---           keystone pick); stat (a level's stat pick); graft, or another
+--           keystone pick); stat (a level's stat pick); trophy, or another
 --           pick screen's kind; tide; descent; fusion
 --   event   taken: buy, tray (bought into the tray), pick. Not taken: skip
 --           (the screen left or rerolled, or another taken), banish.
 --           Done: upgrade, sell, reroll; fuse (a pair fused)
---   id      the card, stat, graft, water, stop or duo
+--   id      the card, stat, trophy, water, stop or duo
 --   tier, variant   the card's
 --   price   meat: an offer's price, an upgrade's cost, a sale's pay, a reroll's cost
 --   purse   meat in hand after it
@@ -72,7 +72,7 @@ PaceLog.AWAY = 60
 -- The screens counted as menus (pause is counted apart): the field, the
 -- column, the report's heading.
 PaceLog.MENUS = {
-    { "shop", "mShop", "shop" }, { "picks", "mPicks", "stat picks" }, { "spoils", "mSpoils", "spoils, grafts" },
+    { "shop", "mShop", "shop" }, { "picks", "mPicks", "stat picks" }, { "spoils", "mSpoils", "spoils, trophies" },
     { "molt", "mMolt", "molt" }, { "tide", "mTide", "tide, route" }, { "descent", "mDescent", "descent" },
     { "body", "mBody", "YOUR BODY" }, { "other", "mOther", "other" },
 }
@@ -254,7 +254,7 @@ function PaceLog.screenOf(state, body)
     if mode == "draft" and not (state.draft and state.draft.fromShop) then
         local kind = state.draft and state.draft.kind
         if kind == "stat" then return "picks" end
-        if kind == "graft" or kind == "boss" then return "spoils" end
+        if kind == "trophy" or kind == "boss" then return "spoils" end
         if kind == "molt" then return "molt" end
         return "other"
     end

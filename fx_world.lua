@@ -1167,6 +1167,7 @@ local function drawWorld(state)
         fx.drawThralls(state)
         fx.drawDashBar(state)
         fx.drawShellPips(state)
+        fx.drawTrophyMarks(state)
     end
     own = fx.ownBegin(state)
     Effects.drawSprites()

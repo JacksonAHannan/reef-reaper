@@ -343,7 +343,7 @@ return {
             for k, v in pairs(g.variants or {}) do variants[k] = v end
             if out then items[out] = nil; variants[out] = nil end
             items[id] = 1; variants[id] = variant
-            local after = Traits.familyCounts({ items = items, variants = variants, graft = g.graft, upgrades = g.upgrades })
+            local after = Traits.familyCounts({ items = items, variants = variants, upgrades = g.upgrades })
             return was, after
         end
         local cards = require("cards").ORDER

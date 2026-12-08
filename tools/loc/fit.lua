@@ -8,14 +8,14 @@
 --   lovec tools/loc fit [--growth 0,0.15,0.3] [--list layout]
 --
 -- Card texts (every card's text at every tier, for every creature that reads
--- its own, and the grafts' and stat upgrades'), each in the rooms it is
+-- its own, and the trophies' and stat upgrades'), each in the rooms it is
 -- drawn in, read from the drawing code (Fit.geometry), so a change of layout
 -- is measured as drawn:
 --   collection   the roomiest card: the Collection's, CARD_W wide, no footnote
 --   pick         the three-card pick: 224 wide, a one-line footnote
 --   pick4        the four-card pick (the Third Eye): DRAFT_NARROW_W wide, a
 --                one-line footnote; a card's short text where it has one
---   graft        a graft's card (ui.GRAFT_CARD), a one-line footnote
+--   trophy       a trophy's card (ui.TROPHY_CARD), a one-line footnote
 --   rank note, replaces note (each on pick and pick4)   a footnote on the
 --                pick's cards: a family rank's ("BLOOD 2: BLOOD FRENZY"),
 --                "REPLACES {card} {tier}". Each is always one line
@@ -46,7 +46,7 @@ Fit.SOURCES = {
     card = { "ui_cards.lua", "local CARD_W, CARD_H, CARD_GAP, CARD_Y = (%d+), (%d+)" },
     pickW = { "ui_cards.lua", "draftUI%.cardW = %(n >= 4%) and ui%.DRAFT_NARROW_W or (%d+)" },
     narrowW = { "ui_cards.lua", "ui%.DRAFT_NARROW_W = (%d+)" },
-    graft = { "ui_cards.lua", "ui%.GRAFT_CARD = { w = (%d+), gap = %d+, h = (%d+)" },
+    trophy = { "ui_cards.lua", "ui%.TROPHY_CARD = { w = (%d+), gap = %d+, h = (%d+)" },
     art = { "ui_cards.lua", "ui%.ART_W, ui%.ART_H = %d+, (%d+)" },
     artTop = { "ui_cards.lua", "local ax, ay = math%.floor%(x %+ %(w %- aw%) / 2%), y %+ (%d+)" },
     nameGap = { "ui_cards.lua", "nameY = ay %+ ah %+ (%d+)" },
@@ -76,17 +76,17 @@ function Fit.geometry(root)
     local paneX = gridX + 3 * G.offer[2] + 2 * G.grid[2] + G.paneX[1]
     return {
         cardW = G.card[1], cardH = G.card[2], pickW = G.pickW[1], narrowW = G.narrowW[1],
-        graftW = G.graft[1], graftH = G.graft[2], artH = G.art[1], artTop = G.artTop[1], nameGap = G.nameGap[1],
+        trophyW = G.trophy[1], trophyH = G.trophy[2], artH = G.art[1], artTop = G.artTop[1], nameGap = G.nameGap[1],
         statTop = G.statTop[1], tipW = G.tooltip[1], tipPad = G.tooltip[2], tipWider = G.wider,
         paneW = (1280 - G.vr[1]) - paneX, paneY = oy, paneMax = 720 - G.foot[1] - 4 - oy,
     }
 end
 
 -- Every card text, once: { id, creature, tier, en } (a creature's own text
--- only where it differs), the grafts' and the stat upgrades' by creature.
+-- only where it differs), the trophies' and the stat upgrades' by creature.
 function Fit.texts()
     local Pool, Creatures = require("pool"), require("creatures")
-    local Grafts, SB = require("grafts"), require("statbuffs")
+    local Trophies, SB = require("trophies"), require("statbuffs")
     local cards, seen = {}, {}
     local was = Lang.current
     Lang.setLanguage("en")
@@ -102,9 +102,9 @@ function Fit.texts()
             end
         end
     end
-    local grafts = {}
-    local gids = Common.keys(Grafts.DEFS)
-    for _, id in ipairs(gids) do grafts[#grafts + 1] = { id = id, tier = 1, en = Pool.text(id, nil, 1) } end
+    local trophies = {}
+    local tids = Common.keys(Trophies.CARDS)
+    for _, id in ipairs(tids) do trophies[#trophies + 1] = { id = id, tier = 1, en = Pool.text(id, nil, 1) } end
     local stats = {}
     for _, c in ipairs(Creatures.ORDER) do
         for _, k in ipairs(SB.ORDER) do
@@ -113,7 +113,7 @@ function Fit.texts()
         end
     end
     Lang.setLanguage(was)
-    return cards, grafts, stats
+    return cards, trophies, stats
 end
 
 -- Runs fn with the text grown by g (0: English; else the pseudo-language,
@@ -263,7 +263,7 @@ function Fit.measure(root, G, sets, g)
         count("pick4", sets.cards, face(G.narrowW, G.cardH, 1, false, true))
         count("pick4, with a variant", sets.cards, face(G.narrowW, G.cardH, 1, true, true))
         count("pick4, full text", sets.cards, face(G.narrowW, G.cardH, 1, false))
-        count("graft", sets.grafts, face(G.graftW, G.graftH, 1, false))
+        count("trophy", sets.trophies, face(G.trophyW, G.trophyH, 1, false))
         -- A rank note is one line on a card, whatever it says (Fit.note): how
         -- many are squeezed, take their short form or are cut (the last is
         -- "over"). Its room is the card's text width, w - 36.
@@ -323,7 +323,7 @@ function Fit.boxes(root, en, g)
     local boxed, areas = {}, {}
     for _, key in ipairs(Common.keys(en.strings)) do
         local m = Common.meta(en, key)
-        if m.width and not key:find("^card%.") and not key:find("^graft%.") then
+        if m.width and not key:find("^card%.") and not key:find("^trophy%.") then
             local area = key:match("^[^.]+")
             boxed[key] = area
             areas[area] = areas[area] or { over = 0, total = 0, list = {} }
@@ -348,12 +348,12 @@ function Fit.run(root, words, opts)
     for g in tostring(opts.growth or "0,0.15,0.3"):gmatch("[^,]+") do growths[#growths + 1] = tonumber(g) end
     local G = Fit.geometry(root)
     local en = assert(Common.loadLang(root, "en"), "lang/en.lua is missing")
-    local cards, grafts, stats = Fit.texts()
-    local sets = { cards = cards, grafts = grafts, stats = stats }
-    io.write(string.format("Card texts: %d (cards at every tier and creature), %d grafts, %d stat upgrades\n",
-        #cards, #grafts, #stats))
-    io.write(string.format("Rooms: card %dx%d, pick %d, four-card pick %d, graft %dx%d, inspect pane %d wide (to %d px), shop pane %d wide (to %d px)\n",
-        G.cardW, G.cardH, G.pickW, G.narrowW, G.graftW, G.graftH, G.tipW, 720 - 16, G.paneW, G.paneMax))
+    local cards, trophies, stats = Fit.texts()
+    local sets = { cards = cards, trophies = trophies, stats = stats }
+    io.write(string.format("Card texts: %d (cards at every tier and creature), %d trophies, %d stat upgrades\n",
+        #cards, #trophies, #stats))
+    io.write(string.format("Rooms: card %dx%d, pick %d, four-card pick %d, trophy %dx%d, inspect pane %d wide (to %d px), shop pane %d wide (to %d px)\n",
+        G.cardW, G.cardH, G.pickW, G.narrowW, G.trophyW, G.trophyH, G.tipW, 720 - 16, G.paneW, G.paneMax))
     local results, boxes = {}, {}
     for i, g in ipairs(growths) do
         results[i] = Fit.measure(root, G, sets, g)
@@ -367,7 +367,7 @@ function Fit.run(root, words, opts)
     io.write("\nCard texts overflowing (of the texts that layout draws):\n")
     head()
     local order = { "collection", "collection, with a variant", "pick", "pick, with a variant", "pick4", "pick4, with a variant",
-        "pick4, full text", "graft", "stat4", "tooltip", "pane" }
+        "pick4, full text", "trophy", "stat4", "tooltip", "pane" }
     for _, n in ipairs(Fit.NOTE_ROWS) do order[#order + 1] = n end
     for _, name in ipairs(order) do
         local s = string.format("  %-28s", name)

@@ -2,7 +2,8 @@
 -- a new one (Game:start), so a run's own state must not reach the next. The
 -- owner's report (2026-12-03): a restarted run kept the last run's graft,
 -- its family lit with no card behind it and acid pools on every hit (the
--- Spitfin's Tentacle Tongue: Acid, Corrosive Maw at rank 2).
+-- Spitfin's Tentacle Tongue: Acid, Corrosive Maw at rank 2; its trophies
+-- now, W60).
 -- A run played to its second boss at the game level, as the screen walk
 -- plays one (tools/walk: every wave cleared by the dev tools, every pick
 -- taken, the shop bought from), then restarted, against a fresh run: every
@@ -61,12 +62,13 @@ return {
     ["HUNT AGAIN after two bosses starts the run a fresh one does"] = function(t)
         local g = playTo("spitfin", 2)
         t.eq(g.run.bosses, 2, "two bosses down")
-        t.ok(g.graft and g.graft.id, "a graft taken")
+        t.ok(g.trophies and next(g.trophies), "a trophy taken")
         t.ok(next(g.items), "cards grown")
         g.mode = "gameover"
         g:keypressed("return")                     -- HUNT AGAIN
         t.eq(g.mode, "playing", "a new run")
-        t.eq(g.graft, nil, "no graft")
+        t.eq(g.trophies, nil, "no trophy")
+        t.eq(g.trophyfx, nil, "nor its clocks")
         t.eq(next(g.ranks), nil, "no family lit")
         local f = fresh("spitfin")
         local keys = {}

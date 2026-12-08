@@ -56,7 +56,7 @@ return {
         t.ok(Tips.fits("molt", "shop", "molt"))
         t.ok(Tips.fits("eat", "playing", nil))
         t.ok(not Tips.fits("eat", "shop", "shop"))
-        t.ok(Tips.fits("levels", "draft", "stat") and Tips.fits("graft", "draft", "graft"))
+        t.ok(Tips.fits("levels", "draft", "stat") and Tips.fits("trophy", "draft", "trophy"))
         for _, id in ipairs(Tips.SHOP_ORDER) do t.ok(Tips.DEFS[id], id) end
     end,
 

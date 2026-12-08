@@ -181,7 +181,7 @@ function Shop.open(state)
 end
 
 -- A boss's spoils: its rare and epic cards, free, in the shop's layout; after
--- a graft, a keystone pick, or those cards again when no keystone can be dealt
+-- a trophy, a keystone pick, or those cards again when no keystone can be dealt
 -- (one grown already, or none open; the owner's pick, 2026-12-05: the screen
 -- was skipped, and the free upgrade with it).
 function Shop.openSpoils(state)

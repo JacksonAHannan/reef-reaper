@@ -128,8 +128,8 @@ end
 -- An item's family ("GUT" for the neutral growth cards), or nil for an id
 -- that is not an item.
 function Families.of(id)
-    local d = require("cards").DEFS[id] or require("grafts").DEFS[id]
-    if d then return d.family or Families.GUT end                   -- (Twin Maws: none)
+    local d = require("cards").DEFS[id]
+    if d then return d.family or Families.GUT end                   -- (Twin Maws: none; a trophy is in no family)
     return nil
 end
 
@@ -141,7 +141,7 @@ local LISTS = {}
 function Families.list(id)
     local l = LISTS[id]
     if l then return l end
-    local d = require("cards").DEFS[id] or require("grafts").DEFS[id]
+    local d = require("cards").DEFS[id]
     if not (d and d.family) then l = {}
     else l = d.bridge and { d.family, d.bridge } or { d.family } end
     LISTS[id] = l

@@ -47,34 +47,44 @@ Pool.ORDER = {}
 for _, id in ipairs(Cards.ORDER) do Pool.ORDER[#Pool.ORDER + 1] = id end
 
 function Pool.def(id)
-    return Cards.DEFS[id] or require("grafts").DEFS[id]       -- (a graft, as a card: grafts.lua)
+    return Cards.DEFS[id] or require("trophies").CARDS[id]    -- (a boss's trophy, as a card: trophies.lua)
 end
 
 function Pool.rarity(id)
     return Pool.def(id).rarity or "common"
 end
 
--- Where an item's words are in lang/en.lua: "card.<id>", or for a graft
--- (grafts.lua) "graft.<creature>.<path>[.<variant>]".
+-- Where an item's words are in lang/en.lua: "card.<id>", or for a boss's
+-- trophy (trophies.lua) "trophy.<id>".
 local function words(id)
     local d = Pool.def(id)
-    if d and d.graft then return "graft." .. d.creature .. "." .. d.path .. (d.variant and ("." .. d.variant) or "") end
+    if d and d.trophy then return "trophy." .. d.trophy end
     return "card." .. id
 end
 
--- An item's name.
-function Pool.name(id) return Lang.t(words(id) .. ".name") end
+-- An item's name (a deepened trophy's with its II: trophy.deep).
+function Pool.name(id)
+    local d = Pool.def(id)
+    if d and d.deep then return Lang.t("trophy.deep", { name = Lang.t(words(id) .. ".name") }) end
+    return Lang.t(words(id) .. ".name")
+end
 
 -- The text of item id at a tier (default I) for a creature (the Eel, the
 -- Moray and the Anglerfish read their own for a few: "card.<id>.alt.
 -- <creature>.<tier>", and the Tiger its dash refunds, cards.lua
 -- REFUND_LINES). english: in English, whatever the language (the rules
 -- that read a card's words: cardfx.lua CardFx.canCause, the first-pick
--- guarantee below). A graft has one text for every tier.
+-- guarantee below). A trophy has one text, its number filled in: {n}
+-- (a deepened copy's, x1.5: trophies.lua).
 function Pool.text(id, creature, tier, english)
     local say = english and Lang.english or Lang.t
     tier = tier or 1
-    if Pool.def(id).graft then return say(words(id) .. ".text") end
+    local d = Pool.def(id)
+    if d.trophy then
+        local T = require("trophies")
+        local n = T.num(nil, d.trophy, d.deep and 2 or 1)
+        return say(words(id) .. ".text", { n = T.show(d.trophy, n) })
+    end
     local refund = creature and Cards.refundLine(id, creature, tier, say)
     if refund then return refund end
     local alt = creature and ("card." .. id .. ".alt." .. creature .. "." .. tier)
@@ -90,7 +100,7 @@ end
 -- <tier>", with {dash} where its refund line has it (Cards.refundDash).
 function Pool.short(id, creature, tier)
     local d = Pool.def(id)
-    if not d or d.graft then return nil end
+    if not d or d.trophy then return nil end
     tier = tier or 1
     if creature and Pool.text(id, creature, tier, true) ~= Pool.text(id, nil, tier, true) then
         local own = "card." .. id .. ".short." .. creature .. "." .. tier

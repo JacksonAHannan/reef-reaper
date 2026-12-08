@@ -152,12 +152,12 @@ return {
         t.ok(below + 2 * small.height + 1 <= h - 6, "the two lines under a theme end inside the card")
     end,
 
-    ["every graft's text and rank line fit its card"] = function(t)
-        local Pool, Grafts, Families = require("pool"), require("grafts"), require("families")
+    ["every trophy's text and rank line fit its card"] = function(t)
+        local Pool, Trophies, Families = require("pool"), require("trophies"), require("families")
         local small = font("font_pixel_small")
-        local w, h = setting("ui%.GRAFT_CARD = { w = (%d+), gap = %d+, h = (%d+)")
+        local w, h = setting("ui%.TROPHY_CARD = { w = (%d+), gap = %d+, h = (%d+)")
         t.eq(small.width("0"), 12, "the sheet reads as the game's font does")
-        for id in pairs(Grafts.DEFS) do
+        for id in pairs(Trophies.CARDS) do
             local note = 1
             for _, f in ipairs(Families.list(id)) do
                 for _, step in ipairs(Families.RANK_STEPS) do

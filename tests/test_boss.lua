@@ -286,10 +286,11 @@ return {
         t.ok(shard, "and a chitin shard")
         H.run(g, Game.BOSS_CLEAR_DELAY + 0.05)
         -- (All the levels' picks first, 2026-12-04, the owner's pick; then,
-        -- grafts, 2026-12-02: the boss's parts, then its keystone pick.)
+        -- W60: the boss's trophies, then its keystone pick.)
         t.eq(g.mode, "draft", "the banked level's pick first"); t.eq(g.draft.kind, "stat")
         g:draftPick(1)
-        t.eq(g.mode, "draft", "then its parts"); t.eq(g.draft.kind, "graft")
+        t.eq(g.mode, "draft", "then its trophies"); t.eq(g.draft.kind, "trophy")
+        t.eq(#g.draft.offers, 3, "three of them")
         t.eq(g.levelsBanked, 0, "the level spent")
         t.eq(g.boss, nil, "and no second boss")
     end,

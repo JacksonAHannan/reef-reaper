@@ -671,7 +671,6 @@ function X.snapHit(state, a, info)
         if n >= 3 then Marks.paralyse(state, a, P.reel.para) end
     end
     if tier(state, "heavy_pearls") >= 3 and not a.dead then X.shove(a, x, y, P.heavy.push) end
-    require("graftfx").snapHit(state, a)                         -- (its graft's lure)
     if a.dead and state.perks and state.perks.harpoon_tip then  -- the Whaler's Explosive Snap
         as(state, "harpoon_tip", function()
             A.hurtAround(state, a.cx, a.cy, P.tip.r, info.damage * P.tip.share, a)

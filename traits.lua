@@ -171,6 +171,7 @@ function Traits.damageMul(state)
     local m = 1
     if t.heart > 0 then m = m * Traits.HEART_MUL end    -- Heart of the Eaten's window
     m = m * require("cardfx").damageMul(state)          -- Nautilus Eye (the new Eyes)
+    m = m * require("trophyfx").damageMul(state)        -- the boss trophies (the flare, the stomach, the belt)
     local S = (state.stats and state.stats.damageBonus) or 0
     return m * (1 + S + Traits.generalBonus(state)) / (1 + S)
 end
@@ -189,7 +190,6 @@ function Traits.hitMul(state, a)
     if a.para then m = m * Traits.paraTaken(state) end                                  -- Paralysing Light
     m = m * require("marks").corrodeMul(a)                                               -- corrode stacks (the cards' and Acidic's)
     m = m * require("cardfx").hitMul(state, a)                                           -- the new Eyes' payoffs
-    m = m * require("graftfx").hitMul(state, a)                                          -- (a reeled fish: the Lure Tongue)
     if a.warded then m = m * require("attackers").WARD.TAKEN end   -- a Bellshell's ward
     return m
 end
@@ -675,10 +675,7 @@ function Traits.familyCounts(state)
     local ids = {}
     for id, n in pairs(state.upgrades or {}) do if n > 0 then ids[#ids + 1] = id end end
     for id in pairs(state.items or {}) do ids[#ids + 1] = id end
-    local counts = Families.counts(ids, state.variants)        -- (the cards' gems, and no more)
-    local gf, gn = require("grafts").gems(state)              -- (a graft: one gem, two with its variant)
-    if gf then counts[gf] = (counts[gf] or 0) + gn end
-    return counts
+    return Families.counts(ids, state.variants)                -- (the cards' gems, and no more: a trophy counts none)
 end
 
 -- Whether family fam has reached rank step (2, 4 or 6).
@@ -793,7 +790,6 @@ end
 -- a chitin layer before W52) every 5th, once a wave, below full health.
 Traits.CROWN_EVERY = 5
 function Traits.onShellLoaded(state)
-    require("graftfx").shellLoaded(state)                     -- (the Deepshell's Nacre Bell rebuilds)
     if not Traits.rank(state, "SHELL", 4) then return end
     local t = tr(state)
     t.shellsLoaded = (t.shellsLoaded or 0) + 1

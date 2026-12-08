@@ -293,9 +293,9 @@ everything.]]
     ["every card text fits the roomiest card and the inspect pane, in English and 30% longer"] = function(t)
         local Fit = require("tools.loc.fit")
         local G = Fit.geometry(root())
-        local cards, grafts, stats = Fit.texts()
+        local cards, trophies, stats = Fit.texts()
         t.ok(#cards > 800, "every card text: " .. #cards)
-        local sets = { cards = cards, grafts = grafts, stats = stats }
+        local sets = { cards = cards, trophies = trophies, stats = stats }
         local en, long = Fit.measure(root(), G, sets, 0), Fit.measure(root(), G, sets, 0.3)
         local function none(r, what) t.eq(r.over, 0, what .. ": " .. (r.list[1] or "")) end
         none(long["collection"], "the roomiest card at +30%")
@@ -305,7 +305,7 @@ everything.]]
         -- text its own short, "card.<id>.short.<creature>.<tier>"): no English
         -- text is cut on any pick, with a variant's pill or without.
         for _, name in ipairs({ "collection", "collection, with a variant", "pick", "pick, with a variant",
-            "pick4", "pick4, with a variant", "graft", "stat4", "tooltip", "pane" }) do
+            "pick4", "pick4, with a variant", "trophy", "stat4", "tooltip", "pane" }) do
             none(en[name], name .. " in English")
         end
         t.eq(Lang.current, "en", "the language left as it was")
@@ -331,7 +331,7 @@ everything.]]
             end
         end
         Lang.setLanguage(was)
-        local en = Fit.measure(root(), G, { cards = cards, grafts = {}, stats = {} }, 0)
+        local en = Fit.measure(root(), G, { cards = cards, trophies = {}, stats = {} }, 0)
         t.ok(#cards > 4000, "every card, tier and creature: " .. #cards)
         for _, name in ipairs({ "collection", "collection, with a variant", "pick", "pick, with a variant", "pick4", "pick4, with a variant" }) do
             t.eq(en[name].over, 0, name .. ": " .. table.concat(en[name].list, "; "))
@@ -346,7 +346,7 @@ everything.]]
     ["every family rank's footnote is one line on a pick card, in English and 30% longer"] = function(t)
         local Fit = require("tools.loc.fit")
         local G = Fit.geometry(root())
-        local sets = { cards = {}, grafts = {}, stats = {} }
+        local sets = { cards = {}, trophies = {}, stats = {} }
         local en, long = Fit.measure(root(), G, sets, 0), Fit.measure(root(), G, sets, 0.3)
         for _, name in ipairs({ "rank note, pick", "rank note, pick4" }) do
             t.ok(en[name].total >= 18, name .. ": every family's ranks: " .. en[name].total)
@@ -385,7 +385,7 @@ everything.]]
     ["the footnote that names a card is one line on a pick card, in English and 30% longer"] = function(t)
         local Fit = require("tools.loc.fit")
         local G = Fit.geometry(root())
-        local sets = { cards = {}, grafts = {}, stats = {} }
+        local sets = { cards = {}, trophies = {}, stats = {} }
         local en, long = Fit.measure(root(), G, sets, 0), Fit.measure(root(), G, sets, 0.3)
         local Body = require("body")
         local slotCards = 0

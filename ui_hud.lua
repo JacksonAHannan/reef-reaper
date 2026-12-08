@@ -57,7 +57,7 @@ function ui.tipsForScreen(g)
     elseif g.mode == "descent" then
         ui.tip("descent")
     elseif g.mode == "draft" then
-        if kind == "stat" then ui.tip("levels") elseif kind == "graft" then ui.tip("graft") end
+        if kind == "stat" then ui.tip("levels") elseif kind == "trophy" then ui.tip("trophy") end
     elseif g.mode == "shop" then
         if kind ~= "shop" and Tips.applies("variants", g) then ui.tip("variants") end   -- (a boss's shops too)
         if kind == "shop" then
@@ -332,13 +332,26 @@ local function drawHUD(state)
             drawHudIcon(hudIconName("chitin", "deflector_charge"), x + 7, midY, 1)
         end
     end
-    -- A graft's bell (graftfx.lua): its charges, left of the chitin.
-    local br = state.bell and require("graftfx").bellRules(state)
-    if br then
-        for i = br.max, 1, -1 do
-            x = x - 14
-            love.graphics.setColor(tint(AMBER, (i <= state.bell.charges) and 1 or 0.25))
-            love.graphics.circle("fill", x + 6, midY, 4)
+    -- The trophies' cue row (trophyfx.lua TrophyFx.cues), left of the
+    -- chitin: a small icon each that keeps a count or a state, lit while it
+    -- is ready or running, with its count beside it.
+    local cues = require("trophyfx").cues(state)
+    if #cues > 0 then
+        love.graphics.setFont(fonts.small)
+        for k = #cues, 1, -1 do
+            local c = cues[k]
+            if c.n then
+                local s = tostring(c.n)
+                x = x - Say.width(fonts.small, s) - 2
+                love.graphics.setColor(tint(AMBER, c.lit and 1 or 0.4))
+                Say.print(s, x, sy)
+            end
+            x = x - 20
+            love.graphics.push()
+            love.graphics.translate(x + 9, midY)
+            love.graphics.scale(18 / 52, 18 / 52)
+            Kit.drawItemIconPlain(state, c.id, 0, 0, c.lit and 1 or 0.35)
+            love.graphics.pop()
         end
         x = x - 6
     end

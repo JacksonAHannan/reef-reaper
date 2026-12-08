@@ -333,7 +333,7 @@ local function playRun(creature, seed, threat, mortal, opts)
             -- The build bot (opts.build) takes the card that best fits what it
             -- has grown (shared tags, an evolution partner); the plain bot
             -- picks at random. (Upgrades are the shop's, below: a draft
-            -- offers only new cards, stats and grafts.)
+            -- offers only new cards, stats and trophies.)
             local best = opts.build and n > 0 and buildChoice(g, d, rng) or nil
             if n > 0 then
                 ok, id = g:draftPick(best or (math.floor(rng:random() * n) + 1))

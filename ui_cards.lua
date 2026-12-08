@@ -1,5 +1,5 @@
 -- Reef Reaper -- the cards as drawn and the screens built of them: the pick
--- screen (a stat or graft draft: its cards, REROLL, BANISH and SKIP, its keys
+-- screen (a stat or trophy draft: its cards, REROLL, BANISH and SKIP, its keys
 -- and mouse), the card frames, tier marks, gems and faces, the Collection's
 -- card, the inspect tooltips and the body screen. Split from main.lua
 -- (2026-12-05); its functions fill app.ui.
@@ -26,7 +26,7 @@ local drawItemIconPlain = Kit.drawItemIconPlain
 
 -- Draft screen -------------------------------------------------------------
 -- After a wave: one stat upgrade pick per banked level (statbuffs.lua);
--- after a boss, a pick of its parts to graft (grafts.lua). Items are bought
+-- after a boss, a pick of its trophies (trophies.lua). Items are bought
 -- in the shop: play opens no item pick (game.lua openDraft). Two cards (up
 -- to four with the Third Eye), three buttons (reroll from a per-run supply,
 -- banish, skip). Focus 1-4 is a card, 5-7 a button. Choices are refused for
@@ -45,8 +45,8 @@ local DRAFT_REROLL, DRAFT_BANISH, DRAFT_SKIP = 5, 6, 7
 local BTN_H, BTN_Y = 58, 518
 ui.DRAFT_TIP_X, ui.DRAFT_TIP_Y = 500, BTN_Y + BTN_H + 10       -- (a first-time tip: under the buttons, clear of the stats)
 ui.DRAFT_NARROW_W = 180                                          -- a card of the four-card stat pick
-ui.GRAFT_CARD = { w = 240, gap = 16, h = 384, y = 148, btnY = 552 }
-local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, graft = AMBER }
+ui.TROPHY_CARD = { w = 240, gap = 16, h = 384, y = 148, btnY = 552 }
+local RARITY_COLOR = { common = IVORY, rare = MINT, epic = VIOLET, keystone = AMBER, trophy = AMBER }
 
 local draftUI = { draft = nil, age = 0, focus = 1, denied = nil, deniedAt = 0, recede = {},
     navX = 0, navY = 0, navTimer = 0,
@@ -89,17 +89,17 @@ local function syncDraftUI()
         draftUI.cards = math.max(2, n)
         -- A stat pick is laid out like the shop: the body's side on the left
         -- (the owner, 2026-12-01), the cards and buttons right of it.
-        -- (A graft pick too, its graft previewed on the creature: the owner,
-        -- 2026-12-03.)
+        -- (A trophy pick too: the owner's layout for the graft pick before
+        -- it, 2026-12-03.)
         draftUI.cardW = (n >= 4) and ui.DRAFT_NARROW_W or 224
         draftUI.gap = (n >= 4) and 10 or 20
         draftUI.cx = math.floor((ui.BODY_W + VIEW_W) / 2)
         draftUI.btnW = 224
         draftUI.cardH, draftUI.cardY, draftUI.btnY = CARD_H, CARD_Y, BTN_Y
-        -- A graft's text runs long: a wider, taller card, lower (its
+        -- A trophy's text runs long: a wider, taller card, lower (its
         -- crown clear of the heading), the buttons under it.
-        if app.game.draft and app.game.draft.kind == "graft" then
-            local G = ui.GRAFT_CARD
+        if app.game.draft and app.game.draft.kind == "trophy" then
+            local G = ui.TROPHY_CARD
             draftUI.cardW, draftUI.gap = G.w, G.gap
             draftUI.cardH, draftUI.cardY, draftUI.btnY = G.h, G.y, G.btnY
         end
@@ -186,7 +186,7 @@ local function draftActivate(which)
         return
     end
     if which < DRAFT_REROLL then
-        -- A boss's part (it announces itself: the "graft" event).
+        -- A boss's trophy (it announces itself: the "trophy" event).
         if not app.game:draftPick(which) then return end
         Effects.gore(cardX(which) + draftUI.cardW / 2, draftUI.cardY + draftUI.cardH / 2, 2.5, Effects.ui)
         ui.spin = 1.4                                  -- the backdrop whirls
@@ -214,7 +214,7 @@ local function draftActivate(which)
         -- A missing layer mended (game.lua draftSkip).
         draftUI.pressAt[DRAFT_SKIP] = now()
         local reward = app.game:skipReward()
-        app.game:draftSkip()
+        if not app.game:draftSkip() then deny(DRAFT_SKIP); return end   -- (a trophy pick: no skip)
         Sound.play("pickup")
         if reward == "chitin" then app.toast = { text = Lang.t("toast.mended"), color = MINT, t0 = now() } end
     end
@@ -293,7 +293,7 @@ end
 function ui.frameFor(id)
     local def = Pool.def(id)
     local rarity = (def and def.rarity) or "common"
-    if rarity == "graft" then rarity = "keystone" end   -- (a boss's part: crowned)
+    if rarity == "trophy" then rarity = "keystone" end  -- (a boss's trophy: the amber frame)
     local fam = def and def.family
     return fam and (rarity .. "_" .. fam:lower()) or rarity
 end
@@ -932,7 +932,7 @@ function ui.variantChips(it, x, y, w, measure)
     return cy + chipH - y + 8
 end
 
--- An offered graft: its card face (drawn as an item's).
+-- An offered card or trophy: its card face (drawn as an item's).
 local function drawItemCard(state, i, id)
     local def = Pool.def(id)
     local new = Lang.t("card.note.new")
@@ -1100,9 +1100,7 @@ local function drawDraft(state)
         local kind = (type(f) == "number" and f < DRAFT_REROLL) and d.offers[f] or nil
         ui.drawBodySide(state, kind and ui.statPreview(state, kind) or nil)
     else
-        local f = draftUI.focus
-        local id = (type(f) == "number" and f < DRAFT_REROLL) and d.offers[f] or nil
-        ui.drawBodySide(state, nil, nil, nil, id)
+        ui.drawBodySide(state)
     end
 
     love.graphics.setFont(fonts.mid)
@@ -1112,8 +1110,8 @@ local function drawDraft(state)
     local sub
     if (state.tierUp or 0) > 0 then
         sub = Lang.t("draft.sub.tier_up")
-    elseif d.kind == "graft" then
-        sub = Lang.t((state.graft and state.graft.path) and "draft.sub.graft_grow" or "draft.sub.graft")
+    elseif d.kind == "trophy" then
+        sub = Lang.t("draft.sub.trophy")
     else
         local left = state.levelsBanked or 1
         sub = (left > 1) and Lang.t("draft.sub.grew_levels", { levels = Lang.t("shop.levels_to_spend", { count = left }) })
@@ -1175,18 +1173,22 @@ local function drawDraft(state)
     end
 
     local rr = state.rerolls or 0
-    if d.kind == "graft" then
-        drawButton(DRAFT_REROLL, Lang.t("draft.reroll"), Lang.t("draft.not_grafts"), false, IVORY)
+    if d.kind == "trophy" then
+        drawButton(DRAFT_REROLL, Lang.t("draft.reroll"), Lang.t("draft.not_trophies"), false, IVORY)
     else
         drawButton(DRAFT_REROLL, Lang.t("draft.reroll"), Lang.t("draft.rerolls", { n = rr }), rr > 0, rr > 0 and AMBER or CORAL)
     end
     if Game.opened(state, "banish") then                 -- (not open yet: no button)
-        drawButton(DRAFT_BANISH, Lang.t("draft.banish"), Lang.t((d.kind == "graft") and "draft.not_grafts" or "draft.not_stats"), false, IVORY)
+        drawButton(DRAFT_BANISH, Lang.t("draft.banish"), Lang.t((d.kind == "trophy") and "draft.not_trophies" or "draft.not_stats"), false, IVORY)
     end
-    -- Skip: a missing layer mended.
+    -- Skip: a missing layer mended. (A trophy is a pure gain: no skip.)
     local reward = app.game:skipReward()
-    local skipDetail = Lang.t((reward == "chitin") and "draft.skip.chitin" or "draft.skip.nothing")
-    drawButton(DRAFT_SKIP, Lang.t("draft.skip"), skipDetail, true, (reward == "chitin") and MINT or IVORY)
+    if d.kind == "trophy" and #d.offers > 0 then
+        drawButton(DRAFT_SKIP, Lang.t("draft.skip"), Lang.t("draft.not_trophies"), false, IVORY)
+    else
+        local skipDetail = Lang.t((reward == "chitin") and "draft.skip.chitin" or "draft.skip.nothing")
+        drawButton(DRAFT_SKIP, Lang.t("draft.skip"), skipDetail, true, (reward == "chitin") and MINT or IVORY)
+    end
     love.graphics.setFont(fonts.small)
 
     -- What can be inspected here (inspect.lua): the cards and SKIP (the body's

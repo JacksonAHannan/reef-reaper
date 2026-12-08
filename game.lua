@@ -50,6 +50,7 @@ local Traits = require("traits")
 local Marks = require("marks")
 local StatBuffs = require("statbuffs")
 local CardFx = require("cardfx")
+local TrophyFx = require("trophyfx")                -- (the boss trophies' rules: trophies.lua)
 local Swarm = require("swarm")
 local PaceLog = require("pacelog")                 -- (each wave's pace, for the playtests' numbers)
 local Hazards = require("hazards")
@@ -1025,6 +1026,7 @@ local function damageAlien(state, index, amount, src)
   local hp0 = math.max(0, a.hp)
   local cover = plain and 1 or require("ink").coverMul(state)      -- Cover (Ink 4): the first hit out of ink
   a.hp = a.hp - amount * (a.taken or 1) * Traits.hitMul(state, a) * cover   -- phase 5 (arsenal.lua)
+    * TrophyFx.hitMul(state, a, src or state.dmgSrc)                         -- (the trophies': the eye, the lure)
   credit(state, src, hp0 - math.max(0, a.hp))
   if a.warded then                                -- (what a Bellshell's ward took away: pacelog.lua)
     local W = require("attackers").WARD
@@ -1558,9 +1560,9 @@ end
 local function hurtPlayer(state, cause)
   if state.devGod then logHit(state, "dev god mode", cause); return end   -- the dev cheat (dev.lua)
   if CardFx.guard(state) then logHit(state, "Still Water or Sea Turtle", cause); return end   -- (cardfx.lua guard)
-  if require("graftfx").bellHit(state) then                               -- a graft's bell takes it
+  if TrophyFx.gullet(state, Health.damageFor(state, cause)) then          -- the Elastic Gullet: it misses (trophyfx.lua)
     state.lastHit = cause
-    logHit(state, "the graft's bell", cause)
+    logHit(state, "the Elastic Gullet", cause)
     return
   end
   state.lastHit = cause
@@ -1571,8 +1573,10 @@ local function hurtPlayer(state, cause)
   end
   if Traits.meatShield(state) then logHit(state, "Meat Shield", cause); return end   -- Meat Shield: purse meat takes the hit
   local amount = Health.damageFor(state, cause)
+  local chitin0 = state.chitin
   local soaked, hurt, spare = Health.take(state, amount)
   state.spareTook = spare                       -- (Coral Heart: its coral is the spare that went)
+  TrophyFx.hurt(state, soaked, hurt, chitin0, spare)   -- the Photophore Belt, the Jet Funnel
   if hurt > 0 and state.boss then state.boss.cracked = true end   -- (health lost: not a flawless fight)
   p.invulnerable = math.max(p.invulnerable, Health.iframes(state, amount))
   if soaked > 0 then
@@ -1622,6 +1626,7 @@ local function startBoss(state, force)
   local kind, grow = force or Boss.forDepth(Waves.sector(state.wave)), 1
   if state.wave > LAST_WAVE and not force then kind, grow = Game.endlessBoss(state.wave) end
   local b = Boss.new(kind, state.world)
+  b.tellMul = TrophyFx.tellMul(state)              -- (Lateral Line: its tells longer; bosskit.lua Kit.tell)
   for _, part in ipairs(b.list) do
     part.hp = part.hp * state.threatRules.bossHp * grow
     part.max = part.hp
@@ -1699,13 +1704,15 @@ local function bossDefeated(state)
   state.run.bosses = (state.run.bosses or 0) + 1
   state.bossPickDue = true                 -- its spoils: rare and epic items only (shop.lua openSpoils)
   state.spoilsFrom = b.kind                -- (the shop names it: ui_shop.lua)
-  -- Devour the Boss (grafts.lua): after bosses 1 and 2 its body's parts
-  -- come first, as cards; its spoils are then a keystone pick.
-  local Grafts = require("grafts")
-  if Grafts.LIVE and state.wave < LAST_WAVE and state.run.bosses <= 2 then
-    state.graftPickDue = #Grafts.offers(state, state.run.bosses) > 0
-    state.keystoneSpoils = true
-  end
+  -- Its trophies (trophies.lua; W60, the owner's picks, 2026-12-07): three
+  -- offered, one taken, after every boss, before its spoils. The final
+  -- boss's opens on DIVE DEEPER (Game:diveDeeper calls continuePicks); a run
+  -- that ends at the victory never sees it.
+  state.trophyPicks = state.trophyPicks or {}       -- (the boss kinds whose picks are owed, oldest first)
+  state.trophyPicks[#state.trophyPicks + 1] = b.kind
+  -- After bosses 1 and 2 its spoils are a keystone pick (pool.lua
+  -- keystoneOnly; the fallback to rare and epic cards when none can open).
+  if state.wave < LAST_WAVE and state.run.bosses <= 2 then state.keystoneSpoils = true end
   -- The first and second bosses close a depth: the creature molts, and a
   -- molt pick follows the spoils (not in endless).
   if state.wave < LAST_WAVE and state.wave % BOSS.EVERY == 0 then
@@ -1815,7 +1822,8 @@ local function hitBoss(state, part, amount, quiet, src, shred)
   local plain = quiet or state.plain or (state.hitGlob and state.hitGlob.plain)
   if not plain then amount = amount * require("ink").coverMul(state) end   -- Cover (Ink 4): the first hit out of ink
   local r = Boss.damage(b, part, amount * (quiet and 1 or Traits.bossHitMul(state) * CardFx.partHit(state, part)   -- Giant's Bane
-    * CardFx.partHitMul(state, b, part)), quiet, shred)                                                             -- the "hits on" payoffs
+    * CardFx.partHitMul(state, b, part)                                                                             -- the "hits on" payoffs
+    * TrophyFx.hitMul(state, part, src or state.dmgSrc)), quiet, shred)                                             -- (the trophies': the eye, the lure)
   local dealt = math.max(0, hp0) - math.max(0, part.hp)
   credit(state, src, dealt)
   if not plain and r ~= "blocked" and not part.dead then Traits.onAnyHit(state, part) end   -- Rending Teeth (a bleed, as on a fish)
@@ -1894,6 +1902,7 @@ local function biteBoss(state, x, y, w, h, amount, key)
   -- The dash bite's riders, before the bite as on a fish (the owner's pick,
   -- 2026-12-07: what of them a boss can take; cardfx.lua partBit).
   if key == "dash" and not Boss.shielded(b, part) then
+    amount = amount * TrophyFx.bite(state, partTarget(b, part))   -- (the trophies' bite: before its riders' venom)
     CardFx.partBit(state, partTarget(b, part))
     if state.boss ~= b or part.dead then return part, px + pw / 2, py + ph / 2, parried end
   end
@@ -2074,6 +2083,8 @@ end
 
 function Game.autoAim(state)
   local px, py = playerCenter(state)
+  local ex, ey = TrophyFx.aim(state)                -- (the Deep Eye's target first, while it lives in view)
+  if ex and (ex - px) ^ 2 + (ey - py) ^ 2 > 1 then return normalize(ex - px, ey - py) end
   local W = state.world
   local best, bx, by = math.huge, nil, nil
   local alt, ax, ay = math.huge, nil, nil
@@ -2155,6 +2166,7 @@ local function startDash(state, input)
   end
   require("ink").onDash(state, x, y)
   Traits.onDash(state)
+  TrophyFx.onDash(state)                            -- (Clear Mesoglea's window, Loose Hinge's long dash)
 end
 
 -- Swallowed by the gulper (gulper.lua; the owner's pick, 2026-12-02): the
@@ -2224,6 +2236,9 @@ function Game.grazePass(state, hurt)
       local near, now = Game.grazeGap(b, hurt, dashing)
       if near <= 0 then
         b.grazed = true
+        -- Clear Mesoglea (trophyfx.lua; its own rule, apart from W56's): a
+        -- shot that passes through the creature in its glassy window grazes.
+        if TrophyFx.glassy(state) then Game.grazed(state, b, hurt) end
       else
         if near <= pad then
           b.grazeNear = true
@@ -2287,12 +2302,14 @@ function Game.grazed(state, b, hurt, dash)
   local paid = Z.wavePaid < Clarity.GRAZE.CAP and now - Z.at >= Clarity.GRAZE.GAP - 1e-9
   local x, y = playerCenter(state)
   if paid then
+    local pay = TrophyFx.grazePay(state)                -- (Lateral Line: double)
     Z.wavePaid, Z.at, Z.paid = Z.wavePaid + 1, now, Z.paid + 1
-    local share = dash and Clarity.GRAZE.DASHING or 1
+    local share = (dash and Clarity.GRAZE.DASHING or 1) * pay   -- (a dash graze half; Lateral Line double)
     CardFx.refundDash(state, Clarity.GRAZE.DASH * share, x, y, true)
     state.dashCooldown = Game.nextDashRegen(state)
     Z.meat = Z.meat + gainMeat(state, Clarity.GRAZE.MEAT * share)
   end
+  TrophyFx.onGraze(state, x, y)                         -- (every graze, paid or not: the trophies' one graze hook)
   -- (At the edge of the box nearest the shot, as it went by.)
   local bx, by = b.x + b.w / 2, b.y + b.h / 2
   emit(state, "graze", clamp(bx, hurt.x, hurt.x + hurt.w), clamp(by, hurt.y, hurt.y + hurt.h),
@@ -2557,7 +2574,6 @@ function Game.auraReach(state)
   local lv = math.max(0, (state.level or 1) - 1)
   local grow = math.min(AURA.MAX_GROW, 1 + AURA.GROW * lv)
   return AURA.RADIUS * (stats.lureOrbit / Stats.BASE.lureOrbit) * grow
-    * require("graftfx").auraMul(state)               -- (the Lantern Bell, plated: wider while lit)
     * (1 + Game.MAW_GLOW * Game.mawGlowSteps(state))  -- (the Anglerfish's Maws, within GLOW_CAP)
 end
 function Game.auraBurn(state)
@@ -2568,7 +2584,7 @@ end
 -- for the Anglerfish) and tempo.
 function Game.auraEvery(state)
   local rate = (state.stats.lureSpin / Stats.BASE.lureSpin) * Traits.tempo(state)
-  return AURA.TICK / math.max(0.25, rate) * require("graftfx").pulseMul(state)   -- (overcharged: twice as fast)
+  return AURA.TICK / math.max(0.25, rate)
 end
 
 local function updateAura(state, dt)
@@ -2586,7 +2602,6 @@ local function updateAura(state, dt)
   local shape = CardFx.auraShape(state)
   state.auraShape = shape
   if shape == "ring" then CardFx.ringPulse(state, x, y, r, burn) end
-  require("graftfx").pulse(state, x, y, r)          -- (the gulping Twin Lantern)
   local aliens = state.aliens
   for i = #aliens, 1, -1 do
     local a = aliens[i]
@@ -2598,7 +2613,7 @@ local function updateAura(state, dt)
       else inside = dx * dx + dy * dy <= reach * reach end
       if inside then
         a.slowT = math.max(a.slowT or 0, state.auraT + 0.05)   -- held in the glow until the next pulse
-        damageAlien(state, i, burn * require("graftfx").auraMulFor(state, a), "aura")   -- (seeded: the oar tentacle)
+        damageAlien(state, i, burn, "aura")
         local prevPlain = state.plain
         state.plain = true                         -- (the hit's effects: secondary)
         CardFx.onHit(state, a, burn, "aura")       -- the glow is the Anglerfish's attack (cardfx.lua)
@@ -2705,10 +2720,11 @@ local function dashBite(state)
     -- Every fish the dash touches loads a shell, killed or only wounded
     -- (the Deepshell, Pearl Gullet; the owner, 2026-11-30).
     if state.absorbs then addShell(state, v.cx, v.cy) end
+    local tbite = TrophyFx.bite(state, v)           -- the trophies' (before the riders' venom: trophyfx.lua)
     CardFx.dashBit(state, v)                        -- Barbed Fins (cardfx.lua)
     local aliens = state.aliens
     for i = #aliens, 1, -1 do                       -- barbs may have killed it already
-      local vbite = bite * (v.biteMul or 1)          -- (a champion: bites go through its armour)
+      local vbite = bite * (v.biteMul or 1) * tbite  -- (a champion: bites go through its armour)
       if aliens[i] == v and v.elite ~= "armoured" and (v.champion or not Traits.executes(state, v))
          and v.hp - vbite * (v.taken or 1) * Traits.hitMul(state, v) > 1e-9 then
         damageAlien(state, i, vbite)                -- a wound, not a kill
@@ -2756,7 +2772,7 @@ local function dashBite(state)
     emit(state, "rebound", x, y, { dirX = dx, dirY = dy })
     -- Only a parry gives half a dash back (the owner, 2026-12-02: a bite on
     -- any part did, which kept a creature untouchable at a boss).
-    if parried then Game.dodgeRefund(state, x, y) end
+    if parried then Game.dodgeRefund(state, x, y); TrophyFx.parry(state) end   -- (the Polyp Bud)
     -- The Eel snaps on contact, not where the bounce ends.
     if state.dashBurst and not p.snapped then
       p.snapped = true
@@ -2829,22 +2845,14 @@ local function jawDevour(state, x, y, struck, radius, echo)
   require("cardfx2").jawStrike(state, x, y)          -- Bursting Globs, Flash Bulbs (the Moray's)
   state.plain = prevPlain
   -- It swallows the shots of the fish it devoured (the owner's pick,
-  -- 2026-12-02: no longer every shot in its bite); the overcharged gulping
-  -- graft still swallows all of them (graftfx.lua).
-  local swallowed = 0
-  if require("graftfx").gulps(state) and not echo then
-    swallowed = clearEnemyBullets(state, x, y, r) or 0
-  else
-    local bullets = state.bullets
-    for i = #bullets, 1, -1 do
-      local bl = bullets[i]
-      if bl.owner == "alien" and bl.shooter and gone[bl.shooter] then
-        table.remove(bullets, i)
-        swallowed = swallowed + 1
-      end
+  -- 2026-12-02: no longer every shot in its bite).
+  local bullets = state.bullets
+  for i = #bullets, 1, -1 do
+    local bl = bullets[i]
+    if bl.owner == "alien" and bl.shooter and gone[bl.shooter] then
+      table.remove(bullets, i)
     end
   end
-  require("graftfx").jawStrike(state, x, y, r, echo, swallowed)   -- (the Moray's grafts)
   -- Its stored shells ride the strike (the owner's pick, 2026-12-02: the
   -- Moray has no spit to fire them), each on from where it struck.
   if not echo and (state.shellCharges or 0) > 0 then
@@ -2959,7 +2967,6 @@ function Game.snapSize(state, gorge, reach, wide, stats, steady)
   local X = require("cardfx2")
   local long = SNAP.reach * (gorge and GORGE_RADIUS or 1)
   local r = reach or (stats.burstRadius * long
-    * (steady and 1 or require("graftfx").burstMul(state))   -- (an overcharged Tiger: twice as long)
     * X.snapReach(state))                            -- Barbed Spines, Acid Lance III
   r = math.min(r, Stats.BASE.burstRadius * long * SNAP.maxReach)
   local half = (gorge and SNAP.gorgeHalf or SNAP.half) * X.snapWidth(state)   -- Heavy Pearls
@@ -2978,39 +2985,36 @@ Game.CAPPED_PICKS = { burst = "reach", heavy_pearls = "width" }
 -- The Anglerfish's glow-widening picks (the owner, 2026-12-06: "We need to
 -- cap the number of area upgrades that the angler gets"; their pick: at most
 -- GLOW_CAP a run). Counted together, as the run has them: each Wider Glow
--- taken (statbuffs.lua glow, +10% reach), each Maw past the first (MAW_GLOW,
--- +20%) and the plated bell graft (graftfx.lua glowWider, +20% while lit).
--- The level's growth (AURA.GROW) and the Workshop's Wide Ring are not picks
+-- taken (statbuffs.lua glow, +10% reach) and each Maw past the first
+-- (MAW_GLOW, +20%). (The plated bell graft counted too, till the grafts
+-- went: W60.) The level's growth (AURA.GROW) and the Workshop's Wide Ring are not picks
 -- and stay outside it. A card's tier-up widens nothing more, so counts none.
 Game.GLOW_CAP = 5
-Game.GLOW_BELL = "graft:anglerfish:bell:a"           -- (the plated bell: grafts.lua)
 function Game.glowParts(state)
   local c = state and state.creatureId and Creatures.get(state.creatureId)
-  if not (c and c.aura) then return 0, 0, 0 end
+  if not (c and c.aura) then return 0, 0 end
   local stacks = (state.statBuffs and state.statBuffs.glow) or 0
   local maws = require("body").maws(state) - 1
-  local g = state.graft
-  local bell = (g and g.id == Game.GLOW_BELL) and 1 or 0
-  return stacks, maws, bell
+  return stacks, maws
 end
 function Game.glowPicks(state)
-  local stacks, maws, bell = Game.glowParts(state)
-  return stacks + maws + bell
+  local stacks, maws = Game.glowParts(state)
+  return stacks + maws
 end
 -- The Maws' steps of glow the reach takes: those within the cap (a Maw put
 -- back from the tray past it widens nothing; old runs keep their stacks).
 function Game.mawGlowSteps(state)
-  local stacks, maws, bell = Game.glowParts(state)
-  return math.max(0, math.min(maws, Game.GLOW_CAP - stacks - bell))
+  local stacks, maws = Game.glowParts(state)
+  return math.max(0, math.min(maws, Game.GLOW_CAP - stacks))
 end
 -- Whether taking id (with variant) would widen the Anglerfish's glow: Wider
--- Glow, the plated bell, or a Maw card that grows a Maw past the first (one
+-- Glow, or a Maw card that grows a Maw past the first (one
 -- that swaps into a full Maw part widens nothing; a negative one sits beside
 -- the part's cards, so grows one).
 function Game.glowGrows(state, id, variant)
   local c = state and state.creatureId and Creatures.get(state.creatureId)
   if not (c and c.aura) then return false end
-  if id == "glow" or id == Game.GLOW_BELL then return true end
+  if id == "glow" then return true end
   local Body = require("body")
   local slot = Body.slot(id)
   if slot ~= "MAW" or Pool.held(state, id) then return false end
@@ -3018,7 +3022,7 @@ function Game.glowGrows(state, id, variant)
   return variant == "negative" or Body.replaces(state, id, variant) == nil
 end
 -- Whether offering id now could take the run past the cap (not offered:
--- the level picks, the drafts, the shop, rerolls, the graft pick).
+-- the level picks, the drafts, the shop, rerolls, the trophy pick).
 function Game.glowDead(state, id, variant)
   return Game.glowPicks(state) >= Game.GLOW_CAP and Game.glowGrows(state, id, variant)
 end
@@ -3223,7 +3227,7 @@ end
 local function regrowDashes(state, dt)
   local regen = state.dashRegen
   if #regen > 0 then
-    local step = dt * Traits.tempo(state)
+    local step = dt * Traits.tempo(state) * TrophyFx.regrowMul(state)   -- (Flaring Rhopalia: faster while flared)
     for i = #regen, 1, -1 do
       regen[i] = regen[i] - step
       if regen[i] <= 0 then
@@ -3320,7 +3324,6 @@ local function stepWorld(state, dt, input)
       firePlayerVolley(state)
     end
     state.fireCooldown = stats.fireCooldown * cycle / Traits.tempo(state)
-      * require("graftfx").fireMul(state)          -- (an overcharged Spitfin: twice as fast)
   end
 
   -- Formation, enemies, reinforcements.
@@ -3484,7 +3487,10 @@ local function stepWorld(state, dt, input)
     end
   end
 
-  if p.dashTimer > 0 then CardFx.slip(state) end   -- Slip Skin: a dash through a shot (cardfx.lua)
+  if p.dashTimer > 0 then
+    CardFx.slip(state)                              -- Slip Skin: a dash through a shot (cardfx.lua)
+    TrophyFx.dashPass(state)                        -- the trophies' slip and swallow (trophyfx.lua)
+  end
   -- The Deepshell swallows the enemy shots it dashes through.
   if state.absorbs and p.dashTimer > 0 then
     local box = { x = p.x - state.stats.biteReach, y = p.y - state.stats.biteReach,
@@ -3495,7 +3501,7 @@ local function stepWorld(state, dt, input)
         table.remove(bullets, i)
         addShell(state, b.x + b.w / 2, b.y + b.h / 2)
         Traits.onSwallow(state)                     -- Return to Sender (Shell rank 6)
-        require("graftfx").onSwallow(state)         -- (the gulping Pearl Lantern)
+        TrophyFx.onSwallow(state)                   -- (a slip; the Distending Stomach)
       end
     end
   end
@@ -3628,13 +3634,12 @@ function Game.upgradeMods(state)
   for _, m in ipairs(Traits.mods(state)) do mods[#mods + 1] = m end
   for _, m in ipairs(require("statbuffs").mods(state)) do mods[#mods + 1] = m end   -- stat buffs
   for _, m in ipairs(CardFx.mods(state)) do mods[#mods + 1] = m end   -- the new cards (cardfx.lua)
-  for _, m in ipairs(require("graftfx").mods(state)) do mods[#mods + 1] = m end   -- the graft (graftfx.lua)
+  for _, m in ipairs(TrophyFx.mods(state)) do mods[#mods + 1] = m end   -- the trophies (trophyfx.lua: the Cranial Plate)
   for _, m in ipairs(Cards.variantMods(state)) do mods[#mods + 1] = m end   -- the variants' buffs (cards.lua)
   return mods
 end
 function Game.deriveStats(mods, state)
   local s = Stats.derive(Stats.BASE, mods)
-  if state and state.bell and s.chitinMax < Health.LAYER then s.chitinMax = Health.LAYER end   -- (a graft's bell costs chitin, never the last layer's)
   s.damage = s.damage * (1 + s.damageBonus)          -- the items' general bonuses, added (the damage law)
   s.dashCooldown = math.max(DASH_COOLDOWN_FLOOR, s.dashCooldown)
   -- A creature whose weapon is the Jaw (the Moray, the owner, 2026-12-01):
@@ -3668,7 +3673,7 @@ function Game.statsWithBuff(state, kind)
   return Game.deriveStats(mods, state)
 end
 
--- The run's creature as it started: no cards, stat buffs, ranks or graft
+-- The run's creature as it started: no cards, stat buffs, ranks or trophies
 -- (the shop's stat rows show what differs from it: inspect.lua statRows). A
 -- copy; the run is left as it is.
 function Game.bareState(state)
@@ -3676,7 +3681,7 @@ function Game.bareState(state)
   for k, v in pairs(state) do b[k] = v end
   setmetatable(b, getmetatable(state))
   b.items, b.upgrades, b.tiers, b.variants, b.statBuffs, b.ranks = {}, {}, {}, {}, {}, {}
-  b.graft, b.fusions, b.duos, b.bell = nil, nil, nil, nil
+  b.trophies, b.fusions, b.duos = nil, nil, nil
   b.stats = Game.deriveStats(Game.upgradeMods(b), b)
   return b
 end
@@ -3745,7 +3750,7 @@ local function applyUpgrades(state)
   end
 end
 
--- A lasting change (a level's stat, a boss's graft): chitin it adds arrives
+-- A lasting change (a level's stat, a boss's trophy): chitin it adds arrives
 -- grown, as any does since W52 (applyUpgrades).
 local function applyLasting(state)
   applyUpgrades(state)
@@ -3760,11 +3765,11 @@ Game.PLAIN_WAVES = 2                       -- (the shops after these waves deal 
 -- n: how many (default the pick's card count; a banish draws one).
 local function offersFor(state, kind, avoid, n)
   local c = Creatures.get(state.creatureId)
-  if kind == "graft" then
-    local out = {}
-    for _, id in ipairs(require("grafts").offers(state, state.run.bosses or 1)) do
-      if not Game.glowDead(state, id) then out[#out + 1] = id end   -- (the plated bell past the glow cap)
-    end
+  if kind == "trophy" then                           -- (the boss's trophies: trophies.lua; every one offered is seen)
+    local out = require("trophies").offers(state, state.trophyFrom, state.draftRng)
+    local seen = state.run.seen or {}
+    state.run.seen = seen
+    for _, id in ipairs(out) do seen[id] = true end
     return out
   end
   if kind == "stat" then
@@ -3793,7 +3798,7 @@ local function offersFor(state, kind, avoid, n)
   local count = math.min(MAX_CARDS, ((kind == "molt") and MOLT_CARDS or DRAFT_CARDS) + state.extraCards)
   local out = Pool.offer(state.draftRng, state, n or count, {
     avoid = avoid, boss = (kind == "boss"), passed = state.passed, banished = state.banished,
-    -- (after a graft: the keystone pick; its rerolls and banishes too, the
+    -- (after a trophy: the keystone pick; its rerolls and banishes too, the
     -- owner's pick, 2026-12-05: they had dealt ordinary spoils)
     keystoneOnly = (kind == "boss") and (state.keystoneSpoils or (state.shop and state.shop.spoils and state.shop.keystones)) or nil,
     build = (kind == "molt"),                        -- a card from the build (at normal odds since 2026-11-30)
@@ -3857,7 +3862,7 @@ Game.dressOffers = dressOffers
 local function openDraft(state, kind)
   state.mode = "draft"
   state.draft = { kind = kind, offers = offersFor(state, kind) }
-  if kind == "stat" or kind == "graft" then          -- a stat pick (a graft's too): no variants, no tiers
+  if kind == "stat" or kind == "trophy" then         -- a stat pick (a trophy's too): no variants, no tiers
     state.draft.variants, state.draft.tiers = {}, {}
     local x, y = playerCenter(state)
     emit(state, "statpick", x, y)
@@ -3896,19 +3901,30 @@ end
 -- ("wave", just before its fish) and every boss fight ("boss"); a state
 -- restored from one goes on from there with Game.resumeCheckpoint, as the
 -- game it was taken from did.
-function Game.resumeCheckpoint(state, kind)
-  -- The build is worked out afresh, so a run saved by a build that counted
-  -- its gems another way (attunement, cut 2026-12-05) comes back counted from
-  -- its cards; a rank lost takes what it held with it.
-  -- (A run saved before W52's health: its chitin layers become health,
-  -- health.lua Health.migrate.)
-  Health.migrate(state)
-  local shells = state.stats.shellMax
-  applyUpgrades(state)
-  Health.finishMigrate(state)
-  state.chitin = math.min(state.chitin or 0, state.stats.chitinMax)
-  state.hp = math.min(state.hp or state.stats.hpMax, state.stats.hpMax)
-  if (state.stats.shellMax or 0) < (shells or 0) then state.shellCharges = math.min(state.shellCharges or 0, state.stats.shellMax) end
+-- A run saved before the trophies (W60; the owner's pick, 2026-12-07: "the
+-- graft goes, and one trophy pick opens per boss beaten"): its graft and the
+-- graft's own state are dropped (the bell's chitin comes back as the stats
+-- are rebuilt from the mods), and a trophy pick is owed for each boss it beat,
+-- oldest first (the k-th boss: Boss.ORDER's, round again in endless).
+-- Returns the owed boss kinds, or nil for a run that needs nothing.
+function Game.convertGrafts(state)
+  local run = state.run or {}
+  if state.trophies ~= nil or not (state.graft or run.grafts or (run.bosses or 0) > 0) then return nil end
+  state.graft, state.bell, state.lantern = nil, nil, nil
+  state.graftThisBoss, state.graftPickDue = nil, nil
+  state.graftDash, state.graftEchoes, state.jawLure = nil, nil, nil
+  run.grafts = nil
+  if state.lastMolt then state.lastMolt.graft = nil end
+  state.trophies = {}
+  local owed = {}
+  for k = 1, run.bosses or 0 do owed[#owed + 1] = Boss.ORDER[(k - 1) % #Boss.ORDER + 1] end
+  return owed
+end
+
+local continuePicks                                 -- (below: the picks after a wave)
+
+-- The saved wave (or fight) begins.
+local function resumePlay(state, kind)
   if kind == "boss" then
     startBoss(state)
   else
@@ -3918,9 +3934,33 @@ function Game.resumeCheckpoint(state, kind)
   end
 end
 
+function Game.resumeCheckpoint(state, kind)
+  -- The build is worked out afresh, so a run saved by a build that counted
+  -- its gems another way (attunement, cut 2026-12-05) comes back counted from
+  -- its cards; a rank lost takes what it held with it.
+  -- (A run saved before W52's health: its chitin layers become health,
+  -- health.lua Health.migrate.)
+  Health.migrate(state)
+  local owed = Game.convertGrafts(state)            -- (a run saved with a graft: W60)
+  local shells = state.stats.shellMax
+  applyUpgrades(state)
+  Health.finishMigrate(state)
+  state.chitin = math.min(state.chitin or 0, state.stats.chitinMax)
+  state.hp = math.min(state.hp or state.stats.hpMax, state.stats.hpMax)
+  if (state.stats.shellMax or 0) < (shells or 0) then state.shellCharges = math.min(state.shellCharges or 0, state.stats.shellMax) end
+  TrophyFx.reset(state)
+  if owed and #owed > 0 then
+    -- Its owed trophy picks first, then the wave (continuePicks).
+    state.trophyPicks, state.resumeAfterPicks, state.draft = owed, kind, nil
+    continuePicks(state)
+    return
+  end
+  resumePlay(state, kind)
+end
+
 -- After a wave (or a pick): spend the next banked level, then the trophy if
 -- one is due, then start the next wave.
-local function continuePicks(state)
+continuePicks = function(state)
   -- The Den (the systems synthesis, 2026-12-02, the owner's pick): a level's
   -- pick opened from the shop goes back to it when the levels are spent (or
   -- on to the leave that asked for them).
@@ -3945,9 +3985,21 @@ local function continuePicks(state)
   -- next shop). The Den's GROW stays for a level banked in the shop itself.
   if state.levelsBanked > 0 then
     openDraft(state, "stat")
-  elseif state.graftPickDue then
-    state.graftPickDue = false
-    openDraft(state, "graft")                         -- the boss's parts (grafts.lua)
+  elseif state.trophyPicks and #state.trophyPicks > 0 then
+    -- A boss's trophies (trophies.lua): three offered, one taken; the
+    -- oldest boss's first (a resumed run's owed picks: resumeCheckpoint).
+    -- Nothing left to offer: the pick is skipped.
+    state.trophyFrom = table.remove(state.trophyPicks, 1)
+    openDraft(state, "trophy")
+    if #state.draft.offers == 0 then
+      state.draft = nil
+      return continuePicks(state)
+    end
+  elseif state.resumeAfterPicks then
+    -- A resumed run's owed picks are spent (Game.resumeCheckpoint): its wave begins.
+    local kind = state.resumeAfterPicks
+    state.resumeAfterPicks, state.draft = nil, nil
+    resumePlay(state, kind)
   elseif state.bossPickDue then
     state.bossPickDue = false
     -- Its spoils, in the shop's layout (shop.lua; the owner's pick,
@@ -3965,10 +4017,10 @@ local function continuePicks(state)
     state.moltPickDue = false
     state.shopSlots = require("body").MOLT_OPENS[state.run.bosses or 0]
     -- What this molt did, for its moment in the shop (main.lua SH.drawMolt):
-    -- the graft taken at its boss, the parts grown. (Fusions no longer wait
+    -- the trophy taken at its boss, the parts grown. (Fusions no longer wait
     -- for it: a pair fuses once both are at III, fuse.lua.)
-    state.lastMolt = { graft = state.graftThisBoss, parts = state.shopSlots, wave = state.wave }
-    state.graftThisBoss = nil
+    state.lastMolt = { trophy = state.trophyThisBoss, parts = state.shopSlots, wave = state.wave }
+    state.trophyThisBoss = nil
     continuePicks(state)
   elseif state.spoilsPickDue then
     state.spoilsPickDue = false
@@ -4186,7 +4238,7 @@ function Game:diveDeeper()
   -- run's on the victory screen, ui_title.lua ui.followOpened.)
   self.threat = self.run.threat or self.threat
   self.run.endlessFrom = self.wave
-  continuePicks(self)                    -- the last boss's pick, any banked levels, then wave 13
+  continuePicks(self)                    -- any banked levels, the last boss's trophy pick, then wave 13
   return true
 end
 
@@ -4197,9 +4249,10 @@ function Game:start(seed)
   -- The last run's own state goes too, before the ranks and stats are rebuilt
   -- below: HUNT AGAIN restarts this game, not a new one (the owner's report,
   -- 2026-12-03: a restarted run kept its graft, the graft's family lit with
-  -- no card and its acid pools on every hit). tests/test_restart.lua holds a
-  -- restarted run to a fresh one's state.
-  state.graft, state.graftPickDue, state.graftThisBoss = nil, nil, nil
+  -- no card and its acid pools on every hit; its trophies now). tests/
+  -- test_restart.lua holds a restarted run to a fresh one's state.
+  state.trophies, state.trophyPicks, state.trophyFrom, state.trophyThisBoss = nil, nil, nil, nil
+  TrophyFx.reset(state)
   state.keystoneSpoils, state.spoilsFrom, state.lastMolt = nil, nil, nil
   state.cardfx, state.cardfx2, state.fusions = nil, nil, nil     -- the cards' clocks and counters
   state.aimX, state.aimY, state.bossShots = nil, nil, nil
@@ -4394,18 +4447,14 @@ function Game:draftPick(i)
   if not id then return false end
   PaceLog.draftOffer(state, i, "pick")                 -- (the choices log: playtest/choices-v1.csv)
   PaceLog.draftPass(state, i)
-  if d.kind == "graft" then
-    -- A boss's part, grafted on (grafts.lua; its rules, graftfx.lua).
-    require("grafts").take(state, id)
-    require("graftfx").setup(state)
-    state.graftThisBoss = id                          -- (the molt's moment names it)
-    applyLasting(state)
-    state.chitin = math.min(state.chitin, state.stats.chitinMax)   -- (a bell's chitin goes as it grows)
-    state.run.grafts = state.run.grafts or {}
-    state.run.grafts[#state.run.grafts + 1] = id
-    applyLasting(state)
+  if d.kind == "trophy" then
+    -- A boss's trophy (trophies.lua; its rules, trophyfx.lua): it stays all
+    -- run, in no slot and no family.
+    require("trophies").take(state, id)
+    state.trophyThisBoss = id                         -- (the molt's moment names it)
+    applyLasting(state)                               -- (the Cranial Plate's chitin arrives grown)
     local x, y = playerCenter(state)
-    emit(state, "graft", x, y, { id = id })
+    emit(state, "trophy", x, y, { id = id, taken = true })
     continuePicks(state)
     return true, id
   end
@@ -4453,7 +4502,7 @@ end
 function Game:draftReroll()
   local state = self
   if state.mode ~= "draft" or state.rerolls <= 0 then return false end
-  if state.draft.kind == "graft" then return false end   -- (a boss's parts are what they are)
+  if state.draft.kind == "trophy" then return false end   -- (a boss's trophies are what they are)
   state.rerolls = state.rerolls - 1
   local d = state.draft
   PaceLog.draftPass(state)
@@ -4483,6 +4532,7 @@ function Game:draftSkip()
   local state = self
   if state.mode ~= "draft" then return false end
   local d = state.draft
+  if d.kind == "trophy" and #d.offers > 0 then return false end   -- (a boss's trophy is a pure gain: no skip)
   PaceLog.draftPass(state)
   markPassed(state, d.offers)
   local reward = state:skipReward()
@@ -4503,7 +4553,7 @@ function Game:draftBanish(i)
   local state = self
   local d = state.draft
   if state.mode ~= "draft" or (state.banishes or 0) <= 0 or not (d and d.offers[i]) then return false end
-  if d.kind == "stat" or d.kind == "graft" then return false end   -- stat upgrades and grafts are never banished
+  if d.kind == "stat" or d.kind == "trophy" then return false end   -- stat upgrades and trophies are never banished
   if not Game.opened(state, "banish") then return false end
   state.banishes = state.banishes - 1
   state.banished[d.offers[i]] = true

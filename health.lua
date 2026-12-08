@@ -126,7 +126,7 @@ end
 -- Returns soaked (by the chitin or a spare), hurt (off the health), and
 -- spare (true when a spare layer took it).
 function Health.take(state, amount)
-    state.chitinWait = Health.REGROW_DELAY
+    state.chitinWait = require("trophyfx").regrowDelay(state, Health.REGROW_DELAY)   -- (the Cranial Plate: sooner)
     if (state.spare or 0) > 0 then
         state.spare = state.spare - 1
         return amount, 0, true
@@ -156,7 +156,7 @@ function Health.step(state, dt)
         return
     end
     local c = state.chitin or 0
-    if c < max then state.chitin = math.min(max, c + Health.REGROW_RATE * dt) end
+    if c < max then state.chitin = math.min(max, c + Health.REGROW_RATE * require("trophyfx").regrowRate(state) * dt) end   -- (the Cranial Plate: twice, swimming)
 end
 
 -- The rules the cards read.

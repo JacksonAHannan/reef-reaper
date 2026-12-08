@@ -103,8 +103,8 @@ for _, m in ipairs(Milestones.LIST) do Milestones.BY_ID[m.id] = m end
 
 -- Progressive disclosure (2026-12-05, the owner's ladder for 1.0): a new
 -- profile's first runs have the waves, the dash, levels, the shop, the parts,
--- the family ranks, Calm Waters and a risky tide, and the grafts and
--- keystones. The rest opens with the milestones above (m.opens):
+-- the family ranks, Calm Waters and a risky tide, and the trophies
+-- and keystones. The rest opens with the milestones above (m.opens):
 --   First Giant     the tray, banish, fusions; the first shops' full pool
 --   Into the Abyss  themed waves as a choice of routes, and the descent
 --   Apex            card variants (and Threat, as before)

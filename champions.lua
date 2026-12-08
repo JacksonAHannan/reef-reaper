@@ -278,17 +278,18 @@ function Champions.update(state, dt)
     e.moves = (e.moves or 0) + 1
     local move = turn[(e.moves - 1) % #turn + 1]
     e.lastMove = move
+    local long = require("trophyfx").tellMul(state)    -- (Lateral Line, a trophy: its tells longer)
     if move == "toll_gap" or move == "toll" then
-        e.tollT, e.tollTell, e.tollGap = Champions.TOLL.TELL, Champions.TOLL.TELL, move == "toll_gap"
+        e.tollT, e.tollTell, e.tollGap = Champions.TOLL.TELL * long, Champions.TOLL.TELL * long, move == "toll_gap"
         B.emit(state, "championtell", e.cx, e.cy, { move = "toll" })
     elseif move == "peal" then
-        e.tollT, e.tollTell, e.tollGap, e.peal = Champions.PEAL.TELL, Champions.PEAL.TELL, false, true
+        e.tollT, e.tollTell, e.tollGap, e.peal = Champions.PEAL.TELL * long, Champions.PEAL.TELL * long, false, true
         B.emit(state, "championtell", e.cx, e.cy, { move = "peal" })
     elseif move == "flare" then
-        e.flareT = Champions.FLARE.TELL
+        e.flareT = Champions.FLARE.TELL * long
         B.emit(state, "championtell", e.cx, e.cy, { move = "flare" })
     elseif move == "lunge" or move == "lunge2" then
-        lunge(state, e, Champions.LUNGE.TELL, move == "lunge2" or nil)
+        lunge(state, e, Champions.LUNGE.TELL * long, move == "lunge2" or nil)
     elseif move == "ring" then
         e.state, e.rearT, e.spitT = "coilrear", require("attackers").COIL.REAR, nil
         B.emit(state, "coilrear", e.cx, e.cy)

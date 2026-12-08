@@ -14,7 +14,7 @@
 -- second, what cost layers, the Wrasses' mending against the damage dealt,
 -- the bosses' and champions' fights; the real time in menus after each wave,
 -- by screen, and each run's combat against menus; and from choices-v1.csv,
--- what was offered and what was done with it, per card, keystone, graft,
+-- what was offered and what was done with it, per card, keystone, trophy,
 -- tide and descent stop (choices.lua; runs with cheats on left out).
 
 local function repoRoot()

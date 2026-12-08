@@ -22,7 +22,6 @@ return {
     ["fx_player.lua"] = 3,
     ["fx_world.lua"] = 1,
     ["game.lua"] = 9,
-    ["grafts.lua"] = 20,
     ["ink.lua"] = 4,
     ["inspect.lua"] = 122,
     ["pool.lua"] = 2,

@@ -25,7 +25,7 @@ Choices.MIN_OFFERS = 10
 Choices.GROUPS = {
     { id = "cards", title = "Cards", noun = "card", at = { "shop", "molt", "spoils", "item" } },
     { id = "keystones", title = "Keystones", noun = "keystone", at = { "keystone" } },
-    { id = "grafts", title = "Grafts", noun = "graft", at = { "graft" } },
+    { id = "trophies", title = "Boss rewards", noun = "trophy", at = { "trophy", "graft" } },   -- (graft: logs before W60)
     { id = "tides", title = "Tides", noun = "tide", at = { "tide" } },
     { id = "descents", title = "Descent stops", noun = "stop", at = { "descent" } },
     { id = "stats", title = "Level stat picks", noun = "stat", at = { "stat" } },

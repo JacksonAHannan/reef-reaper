@@ -137,7 +137,7 @@ end
 function Kit.tell(b, kind)
     local T = Kit.T.tell
     local t = b.snapNext and T.snap or (b.seen and b.seen[kind] and T.standard or T.first)
-    return math.max(T.floor, t * Kit.tempo(b))
+    return math.max(T.floor, t * Kit.tempo(b)) * (b.tellMul or 1)   -- (Lateral Line, a trophy: game.lua startBoss)
 end
 
 local function list(b, strings)

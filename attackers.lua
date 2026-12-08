@@ -287,7 +287,7 @@ local function updateLobs(state, dt, harmless)
             l.landed = true
             B.emit(state, "lobland", l.x1, l.y1)
         end
-        if l.t >= L.FLIGHT + L.FUSE then
+        if l.t >= L.FLIGHT + L.FUSE * require("trophyfx").tellMul(state) then   -- (its fuse: Lateral Line, longer)
             if not harmless then
                 local d = math.sqrt((px - l.x1) ^ 2 + (py - l.y1) ^ 2)
                 if d < l.r + playerRadius(state) and vulnerable(state) then
@@ -630,7 +630,7 @@ function Attackers.updateEnemy(state, e, dt)
         if e.cy < -60 then
             local px, py = B.playerCenter(state)
             e.state = "lurking"
-            e.tell = ((e.form or 1) >= 3) and A.ELDER_TELL or A.TELL
+            e.tell = (((e.form or 1) >= 3) and A.ELDER_TELL or A.TELL) * require("trophyfx").tellMul(state)   -- (Lateral Line)
             e.tellTotal = e.tell
             e.spotX, e.spotY = px, py
             B.emit(state, "ambushtell", px, py)

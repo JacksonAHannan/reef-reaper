@@ -63,7 +63,7 @@ return {
         PaceLog.hit(s, "chitin+health", { kind = "shot", who = "drone" })   -- (W52: through the chitin)
         PaceLog.hit(s, "health", { kind = "shot", who = "drone" })          -- (on the health alone)
         PaceLog.hit(s, "untouchable: dashing", { kind = "shot", who = "drone" })
-        PaceLog.hit(s, "the graft's bell", { kind = "shot", who = "drone" })
+        PaceLog.hit(s, "the Elastic Gullet", { kind = "shot", who = "drone" })
         local w = s.run.paceCur
         t.eq(w.layers, 5, "every hit taken, wherever it landed")
         t.eq(w.passes, 1)
@@ -185,7 +185,7 @@ return {
         s.mode, s.draft, s.shop = "shop", nil, {}; pass(12)
         s.mode, s.draft = "draft", { kind = "stat", fromShop = true }; pass(5)      -- a growth pick in the shop
         s.mode, s.draft, s.shop = "shop", nil, { spoils = true }; pass(6)
-        s.mode, s.shop, s.draft = "draft", nil, { kind = "graft" }; pass(1)
+        s.mode, s.shop, s.draft = "draft", nil, { kind = "trophy" }; pass(1)
         s.mode, s.draft, s.shop = "shop", nil, { molt = { "maw" } }; pass(9)
         s.mode, s.draft = "draft", { kind = "stat", fromShop = true }; pass(1)      -- (in the molt's shop: the molt's)
         s.mode, s.draft, s.shop = "tide", nil, nil; pass(7)
@@ -387,12 +387,12 @@ return {
         c = tally(g, n + 1)
         t.eq(c["stat pick"], 1); t.eq(c["stat skip"], #now - 1)
         t.eq(chosen(g, n + 1)[1], "stat pick " .. now[2])
-        -- A graft is a pick screen of its own kind.
-        g.mode, g.draft = "draft", { kind = "graft", offers = require("grafts").offers(g, 1), variants = {}, tiers = {} }
-        local graft = g.draft.offers[1]
+        -- A trophy is a pick screen of its own kind.
+        g.mode, g.draft = "draft", { kind = "trophy", offers = require("trophies").offers(g, "jelly", g.draftRng), variants = {}, tiers = {} }
+        local trophy = g.draft.offers[1]
         n = #g.run.choices
-        t.ok(g:draftPick(1), "grafted")
-        t.eq(chosen(g, n + 1)[1], "graft pick " .. graft)
+        t.ok(g:draftPick(1), "a trophy taken")
+        t.eq(chosen(g, n + 1)[1], "trophy pick " .. trophy)
         -- The descent's stop.
         g.mode, g.descentOffer = "descent", require("descent").offer(g, g.draftRng)
         local stops = { unpack(g.descentOffer) }
