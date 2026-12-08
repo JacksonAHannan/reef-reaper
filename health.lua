@@ -46,10 +46,12 @@ Health.LOW, Health.CRITICAL = 0.5, 0.25   -- shares of the most health: low (Fev
 -- quarter of 50 health is under a fish's shot, and the warning is "about a
 -- hit from the end".
 Health.CRITICAL_HP = 20
--- The in-run route to more health (W70; the default the owner may swap):
--- every card grown on one of these parts (body.lua) gives that much more of
--- the most (traits.lua mods; lang/en.lua "part.belly.job" says it too).
-Health.PART_HP = { BELLY = 10 }
+-- The in-run route to more health: every card grown on one of these parts
+-- (body.lua) gives that much more of the most (traits.lua mods; lang/en.lua
+-- "part.hide.job" says it too). W70 built it on the Belly; W73 moved it to
+-- the Hide (the owner's pick, 2026-12-08: "In-run max health comes from the
+-- Hide, not the Belly").
+Health.PART_HP = { HIDE = 10 }
 -- Last Stand's share (the owner's pick, 2026-12-07: a quarter, not half).
 Health.STAND = 0.25
 

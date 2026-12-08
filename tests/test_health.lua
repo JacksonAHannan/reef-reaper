@@ -383,11 +383,13 @@ return {
         t.eq(s.chitin, 0)
     end,
 
-    ["each Belly card grown gives 10 max health, and moving it out and back heals nothing"] = function(t)
+    ["each Hide card grown gives 10 max health, and moving it out and back heals nothing"] = function(t)
         local Pool, Body = require("pool"), require("body")
-        t.eq(Health.PART_HP.BELLY, 10)
-        local a, b = Body.MEMBERS.BELLY[1], Body.MEMBERS.BELLY[2]
+        t.eq(Health.PART_HP.HIDE, 10)
+        t.eq(Health.PART_HP.BELLY, nil, "the Belly gives none (W73)")
+        local a, b = Body.MEMBERS.HIDE[1], Body.MEMBERS.HIDE[2]
         local g = inShop(5)
+        g.run.bosses = 1                            -- (the Hide opens at the first molt: body.lua)
         g.tray = {}
         g.hp = 20
         Pool.take(g, a); Game.applyUpgrades(g)
@@ -407,6 +409,23 @@ return {
         t.eq(g.hp, 5, "and nothing gained by it")
         Health.heal(g, 999)
         t.eq(g.hp, 70); t.eq(g.hpDebt, nil)
+        local belly = Body.MEMBERS.BELLY[1]
+        Pool.take(g, belly); Game.applyUpgrades(g)
+        t.eq(g.stats.hpMax, 70, "a Belly card adds none")
+    end,
+
+    ["the Hide's text and a Hide card's inspect say the health; a Belly card's don't"] = function(t)
+        local Lang, Inspect, Body = require("lang"), require("inspect"), require("body")
+        t.ok(Lang.t("part.hide.job"):find("+10 max health", 1, true))
+        t.ok(not Lang.t("part.belly.job"):find("health", 1, true))
+        local function says(id)
+            for _, l in ipairs(Inspect.card(nil, id, 1).lines or {}) do
+                if tostring(l.text):find("max health", 1, true) then return true end
+            end
+            return false
+        end
+        t.ok(says(Body.MEMBERS.HIDE[1]), "a Hide card")
+        t.ok(not says(Body.MEMBERS.BELLY[1]), "a Belly card")
     end,
 
     ["the critical warning starts a hit from the end, whatever the most"] = function(t)

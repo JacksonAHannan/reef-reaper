@@ -7,7 +7,7 @@ play a small, hungry creature that swims, spits, dashes and bites through
 swelling schools of glowing jellies. It has 50 health, and over it a bar of
 chitin that soaks a hit first and stays broken, wave after wave, until you pay
 meat to mend it in the shop; the shop between waves also heals a little of the
-health you lost, and the Tiger's bites heal it. Belly cards and the Workshop
+health you lost, and the Tiger's bites heal it. Hide cards and the Workshop
 add health. The meat you eat grows you and is also
 what you spend: each level you grow is a stat upgrade you choose (one of
 three, and they stack; a wave's are all picked as it ends), and after every wave a shop sells parts for your body

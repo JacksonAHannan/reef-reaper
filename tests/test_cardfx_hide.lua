@@ -189,9 +189,10 @@ return {
             for _ = 1, 20 do CardFx.hideKill(g, fish(g, 300, 200, 1)) end
             t.eq(g.hp, 10, "once a wave")
             local w = with("last_stand", 3)
-            w.hp = 13
+            local above = math.floor(w.stats.hpMax * require("health").STAND) + 1   -- (a Hide card adds health: W73)
+            w.hp = above
             for _ = 1, 20 do CardFx.hideKill(w, fish(w, 300, 200, 1)) end
-            t.eq(w.hp, 13, "above a quarter: the kills count for nothing")
+            t.eq(w.hp, above, "above a quarter: the kills count for nothing")
         end)
     end,
 
