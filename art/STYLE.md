@@ -73,8 +73,11 @@ The user: all artwork from now on is drawn by hand in Pixelorama.
   someone asks for it to be redrawn by hand.
 - **Retired sheets** (2026-12-08): art nothing draws is out of the build,
   its `.pxo` master kept (`art/PROGRESS.md`, "Retired art", lists it and how
-  to retire more). Passages below that describe a retired sheet are its
-  record; don't draw to them.
+  to retire more). A sheet can also retire single frames: its source lists
+  them in `masterRetired` (master frame number to id), the master keeps them
+  and `--from-pxo` skips them. In Pixelorama, a frame number is the master's,
+  so a new frame goes at the end. Passages below that describe a retired
+  sheet or frame are its record; don't draw to them.
 
 ## Rebuild
 

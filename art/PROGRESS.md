@@ -1461,9 +1461,28 @@ this date (`c89692a`), or `--from-pxo` its master.
 Saved: 50 PNGs and one narrower sheet; `assets/` 77,457 bytes smaller, the
 packed `.love` 49,556 bytes, about 1.9 MB of textures no longer loaded.
 
-Still shipping, though nothing seems to draw it (left alone, not in this
-job): the 18 graft icons and the retired cards' icons in `icons_items`
-(mid-sheet frames of one master), the retired cards' plates in `card_art`
-and `card_hd_01`-`12`, `boss_jelly_whip`, `boss_jelly_arm` (STYLE.md keeps
-them as the palette's reference) and `boss_jelly_fx`. `lancer` and its
-forms are only the fallback art of the Tiger and the Moray (creatures.lua).
+**To retire frames inside a sheet** (a sheet whose frames the game finds by
+name): drop the frame and its name from `art/src/<sheet>.lua` and list it
+there in `masterRetired = { [master frame number] = "id" }`; rebuild. The
+`.pxo` master keeps the frame, and `--from-pxo` skips the listed ones, so a
+fresh import still equals the source. New frames go at the end of the
+master. To bring one back, take it out of `masterRetired` and import.
+
+Second pass the same day (ART11, the owner: remove these too):
+
+- 65 icons in `icons_items`: the 18 grafts' and 47 retired cards'.
+- 57 retired cards' pictures in `card_art`, and the same 57 ids in
+  `card_hd_01`-`10` and `12`. A stat upgrade that borrows one of these ids
+  (`statbuffs.lua` `art =`) draws its icon only, which stays.
+- `boss_jelly_whip`, `boss_jelly_arm`, `boss_jelly_fx`; their masters are the
+  jelly tentacles' palette reference (STYLE.md).
+
+No code looked any of these up by frame number. Saved: `assets/` 65,407
+bytes smaller (73,609,210 to 73,543,803), the packed `.love` 52,724 bytes
+(68,299,618 to 68,246,894), about 4.7 MB of textures no longer loaded.
+
+Still shipping, though nothing draws it today: the other 61 frames of
+`card_art`. Every card now has a `card_hd` picture, which `ui.cardArt` takes
+first, so `card_art` is only the fallback for a card drawn small before it
+is drawn at full detail. `lancer` and its forms are only the fallback art of
+the Tiger and the Moray (creatures.lua).
