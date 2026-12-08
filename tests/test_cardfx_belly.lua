@@ -240,13 +240,18 @@ return {
         end)
     end,
 
-    ["Shrapnel Bones: 3 splinters (4 from II); III one more each 10 chitin"] = function(t)
+    ["Shrapnel Bones: 3 splinters (4 from II); III one more each 10 max chitin"] = function(t)
         belly(function()
             local g = with("shrapnel_bones", 3)
             g.chitin, g.spare = 20, 0
             dies(g, fish(g, 300, 200, 1))
             local q = g.arsenal.shrapnel[#g.arsenal.shrapnel]
             t.eq(q.n, 6, "4 and 2 for 20 chitin")
+            -- (W73: the most chitin grown, so a broken one throws as many.)
+            g.chitin = 0
+            dies(g, fish(g, 300, 200, 1))
+            q = g.arsenal.shrapnel[#g.arsenal.shrapnel]
+            t.eq(q.n, 6, "the chitin broken: still 2 for the 20 grown")
         end)
     end,
 

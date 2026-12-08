@@ -462,7 +462,7 @@ return {
         local g = atBoss(4)
         local b = arrived(g)
         g.fireCooldown = math.huge
-        g.duos, g.chitin, g.spare = { ironjaw = true }, 20, 0
+        g.duos, g.chitin, g.spare = { ironjaw = true }, 0, 0          -- (the most chitin counts, broken or not: W73)
         local arm = b.parts.arm_l
         local x, y, w, h = Boss.box(b, arm)
         local p = g.player

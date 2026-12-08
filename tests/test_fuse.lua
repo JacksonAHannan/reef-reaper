@@ -331,12 +331,16 @@ return {
         t.eq(Fuse.poisonTick(g, a, DT), 1)
     end,
 
-    ["Ironjaw: each 10 chitin makes dash bites 10% harder"] = function(t)
+    -- (W73, the owner's pick, 2026-12-08: the most chitin grown, not what
+    -- is left of it.)
+    ["Ironjaw: each 10 max chitin makes dash bites 10% harder, broken or not"] = function(t)
         local g = H.started(1)
-        g.duos, g.chitin = { ironjaw = true }, 30
-        t.near(Fuse.biteMul(g), 1.3, 1e-9)
-        g.chitin, g.spare = 15, 1
-        t.near(Fuse.biteMul(g), 1.2, 1e-9, "whole tens, and a spare layer")
+        g.duos, g.chitin = { ironjaw = true }, 20
+        t.near(Fuse.biteMul(g), 1.2, 1e-9, "20 most chitin")
+        g.chitin, g.spare = 0, 1
+        t.near(Fuse.biteMul(g), 1.2, 1e-9, "all broken, a spare layer over it: the most still counts")
+        g.stats.chitinMax = 35
+        t.near(Fuse.biteMul(g), 1.3, 1e-9, "whole tens of the most")
     end,
 
     -- (A new profile meets fusions after its first boss: milestones.lua.)

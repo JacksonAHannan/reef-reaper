@@ -296,7 +296,7 @@ end
 -- How much harder a dash bite hits (game.lua dashBite): Ironjaw.
 function Fuse.biteMul(state)
     if not (state.duos and state.duos.ironjaw) then return 1 end
-    return 1 + Fuse.N.ironjaw * require("health").layers(state)   -- (a layer: 10 chitin)
+    return 1 + Fuse.N.ironjaw * require("health").grownLayers(state)   -- (each 10 most chitin; W73: was the chitin left)
 end
 
 -- A dash ended at (x, y), from (fx, fy) (cardfx.lua dashEnd): Razor Wake's

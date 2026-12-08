@@ -229,7 +229,7 @@ function Arsenal.onKill(state, a)
     -- fish's health could stop; the owner's picks, 2026-12-01, after a run
     -- that snowballed.)
     if n > 0 and not state.plainKill then
-        local extra = (n >= 3) and require("health").layers(state) or 0   -- III: one more a layer's worth of chitin (10)
+        local extra = (n >= 3) and require("health").grownLayers(state) or 0   -- III: one more for each 10 most chitin (W73: was the chitin left)
         S.shrapnel[#S.shrapnel + 1] = { x = x, y = y, n = T.shrapnel_bones.n[n] + extra }
     end
     -- Carrion Lice: not from a kill the lice made themselves (they bred on

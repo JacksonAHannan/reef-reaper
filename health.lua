@@ -221,6 +221,12 @@ function Health.lastStand(state) return (state.hp or Health.hpMax(state)) <= Hea
 function Health.layers(state)
     return math.floor(((state.chitin or 0) + 1e-6) / Health.LAYER) + (state.spare or 0)
 end
+-- The most chitin grown, in whole LAYERs (no spare): the cards that count
+-- the chitin you grow, not what is left of it (W73, the owner's pick,
+-- 2026-12-08: Shrapnel Bones III and Ironjaw; it stays broken until mended).
+function Health.grownLayers(state)
+    return math.floor((Health.chitinMax(state) + 1e-6) / Health.LAYER)
+end
 -- The share of the most health left, 0..1.
 function Health.share(state)
     local max = Health.hpMax(state)
