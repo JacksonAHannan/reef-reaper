@@ -46,8 +46,13 @@ TrophyFx.N = {
 }
 local N = TrophyFx.N
 
--- The creature's own attack (credit sources: game.lua).
+-- The creature's own attack (credit sources: game.lua): its spit, snap,
+-- Jaw and glow, and a shot type in the spit's place, credited to its card
+-- (shots.lua; the Anglerfish's glow in a Spine card's shape credits it too).
 TrophyFx.ATTACK = { spit = true, burst = true, jaw = true, aura = true }
+function TrophyFx.isAttack(src)
+    return TrophyFx.ATTACK[src or ""] or require("shots").SHOTS[src or ""] or false
+end
 
 local function has(state, id) return state.trophies ~= nil and (state.trophies[id] or 0) > 0 end
 TrophyFx.has = has
@@ -152,7 +157,7 @@ function TrophyFx.hitMul(state, a, src)
     if not (s and state.trophies and a) then return 1 end
     local m = 1
     if s.eye == a and has(state, "eye") then m = m * (1 + num(state, "eye")) end
-    if s.lure and s.lure.target == a and TrophyFx.ATTACK[src or ""] and has(state, "lure") then
+    if s.lure and s.lure.target == a and TrophyFx.isAttack(src) and has(state, "lure") then
         m = m * (1 + num(state, "lure"))
     end
     return m

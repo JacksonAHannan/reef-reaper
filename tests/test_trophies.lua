@@ -462,6 +462,8 @@ return {
         g.player.trophyDash = {}
         TrophyFx.bite(g, a)
         t.near(shotOn(g, a, "spit"), 13.5, 1e-6, "your spit: +35%")
+        t.near(shotOn(g, a, "shock_coil"), 13.5, 1e-6, "a shot type in the spit's place: +35%")
+        t.near(shotOn(g, a, "arc_nerve"), 10, 1e-6, "not another card's")
         t.near(shotOn(g, a, "trophy"), 10, 1e-6, "not a trophy's own")
         t.near(shotOn(g, other, "spit"), 10, 1e-6, "another fish: no")
         H.run(g, 4.1)
